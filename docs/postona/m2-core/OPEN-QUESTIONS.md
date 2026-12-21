@@ -17,3 +17,14 @@ H3と設計責任者に、既存SQLを改変せず適用できる初期化方式
 着手時、`postona/m2-tests` に期待表のコミットは存在していなかった。前提world確定後、H3の設計由来の期待表と照合する。実際のACLに合わせて期待表を作ることはしない。
 
 以上の前提が確定したあとM2aから進める。M2-coreのSQL実装や受入条件の達成を表明するものではない。
+
+## 再開後（v2.2.2、前提worldは解決済み）
+
+1. **X枠のL2取得済み証明。** PostgreSQL `pg_locks` は全行ロックを列挙せず、「当該all行をこのTxがFOR UPDATEで取得済み」の証明には使えない。`x_quota_claim_v2` の中で既取得を証明するための信頼できるtransaction-bound witness（または設計責任者が認める別方式）と、それを確認するSTOP_OWNERの内部関数の契約を決めてほしい。GUCのみを信頼する方式は避けたい。L2の取り直しやSH→UPDATEへの昇格はしない。現状quota関数・worker EXECUTEは未実装。
+2. **G4資格読み取りのW-IR12契約。** worldの `vault.secrets` は `id,secret` のみ、`vault.decrypted_secrets` は `id,decrypted_secret` のみ。#709の名前/purpose照合はこのfixtureで実現できず、実G4の資格判定も範囲外の列/候補を必要とする。v2.2.2の許可はロック専用関数だけ。合成世界で許される資格検証/戻り値（fake tokenまたは非機密の合成値）と本番前NO_GOを設計で明記してほしい。既存Vaultの実値取得やACL変更はしない。05は未作成。
+3. **同一送信の最大1回と失敗時の枠解放。** §5.6はstartedをFOR SHAREで読む契約で、同じattemptの資格取得を繰り返すことがDB側で拒否されない。クライアント側の1回限定と、DB側not_sentの証明（完了コード自己申告だけで枠を解放してよいか）の契約を確定してほしい。現状unknown/failed枠を自動解放する経路は追加していない。
+4. **独立ACL期待表。** 必要な補助入口は現在 `initialize_controls_v2(uuid,text)` (STOP_OWNER→G5)、`lock_controls_v2(uuid,text,text,boolean)` (STOP_OWNER→G5)、`insert_reservation_v2(uuid,text,text,text,uuid,uuid,timestamptz,text,bigint)` (G3_OWNER→G5)、`save_internal_v2(uuid,text,timestamptz,jsonb,xid8)` (G5_OWNERのみ)、`social_account_share_lock_v2(text,text,text)` (WORLD_OWNER→G5/G4)。H3が承認済み設計から期待表を更新するまではcontract_complete=false。その他の付与/既存RLSを独立確認する必要あり。
+5. **片provider失敗とlock順。** 事前のplan/stop/consent/version拒否はskipped。L9で発見した資格変更は現状全保存rollbackとなる。1providerだけ失効で他providerを保存するか、L7→L9の順序を保ちつつどう処理するか要確認。既存G3予約の親/子行のFKとアカウント行ロックの関係もH3試験で確認する。
+6. **既存のAI行の別worker入口。** 04では設計指定のclaim_dueだけを変更した。既存X reschedule/reconfirm/finish/release、Threads preflight/record/release等がv2行へ届かないことを追加でレビューする。必要な境界変更に設計の承認を求める。現時点でM2を有効化しない。
+
+前提の問題はH3コミットと合成W-IR12で解決したが、以上の設計と権限点が残る。H2を未完了として保全し、次の指示で続行する。
