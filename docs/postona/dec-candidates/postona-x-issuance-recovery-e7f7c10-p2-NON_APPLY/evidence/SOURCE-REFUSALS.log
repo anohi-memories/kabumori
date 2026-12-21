@@ -1,0 +1,4 @@
+g3_week.sql: refused (exit 1)
+dccb-13-g3-invoker.RAW.sql: refused (exit 1)
+34-09-g5-binder-and-readback.RAW.sql: refused (exit 1)
+3 source-input controls passed; live PG17 NOT_RUN

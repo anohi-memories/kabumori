@@ -1,0 +1,16 @@
+A	X-ISSUANCE-RECOVERY.NON_APPLY.md
+A	evidence/ISSUANCE-RAW-PINS.log
+A	evidence/ISSUANCE-SQL-CHECKS.log
+A	evidence/ISSUANCE-SQL-CONTROLS.log
+A	evidence/ISSUANCE-WORKER-TESTS.log
+A	sql/x-issuance-recovery/01-g5-forward.NON_APPLY.sql
+A	sql/x-issuance-recovery/01-g5-rollback.NON_APPLY.sql
+A	sql/x-issuance-recovery/02-g3-forward.NON_APPLY.sql
+A	sql/x-issuance-recovery/02-g3-rollback.NON_APPLY.sql
+A	sql/x-issuance-recovery/MANIFEST.NON_APPLY.json
+A	sql/x-issuance-recovery/SOURCE-PINS.NON_APPLY.json
+A	sql/x-issuance-recovery/restore_sources.py
+A	sql/x-issuance-recovery/verify.py
+A	supabase/candidates/postona_ai_personal_save/personal-daily-a09-issuance-recovery.NON_APPLY.ts
+A	supabase/candidates/postona_ai_personal_save/personal-daily-a09-issuance-recovery_test.ts
+M	supabase/candidates/postona_ai_personal_save/personal-daily-a09-worker.NON_APPLY.ts

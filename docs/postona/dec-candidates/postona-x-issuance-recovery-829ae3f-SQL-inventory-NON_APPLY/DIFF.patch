@@ -1,0 +1,117 @@
+diff --git a/X-ISSUANCE-RECOVERY.NON_APPLY.md b/X-ISSUANCE-RECOVERY.NON_APPLY.md
+index 6b8f30c093ac05f5f777a1188667ddf26e6b012a..8ac0cd80e4f7e893396bdd811d43ba3be583c486 100644
+--- a/X-ISSUANCE-RECOVERY.NON_APPLY.md
++++ b/X-ISSUANCE-RECOVERY.NON_APPLY.md
+@@ -45,6 +45,8 @@ BはAのデータ・fixture・証拠を持ち込まず、既存の空構造に
+ 完全 HEAD と tree を照合し、G5/G3 の正逆4本をヘッダ・本文込みで全バイト比較する。
+ 4本は起点 31bcd7d の固定SQLと同一。候補側で更新された指紋はアンカーにならない。
+ 書庫、固定ID、または必要メンバーに不一致・欠落があれば拒否する。ACL／停止契約も全キーと値を固定して照合する。
++`verify.py` は候補ディレクトリのSQL名をサブディレクトリまで列挙し、
++固定された4本の通常ファイルと一致する場合だけ比較に進む。余分・欠落、大小文字だけが異なるSQL名、SQLまたは下位ディレクトリのシンボリックリンクは拒否する。
+ この一致は固定SQLの同一性だけを示す。字句検査は既知の読取構造の補助で、SQLの一般的な安全判定は行わない。
+ 
+ ## 無通信再現
+diff --git a/sql/x-issuance-recovery/verify.py b/sql/x-issuance-recovery/verify.py
+index 5c27858c91b436a73109a5040600969c6f894269..fa104f3651564e1e23fe222f14c7b357d28600e0 100644
+--- a/sql/x-issuance-recovery/verify.py
++++ b/sql/x-issuance-recovery/verify.py
+@@ -3,8 +3,10 @@ import argparse
+ from hashlib import sha1, sha256
+ from io import BytesIO
+ import json
++import os
+ from pathlib import Path
+ import re
++import stat
+ import subprocess
+ import tarfile
+ import tempfile
+@@ -137,6 +139,33 @@ def unique_fields(pairs):
+     return record
+ 
+ 
++def verify_candidate_sql_inventory(directory):
++    """Require the fixed SQL filenames and no opaque paths in this directory."""
++    expected = {name for pair in SQL_FILES.values() for name in pair.values()}
++    found = set()
++
++    def unreadable(error):
++        raise error
++
++    try:
++        for folder, dirs, files in os.walk(directory, onerror=unreadable, followlinks=False):
++            for name in (*dirs, *files):
++                sql_name = name.lower().endswith(".sql")
++                if not sql_name and name not in dirs:
++                    continue
++                path = Path(folder) / name
++                relative = path.relative_to(directory).as_posix()
++                mode = path.lstat().st_mode
++                require(not stat.S_ISLNK(mode), f"candidate directory symbolic link: {relative}")
++                if sql_name:
++                    require(stat.S_ISREG(mode), f"candidate SQL is not a regular file: {relative}")
++                    found.add(relative)
++    except OSError as error:
++        raise SystemExit(f"candidate SQL inventory could not be read: {error}")
++    require(not found - expected, f"undeclared candidate SQL: {', '.join(sorted(found - expected))}")
++    require(not expected - found, f"missing candidate SQL: {', '.join(sorted(expected - found))}")
++
++
+ def trusted_sql(archive):
+     require(archive.is_file(), "independent SQL anchor archive is missing")
+     require(archive.stat().st_size == TRUSTED_ARCHIVE_BYTES, "independent SQL anchor archive length differs")
+@@ -440,6 +469,7 @@ def main():
+     reader_contract = json.dumps(plan["reader_acl"], sort_keys=True, separators=(",", ":")).encode()
+     require(digest(reader_contract) == READER_ACL_SHA256, "complete reader ACL/stop contract differs")
+     require(set(plan["stages"]) == set(SQL_FILES), "fixed SQL stage set differs")
++    verify_candidate_sql_inventory(ROOT)
+     fixed_sql = trusted_sql(args.trusted_sql_archive)
+     print(f"Independent SQL archive verified: HEAD {TRUSTED_SQL_HEAD}, SHA-256 {TRUSTED_ARCHIVE_SHA256}")
+     require(plan["physical_validation"] == {"volatility_and_locking": "NOT_RUN",
+diff --git a/sql/x-issuance-recovery/verify_inputs_test.py b/sql/x-issuance-recovery/verify_inputs_test.py
+index 31c934fdd8e9f5669c8543c94ba4974c8cae1da0..8e4cd955dadacacaee5e2b7494559d9bbd6d6b6c 100644
+--- a/sql/x-issuance-recovery/verify_inputs_test.py
++++ b/sql/x-issuance-recovery/verify_inputs_test.py
+@@ -101,6 +101,32 @@ def review_controls(verify, work, common):
+     return len(mutations) + len(flags)
+ 
+ 
++def candidate_inventory_controls(verify, work, common):
++    cases = (
++        ("extra top-level SQL", "extra.NON_APPLY.sql", "extra", "undeclared candidate SQL"),
++        ("extra nested mixed-case SQL", "nested/extra.SQL", "extra", "undeclared candidate SQL"),
++        ("missing declared SQL", "01-g5-forward.NON_APPLY.sql", "missing", "missing candidate SQL"),
++        ("declared SQL as a symbolic link", "01-g5-forward.NON_APPLY.sql", "link",
++         "candidate directory symbolic link"),
++        ("linked candidate subtree", "nested", "link", "candidate directory symbolic link"),
++    )
++    for index, (label, name, action, expected) in enumerate(cases):
++        copy = work / f"inventory-{index}"
++        shutil.copytree(verify.parent, copy)
++        target = copy / name
++        if action == "extra":
++            target.parent.mkdir(exist_ok=True)
++            target.write_text("-- benign inert inventory fixture\n")
++        elif action == "missing":
++            target.unlink()
++        else:
++            if target.exists():
++                target.unlink()
++            target.symlink_to(verify.parent / name if name.endswith(".sql") else verify.parent)
++        refuse([sys.executable, "-B", str(copy / verify.name), *common], label, expected)
++    return len(cases)
++
++
+ def main():
+     parser = argparse.ArgumentParser(description=__doc__)
+     parser.add_argument("sources", type=Path)
+@@ -143,7 +169,8 @@ def main():
+         refuse(prefix + ["--trusted-sql-archive", str(altered)],
+                "modified independent archive", "independent SQL anchor archive SHA-256 differs")
+         reviewed = review_controls(verify, work, common)
+-    print(f"{len(cases) + reviewed + 2} refusals; physical PG17 NOT_RUN")
++        inventory = candidate_inventory_controls(verify, work, common)
++    print(f"{len(cases) + reviewed + inventory + 2} refusals; physical PG17 NOT_RUN")
+ 
+ 
+ 

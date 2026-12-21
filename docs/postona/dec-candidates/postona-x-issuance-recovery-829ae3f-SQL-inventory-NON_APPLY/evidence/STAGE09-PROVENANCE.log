@@ -1,0 +1,5 @@
+Verified stage09 review projection SHA-256 4eb181a884851adacc4f0a6433e42e9864b5b3d1daf76a160b18cd40e2d06e11 blob d4549314a600c6b2c36924220ec41f4fcfeb31ee
+Projected reader prosrc SHA-256 ad25d6c139772842ecf26cc00cb9d6a23b7ae141a434c6fca018018062ef0158
+Projected result fields outcome,run,occurrence,scheduledAt,consent,settingsVersion,revocationVersion,budgetSlot
+writer_xid is validated internally and absent from the result.
+Raw stage09 and effective PostgreSQL catalog are NOT_RUN. HOLD_NON_APPLY.

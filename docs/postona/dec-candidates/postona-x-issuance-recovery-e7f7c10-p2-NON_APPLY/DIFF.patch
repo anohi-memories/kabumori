@@ -1,0 +1,1019 @@
+diff --git a/X-ISSUANCE-RECOVERY.NON_APPLY.md b/X-ISSUANCE-RECOVERY.NON_APPLY.md
+index 9dca75ccb0badc9bb707dea8b9c2a507e2d37da3..5f2c193a37850b9bb0791ba7443ae8fe707ec95d 100644
+--- a/X-ISSUANCE-RECOVERY.NON_APPLY.md
++++ b/X-ISSUANCE-RECOVERY.NON_APPLY.md
+@@ -7,10 +7,10 @@
+ | 固定入力 | 照合できた内容 |
+ | --- | --- |
+ | 72932b37の冷再現入力、レビュー7517953205 | 既存G5容量台帳の `receipt_id/generation_run_id/issuer_xid`（容量DDL 24–45行）と、G5 provider linkの `provider_run_id/capacity_receipt_id/issued_xid`、一意制約（c433 link DDL 18–31行）。共有生成受領の `issuer_xid` とX子発行の `issued_xid` は別の取引。 |
+-| 34b8a28の固定差分、レビュー7531942050 | raw stage 08の22–30行はG3の `schedule_id` 一意、`run_id`、`writer_xid xid8`、writer PID/LOGIN。raw stage 10の72、193–224行は元runをINSERTし、同じstatementの例外境界で同じXIDから発行証拠を保存してG5 binderを呼ぶ。新しい列や証拠書込みは不要。 |
++| 34b8a28の固定差分、レビュー7531942050 | raw stage 08の22–30行はG3の `schedule_id` 一意、`run_id`、`writer_xid xid8`、writer PID/LOGIN。raw stage 10の72、193–224行は元runをINSERTし、同じ statement で同じ XID の発行証拠を保存して G5 binder を呼ぶ。新しい証拠DDLが必要かは、未照合の原本と実効カタログが揃うまで未決。 |
+ | dccb7988の固定差分、レビュー7532898207 | raw stage 13のclaim呼出・返却。G5定刻DDL/読取とstage 09のX binderはレビュー投影まで。stage 09投影134–136行はlink XIDの意味を示し、既存readerは239–265行で保存XIDを内部照合する。投影は生SQL・設置済みカタログの証拠に使わない。 |
+ 
+-対応する完全commit、Git blob、SHA-256、raw／投影の別は `sql/x-issuance-recovery/SOURCE-PINS.NON_APPLY.json`。復元済み原本のうちG5容量・linkとG3の08/10を機械照合した。
++対応する完全commit、Git blob、SHA-256、raw／投影の別は `sql/x-issuance-recovery/SOURCE-PINS.NON_APPLY.json`。固定原本8本を機械照合した。候補が参照する列は G5 容量13・link8、G3 runs11・発行証拠8。G3 prelock proof の読取21キーと stage 10 が生成する全35キー、固定 claim → stage 02 → 13 の署名と前後の本文指紋も照合した。G5 定刻と X binder は原本未照合としてマニフェストに記録している。
+ 
+ ## 差分の境界
+ 
+@@ -23,6 +23,12 @@
+ 
+ BはAのデータ・fixture・証拠を持ち込まず、既存の空構造に対して別承認で同版の所有者・ACL・前進／撤回・原点カタログ一致を採取する必要がある。順序は候補レビュー上のG5→G3、逆はG3→G5。従来のB段階表や既存ランナーへの実行登録は含まない。AはそのB実測後に、G5定刻正本・X binder・発行時scope捕捉、G3 FORCE RLSの実効可視性、Bと別の実接続とreader ACLを照合し、隔離AのX/Threads併走を確認する。
+ 
++## 権限と撤回の候補条件
++
++独立 reader は専用の直接 LOGIN とし、NOINHERIT と owner への所属・SET 到達なしを実測時に確認する。管理 operator に必要な場合の owner 交代は承認済みの主体だけに SET を許し、INHERIT・ADMIN を許さない候補。現時点のロール・権限変更はない。
++
++撤回時は Worker 入口を先に止め静止を独立確認し、この追加だけの EXECUTE と不可欠な USAGE を外して実効閉鎖を確認する。その後、所有者別に発行回復の G3 → G5 の限定定義を撤回し、別接続で不在を確認する。実 LOGIN、ACL、実カタログ、Unix socket と再起動世代、FORCE RLS、共有模擬容量の受入は HOLD。
++
+ ## 無通信再現
+ 
+ ```sh
+@@ -38,4 +44,4 @@ deno test --no-config --no-remote --cached-only \
+   "$dir/personal-daily-a09-x-claim-recovery_test.ts"
+ ```
+ 
+-ecpg 17.11は外側SQLの構文を検査。Workerの試験は注入されたtransportで実際のクエリ・bindを捕捉し、既存と新規のテストを同じ候補で通す。PL/pgSQL内部のDB実行、SQL適用/撤回、実カタログ/ACL、物理B/A、投稿は **NOT_RUN**。
++ecpg 17.11は外側SQLの構文を検査。Worker の試験は実際の候補入口で claim/borrow/BEGIN/SELECT/ROLLBACK/discard と代替 reader の呼出を捕捉する。拒否時に開かなかった接続と実際に送った文を順序込みで比較する。新しい読取経路が選ばれた後は旧経路へのフォールバックがない。発行、消費、保存、送信の実ポートは未接続。実カタログの副作用は採取していない。PL/pgSQL内部のDB実行、SQL適用/撤回、実カタログ/ACL、物理B/A、投稿は **NOT_RUN**。
+diff --git a/sql/x-issuance-recovery/MANIFEST.NON_APPLY.json b/sql/x-issuance-recovery/MANIFEST.NON_APPLY.json
+index 1695f93087c62bd9811401b1e2618086f67c142a..0d6b01da476fa60fc1342e25a4c950b74fd028cf 100644
+--- a/sql/x-issuance-recovery/MANIFEST.NON_APPLY.json
++++ b/sql/x-issuance-recovery/MANIFEST.NON_APPLY.json
+@@ -94,6 +94,17 @@
+       "no direct source relation access or DML",
+       "no access to legacy owner routines",
+       "no new broad catalog privileges"
++    ],
++    "role_membership_candidate": {
++      "reader_session_identity": "dedicated direct NOINHERIT LOGIN only",
++      "future_operator_to_owner": "INHERIT FALSE, SET TRUE, ADMIN FALSE; exact approved operator only",
++      "reader_to_owner": "no membership, inherited access, or SET",
++      "observed": null
++    },
++    "withdrawal_order_candidate": [
++      "Disable Worker recovery entry and verify quiescence independently",
++      "Withdraw only this addition's EXECUTE and indispensable USAGE; observe effective closure",
++      "Drop exact G3 function then exact G5 function in their owner lanes; independently verify absence"
+     ]
+   },
+   "source_evidence": {
+@@ -114,7 +125,35 @@
+     "source_pins": "SOURCE-PINS.NON_APPLY.json",
+     "g5_schedule_owner_source_adopted": false,
+     "g5_x_binder_raw_verified": false,
+-    "existing_raw_xid_columns_sufficient_for_candidate": true,
+-    "new_evidence_ddl_needed": false
++    "xid_and_scope_evidence": {
++      "status": "HOLD_UNVERIFIED_END_TO_END",
++      "locally_verified_columns_are_sufficient": null,
++      "new_evidence_ddl_needed": null,
++      "raw_checked": [
++        "capacity",
++        "c433_link",
++        "g3_week",
++        "34-08-g3-evidence",
++        "34-10-g3-write",
++        "g3_claim",
++        "34-02-g3-claim-gate",
++        "dccb-13-g3-invoker"
++      ],
++      "unverified_raw": {
++        "g5_schedule": [
++          "34-01-g5-schedule-prefix",
++          "dccb-01-g5-schedule-prefix"
++        ],
++        "g5_binder": [
++          "34-09-g5-binder-and-readback"
++        ]
++      },
++      "physical_proof": [
++        "current same-revision schedule/binder writer",
++        "writer origin and scope capture",
++        "live owner/RLS/ACL, socket and server generation",
++        "shared mock capacity under X and Threads"
++      ]
++    }
+   }
+ }
+diff --git a/sql/x-issuance-recovery/SOURCE-PINS.NON_APPLY.json b/sql/x-issuance-recovery/SOURCE-PINS.NON_APPLY.json
+index 819e9e4d44e151c8552c0f062de97748bc37ec78..5f4e2f1f202e781db51b465837f6c240cc468d47 100644
+--- a/sql/x-issuance-recovery/SOURCE-PINS.NON_APPLY.json
++++ b/sql/x-issuance-recovery/SOURCE-PINS.NON_APPLY.json
+@@ -13,6 +13,20 @@
+     },
+     "raw_verified": false
+   },
++  "34-02-g3-claim-gate": {
++    "pin": {
++      "blob": "57aad0b818369ba5d399272135c67f87eebc1c93",
++      "bytes": 4111,
++      "commit": "34b8a28ff0e235bf130d5e93de9b81ef38e3a0d1",
++      "git_mode": "100644",
++      "path": "checks/x-atomic-issue/schedule-owner/sql/02-g3-claim-gate.NON_APPLY.sql",
++      "projection_bytes": 4111,
++      "projection_sha256": "c26222cbe35520db627b68c9261261e4f0ce6ff244d0bd0136c34631a5c858e0",
++      "redacted": false,
++      "sha256": "c26222cbe35520db627b68c9261261e4f0ce6ff244d0bd0136c34631a5c858e0"
++    },
++    "raw_verified": true
++  },
+   "34-08-g3-evidence": {
+     "pin": {
+       "blob": "9f9e679c494441dc294bf0672c6f4df117199b1a",
+@@ -112,5 +126,15 @@
+       "sha256": "eb8c220319c94fde39df6462bf48dc8592bad7582eb918f6a759467c84e15287"
+     },
+     "raw_verified": true
++  },
++  "g3_week": {
++    "pin": {
++      "bytes": 8561,
++      "commit": "6910345f2fd1003a60da800841e5f476fb0d619c",
++      "oid": "a6e5757dc5c2e3faccf1429559c4e0862bd13ba0",
++      "path": "fixed/personal-daily-week-ledger.NON_APPLY.sql",
++      "sha256": "fc8a55e07a1c081b8c30796acd00d810459e05b970c3c603233a0fef8fe9e8f9"
++    },
++    "raw_verified": true
+   }
+ }
+diff --git a/sql/x-issuance-recovery/restore_sources.py b/sql/x-issuance-recovery/restore_sources.py
+index 4e92b0664466f957736821e5f5c612050c456b95..f0c60bc4a42f0c42d224d46542ffb41e489a6051 100644
+--- a/sql/x-issuance-recovery/restore_sources.py
++++ b/sql/x-issuance-recovery/restore_sources.py
+@@ -83,7 +83,7 @@ def main():
+     output.mkdir()
+     with open_fixed(args.archive_dir, *COLD) as archive:
+         context = {r.get("key"): r for r in json.loads(member(archive, "inputs/INPUTS.json"))["context"]}
+-        for key in ("g3_claim", "capacity", "c433_link"):
++        for key in ("g3_claim", "g3_week", "capacity", "c433_link"):
+             pin = pins[key]["pin"]
+             if any(context[key][field] != value for field, value in pin.items()):
+                 raise SystemExit(f"cold source manifest differs: {key}")
+diff --git a/sql/x-issuance-recovery/verify.py b/sql/x-issuance-recovery/verify.py
+index 2fb98bb39e6d47be77a8e64a7b2f7d7609d87b80..a7f63363635a1b01bbd74145b8900f1f6e3fae4f 100644
+--- a/sql/x-issuance-recovery/verify.py
++++ b/sql/x-issuance-recovery/verify.py
+@@ -14,17 +14,65 @@ STATEMENT = re.compile(
+     r"|^(?:BEGIN|ROLLBACK|REVOKE |DROP FUNCTION )[^;]*;",
+     re.M | re.S,
+ )
+-RAW = (
+-    ("capacity", "capacity.sql", ("receipt_id uuid NOT NULL UNIQUE", "issuer_xid xid8 NOT NULL")),
+-    ("c433_link", "c433_link.sql", ("issued_xid xid8 NOT NULL", "UNIQUE (capacity_receipt_id,provider)")),
+-    ("34-08-g3-evidence", "34-08-g3-evidence.RAW.sql",
+-     ("schedule_id uuid NOT NULL UNIQUE", "writer_xid xid8 NOT NULL",
+-      "JOIN postona_x_resv.ai_personal_daily_runs_v1 r ON r.run_id=e.run_id")),
+-    ("34-10-g3-write", "34-10-g3-write.RAW.sql",
+-     ("INSERT INTO postona_x_resv.ai_personal_daily_runs_v1",
+-      "INSERT INTO postona_x_resv.ai_personal_daily_x_new_evidence_v1",
+-      "PERFORM private.postona_x_bind_generation_receipt_v1")),
++RAW = {
++    "capacity": "capacity.sql",
++    "c433_link": "c433_link.sql",
++    "g3_week": "g3_week.sql",
++    "34-08-g3-evidence": "34-08-g3-evidence.RAW.sql",
++    "34-10-g3-write": "34-10-g3-write.RAW.sql",
++    "g3_claim": "g3_claim.sql",
++    "34-02-g3-claim-gate": "34-02-g3-claim-gate.RAW.sql",
++    "dccb-13-g3-invoker": "dccb-13-g3-invoker.RAW.sql",
++}
++
++# Exact columns and types read by the proposed functions. An alias without a
++# source declaration, or a new read outside this contract, fails closed.
++RELATIONS = {
++    "g5": {
++        "c": ("capacity", "private.postona_ai_mock_capacity_receipt_v1", {
++            "receipt_id": "uuid", "issuer_xid": "xid8", "generation_run_id": "uuid",
++            "occurrence_id": "uuid", "owner_id": "uuid", "workspace_id": "text",
++            "x_anchor_account_id": "text", "x_anchor_user_id": "text",
++            "credential_generation": "text", "consent_id": "uuid",
++            "lifecycle_version": "bigint", "singleton": "boolean", "scheduled_at": "timestamptz",
++        }),
++        "l": ("c433_link", "private.postona_ai_generation_provider_links_v1", {
++            "provider_run_id": "uuid", "provider_occurrence_id": "uuid", "capacity_receipt_id": "uuid",
++            "approval_id": "uuid", "provider_user_id": "text", "issued_xid": "xid8",
++            "provider": "text", "closes_before": "timestamptz",
++        }),
++    },
++    "g3": {
++        "r": ("g3_week", "postona_x_resv.ai_personal_daily_runs_v1", {
++            "run_id": "uuid", "occurrence_id": "uuid", "owner_user_id": "uuid", "workspace_id": "text",
++            "social_account_id": "text", "platform_user_id": "text", "credential_generation": "text",
++            "consent_id": "uuid", "provider": "text", "budget_slot": "integer", "scheduled_at": "timestamptz",
++        }),
++        "e": ("34-08-g3-evidence", "postona_x_resv.ai_personal_daily_x_new_evidence_v1", {
++            "schedule_id": "uuid", "writer_xid": "xid8", "writer_pid": "integer", "writer_login": "name",
++            "run_id": "uuid", "budget_slot": "integer", "intent_id": "uuid", "prelock_proof": "jsonb",
++        }),
++    },
++}
++PROOF_READ = set("""
++    schedule_id writer_xid writer_pid writer_login intent_id provider receipt_id receipt_xid
++    generation_run_id generation_occurrence_id approval_id lifecycle_version requested_run_id
++    occurrence_id owner_id workspace_id account_id provider_user_id credential_generation
++    consent_id scheduled_at
++""".split())
++PROOF_WRITE = PROOF_READ | set("""
++    intent_source_sha256 fixture_sha256 consent_settings_version revocation_version terms_sha256
++    stop_epoch approval_xid consent_revision settings_revision settings_sha256 content_revision
++    closes_before upper_proof_sha256 stop_instance
++""".split())
++CLAIM_DECL = """private.postona_ai_personal_daily_claim_v1(p_intent_id uuid)
++RETURNS TABLE (
++  outcome text, run_id uuid, occurrence_id uuid, scheduled_at text,
++  consent_id uuid, settings_version text, revocation_version text,
++  budget_slot integer
+ )
++LANGUAGE plpgsql VOLATILE SECURITY INVOKER SET search_path = '' AS $claim$"""
++
+ 
+ 
+ def require(ok, message):
+@@ -88,23 +136,114 @@ def verify_pair(lane, row, ecpg):
+             expected = ["begin", "do", "do", "drop", "rollback"]
+         parse_outer(ecpg, expected, outer)
+         print(f"{record['path']}: {' '.join(expected)}; SHA-256 {record['sha256']}")
++    return body.decode()
++
++
++def ordered(source, label, *anchors):
++    for anchor in anchors:
++        _, found, source = source.partition(anchor)
++        require(found, f"{label}: ordered source anchor missing: {anchor}")
++
++
++def pinned_raw(path, pin, key):
++    require(path.is_file(), f"{key}: fixed raw missing: {path.name}")
++    raw = path.read_bytes()
++    blob = sha1(f"blob {len(raw)}\0".encode() + raw).hexdigest()
++    require((len(raw), blob, digest(raw)) == (pin["bytes"], pin.get("blob", pin.get("oid")), pin["sha256"]),
++            f"{key}: raw Git blob, length or SHA-256 differs")
++    return raw.decode()
++
++
++def check_relation(source, name, expected, body, alias):
++    _, found, tail = source.partition(f"CREATE TABLE {name} (\n")
++    require(found and "\n);" in tail, f"{name}: exact CREATE TABLE missing")
++    ddl = tail.split("\n);", 1)[0]
++    typed = dict(re.findall(r"(?m)^  ([a-z_][a-z_0-9]*) ([a-z][a-z0-9]*)\b", ddl))
++    _, found, query = body.partition("SELECT pg_catalog.jsonb_build_object(")
++    require(found and re.search(rf"\b(?:FROM|JOIN) {re.escape(name)} {alias}\b", query),
++            f"{name}: candidate query alias drift")
++    actual = set(re.findall(rf"\b{alias}\.([a-z_][a-z_0-9]*)\b", query))
++    require(actual == set(expected) and all(typed.get(k) == t for k, t in expected.items()),
++            f"{name}: accessed or declared column/type drift")
++    print(f"{name}: {len(actual)} read columns verified")
++
++
++def check_claim(sources):
++    legacy = sources["g3_claim"]
++    gate = sources["34-02-g3-claim-gate"]
++    invoker = sources["dccb-13-g3-invoker"]
++    ordered(legacy, "fixed claim", "CREATE FUNCTION " + CLAIM_DECL,
++            "RETURN QUERY SELECT 'existing'::text", "INSERT INTO postona_x_resv.ai_personal_daily_runs_v1 AS a",
++            "RETURNING a.* INTO STRICT v_run;", "RETURN QUERY SELECT 'inserted_pending_commit'::text")
++    old_body = legacy.split("$claim$")[1]
++    new_body = invoker.split("$claim$")[1]
++    gate_body = gate.split("$claim$")[1]
++    ordered(gate, "stage 02 claim gate", digest(old_body.encode()),
++            "CREATE OR REPLACE FUNCTION " + CLAIM_DECL, digest(gate_body.encode()))
++    ordered(invoker, "stage 13 INVOKER", digest(gate_body.encode()),
++            "CREATE OR REPLACE FUNCTION " + CLAIM_DECL,
++            "v_result := private.postona_x_generation_context_lock_v1(p_intent_id);",
++            "RETURN QUERY SELECT v_result->>'outcome',(v_result->>'run')::uuid,(v_result->>'occurrence')::uuid,",
++            "(v_result->>'consent')::uuid,v_result->>'settingsVersion',v_result->>'revocationVersion',",
++            "(v_result->>'budgetSlot')::integer;", digest(new_body.encode()))
++    print("Fixed claim, stage 02 and stage 13: exact signature and predecessor/installed body hashes, legacy read/insert and return anchors verified")
+ 
+ 
+-def verify_sources(directory):
++def verify_sources(directory, bodies, evidence):
+     pins = json.loads((ROOT / "SOURCE-PINS.NON_APPLY.json").read_bytes())
+-    for key, filename, anchors in RAW:
++    require(set(evidence["raw_checked"]) == set(RAW), "manifest raw coverage drift")
++    sources = {}
++    for key, filename in RAW.items():
+         source = pins[key]
+-        pin = source["pin"]
+-        raw = (directory / filename).read_bytes()
+-        blob = sha1(f"blob {len(raw)}\0".encode() + raw).hexdigest()
+-        require(source["raw_verified"] is True and (len(raw), blob, digest(raw)) ==
+-                (pin["bytes"], pin.get("blob", pin.get("oid")), pin["sha256"]),
+-                f"owner raw source pin differs: {key}")
+-        ordered = raw.decode()
+-        for anchor in anchors:
+-            _, found, ordered = ordered.partition(anchor)
+-            require(found, f"owner raw anchor missing for {key}: {anchor}")
+-        print(f"{key}: exact raw source and ordered anchors verified")
++        require(source["raw_verified"] is True and not source["pin"].get("redacted"),
++                f"{key}: raw input is not classified as original")
++        sources[key] = pinned_raw(directory / filename, source["pin"], key)
++        print(f"{key}: exact raw source verified")
++    for group, keys in evidence["unverified_raw"].items():
++        for key in keys:
++            source = pins[key]
++            pin = source["pin"]
++            require(source["raw_verified"] is False and pin["redacted"],
++                    f"{key}: unadopted source classification differs")
++            # Current pin admits no raw contract for this role. An input in the
++            # raw slot must not turn a projection into evidence.
++            require(not (directory / (key + ".RAW.sql")).exists(), f"{key}: unadopted source in raw slot")
++            projection = directory / (key + ".PROJECTION.sql")
++            if projection.exists():
++                raw = projection.read_bytes()
++                require((len(raw), digest(raw)) == (pin["projection_bytes"], pin["projection_sha256"]),
++                        f"{key}: projection bytes differ")
++            print(f"{group}/{key}: UNVERIFIED_RAW (projection excluded from coverage)")
++    for lane, aliases in RELATIONS.items():
++        for alias, (key, relation, expected) in aliases.items():
++            check_relation(sources[key], relation, expected, bodies[lane], alias)
++    require(set(re.findall(r"e\.prelock_proof->>'([a-z_]+)'", bodies["g3"])) == PROOF_READ,
++            "G3 reader: prelock proof key drift")
++    writer = sources["34-10-g3-write"]
++    _, present, rest = writer.partition("v_proof := pg_catalog.jsonb_build_object(")
++    require(present, "G3 stage 10: proof construction missing")
++    args = rest.split(");", 1)[0].split(",")
++    keys = [value.strip().strip("'") for value in args[::2]]
++    require(len(args) == 2 * len(PROOF_WRITE) and set(keys) == PROOF_WRITE
++            and all(re.fullmatch(r"\s*'[a-z_][a-z_0-9]*'\s*", k) for k in args[::2]),
++            "G3 stage 10: prelock proof key drift")
++    ordered(writer, "G3 stage 10",
++            "v_xid xid8 := pg_catalog.pg_current_xact_id_if_assigned()",
++            "INSERT INTO postona_x_resv.ai_personal_daily_runs_v1 AS a",
++            "RETURNING a.* INTO STRICT v_run;",
++            "v_proof := pg_catalog.jsonb_build_object(",
++            "INSERT INTO postona_x_resv.ai_personal_daily_x_new_evidence_v1",
++            "v_proof,v_xid,pg_catalog.pg_backend_pid(),SESSION_USER,p_schedule)",
++            "PERFORM private.postona_x_bind_generation_receipt_v1(v_run.run_id,(p->>'receipt')::uuid)")
++    ordered(sources["34-08-g3-evidence"], "G3 stage 08 immutability",
++            "schedule_id uuid NOT NULL UNIQUE", "ENABLE ALWAYS TRIGGER x_new_evidence_immutable")
++    ordered(sources["g3_week"], "G3 runs FORCE RLS",
++            "ALTER TABLE postona_x_resv.ai_personal_daily_runs_v1 FORCE ROW LEVEL SECURITY")
++    ordered(sources["c433_link"], "G5 link uniqueness", "UNIQUE (capacity_receipt_id,provider)")
++    ordered(sources["capacity"], "G5 capacity uniqueness", "receipt_id uuid NOT NULL UNIQUE",
++            "generation_run_id uuid NOT NULL UNIQUE")
++    print(f"G3 proof: {len(PROOF_READ)} read keys present in {len(PROOF_WRITE)} writer keys")
++    check_claim(sources)
+ 
+ 
+ def main():
+@@ -120,12 +259,15 @@ def main():
+             and plan["reader_acl"]["granted"] is False and plan["reader_acl"]["effective_login"] is None
+             and plan["sql_review_order"] == {"forward": ["g5", "g3"], "rollback": ["g3", "g5"]},
+             "manifest closure or forward/rollback order differs")
+-    for lane in ("g5", "g3"):
+-        verify_pair(lane, plan["stages"][lane], args.ecpg)
++    evidence = plan["source_evidence"]["xid_and_scope_evidence"]
++    require(evidence["status"] == "HOLD_UNVERIFIED_END_TO_END"
++            and evidence["locally_verified_columns_are_sufficient"] is None
++            and evidence["new_evidence_ddl_needed"] is None, "unverified evidence marked conclusive")
++    bodies = {lane: verify_pair(lane, plan["stages"][lane], args.ecpg) for lane in ("g5", "g3")}
+     if args.verified_sources is None:
+         print("Raw owner-source reproduction: NOT_RUN (no input directory)")
+     else:
+-        verify_sources(args.verified_sources)
++        verify_sources(args.verified_sources, bodies, evidence)
+     print("G5 schedule and 09 binder raw inputs unadopted; HOLD_NON_APPLY; live PG17 NOT_RUN.")
+ 
+ 
+diff --git a/sql/x-issuance-recovery/verify_inputs_test.py b/sql/x-issuance-recovery/verify_inputs_test.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..2a3ac0d82dac81122e06f773a11429ed9ae3364f
+--- /dev/null
++++ b/sql/x-issuance-recovery/verify_inputs_test.py
+@@ -0,0 +1,44 @@
++"""Run the offline verifier against altered copies of pinned source inputs."""
++import argparse
++from pathlib import Path
++import shutil
++import subprocess
++import sys
++import tempfile
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("sources", type=Path)
++    parser.add_argument("--ecpg", default="ecpg")
++    args = parser.parse_args()
++    verify = Path(__file__).with_name("verify.py")
++    command = [sys.executable, "-B", str(verify), "--ecpg", args.ecpg]
++    cases = (
++        ("g3_week.sql", "g3_claim.sql", "g3_week: raw Git blob"),
++        ("dccb-13-g3-invoker.RAW.sql", None, "dccb-13-g3-invoker.RAW.sql"),
++        ("34-09-g5-binder-and-readback.RAW.sql",
++         "34-09-g5-binder-and-readback.PROJECTION.sql", "unadopted source in raw slot"),
++    )
++    with tempfile.TemporaryDirectory(prefix="postona-issuance-p2-inputs-") as directory:
++        for index, (target, replacement, expected) in enumerate(cases):
++            scratch = Path(directory) / str(index)
++            scratch.mkdir()
++            for source in args.sources.glob("*.sql"):
++                shutil.copyfile(source, scratch / source.name)
++            if replacement is None:
++                (scratch / target).unlink()
++            else:
++                shutil.copyfile(args.sources / replacement, scratch / target)
++            output = subprocess.run(
++                command + ["--verified-sources", str(scratch)],
++                capture_output=True, text=True, check=False,
++            )
++            if output.returncode != 1 or expected not in output.stderr:
++                raise SystemExit(f"{target}: wrong refusal or exit code")
++            print(f"{target}: refused (exit 1)")
++    print("3 source-input controls passed; live PG17 NOT_RUN")
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/supabase/candidates/postona_ai_personal_save/personal-daily-a09-issuance-recovery.NON_APPLY.ts b/supabase/candidates/postona_ai_personal_save/personal-daily-a09-issuance-recovery.NON_APPLY.ts
+index fa99831d5477da25442f9384552013611fd1af6a..9b0d22d73045f210ea2e62d572ba302b3e97bfab 100644
+--- a/supabase/candidates/postona_ai_personal_save/personal-daily-a09-issuance-recovery.NON_APPLY.ts
++++ b/supabase/candidates/postona_ai_personal_save/personal-daily-a09-issuance-recovery.NON_APPLY.ts
+@@ -33,6 +33,18 @@ export type A09IssuanceRecoveryTransport = Readonly<{
+ const READER_LOGIN = "postona_x_issuance_recovery_reader";
+ const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/u;
+ const POSITIVE_TEXT = /^[1-9][0-9]{0,19}$/u;
++const MAX_BIGINT = 9223372036854775807n;
++const MAX_UINT64 = 18446744073709551615n;
++
++function positiveIntegerText(value: unknown, max: bigint): value is string {
++  return typeof value === "string" && POSITIVE_TEXT.test(value) &&
++    BigInt(value) <= max;
++}
++
++function isUuid(value: unknown): value is string {
++  return typeof value === "string" && UUID.test(value);
++}
++
+ const BEGIN = "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY";
+ 
+ // Both owner functions are stable, read-only candidates. Their calls and
+@@ -87,23 +99,26 @@ export async function matchesA09IssuanceRecoveryOnce(
+   readerLogin: string,
+   transport: A09IssuanceRecoveryTransport | null,
+ ): Promise<boolean> {
++  const { claimXid, writerLogin, databaseOid, backendPid, writerConnectionId } =
++    writer;
++  const { runId, occurrenceId, consentId } = pending;
++  const { scheduleBindingId } = key;
+   if (
+     transport?.mode !== "offline-issuance-recovery" ||
+     transport.clusterSha256 !== writer.clusterSha256 ||
+-    readerLogin !== READER_LOGIN || readerLogin === writer.writerLogin ||
+-    writer.backendPid > 2147483647 ||
+-    !/^[1-9][0-9]{0,9}:[1-9][0-9]{0,19}$/u.test(writer.writerConnectionId) ||
+-    !writer.writerConnectionId.startsWith(`${writer.backendPid}:`)
++    readerLogin !== READER_LOGIN || readerLogin === writerLogin ||
++    backendPid > 2147483647 ||
++    !/^[1-9][0-9]{0,9}:[1-9][0-9]{0,19}$/u.test(writerConnectionId) ||
++    !writerConnectionId.startsWith(`${backendPid}:`)
+   ) return false;
+ 
+   const origin = writer.issuanceRecoveryOrigin;
+   if (
+     !origin ||
+-    typeof origin.systemIdentifier !== "string" ||
+-    typeof origin.postmasterStartedAtUs !== "string" ||
+-    !POSITIVE_TEXT.test(origin.systemIdentifier) ||
+-    !POSITIVE_TEXT.test(origin.postmasterStartedAtUs) ||
+-    !UUID.test(origin.ownerId) || !UUID.test(origin.receiptId) ||
++    !positiveIntegerText(origin.systemIdentifier, MAX_UINT64) ||
++    !positiveIntegerText(origin.postmasterStartedAtUs, MAX_BIGINT) ||
++    !isUuid(origin.ownerId) || !isUuid(origin.receiptId) ||
++    typeof origin.connectionGeneration !== "string" ||
+     !/^[0-9a-f]{64}$/u.test(origin.connectionGeneration) ||
+     ![origin.workspaceId, origin.accountId, origin.providerUserId].every((s) =>
+       typeof s === "string" && s.length > 0
+@@ -112,22 +127,22 @@ export async function matchesA09IssuanceRecoveryOnce(
+ 
+   const { systemIdentifier, postmasterStartedAtUs } = origin;
+   const bindings = [
+-    key.scheduleBindingId,
+-    writer.claimXid,
++    scheduleBindingId,
++    claimXid,
+     readerLogin,
+-    writer.databaseOid,
+-    writer.backendPid,
+-    writer.writerConnectionId,
++    databaseOid,
++    backendPid,
++    writerConnectionId,
+     systemIdentifier,
+     postmasterStartedAtUs,
+   ];
+   // Capture these trusted pins before yielding to the driver.
+   const expected = {
+-    scheduleBindingId: key.scheduleBindingId,
+-    runId: pending.runId,
+-    occurrenceId: pending.occurrenceId,
+-    consentId: pending.consentId,
+-    claimXid: writer.claimXid,
++    scheduleBindingId,
++    runId,
++    occurrenceId,
++    consentId,
++    claimXid,
+     receiptId: origin.receiptId,
+     ownerId: origin.ownerId,
+     workspaceId: origin.workspaceId,
+@@ -152,17 +167,17 @@ export async function matchesA09IssuanceRecoveryOnce(
+       if (
+         !peer || peer.admitted !== true || peer.login !== readerLogin ||
+         peer.direct_login !== true ||
+-        peer.database_oid !== writer.databaseOid ||
++        peer.database_oid !== databaseOid ||
+         peer.system_identifier !== systemIdentifier ||
+         peer.started_us !== postmasterStartedAtUs ||
+         peer.local_primary !== true ||
+         typeof peer.pid !== "number" || !Number.isInteger(peer.pid) ||
+         peer.pid <= 0 || peer.pid > 2147483647 ||
+-        peer.pid === writer.backendPid ||
++        peer.pid === backendPid ||
+         typeof peer.connection_id !== "string" ||
+         !/^[1-9][0-9]{0,9}:[1-9][0-9]{0,19}$/u.test(peer.connection_id) ||
+         !peer.connection_id.startsWith(`${peer.pid}:`) ||
+-        peer.connection_id === writer.writerConnectionId ||
++        peer.connection_id === writerConnectionId ||
+         peer.isolation !== "repeatable read" || peer.read_only !== true ||
+         peer.rls_enabled !== true ||
+         peer.reader_xid !== null || peer.claim_status !== "committed" ||
+@@ -172,17 +187,16 @@ export async function matchesA09IssuanceRecoveryOnce(
+       const g5 = objectFromText(g5Json);
+       const g3 = objectFromText(g3Json);
+       if (
+-        !g5 || !g3 || g3.writerPid !== writer.backendPid ||
+-        g3.writerLogin !== writer.writerLogin ||
+-        !isDailyWriterXid(g5.receiptXid) || g5.receiptXid === writer.claimXid ||
++        !g5 || !g3 || g3.writerPid !== backendPid ||
++        g3.writerLogin !== writerLogin ||
++        !isDailyWriterXid(g5.receiptXid) || g5.receiptXid === claimXid ||
+         [g5.receiptId, g5.generationRunId, g5.generationOccurrenceId].includes(
+-          pending.runId,
++          runId,
++        ) ||
++        ![g5.generationRunId, g5.generationOccurrenceId, g5.approvalId].every(
++          isUuid,
+         ) ||
+-        ![g5.generationRunId, g5.generationOccurrenceId, g5.approvalId].every((
+-          id,
+-        ) => typeof id === "string" && UUID.test(id)) ||
+-        typeof g5.lifecycleVersion !== "string" ||
+-        !POSITIVE_TEXT.test(g5.lifecycleVersion)
++        !positiveIntegerText(g5.lifecycleVersion, MAX_BIGINT)
+       ) return false;
+ 
+       const shared = {
+diff --git a/supabase/candidates/postona_ai_personal_save/personal-daily-a09-issuance-recovery_test.ts b/supabase/candidates/postona_ai_personal_save/personal-daily-a09-issuance-recovery_test.ts
+index b41fae570aff4600c2dbe14fbaffca3ab7dc9986..00c12c7b25c4697c58d42e05f4b5805c35a2ee6b 100644
+--- a/supabase/candidates/postona_ai_personal_save/personal-daily-a09-issuance-recovery_test.ts
++++ b/supabase/candidates/postona_ai_personal_save/personal-daily-a09-issuance-recovery_test.ts
+@@ -98,41 +98,65 @@ function wire(
+ }
+ 
+ type Claim = Awaited<ReturnType<BoundA09XClaim["claimOnce"]>>;
+-function capture(
+-  result: unknown[][] | Error = wire(),
+-  endError = false,
+-  claim: Claim = {
+-    kind: "inserted_pending_commit",
+-    key,
+-    row,
+-    writer,
+-    commit: { kind: "reply_unknown" },
+-  },
+-) {
++const inserted = {
++  kind: "inserted_pending_commit",
++  key,
++  row,
++  writer,
++  commit: { kind: "reply_unknown" },
++} satisfies Claim;
++
++function capture(options: {
++  rows?: readonly (readonly unknown[])[] | Error;
++  claim?: Claim;
++  ready?: unknown;
++  fail?: "borrow" | "begin" | "rollback" | "discard";
++  onBorrow?: () => void;
++} = {}) {
+   const queries: Parameters<PgQueryClient["queryArray"]>[0][] = [];
+-  const counts = { claim: 0, borrow: 0, release: 0, fallback: 0, effect: 0 };
+-  const noEffect = () => counts.effect++;
++  const steps: string[] = [];
+   const transport: A09IssuanceRecoveryTransport = {
+     mode: "offline-issuance-recovery",
+     clusterSha256: writer.clusterSha256,
+     async borrow() {
+-      counts.borrow++;
++      steps.push("borrow");
++      options.onBorrow?.();
++      if (options.fail === "borrow") throw new Error("borrow failed");
+       return {
+-        readyForQuery: "I",
++        readyForQuery:
++          (options.ready === undefined ? "I" : options.ready) as string,
+         async discard() {
+-          counts.release++;
++          steps.push("discard");
++          if (options.fail === "discard") throw new Error("discard failed");
+         },
+         client: {
+           async queryArray(query) {
+             queries.push(query);
+-            if (query.text === "ROLLBACK" && endError) {
+-              throw new Error("simulated rollback failure");
++            if (query.text === begin) {
++              steps.push("begin");
++              if (options.fail === "begin") throw new Error("BEGIN failed");
++              return { rows: [] };
+             }
+-            if (query.text === begin || query.text === "ROLLBACK") {
++            if (query.text === "ROLLBACK") {
++              steps.push("rollback");
++              if (options.fail === "rollback") {
++                throw new Error("ROLLBACK failed");
++              }
+               return { rows: [] };
+             }
+-            if (result instanceof Error) throw result;
+-            return { rows: result };
++            if (
++              !query.text.startsWith("\nWITH peer AS MATERIALIZED (") ||
++              /\b(?:INSERT|UPDATE|DELETE|MERGE|COMMIT|CALL|GRANT|CREATE|ALTER|DROP|SET)\b/u
++                .test(query.text)
++            ) {
++              steps.push("unexpected SQL");
++              throw new Error(
++                "recovery sent a statement outside the read contract",
++              );
++            }
++            steps.push("read");
++            if (options.rows instanceof Error) throw options.rows;
++            return { rows: options.rows?.map((row) => [...row]) ?? wire() };
+           },
+         },
+       };
+@@ -145,33 +169,30 @@ function capture(
+     independentReaderLogin: readerLogin,
+     databaseOid: writer.databaseOid,
+     issuanceRecovery: transport,
+-    async claimOnce() {
+-      counts.claim++;
+-      return claim;
++    async claimOnce(request) {
++      steps.push("claim");
++      same(request, key);
++      return options.claim ?? inserted;
+     },
+     stage09ClaimXid: {
+       mode: "offline-claim-xid",
+       async readOnce() {
+-        counts.fallback++;
++        steps.push("stage09 fallback");
+         throw new Error("older reader used after a pair read");
+       },
+     },
+-    issue: noEffect,
+-    consume: noEffect,
+-    save: noEffect,
+-    send: noEffect,
+-  } satisfies BoundA09XClaim & Record<string, unknown>;
+-  return { binding, queries, counts };
++    async readCommittedOnce() {
++      steps.push("legacy fallback");
++      throw new Error("legacy reader used after a pair read");
++    },
++  } satisfies BoundA09XClaim;
++  return { binding, queries, steps };
+ }
+ 
++const readOnce = ["claim", "borrow", "begin", "read", "rollback", "discard"];
++
+ function once(trace: ReturnType<typeof capture>) {
+-  same(trace.counts, {
+-    claim: 1,
+-    borrow: 1,
+-    release: 1,
+-    fallback: 0,
+-    effect: 0,
+-  });
++  same(trace.steps, readOnce);
+   same(trace.queries.length, 3);
+   same(trace.queries[0].text, begin);
+   same(trace.queries[2].text, "ROLLBACK");
+@@ -230,7 +251,7 @@ Deno.test("missing, mismatched or stale proofs stay unknown with no fallback", a
+       wire({ ...g5, ownerId: otherId }, { ...g3, ownerId: otherId }),
+     ]
+   ) {
+-    const trace = capture(result);
++    const trace = capture({ rows: result });
+     same(await runBoundA09XClaimJob(key, trace.binding), { kind: "unknown" });
+     once(trace);
+   }
+@@ -256,13 +277,13 @@ Deno.test("reader identity, server generation, commit status and visibility rema
+       { rls_enabled: false },
+     ]
+   ) {
+-    const trace = capture(wire(g5, g3, { ...peer, ...changes }));
++    const trace = capture({ rows: wire(g5, g3, { ...peer, ...changes }) });
+     same(await runBoundA09XClaimJob(key, trace.binding), { kind: "unknown" });
+     once(trace);
+   }
+ });
+ 
+-Deno.test("unbound or ordinary existing claims do not borrow and transport failures do not retry", async () => {
++Deno.test("unbound and ordinary existing claims leave only the original claim call", async () => {
+   const unbound = capture();
+   same(
+     await runBoundA09XClaimJob(key, {
+@@ -271,44 +292,214 @@ Deno.test("unbound or ordinary existing claims do not borrow and transport failu
+     }),
+     { kind: "unknown" },
+   );
+-  same(unbound.counts, {
+-    claim: 1,
+-    borrow: 0,
+-    release: 0,
+-    fallback: 0,
+-    effect: 0,
+-  });
+-  const originMissing = capture(wire(), false, {
+-    kind: "inserted_pending_commit",
+-    key,
+-    row,
+-    writer: { ...writer, issuanceRecoveryOrigin: undefined },
+-    commit: { kind: "reply_unknown" },
+-  });
+-  same(await runBoundA09XClaimJob(key, originMissing.binding), {
+-    kind: "unknown",
+-  });
+-  same(originMissing.counts, unbound.counts);
+-  const existing = capture(wire(), false, { kind: "existing", key, row });
++  same(unbound.steps, ["claim"]);
++  const existing = capture({ claim: { kind: "existing", key, row } });
+   same(await runBoundA09XClaimJob(key, existing.binding), {
+     kind: "existing",
+     runId: row.runId,
+     occurrenceId: row.occurrenceId,
+   });
+-  same(existing.counts, {
+-    claim: 1,
+-    borrow: 0,
+-    release: 0,
+-    fallback: 0,
+-    effect: 0,
++  same(existing.steps, ["claim"]);
++});
++
++for (
++  const [label, step, failureOptions] of [
++    ["borrow failure", ["claim", "borrow"], { fail: "borrow" }],
++    ["readyForQuery T", ["claim", "borrow", "discard"], { ready: "T" }],
++    ["readyForQuery E", ["claim", "borrow", "discard"], { ready: "E" }],
++    ["readyForQuery false", ["claim", "borrow", "discard"], { ready: false }],
++    ["BEGIN rejection", ["claim", "borrow", "begin", "discard"], {
++      fail: "begin",
++    }],
++    ["READ rejection", readOnce, {
++      rows: new Error("candidate not installed"),
++    }],
++    ["admission result false", readOnce, { rows: [[false, null, null, null]] }],
++    ["ROLLBACK rejection", readOnce, { fail: "rollback" }],
++    ["discard rejection", readOnce, { fail: "discard" }],
++  ] as const
++) {
++  Deno.test(`issuance recovery ${label} stays unknown without retry or write`, async () => {
++    const trace = capture({ ...failureOptions });
++    same(await runBoundA09XClaimJob(key, trace.binding), { kind: "unknown" });
++    same(trace.steps, step);
+   });
++}
++
++Deno.test("wrong transport mode, cluster or designated reader do not borrow", async () => {
++  for (const mismatch of ["mode", "cluster", "login"] as const) {
++    const trace = capture();
++    const transport = trace.binding.issuanceRecovery;
++    const binding = {
++      ...trace.binding,
++      independentReaderLogin: mismatch === "login"
++        ? "not_the_recovery_reader"
++        : readerLogin,
++      issuanceRecovery: {
++        ...transport,
++        mode: (mismatch === "mode"
++          ? "network"
++          : transport.mode) as A09IssuanceRecoveryTransport["mode"],
++        clusterSha256: mismatch === "cluster"
++          ? "c".repeat(64)
++          : transport.clusterSha256,
++      },
++    };
++    same(await runBoundA09XClaimJob(key, binding), { kind: "unknown" });
++    same(trace.steps, ["claim"]);
++  }
++  const trace = capture();
++  same(
++    await runBoundA09XClaimJob(key, {
++      ...trace.binding,
++      independentReaderLogin: writer.writerLogin,
++    }),
++    { kind: "refused" },
++  );
++  same(trace.steps, []);
++});
++
++Deno.test("invalid original transaction and scope evidence do not open the reader", async () => {
+   for (
+-    const trace of [
+-      capture(new Error("candidate not installed")),
+-      capture(wire(), true),
++    const changes of [
++      { claimXid: "2" },
++      { claimXid: "01234" },
++      { claimXid: "18446744073709551616" },
++      { claimXid: 1234 },
++      { writerLogin: readerLogin },
++      { clusterSha256: "c".repeat(64) },
++      { databaseOid: writer.databaseOid + 1 },
++      { backendPid: 2147483648 },
++      { writerConnectionId: "99:100000001" },
++      { issuanceRecoveryOrigin: undefined },
++      {
++        issuanceRecoveryOrigin: {
++          ...origin,
++          systemIdentifier: "18446744073709551616",
++        },
++      },
++      {
++        issuanceRecoveryOrigin: {
++          ...origin,
++          postmasterStartedAtUs: "9223372036854775808",
++        },
++      },
++      { issuanceRecoveryOrigin: { ...origin, workspaceId: "" } },
++      { issuanceRecoveryOrigin: { ...origin, ownerId: [origin.ownerId] } },
++      { issuanceRecoveryOrigin: { ...origin, receiptId: false } },
++      { issuanceRecoveryOrigin: { ...origin, connectionGeneration: "bad" } },
+     ]
+   ) {
++    const trace = capture({
++      claim: {
++        ...inserted,
++        writer: { ...writer, ...changes } as ClaimWriterInput,
++      },
++    });
++    same(await runBoundA09XClaimJob(key, trace.binding), { kind: "unknown" });
++    same(trace.steps, ["claim"]);
++  }
++});
++
++type ClaimWriterInput = Extract<
++  Claim,
++  { kind: "inserted_pending_commit" }
++>["writer"];
++
++Deno.test("an inconsistent writer ACK neither acknowledges nor opens recovery", async () => {
++  for (
++    const changes of [
++      { backendPid: writer.backendPid + 1 },
++      { connectionId: "11:100000001" },
++      { topLevelXid: "0001234" },
++      { commandTag: "ROLLBACK" },
++      { readyForQuery: "T" },
++    ]
++  ) {
++    const trace = capture({
++      claim: {
++        ...inserted,
++        commit: {
++          kind: "acknowledged",
++          ack: {
++            backendPid: writer.backendPid,
++            connectionId: writer.writerConnectionId,
++            topLevelXid: writer.claimXid,
++            commandTag: "COMMIT",
++            readyForQuery: "I",
++            ...changes,
++          },
++        },
++      },
++    });
++    same(await runBoundA09XClaimJob(key, trace.binding), { kind: "unknown" });
++    same(trace.steps, ["claim"]);
++  }
++});
++
++Deno.test("G3 mismatches in binding and unexpected proof keys remain unknown", async () => {
++  for (
++    const result of [
++      wire(g5, { ...g3, occurrenceId: otherId }),
++      wire(g5, { ...g3, consentId: otherId }),
++      wire(g5, { ...g3, workspaceId: "other_workspace" }),
++      wire(g5, { ...g3, approvalId: otherId }),
++      wire(g5, { ...g3, lifecycleVersion: "5" }),
++      wire(g5, { ...g3, writerLogin: readerLogin }),
++      wire(g5, { ...g3, writerPid: "10" }),
++      wire(g5, { ...g3, claimXid: "01234" }),
++      wire(g5, { ...g3, extra: true }),
++      wire({ ...g5, extra: true }),
++      wire({ ...g5, receiptXid: writer.claimXid }, {
++        ...g3,
++        receiptXid: writer.claimXid,
++      }),
++      wire({ ...g5, receiptXid: "2" }, { ...g3, receiptXid: "2" }),
++      wire({ ...g5, lifecycleVersion: "9223372036854775808" }, {
++        ...g3,
++        lifecycleVersion: "9223372036854775808",
++      }),
++    ]
++  ) {
++    const trace = capture({ rows: result });
+     same(await runBoundA09XClaimJob(key, trace.binding), { kind: "unknown" });
+     once(trace);
+   }
+ });
++
++Deno.test("an awaited driver cannot substitute the captured transport or claim evidence", async () => {
++  const mutableOrigin = { ...origin };
++  const mutableWriter = { ...writer, issuanceRecoveryOrigin: mutableOrigin };
++  const trace = capture({
++    claim: { ...inserted, writer: mutableWriter },
++    onBorrow() {
++      mutableWriter.backendPid = 83;
++      mutableOrigin.workspaceId = "replacement";
++    },
++  });
++  const mutableBinding = { ...trace.binding };
++  const original = trace.binding.claimOnce;
++  mutableBinding.claimOnce = async (request) => {
++    await Promise.resolve();
++    mutableBinding.issuanceRecovery = {
++      ...trace.binding.issuanceRecovery,
++      async borrow() {
++        trace.steps.push("substitute");
++        throw new Error("transport substituted after await");
++      },
++    };
++    return original(request);
++  };
++  same(await runBoundA09XClaimJob(key, mutableBinding), {
++    kind: "recovered_existing",
++    runId: row.runId,
++    occurrenceId: row.occurrenceId,
++  });
++  once(trace);
++  same(trace.queries[1].args?.slice(4, 8), [
++    writer.backendPid,
++    writer.writerConnectionId,
++    origin.systemIdentifier,
++    origin.postmasterStartedAtUs,
++  ]);
++});
+diff --git a/supabase/candidates/postona_ai_personal_save/personal-daily-a09-worker.NON_APPLY.ts b/supabase/candidates/postona_ai_personal_save/personal-daily-a09-worker.NON_APPLY.ts
+index c7cba20469be87f2685b3de532503dd57e6e8f4e..fc6facd7eded0d6d6e689ec0c613f5ba28af28ce 100644
+--- a/supabase/candidates/postona_ai_personal_save/personal-daily-a09-worker.NON_APPLY.ts
++++ b/supabase/candidates/postona_ai_personal_save/personal-daily-a09-worker.NON_APPLY.ts
+@@ -176,6 +176,12 @@ export async function runBoundA09XClaimJob(
+   ) return { kind: "refused" };
+   const key = Object.freeze({ scheduleBindingId });
+   try {
++    const recovery = binding.issuanceRecovery;
++    const recoveryTransport = recovery && Object.freeze({
++      mode: recovery.mode,
++      clusterSha256: recovery.clusterSha256,
++      borrow: recovery.borrow.bind(recovery),
++    });
+     const result = await binding.claimOnce(key);
+     if (result.kind === "refused") return { kind: "refused" };
+     if (
+@@ -191,7 +197,11 @@ export async function runBoundA09XClaimJob(
+     }
+     if (result.kind !== "inserted_pending_commit") return { kind: "unknown" };
+ 
+-    const writer = Object.freeze({ ...result.writer });
++    const origin = result.writer.issuanceRecoveryOrigin;
++    const writer = Object.freeze({
++      ...result.writer,
++      issuanceRecoveryOrigin: origin && Object.freeze({ ...origin }),
++    });
+     if (
+       writer.writerLogin !== claimLogin || !writer.writerConnectionId ||
+       writer.clusterSha256 !== clusterSha256 ||
+@@ -211,13 +221,13 @@ export async function runBoundA09XClaimJob(
+       return { kind: "new_claim_acknowledged", runId, occurrenceId };
+     }
+     if (result.commit.kind !== "reply_unknown") return { kind: "unknown" };
+-    if (binding.issuanceRecovery !== undefined) {
++    if (recoveryTransport !== undefined) {
+       const matched = await matchesA09IssuanceRecoveryOnce(
+         key,
+         writer,
+         row,
+         independentReaderLogin,
+-        binding.issuanceRecovery,
++        recoveryTransport,
+       );
+       if (!matched) return { kind: "unknown" };
+       return { kind: "recovered_existing", runId, occurrenceId };

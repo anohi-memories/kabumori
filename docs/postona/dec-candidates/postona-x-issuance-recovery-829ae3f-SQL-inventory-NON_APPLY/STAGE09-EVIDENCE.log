@@ -1,0 +1,7 @@
+B references 4668091032a019ca3e467e2a5b5b84ab9de095a1 and a96022521d1a644eb5609b15bcd2ae523ecc4c67.
+Expected stage09 raw: dda191f120ee0f3dda1543e6be57b4d5281f0b08:checks/x-atomic-issue/atomic-final/sql/09-g5-binder-and-readback.NON_APPLY.sql
+Expected Git blob 95b59c8662cdfb89e0b9f676021a5894a6a742b8, 20263 bytes, SHA-256 45637b4550d6e0fec568a935538e2ca6282d4dddc489fb410655257695019d3c.
+4668091: pinned projection only, SHA-256 4eb181a884851adacc4f0a6433e42e9864b5b3d1daf76a160b18cd40e2d06e11.
+a960225: expected raw pin, no stage09 raw archive member.
+Additional local evidence: f4da0cc evidence partial store excludes expected blob; f4da0cc review checkout cannot resolve the fixed stage09 commit/path. P3 integrated local object probe did not resolve expected blob, and the P3 archive index had no relevant member. No whole stage09 diff or pinned stage09 write/rollback bytes proven by these materials.
+Projection not admitted as raw. Existing B raw inspection NOT_RUN. Owner path, DB/ACL/role approval HOLD. No downloads or re-run of the 4668091 owner controls.
