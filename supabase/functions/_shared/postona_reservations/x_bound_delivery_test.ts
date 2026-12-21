@@ -154,3 +154,28 @@ test("B8 asked to stop: the rest is handed back unsent", async () => {
   assert.deepEqual(w.released, [uuid(82)]);
   assert.equal(report.stopped, true);
 });
+
+
+test("B9 the worker binds each credential lookup to its own claim; a refusal never sends or retries unbound", async () => {
+  const w = world([{ id: uuid(91), pin: GEN_A }, { id: uuid(92), pin: GEN_A }]);
+  const p = publisher({ kind: "published", providerPostId: "1" });
+  const reads: unknown[] = [];
+  const credentials: XPostingGenerationCredentialSource = {
+    available: true,
+    credentialFor(account, attempt) {
+      reads.push([account, attempt]);
+      if (account === "acct-91" && attempt?.reservationId === uuid(91) && attempt.leaseToken === uuid(900)) {
+        return Promise.resolve({ token: TOKEN, generation: GEN_A });
+      }
+      return Promise.resolve(null);
+    },
+  };
+  const report = await runBoundXReservationDelivery({ store: w.store, credentials, publisherFor: p.publisherFor, worker: "w" });
+  assert.deepEqual(reads, [
+    ["acct-91", { reservationId: uuid(91), leaseToken: uuid(900) }],
+    ["acct-92", { reservationId: uuid(92), leaseToken: uuid(901) }],
+  ]);
+  assert.equal(report.sends, 1);
+  assert.deepEqual(p.sent.map(({ account }) => account), ["acct-91"]);
+  assert.deepEqual(w.finished[1], { id: uuid(92), outcome: "failed_before_send", code: "X_CREDENTIALS_UNAVAILABLE", postId: null });
+});

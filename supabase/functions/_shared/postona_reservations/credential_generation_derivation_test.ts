@@ -55,3 +55,21 @@ test("D4 a source that is not exactly available with credentialFor stays not con
     assert.equal(xGenerationSourceFromG4Raw(s), X_GENERATION_CREDENTIALS_NOT_CONNECTED);
   }
 });
+
+
+test("D5 a claim-bound X lookup forwards the exact attempt once, without an unbound fallback", async () => {
+  const attempt = { reservationId: STATE, leaseToken: "00000000-0000-4000-8000-000000000050", sessionId: STATE };
+  const reads: unknown[] = [];
+  let refused = false;
+  const source = xGenerationSourceFromG4Raw({
+    available: true,
+    credentialFor(account: string, claim: unknown) {
+      reads.push([account, claim]);
+      return refused ? Promise.reject(new Error("REFUSED")) : Promise.resolve({ token: "fake-x-token-0123456789", g4Generation: "g4x1:42" });
+    },
+  });
+  assert.deepEqual(await source.credentialFor("acct-1", attempt), { token: "fake-x-token-0123456789", generation: X42 });
+  refused = true;
+  assert.equal(await source.credentialFor("acct-1", attempt), null);
+  assert.deepEqual(reads, [["acct-1", attempt], ["acct-1", attempt]]);
+});

@@ -1,0 +1,15 @@
+{
+  "archive": "postona-a09-x-late-success-5969295-rereview-NON_APPLY.tar.gz",
+  "archive_sha256": "ab25eb1b77169cb59bbb31985de4c89c959484b70452a6f360c67b11380a6de8",
+  "replay_members_verified": {
+    "replay/checks/a09-x-late-success/PINS.NON_APPLY.json": "864196ce28e37d87bcc94f4c320fb29f5e8bb9964998cd9fb9a7909d8c37845f",
+    "replay/checks/a09-x-late-success/README.NON_APPLY.md": "e9b8405285b39a5d7393faf2fe4cbbd3b0b2a6a9cbdb51d772d3021d44b84726",
+    "replay/checks/a09-x-late-success/reconciliation.ts": "603be0c871d15b4d31b7f027b49c8af922f55c91f3d272d5ff0a47e1726630e6",
+    "replay/checks/a09-x-late-success/reconciliation_test.ts": "15c8512d95d181dd831b59ca554f4d18c7b4d993cc85a196f738628ba80a24b6",
+    "replay/checks/a09-x-late-success/sql/01-g4-read.NON_APPLY.sql": "920192d3a21b35be5d38231325c498c3c7fd2f54939668acf36b5fd2ce55a444",
+    "replay/checks/a09-x-late-success/sql/02-common-pair.NON_APPLY.sql": "3b6483965e9578eb07442710468a35a08a67912e9dfa8435f2e7d73713af73a3",
+    "replay/checks/a09-x-late-success/sql/03-g3-journal.NON_APPLY.sql": "47887a9f7d9a81bf4355540a808c485d80594b516991c46e0531218ff03b0abf",
+    "replay/checks/a09-x-single-terminal/transition.ts": "df17d08bdef2878c7fe7101c5beaaf380cb708f7af0eb1af921b35aab1cc810e"
+  },
+  "review_head": "596929551a511291422ec3d498dc00b721ef200c"
+}

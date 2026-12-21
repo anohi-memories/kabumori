@@ -1,0 +1,133 @@
+{
+  "authorizes_execution": false,
+  "b_overlay_sha256": "8171ce7a1a39711db16ba6444fecc9110ac9da98b3a6e66fdf23637766ec3139",
+  "closed_candidate": {
+    "live_positive_branch": false,
+    "prosrc_sha256": "ea790a268c45442d2c4c31958886500957c6197eecd575b8034454005b6614c9",
+    "sql_sha256": "28e506978a1f2b2a5df9f9e0e177c848e2672e60d44b8241015500a9a17756c2"
+  },
+  "decision": "HOLD_NON_APPLY",
+  "g3_13": {
+    "bytes": 5048,
+    "call_line": 59,
+    "expected_callee_prosrc_sha256": "73c82aace742cadb189fd6f25e38a5e2b5aa90e24948e19a381093c502326630",
+    "json_fields": [
+      "outcome",
+      "run",
+      "occurrence",
+      "scheduledAt",
+      "consent",
+      "settingsVersion",
+      "revocationVersion",
+      "budgetSlot"
+    ],
+    "pin": {
+      "blob": "0a99e23245ed81c3bf608f75d558571ae949b5bc",
+      "head": "8dfc228c62e9f00fdb51469f6e14b05c15a48ff7",
+      "path": "checks/x-atomic-issue/atomic-final/sql/13-g3-invoker.NON_APPLY.sql",
+      "reviewed_predecessor": {
+        "blob": "bcbc754002e57d8a27782f9863ff61b0bd39de66",
+        "head": "34b8a28ff0e235bf130d5e93de9b81ef38e3a0d1",
+        "path": "checks/x-atomic-issue/atomic-final/sql/13-g3-invoker.NON_APPLY.sql",
+        "sha256": "1f101ac73db73814e9215f14f81e8bed742dc24e4eefaa67042a05acf14eaeab"
+      },
+      "sha256": "5a34d4c2c7a092f27020c3ce7c6f1af85177b0a2d8615ea4556d87fac6a2382b"
+    },
+    "result": "RETURNS TABLE ( outcome text, run_id uuid, occurrence_id uuid, scheduled_at text, consent_id uuid, settings_version text, revocation_version text, budget_slot integer )"
+  },
+  "g5_expected_raw": {
+    "pin": {
+      "blob": "f2a6374c504822c790406c2e01e557eefc36dff9",
+      "head": "8dfc228c62e9f00fdb51469f6e14b05c15a48ff7",
+      "path": "checks/x-atomic-issue/atomic-final/sql/12-g5-orchestrate.NON_APPLY.sql",
+      "reviewed_predecessor": {
+        "blob": "76e0000207fdd56bad93fbf93d5d8775978bc010",
+        "head": "34b8a28ff0e235bf130d5e93de9b81ef38e3a0d1",
+        "path": "checks/x-atomic-issue/atomic-final/sql/12-g5-orchestrate.NON_APPLY.sql",
+        "sha256": "de387e22858df6de901881757171f9adc1b2247b6bc7a55d3bb3b76837d19fb1"
+      },
+      "sha256": "ff89cbdacb118e256d4f06a4b23f5d8fbb1596186e9d9c3419b36e1bf49449c6"
+    },
+    "verified": false
+  },
+  "g5_raw_supporting_pins": {
+    "c433_link": {
+      "blob": "79a634fef96b61d17f6eee354794985659244287",
+      "bytes": 13934,
+      "commit": "c433b61181e7f0714a4b550150bcf447381ff09f",
+      "path": "checks/g5-generation-provider-link/sql/01-g5-forward.NON_APPLY.sql",
+      "sha256": "847303c5ae5cc29c14780803b367b82bac98b7115a50af07ac573531657dddb4"
+    },
+    "capacity": {
+      "blob": "cd940998c019aab401bf87775b45e0b82c9415c4",
+      "bytes": 16873,
+      "commit": "a63cc16472ecf5d4e2a4c9bad84b8558664154b2",
+      "path": "checks/g5-mock-capacity/sql/01-g5-mock-capacity-forward.NON_APPLY.sql",
+      "sha256": "3c7a60a8f6bb02b5c09c131878a59375a4a8f7efe5489dbf31ef24011700df93"
+    },
+    "capacity_b": {
+      "blob": "472244027eaf5fb767f3b3910ba1e8fb23df67ec",
+      "bytes": 17811,
+      "commit": "a63cc16472ecf5d4e2a4c9bad84b8558664154b2",
+      "path": "checks/joint-ab/section6/B/sql/01-g5-capacity-empty-forward.NON_APPLY.sql",
+      "sha256": "592c291acb2628832e774274aef3e73fa2858ac61da9319f0912cf218d68ee15"
+    },
+    "durable_confirm_v5": {
+      "blob": "6b4307c3b3f7f04d174ac5bc5fc2c51f57b5c725",
+      "bytes": 20385,
+      "commit": "e5550f8cab2ea3868acdf2019b77939e8068c61e",
+      "path": "consent-v5-forward.NON_APPLY.sql",
+      "sha256": "65f7ccfa86bac3f10c5b887b7a0e4ab54e68a91b0977b0a30b4b0fc4a2826aff"
+    },
+    "durable_scope_ddl": {
+      "blob": "3db0ac57201580e8863852b8e982426bfad90c5c",
+      "bytes": 36576,
+      "commit": "e5550f8cab2ea3868acdf2019b77939e8068c61e",
+      "path": "supabase/candidates/postona_ai_personal_save/durable-consent-forward.NON_APPLY.sql",
+      "sha256": "0c5e90daffedf1216e8eca800791674bdcb7986cddf9b9778e21a3a638f818e3"
+    }
+  },
+  "g5_review_projection": {
+    "body_sha256": "f88aba1c6cf108a866eda3b91f0cc33460b55565f0db17945e38831095ae7f69",
+    "bytes": 20188,
+    "result": "RETURNS jsonb",
+    "sha256": "9eb03f5e917bf7ff8f2dede7f4dce8cfbf341dea3b86b148552afc4b701fa84f",
+    "signature": "private.postona_x_generation_context_lock_v1(uuid)"
+  },
+  "independent_readback": {
+    "adopted": false,
+    "pin": {
+      "blob": "95b59c8662cdfb89e0b9f676021a5894a6a742b8",
+      "head": "dda191f120ee0f3dda1543e6be57b4d5281f0b08",
+      "path": "checks/x-atomic-issue/atomic-final/sql/09-g5-binder-and-readback.NON_APPLY.sql",
+      "sha256": "45637b4550d6e0fec568a935538e2ca6282d4dddc489fb410655257695019d3c"
+    },
+    "signature": "private.postona_x_claim_committed_read_v1(uuid)"
+  },
+  "missing_evidence": [
+    "schedule_evidence",
+    "shared_provider_source",
+    "durable_owner_and_writers",
+    "claim_login",
+    "acl"
+  ],
+  "physical_pg17": "NOT_RUN",
+  "schedule_reader": {
+    "pin": {
+      "blob": "a456b0e2a14b95c7daa234b2076705572f2b82ed",
+      "head": "8dfc228c62e9f00fdb51469f6e14b05c15a48ff7",
+      "path": "checks/x-atomic-issue/schedule-owner/sql/01-g5-schedule-prefix.NON_APPLY.sql",
+      "reviewed_predecessor": {
+        "blob": "fafc50916133fd696e658e2ca9277bbd6586b3a2",
+        "head": "34b8a28ff0e235bf130d5e93de9b81ef38e3a0d1",
+        "path": "checks/x-atomic-issue/schedule-owner/sql/01-g5-schedule-prefix.NON_APPLY.sql",
+        "sha256": "9ef51c86f17431cd73453f038fc828a2eecb2acfcb6994e00829adae6dbbc8d5"
+      },
+      "sha256": "daf03f16909af706e6214c47dd0b5e354a4641cf301b014c8feb114310a21ee9"
+    },
+    "projection_sha256": "ef49d883095e8d6108966e6b8cc5a0ae61a618c56b0cafab6e76b73d30f9a910",
+    "raw_verified": false,
+    "result": "RETURNS private.postona_x_generation_schedule_bindings_v1",
+    "signature": "private.postona_x_generation_schedule_binding_v1(uuid)"
+  }
+}

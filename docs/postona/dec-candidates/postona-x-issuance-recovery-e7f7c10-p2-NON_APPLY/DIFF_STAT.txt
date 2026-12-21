@@ -1,0 +1,10 @@
+ X-ISSUANCE-RECOVERY.NON_APPLY.md                   |  12 +-
+ sql/x-issuance-recovery/MANIFEST.NON_APPLY.json    |  43 ++-
+ sql/x-issuance-recovery/SOURCE-PINS.NON_APPLY.json |  24 ++
+ sql/x-issuance-recovery/restore_sources.py         |   2 +-
+ sql/x-issuance-recovery/verify.py                  | 194 ++++++++++--
+ sql/x-issuance-recovery/verify_inputs_test.py      |  44 +++
+ ...rsonal-daily-a09-issuance-recovery.NON_APPLY.ts |  76 +++--
+ .../personal-daily-a09-issuance-recovery_test.ts   | 329 ++++++++++++++++-----
+ .../personal-daily-a09-worker.NON_APPLY.ts         |  16 +-
+ 9 files changed, 605 insertions(+), 135 deletions(-)

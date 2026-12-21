@@ -1,0 +1,631 @@
+diff --git a/X-ISSUANCE-RECOVERY.NON_APPLY.md b/X-ISSUANCE-RECOVERY.NON_APPLY.md
+index 5f2c193a37850b9bb0791ba7443ae8fe707ec95d..e204f16046f1275d919af749364ce0a38a821d13 100644
+--- a/X-ISSUANCE-RECOVERY.NON_APPLY.md
++++ b/X-ISSUANCE-RECOVERY.NON_APPLY.md
+@@ -25,9 +25,18 @@ BはAのデータ・fixture・証拠を持ち込まず、既存の空構造に
+ 
+ ## 権限と撤回の候補条件
+ 
+-独立 reader は専用の直接 LOGIN とし、NOINHERIT と owner への所属・SET 到達なしを実測時に確認する。管理 operator に必要な場合の owner 交代は承認済みの主体だけに SET を許し、INHERIT・ADMIN を許さない候補。現時点のロール・権限変更はない。
++固定 stage 08/10 は非super LOGIN から G3 owner と前段 owner への SET 到達を拒否する。既存承認済みの所有者経路を原本・実効ACLで採択するまで **HOLD**。A/B の所有者分離を維持する。独立 reader の直接 LOGIN と owner への所属・SET 到達なしは未実測。
+ 
+-撤回時は Worker 入口を先に止め静止を独立確認し、この追加だけの EXECUTE と不可欠な USAGE を外して実効閉鎖を確認する。その後、所有者別に発行回復の G3 → G5 の限定定義を撤回し、別接続で不在を確認する。実 LOGIN、ACL、実カタログ、Unix socket と再起動世代、FORCE RLS、共有模擬容量の受入は HOLD。
++撤回手順の前提は Worker の `issuanceRecovery: null` の明示、またはジョブ停止と独立した静止確認。プロパティ欠落／`undefined` は既存 reader 選択の入力として扱う。続いて、この追加だけの EXECUTE と不可欠な USAGE を外して実効閉鎖を確認する。その後、所有者別に発行回復の G3 → G5 の限定定義を撤回し、別接続で不在を確認する。実 LOGIN、ACL、実カタログ、Unix socket と再起動世代、FORCE RLS、共有模擬容量の受入は HOLD。
++
++## system_identifier の型条件
++
++ローカル PostgreSQL 17.11 の bootstrap catalog `share/postgresql@17/postgres.bki` の
++`pg_control_system`（OID 3441）の第3 OUT 引数 `system_identifier` は OID 20。
++同カタログの OID 20 は `int8`（signed bigint）。候補 SQL はその列を text で返す。
++この入口が既に要求していた正の10進正規形を維持し、最大値を 9223372036854775807 に制限する。
++符号・先頭ゼロ・空白・数値への暗黙変換を受け付けない。
++この根拠はインストール済みの静的カタログ原本。物理 PG17 の属性・volatility・ロック挙動は未観測。
+ 
+ ## 無通信再現
+ 
+diff --git a/sql/x-issuance-recovery/MANIFEST.NON_APPLY.json b/sql/x-issuance-recovery/MANIFEST.NON_APPLY.json
+index 0d6b01da476fa60fc1342e25a4c950b74fd028cf..2c75eee923b9b14e3dcf761c35a9692735e70ecd 100644
+--- a/sql/x-issuance-recovery/MANIFEST.NON_APPLY.json
++++ b/sql/x-issuance-recovery/MANIFEST.NON_APPLY.json
+@@ -97,15 +97,25 @@
+     ],
+     "role_membership_candidate": {
+       "reader_session_identity": "dedicated direct NOINHERIT LOGIN only",
+-      "future_operator_to_owner": "INHERIT FALSE, SET TRUE, ADMIN FALSE; exact approved operator only",
+       "reader_to_owner": "no membership, inherited access, or SET",
+       "observed": null
+     },
+     "withdrawal_order_candidate": [
+-      "Disable Worker recovery entry and verify quiescence independently",
++      "Set issuanceRecovery explicitly to null or stop the job; verify quiescence independently before withdrawal",
+       "Withdraw only this addition's EXECUTE and indispensable USAGE; observe effective closure",
+       "Drop exact G3 function then exact G5 function in their owner lanes; independently verify absence"
+-    ]
++    ],
++    "existing_owner_route": {
++      "status": "HOLD_EXISTING_OWNER_ROUTE_UNADOPTED",
++      "approved": false,
++      "source_pin": null,
++      "observed_acl": null
++    },
++    "disable_recovery": {
++      "method": "explicit_null_or_job_stop",
++      "issuanceRecovery": null,
++      "observed": null
++    }
+   },
+   "source_evidence": {
+     "review_heads": [
+@@ -155,5 +165,9 @@
+         "shared mock capacity under X and Threads"
+       ]
+     }
++  },
++  "physical_validation": {
++    "volatility_and_locking": "NOT_RUN",
++    "real_owner_route_and_effective_acl": "NOT_RUN"
+   }
+ }
+diff --git a/sql/x-issuance-recovery/verify.py b/sql/x-issuance-recovery/verify.py
+index a7f63363635a1b01bbd74145b8900f1f6e3fae4f..5ef592c36500eb2205c91586da6b37e43449c1db 100644
+--- a/sql/x-issuance-recovery/verify.py
++++ b/sql/x-issuance-recovery/verify.py
+@@ -25,6 +25,33 @@ RAW = {
+     "dccb-13-g3-invoker": "dccb-13-g3-invoker.RAW.sql",
+ }
+ 
++UNVERIFIED = {
++    "g5_schedule": ("34-01-g5-schedule-prefix", "dccb-01-g5-schedule-prefix"),
++    "g5_binder": ("34-09-g5-binder-and-readback",),
++}
++# Lex the fixed PL/pgSQL reader subset. Quoted identifiers, block comments,
++# alternative JSON operators and dynamic SQL require a new review contract.
++TOKEN = re.compile(r"\s+|--[^\n]*|'(?:''|[^'\\])*'|[a-z_][a-z_0-9]*|[0-9]+|->>|::|:=|<>|[.,();=~<>]",
++                   re.ASCII | re.I)
++CATALOG_RANGES = (
++    "from pg_catalog . pg_roles r where",
++    "from pg_catalog . pg_database d where",
++    "from pg_catalog . pg_control_system ( ) s )",
++)
++CATALOG_FIELDS = {
++    "r": {"rolname", "rolcanlogin", "rolsuper", "rolbypassrls", "rolcreaterole"},
++    "d": {"oid", "datname"}, "s": {"system_identifier"},
++}
++CATALOG_FUNCTIONS = {
++    "pg_has_role", "current_setting", "pg_current_xact_id_if_assigned", "pg_is_in_recovery",
++    "inet_server_addr", "pg_postmaster_start_time", "current_database", "pg_xact_status",
++    "pg_visible_in_snapshot", "pg_current_snapshot",
++}
++DATA_FUNCTIONS = {
++    "jsonb_build_object", "pg_xact_status", "pg_visible_in_snapshot",
++    "pg_current_snapshot", "pg_backend_pid",
++}
++
+ # Exact columns and types read by the proposed functions. An alias without a
+ # source declaration, or a new read outside this contract, fails closed.
+ RELATIONS = {
+@@ -60,6 +87,7 @@ PROOF_READ = set("""
+     occurrence_id owner_id workspace_id account_id provider_user_id credential_generation
+     consent_id scheduled_at
+ """.split())
++# The source writer supplies these additional keys to other owner contracts.
+ PROOF_WRITE = PROOF_READ | set("""
+     intent_source_sha256 fixture_sha256 consent_settings_version revocation_version terms_sha256
+     stop_epoch approval_xid consent_revision settings_revision settings_sha256 content_revision
+@@ -126,6 +154,7 @@ def verify_pair(lane, row, ecpg):
+                     f"{lane}: mutation or role change in reader")
+             require(b"pg_catalog.pg_xact_status(" in body and b"pg_catalog.pg_visible_in_snapshot(" in body
+                     and b"v_reader_login CONSTANT name := NULL;" in body, f"{lane}: recovery proof drift")
++            inspect_reader_body(lane, body.decode())
+             if lane == "g5":
+                 require(b"v_schedule CONSTANT jsonb := NULL;" in body, "G5 schedule proof unbound")
+             expected = ["begin", "do", "do", "create", "revoke", "do", "rollback"]
+@@ -136,7 +165,6 @@ def verify_pair(lane, row, ecpg):
+             expected = ["begin", "do", "do", "drop", "rollback"]
+         parse_outer(ecpg, expected, outer)
+         print(f"{record['path']}: {' '.join(expected)}; SHA-256 {record['sha256']}")
+-    return body.decode()
+ 
+ 
+ def ordered(source, label, *anchors):
+@@ -154,18 +182,100 @@ def pinned_raw(path, pin, key):
+     return raw.decode()
+ 
+ 
+-def check_relation(source, name, expected, body, alias):
++def lex_reader(body):
++    tokens = []
++    offset = 0
++    while offset < len(body):
++        found = TOKEN.match(body, offset)
++        require(found is not None, "candidate reader contains unsupported SQL syntax")
++        value = found[0]
++        offset = found.end()
++        if value.isspace() or value.startswith("--"):
++            continue
++        if value.startswith("'"):
++            previous = body[found.start() - 1:found.start()]
++            require(not re.fullmatch(r"[a-zA-Z_0-9]", previous)
++                    and (not tokens or not tokens[-1].startswith("'")),
++                    "ambiguous SQL literal form")
++            tokens.append(value)
++        else:
++            tokens.append(value.lower())
++    require(not set(tokens) & {"execute", "perform", "call", "lock", "with", "lateral", "union",
++                               "intersect", "except", "only", "tablesample", "using"},
++            "candidate reader contains unsupported SQL syntax")
++    return tokens
++
++
++def inspect_reader_body(lane, body):
++    tokens = lex_reader(body)
++    aliases = RELATIONS[lane]
++    alias_names = ("l", "c") if lane == "g5" else ("e", "r")
++    declarations = CATALOG_RANGES + tuple(
++        f"{side} {aliases[alias][1].replace('.', ' . ')} {alias} {end}"
++        for side, alias, end in zip(("from", "join"), alias_names, ("join", "on"))
++    )
++    ranges = [
++        i for i, token in enumerate(tokens)
++        if token == "join" or (token == "from" and tokens[i - 2:i] != ["is", "distinct"]
++                               and tokens[i - 3:i] != ["is", "not", "distinct"])
++    ]
++    require(len(ranges) == len(declarations), f"{lane}: undeclared FROM/JOIN or unsupported range syntax")
++    range_names = set()
++    for index, text in zip(ranges, declarations):
++        words = text.split()
++        require(tokens[index:index + len(words)] == words, f"{lane}: candidate query alias or relation drift")
++        range_names.update(range(index + 1, index + len(words) - 1))
++    marker = ["select", "pg_catalog", ".", "jsonb_build_object", "("]
++    starts = [i for i in range(len(tokens)) if tokens[i:i + len(marker)] == marker]
++    require(tokens.count("select") == len(CATALOG_RANGES) + 1
++            and len(starts) == 1 and ranges[-3] < starts[0] < ranges[-2],
++            f"{lane}: candidate reader SELECT drift")
++    end = tokens.index(";", ranges[-1])
++    require(tokens[end + 1:end + 4] == ["return", "v_result", ";"], f"{lane}: unsupported reader terminator")
++    actual = {alias: set() for alias in aliases}
++    keys = set()
++    for i, token in enumerate(tokens):
++        if i in range_names:
++            continue
++        data_query = starts[0] <= i < end
++        columns = aliases if data_query else CATALOG_FIELDS
++        if token in columns:
++            require(tokens[i + 1:i + 2] == ["."], f"{lane}: ambiguous bare alias: {token}")
++        if tokens[i + 1:i + 2] == ["."]:
++            field = tokens[i + 2]
++            if token == "pg_catalog":
++                functions = DATA_FUNCTIONS if data_query else CATALOG_FUNCTIONS
++                require(field in functions and tokens[i + 3] == "(",
++                        f"{lane}: undeclared qualified name: {token}.{field}")
++            else:
++                require(token in columns, f"{lane}: undeclared alias: {token}")
++                if data_query:
++                    actual[token].add(field)
++                else:
++                    require(field in CATALOG_FIELDS[token], f"{lane}: undeclared catalog column: {token}.{field}")
++        if token == "prelock_proof":
++            require(data_query and lane == "g3" and tokens[i - 2:i] == ["e", "."]
++                    and tokens[i + 1] == "->>"
++                    and re.fullmatch(r"'[a-z_][a-z_0-9]*'", tokens[i + 2]),
++                    "G3 reader: unsupported prelock proof access")
++            keys.add(tokens[i + 2][1:-1])
++        if token == "->>":
++            require((lane == "g3" and tokens[i - 3:i] == ["e", ".", "prelock_proof"])
++                    or (lane == "g5" and tokens[i - 1] == "v_schedule" and tokens[i + 1].startswith("'")),
++                    f"{lane}: unsupported JSON field access")
++    if lane == "g3":
++        require(keys == PROOF_READ, "G3 reader: prelock proof key drift")
++    for alias, (_, name, expected) in aliases.items():
++        require(actual[alias] == set(expected), f"{name}: accessed column drift")
++
++
++def check_relation(source, name, expected):
+     _, found, tail = source.partition(f"CREATE TABLE {name} (\n")
+     require(found and "\n);" in tail, f"{name}: exact CREATE TABLE missing")
+     ddl = tail.split("\n);", 1)[0]
+     typed = dict(re.findall(r"(?m)^  ([a-z_][a-z_0-9]*) ([a-z][a-z0-9]*)\b", ddl))
+-    _, found, query = body.partition("SELECT pg_catalog.jsonb_build_object(")
+-    require(found and re.search(rf"\b(?:FROM|JOIN) {re.escape(name)} {alias}\b", query),
+-            f"{name}: candidate query alias drift")
+-    actual = set(re.findall(rf"\b{alias}\.([a-z_][a-z_0-9]*)\b", query))
+-    require(actual == set(expected) and all(typed.get(k) == t for k, t in expected.items()),
+-            f"{name}: accessed or declared column/type drift")
+-    print(f"{name}: {len(actual)} read columns verified")
++    require(all(typed.get(k) == t for k, t in expected.items()), f"{name}: declared column/type drift")
++    print(f"{name}: {len(expected)} read columns verified")
+ 
+ 
+ def check_claim(sources):
+@@ -189,36 +299,46 @@ def check_claim(sources):
+     print("Fixed claim, stage 02 and stage 13: exact signature and predecessor/installed body hashes, legacy read/insert and return anchors verified")
+ 
+ 
+-def verify_sources(directory, bodies, evidence):
+-    pins = json.loads((ROOT / "SOURCE-PINS.NON_APPLY.json").read_bytes())
+-    require(set(evidence["raw_checked"]) == set(RAW), "manifest raw coverage drift")
++def verify_source_classification(pins, evidence):
++    verified = evidence["raw_checked"]
++    pending = evidence["unverified_raw"]
++    flattened = [key for group in pending.values() for key in group]
++    require(len(verified) == len(set(verified)) and set(verified) == set(RAW)
++            and len(flattened) == len(set(flattened))
++            and set(verified).isdisjoint(flattened)
++            and {group: tuple(keys) for group, keys in pending.items()} == UNVERIFIED
++            and set(pins) == set(verified) | set(flattened),
++            "SOURCE-PINS coverage is not complete and disjoint")
++    for key, source in pins.items():
++        pin = source["pin"]
++        raw = key in RAW
++        require(source["raw_verified"] is raw and pin.get("redacted", False) is (not raw)
++                and source.get("observed") is None, f"{key}: raw/unverified evidence classification differs")
++
++
++def verify_sources(directory, pins):
+     sources = {}
+     for key, filename in RAW.items():
+-        source = pins[key]
+-        require(source["raw_verified"] is True and not source["pin"].get("redacted"),
+-                f"{key}: raw input is not classified as original")
+-        sources[key] = pinned_raw(directory / filename, source["pin"], key)
++        sources[key] = pinned_raw(directory / filename, pins[key]["pin"], key)
+         print(f"{key}: exact raw source verified")
+-    for group, keys in evidence["unverified_raw"].items():
++    projections = set()
++    for group, keys in UNVERIFIED.items():
+         for key in keys:
+-            source = pins[key]
+-            pin = source["pin"]
+-            require(source["raw_verified"] is False and pin["redacted"],
+-                    f"{key}: unadopted source classification differs")
+-            # Current pin admits no raw contract for this role. An input in the
+-            # raw slot must not turn a projection into evidence.
+-            require(not (directory / (key + ".RAW.sql")).exists(), f"{key}: unadopted source in raw slot")
++            pin = pins[key]["pin"]
++            require(not any((directory / (key + suffix)).exists() for suffix in (".RAW.sql", ".sql")),
++                    f"{key}: unadopted source in raw slot")
+             projection = directory / (key + ".PROJECTION.sql")
++            projections.add(projection.name)
+             if projection.exists():
+                 raw = projection.read_bytes()
+                 require((len(raw), digest(raw)) == (pin["projection_bytes"], pin["projection_sha256"]),
+                         f"{key}: projection bytes differ")
+             print(f"{group}/{key}: UNVERIFIED_RAW (projection excluded from coverage)")
+-    for lane, aliases in RELATIONS.items():
+-        for alias, (key, relation, expected) in aliases.items():
+-            check_relation(sources[key], relation, expected, bodies[lane], alias)
+-    require(set(re.findall(r"e\.prelock_proof->>'([a-z_]+)'", bodies["g3"])) == PROOF_READ,
+-            "G3 reader: prelock proof key drift")
++    unknown = {file.name for file in directory.glob("*.sql")} - set(RAW.values()) - projections
++    require(not unknown, f"undeclared SQL inputs: {', '.join(sorted(unknown))}")
++    for aliases in RELATIONS.values():
++        for key, relation, expected in aliases.values():
++            check_relation(sources[key], relation, expected)
+     writer = sources["34-10-g3-write"]
+     _, present, rest = writer.partition("v_proof := pg_catalog.jsonb_build_object(")
+     require(present, "G3 stage 10: proof construction missing")
+@@ -237,6 +357,10 @@ def verify_sources(directory, bodies, evidence):
+             "PERFORM private.postona_x_bind_generation_receipt_v1(v_run.run_id,(p->>'receipt')::uuid)")
+     ordered(sources["34-08-g3-evidence"], "G3 stage 08 immutability",
+             "schedule_id uuid NOT NULL UNIQUE", "ENABLE ALWAYS TRIGGER x_new_evidence_immutable")
++    for key in ("34-08-g3-evidence", "34-10-g3-write"):
++        ordered(sources[key], f"{key} owner separation",
++                "r.rolcanlogin AND NOT r.rolsuper",
++                "pg_catalog.pg_has_role(r.oid,v_previous_owner,'SET') OR pg_catalog.pg_has_role(r.oid,v_owner,'SET')")
+     ordered(sources["g3_week"], "G3 runs FORCE RLS",
+             "ALTER TABLE postona_x_resv.ai_personal_daily_runs_v1 FORCE ROW LEVEL SECURITY")
+     ordered(sources["c433_link"], "G5 link uniqueness", "UNIQUE (capacity_receipt_id,provider)")
+@@ -259,15 +383,39 @@ def main():
+             and plan["reader_acl"]["granted"] is False and plan["reader_acl"]["effective_login"] is None
+             and plan["sql_review_order"] == {"forward": ["g5", "g3"], "rollback": ["g3", "g5"]},
+             "manifest closure or forward/rollback order differs")
+-    evidence = plan["source_evidence"]["xid_and_scope_evidence"]
+-    require(evidence["status"] == "HOLD_UNVERIFIED_END_TO_END"
++    reader = plan["reader_acl"]
++    membership = reader["role_membership_candidate"]
++    owner_route = reader["existing_owner_route"]
++    require(set(membership) == {"reader_session_identity", "reader_to_owner", "observed"}
++            and membership["reader_session_identity"] == "dedicated direct NOINHERIT LOGIN only"
++            and membership["reader_to_owner"] == "no membership, inherited access, or SET"
++            and all(item is None for item in (membership["observed"], reader["observed_role_membership"],
++                                              reader["effective_acl"]))
++            and owner_route == {"status": "HOLD_EXISTING_OWNER_ROUTE_UNADOPTED", "approved": False,
++                                "source_pin": None, "observed_acl": None}
++            and owner_route["approved"] is False,
++            "owner route or effective ACL is unadopted")
++    require(reader["disable_recovery"] == {"method": "explicit_null_or_job_stop",
++                                          "issuanceRecovery": None, "observed": None},
++            "recovery stop must specify explicit null or job stop")
++    require(plan["physical_validation"] == {"volatility_and_locking": "NOT_RUN",
++                                            "real_owner_route_and_effective_acl": "NOT_RUN"},
++            "physical owner route or locking result is unobserved")
++    sources = plan["source_evidence"]
++    evidence = sources["xid_and_scope_evidence"]
++    require(sources["source_pins"] == "SOURCE-PINS.NON_APPLY.json"
++            and sources["g5_schedule_owner_source_adopted"] is False and sources["g5_x_binder_raw_verified"] is False
++            and evidence["status"] == "HOLD_UNVERIFIED_END_TO_END"
+             and evidence["locally_verified_columns_are_sufficient"] is None
+             and evidence["new_evidence_ddl_needed"] is None, "unverified evidence marked conclusive")
+-    bodies = {lane: verify_pair(lane, plan["stages"][lane], args.ecpg) for lane in ("g5", "g3")}
++    pins = json.loads((ROOT / "SOURCE-PINS.NON_APPLY.json").read_bytes())
++    verify_source_classification(pins, evidence)
++    for lane in ("g5", "g3"):
++        verify_pair(lane, plan["stages"][lane], args.ecpg)
+     if args.verified_sources is None:
+         print("Raw owner-source reproduction: NOT_RUN (no input directory)")
+     else:
+-        verify_sources(args.verified_sources, bodies, evidence)
++        verify_sources(args.verified_sources, pins)
+     print("G5 schedule and 09 binder raw inputs unadopted; HOLD_NON_APPLY; live PG17 NOT_RUN.")
+ 
+ 
+diff --git a/sql/x-issuance-recovery/verify_inputs_test.py b/sql/x-issuance-recovery/verify_inputs_test.py
+index 2a3ac0d82dac81122e06f773a11429ed9ae3364f..0cc577639341096fbf4375eea0ff1c6c0d6e77ce 100644
+--- a/sql/x-issuance-recovery/verify_inputs_test.py
++++ b/sql/x-issuance-recovery/verify_inputs_test.py
+@@ -1,5 +1,7 @@
+ """Run the offline verifier against altered copies of pinned source inputs."""
+ import argparse
++from hashlib import sha256
++import json
+ from pathlib import Path
+ import shutil
+ import subprocess
+@@ -7,6 +9,103 @@ import sys
+ import tempfile
+ 
+ 
++def refuse(command, label, expected):
++    reply = subprocess.run(command, capture_output=True, text=True, check=False)
++    if reply.returncode != 1 or expected not in reply.stderr:
++        raise SystemExit(f"{label}: wrong refusal or exit code: {reply.stderr}")
++    print(f"{label}: refused (exit 1)")
++
++
++def changed_reader(directory, before, after):
++    plan = directory / "MANIFEST.NON_APPLY.json"
++    fixture = json.loads(plan.read_bytes())
++    stage = fixture["stages"]["g3"]
++    forward = directory / stage["forward"]["path"]
++    reverse = directory / stage["rollback"]["path"]
++    opening, body, closing = forward.read_bytes().split(b"$recovery$")
++    changed = body.replace(before.encode(), after.encode(), 1)
++    assert changed != body
++    replacement = b"$recovery$".join((opening, changed, closing))
++    body_pin = sha256(changed).hexdigest()
++    new_reverse = reverse.read_bytes().replace(stage["candidate_prosrc_sha256"].encode(), body_pin.encode())
++    # Re-pin the local mutation so the actual verifier must examine its SQL
++    # body, rather than merely observe a mismatch with the old digest.
++    stage["candidate_prosrc_sha256"] = body_pin
++    stage["forward"]["sha256"] = sha256(replacement).hexdigest()
++    stage["rollback"]["sha256"] = sha256(new_reverse).hexdigest()
++    forward.write_bytes(replacement)
++    reverse.write_bytes(new_reverse)
++    plan.write_text(json.dumps(fixture))
++
++
++def mutate_record(directory, filename, keys, replacement):
++    file = directory / filename
++    data = json.loads(file.read_bytes())
++    target = data
++    for key in keys[:-1]:
++        target = target[key]
++    target[keys[-1]] = replacement
++    file.write_text(json.dumps(data))
++
++
++def review_controls(verify, work, ecpg):
++    manifest = "MANIFEST.NON_APPLY.json"
++    pins = "SOURCE-PINS.NON_APPLY.json"
++    mutations = (
++        ("extra digit-bearing proof key", "WHERE e.schedule_id",
++         "WHERE e.prelock_proof->>'proof_v2' IS NOT NULL AND e.schedule_id",
++         "prelock proof key drift"),
++        ("alternate proof accessor", "(e.prelock_proof->>'receipt_id')::uuid IS NOT NULL",
++         "jsonb_extract_path_text(e.prelock_proof, 'receipt_id')::uuid IS NOT NULL",
++         "unsupported prelock proof access"),
++        ("computed proof key", "e.prelock_proof->>'receipt_id'",
++         "e.prelock_proof->>('receipt_id')", "unsupported prelock proof access"),
++        ("extra JOIN", "WHERE e.schedule_id",
++         "JOIN private.unknown_relation extra ON true WHERE e.schedule_id",
++         "undeclared FROM/JOIN"),
++        ("comma range", "ai_personal_daily_x_new_evidence_v1 e",
++         "ai_personal_daily_x_new_evidence_v1 e, private.extra q",
++         "candidate query alias or relation drift"),
++        ("undeclared data alias", "WHERE e.schedule_id",
++         "WHERE unknown.marker IS NOT NULL AND e.schedule_id", "undeclared alias"),
++        ("undeclared catalog alias", "WHERE r.rolname", "WHERE unknown.rolname", "undeclared alias"),
++    )
++    evidence = ("source_evidence", "xid_and_scope_evidence")
++    flags = (
++        ("unclassified source pin", pins, ("extra_input",), {}, "SOURCE-PINS coverage"),
++        ("overlapping source classification", manifest, (*evidence, "unverified_raw", "g5_binder"),
++         ["34-09-g5-binder-and-readback", "capacity"], "SOURCE-PINS coverage"),
++        ("missing unverified source", manifest, (*evidence, "unverified_raw", "g5_binder"),
++         [], "SOURCE-PINS coverage"),
++        ("unverified source promoted", pins, ("34-09-g5-binder-and-readback", "raw_verified"),
++         True, "raw/unverified evidence classification differs"),
++        ("unverified source with observed result", pins, ("34-09-g5-binder-and-readback", "observed"),
++         "catalog", "raw/unverified evidence classification differs"),
++        ("binder approval claimed", manifest, ("source_evidence", "g5_x_binder_raw_verified"),
++         True, "unverified evidence marked conclusive"),
++        ("real ACL observation claimed", manifest, ("reader_acl", "role_membership_candidate", "observed"),
++         {}, "owner route or effective ACL"),
++        ("operator SET permission proposed", manifest,
++         ("reader_acl", "role_membership_candidate", "future_operator_to_owner"),
++         "SET TRUE", "owner route or effective ACL"),
++        ("owner route prematurely approved", manifest, ("reader_acl", "existing_owner_route", "approved"),
++         True, "owner route or effective ACL"),
++        ("recovery stop without explicit null", manifest, ("reader_acl", "disable_recovery"),
++         {"method": "explicit_null_or_job_stop", "observed": None}, "recovery stop must specify explicit null"),
++    )
++    for index, (label, before, after, expected) in enumerate(mutations):
++        copy = work / f"body-{index}"
++        shutil.copytree(verify.parent, copy)
++        changed_reader(copy, before, after)
++        refuse([sys.executable, "-B", str(copy / verify.name), "--ecpg", ecpg], label, expected)
++    for index, (label, filename, keys, replacement, expected) in enumerate(flags):
++        copy = work / f"flag-{index}"
++        shutil.copytree(verify.parent, copy)
++        mutate_record(copy, filename, keys, replacement)
++        refuse([sys.executable, "-B", str(copy / verify.name), "--ecpg", ecpg], label, expected)
++    return len(mutations) + len(flags)
++
++
+ def main():
+     parser = argparse.ArgumentParser(description=__doc__)
+     parser.add_argument("sources", type=Path)
+@@ -30,14 +129,10 @@ def main():
+                 (scratch / target).unlink()
+             else:
+                 shutil.copyfile(args.sources / replacement, scratch / target)
+-            output = subprocess.run(
+-                command + ["--verified-sources", str(scratch)],
+-                capture_output=True, text=True, check=False,
+-            )
+-            if output.returncode != 1 or expected not in output.stderr:
+-                raise SystemExit(f"{target}: wrong refusal or exit code")
+-            print(f"{target}: refused (exit 1)")
+-    print("3 source-input controls passed; live PG17 NOT_RUN")
++            refuse(command + ["--verified-sources", str(scratch)], target, expected)
++        reviewed = review_controls(verify, Path(directory), args.ecpg)
++    print(f"{len(cases) + reviewed} source, SQL body and closure controls passed; live PG17 NOT_RUN")
++
+ 
+ 
+ if __name__ == "__main__":
+diff --git a/supabase/candidates/postona_ai_personal_save/personal-daily-a09-issuance-recovery.NON_APPLY.ts b/supabase/candidates/postona_ai_personal_save/personal-daily-a09-issuance-recovery.NON_APPLY.ts
+index 9b0d22d73045f210ea2e62d572ba302b3e97bfab..80dc33bee5300d76a34e5d884b619869a66b3e80 100644
+--- a/supabase/candidates/postona_ai_personal_save/personal-daily-a09-issuance-recovery.NON_APPLY.ts
++++ b/supabase/candidates/postona_ai_personal_save/personal-daily-a09-issuance-recovery.NON_APPLY.ts
+@@ -34,7 +34,6 @@ const READER_LOGIN = "postona_x_issuance_recovery_reader";
+ const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/u;
+ const POSITIVE_TEXT = /^[1-9][0-9]{0,19}$/u;
+ const MAX_BIGINT = 9223372036854775807n;
+-const MAX_UINT64 = 18446744073709551615n;
+ 
+ function positiveIntegerText(value: unknown, max: bigint): value is string {
+   return typeof value === "string" && POSITIVE_TEXT.test(value) &&
+@@ -115,7 +114,8 @@ export async function matchesA09IssuanceRecoveryOnce(
+   const origin = writer.issuanceRecoveryOrigin;
+   if (
+     !origin ||
+-    !positiveIntegerText(origin.systemIdentifier, MAX_UINT64) ||
++    // pg_control_system returns system_identifier as int8 in PG17.
++    !positiveIntegerText(origin.systemIdentifier, MAX_BIGINT) ||
+     !positiveIntegerText(origin.postmasterStartedAtUs, MAX_BIGINT) ||
+     !isUuid(origin.ownerId) || !isUuid(origin.receiptId) ||
+     typeof origin.connectionGeneration !== "string" ||
+diff --git a/supabase/candidates/postona_ai_personal_save/personal-daily-a09-issuance-recovery_test.ts b/supabase/candidates/postona_ai_personal_save/personal-daily-a09-issuance-recovery_test.ts
+index 00c12c7b25c4697c58d42e05f4b5805c35a2ee6b..6574ebe39c3993a2b18c97140d4de9b2c92b667e 100644
+--- a/supabase/candidates/postona_ai_personal_save/personal-daily-a09-issuance-recovery_test.ts
++++ b/supabase/candidates/postona_ai_personal_save/personal-daily-a09-issuance-recovery_test.ts
+@@ -503,3 +503,108 @@ Deno.test("an awaited driver cannot substitute the captured transport or claim e
+     origin.postmasterStartedAtUs,
+   ]);
+ });
++
++Deno.test("system_identifier accepts the positive int8 upper bound as exact text", async () => {
++  const upper = "9223372036854775807";
++  const trace = capture({
++    claim: {
++      ...inserted,
++      writer: {
++        ...writer,
++        issuanceRecoveryOrigin: { ...origin, systemIdentifier: upper },
++      },
++    },
++    rows: wire(g5, g3, { ...peer, system_identifier: upper }),
++  });
++  same(await runBoundA09XClaimJob(key, trace.binding), {
++    kind: "recovered_existing",
++    runId: row.runId,
++    occurrenceId: row.occurrenceId,
++  });
++  once(trace);
++  same(trace.queries[1].args?.[6], upper);
++});
++
++Deno.test("out-of-range or noncanonical system_identifier never borrows", async () => {
++  for (
++    const value of [
++      "9223372036854775808",
++      "18446744073709551615",
++      "0",
++      "-1",
++      "+1",
++      "01",
++      " 1",
++      "1 ",
++      "1e3",
++      1,
++    ]
++  ) {
++    const trace = capture({
++      claim: {
++        ...inserted,
++        writer: {
++          ...writer,
++          issuanceRecoveryOrigin: {
++            ...origin,
++            systemIdentifier: value as string,
++          },
++        },
++      },
++    });
++    same(await runBoundA09XClaimJob(key, trace.binding), { kind: "unknown" });
++    same(trace.steps, ["claim"]);
++    same(trace.queries, []);
++  }
++});
++
++Deno.test("explicit null disables recovery while omission preserves the Stage09 path", async () => {
++  for (const disabled of [false, true]) {
++    const trace = capture();
++    const { issuanceRecovery: _candidateTransport, ...legacyBinding } =
++      trace.binding;
++    const binding: BoundA09XClaim = {
++      ...legacyBinding,
++      ...(disabled ? { issuanceRecovery: null } : {}),
++      stage09ClaimXid: {
++        mode: "offline-claim-xid",
++        async readOnce(lookup) {
++          trace.steps.push("stage09 read");
++          same(lookup, {
++            scheduleBindingId: key.scheduleBindingId,
++            expectedClaimXid: writer.claimXid,
++          });
++          return {
++            proof: { runId: row.runId, claimXid: writer.claimXid },
++            reader: {
++              readerLogin,
++              readerConnectionId: peer.connection_id,
++              readerTopXid: null,
++              readerPid: peer.pid,
++              clusterSha256: writer.clusterSha256,
++              databaseOid: writer.databaseOid,
++              observedXid: writer.claimXid,
++              isolation: peer.isolation,
++              readOnly: peer.read_only,
++              txStatus: peer.claim_status,
++              visibleInSnapshot: peer.claim_visible,
++            },
++          };
++        },
++      },
++    };
++    const result = await runBoundA09XClaimJob(key, binding);
++    if (disabled) {
++      same(result, { kind: "unknown" });
++      same(trace.steps, ["claim"]);
++    } else {
++      same(result, {
++        kind: "recovered_existing",
++        runId: row.runId,
++        occurrenceId: row.occurrenceId,
++      });
++      same(trace.steps, ["claim", "stage09 read"]);
++    }
++    same(trace.queries, []);
++  }
++});

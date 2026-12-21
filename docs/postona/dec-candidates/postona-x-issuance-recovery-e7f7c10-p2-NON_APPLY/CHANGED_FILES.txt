@@ -1,0 +1,9 @@
+M	X-ISSUANCE-RECOVERY.NON_APPLY.md
+M	sql/x-issuance-recovery/MANIFEST.NON_APPLY.json
+M	sql/x-issuance-recovery/SOURCE-PINS.NON_APPLY.json
+M	sql/x-issuance-recovery/restore_sources.py
+M	sql/x-issuance-recovery/verify.py
+A	sql/x-issuance-recovery/verify_inputs_test.py
+M	supabase/candidates/postona_ai_personal_save/personal-daily-a09-issuance-recovery.NON_APPLY.ts
+M	supabase/candidates/postona_ai_personal_save/personal-daily-a09-issuance-recovery_test.ts
+M	supabase/candidates/postona_ai_personal_save/personal-daily-a09-worker.NON_APPLY.ts

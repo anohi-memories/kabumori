@@ -1,0 +1,23 @@
+c96deefa4a82d6bb5982e714a255945d2701ff03afdb8407a801c78918d01213  /Users/yuya/Developer/postona-a09-p3-integrated-20261213.moX7QdJY/postona-a09-p3-b432278-integrated-NON_APPLY.tar.gz
+./REVIEW.NON_APPLY.md: OK
+./context/a.md: OK
+./context/b.md: OK
+./context/c.md: OK
+./context/d.md: OK
+./evidence/RECONCILIATION.log: OK
+./evidence/SQL-CONTRACT.log: OK
+./inputs/ARCHIVE-PINS.txt: OK
+./inputs/CHANGED_FILES.txt: OK
+./inputs/DIFF.patch: OK
+./inputs/DIFF_STAT.txt: OK
+./inputs/TREES.txt: OK
+./replay/checks/a09-x-late-success/PINS.NON_APPLY.json: OK
+./replay/checks/a09-x-late-success/README.NON_APPLY.md: OK
+./replay/checks/a09-x-late-success/reconciliation.ts: OK
+./replay/checks/a09-x-late-success/reconciliation_test.ts: OK
+./replay/checks/a09-x-late-success/sql/01-g4-read.NON_APPLY.sql: OK
+./replay/checks/a09-x-late-success/sql/02-common-pair.NON_APPLY.sql: OK
+./replay/checks/a09-x-late-success/sql/03-g3-journal.NON_APPLY.sql: OK
+./replay/checks/a09-x-late-success/test_write_xid_contract.py: OK
+./replay/checks/a09-x-single-terminal/transition.ts: OK
+b432278e7c1c7b171c11146c2e56e1fd35566845 tree matches 1bd20ce7e772984991bddc8558a7f7d9eb43424f. Published entry reconcile(attempt,evidence,ports) is downstream only. No scheduled reservation selector-to-start binding in tracked replay files.

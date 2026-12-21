@@ -1,0 +1,21 @@
+Check checks/a09-x-late-success/reconciliation_test.ts
+running 1 test from ./checks/a09-x-late-success/reconciliation_test.ts
+P3 committed without a resolution stays unknown and never retries ... FAILED (1ms)
+
+ ERRORS 
+
+P3 committed without a resolution stays unknown and never retries => ./checks/a09-x-late-success/reconciliation_test.ts:485:6
+error: Error: expected "unknown" got undefined
+    throw new Error(
+          ^
+    at equal (file:///private/tmp/postona-a09-p3-resolution-NON_APPLY.9pVlepbm/receiver/checks/a09-x-late-success/reconciliation_test.ts:22:11)
+    at file:///private/tmp/postona-a09-p3-resolution-NON_APPLY.9pVlepbm/receiver/checks/a09-x-late-success/reconciliation_test.ts:516:3
+
+ FAILURES 
+
+P3 committed without a resolution stays unknown and never retries => ./checks/a09-x-late-success/reconciliation_test.ts:485:6
+
+FAILED | 0 passed | 1 failed | 11 filtered out (2ms)
+
+error: Test failed
+exit=1

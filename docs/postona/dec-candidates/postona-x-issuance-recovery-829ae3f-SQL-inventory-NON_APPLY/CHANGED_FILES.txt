@@ -1,0 +1,3 @@
+M	X-ISSUANCE-RECOVERY.NON_APPLY.md
+M	sql/x-issuance-recovery/verify.py
+M	sql/x-issuance-recovery/verify_inputs_test.py

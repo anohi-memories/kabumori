@@ -1,0 +1,43 @@
+{
+  "scope": "isolated_A_synthetic_non_withdrawn",
+  "mode": "HOLD_NON_APPLY",
+  "physical_pg17": "NOT_RUN",
+  "execution_stages": [],
+  "sources": [
+    {
+      "label": "common_original_pair",
+      "commit": "3f2c34f784674dc1665b533379cce51f01055a38",
+      "path": "supabase/candidates/postona_ai_personal_save/daily-a09-common-ledger-forward.NON_APPLY.sql",
+      "blob": "3afccc32ce0fb5577365b8e5c162e200793bb3e0",
+      "sha256": "c1cf0d82ff9cf05409b5352d9a2288aa3aa9de3e8e5019bd06f8e6a24f5b006d"
+    },
+    {
+      "label": "independent_start_reader",
+      "commit": "c0e9d005f8a6c97f86539c8a22417f71685ceec5",
+      "path": "supabase/candidates/postona_ai_personal_save/personal-daily-a09-start-reader.NON_APPLY.ts",
+      "blob": "1219aa69da72754c090016033d903f8909722fc5",
+      "sha256": "3940db121014497d531c85cbd6c5b797da33575e7b4a652282644332e8836f93"
+    },
+    {
+      "label": "original_history",
+      "commit": "9efd91bfc64fd5eb3c4b666f56d58617c5eff61c",
+      "path": "tools/postona-a09/integrated-dry-run/owner_split/sql/60-g3-history-forward.NON_APPLY.sql",
+      "blob": "2e5d71f50e00cba8b2746841c1ca0fd63d102f2d",
+      "sha256": "701fdc23ee30c4b89bf95b6c0b0f2e08d8b8990eb9c04de58c851cad88072b9d"
+    },
+    {
+      "label": "retained_terminal",
+      "commit": "90661ccf9e4797ea0fdd24ec478d17e3531eb603",
+      "path": "checks/a09-deadline-b-evidence/x-terminal-projection.NON_APPLY.sql",
+      "blob": "d05267b2016e78361baca41d6966ba242f5dbbf2",
+      "sha256": "149542b5c93c7937668395f14c1e58369e05acf57650a7ff19572bde49b11658"
+    },
+    {
+      "label": "single_terminal_model",
+      "commit": "d6b2a7e5a42eac789c6c518c54514542e27f7ab7",
+      "path": "checks/a09-x-single-terminal/transition.ts",
+      "blob": "659a60d4e7dd0a56fc63464eae0ea8b8e0f44d3c",
+      "sha256": "df17d08bdef2878c7fe7101c5beaaf380cb708f7af0eb1af921b35aab1cc810e"
+    }
+  ]
+}

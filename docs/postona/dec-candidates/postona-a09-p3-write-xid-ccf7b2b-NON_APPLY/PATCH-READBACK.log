@@ -1,0 +1,10 @@
+candidate ccf7b2b299ca64e2ee3a9b582ebba3e61fa9cf4b
+base 2a43172b631d269409278f4bf8514741ffb9f78d
+tree d688abfe16ea484acbb61f6ffd3c333f75050fb4
+5874674086046f0ecd7e6adc0806619f3e724c68b8f7ef2897790c33de83cd9d  /private/tmp/postona-a09-p3-write-xid-NON_APPLY.5E7M9RwI/packet/DIFF.patch
+cc85c5a7d6d35d3401fbe8822ca87d928e20c3c8f3d5f4373964574ac531669c  checks/a09-x-late-success/sql/03-g3-journal.NON_APPLY.sql
+fec2a8e1e25b6a1cd79f74e9bfd7a10455fdcebebd687a31d6b954c495be8c2c  checks/a09-x-late-success/test_write_xid_contract.py
+Independent patch readback: changed SQL and test bytes match.
+Verified inputs SHA-256:
+ab25eb1b77169cb59bbb31985de4c89c959484b70452a6f360c67b11380a6de8  /Users/Shared/autoreview/inbox/postona-a09-x-late-success-5969295-rereview-NON_APPLY.tar.gz
+cdafa1a687ef90594df3c77287f0823eb05742c59522262f5fb0db23489f5211  /Users/yuya/Developer/postona-a09-p3-resolution-2a43172-NON_APPLY.tar.gz

@@ -1,0 +1,746 @@
+diff --git a/checks/a09-x-late-success/reconciliation.ts b/checks/a09-x-late-success/reconciliation.ts
+index 352d0b9..80bdf32 100644
+--- a/checks/a09-x-late-success/reconciliation.ts
++++ b/checks/a09-x-late-success/reconciliation.ts
+@@ -157,7 +157,18 @@ export type JournalRow =
+     disposition: Receipt["decision"];
+     write_xid: string;
+   }>;
+-const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/u;
++// G3 journal origin columns declared as uuid in the fixed 03 DDL.
++const originUuidKeys = new Set<keyof Origin>([
++  "attemptId",
++  "permitId",
++  "reservationId",
++  "ownerId",
++  "runId",
++  "occurrenceId",
++  "consentId",
++  "stopInstanceId",
++]);
++const uuid = /^[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$/u;
+ const postId = /^[1-9][0-9]{0,29}$/u;
+ const hash = /^[0-9a-f]{64}$/u;
+ const micros = /^[1-9][0-9]{0,18}$/u;
+@@ -165,14 +176,37 @@ const validXid = (value: string) =>
+   typeof value === "string" && /^[1-9][0-9]{0,19}$/u.test(value) &&
+   BigInt(value) >= 3n && BigInt(value) <= 18446744073709551615n;
+ 
++function canonicalUuid(value: unknown): string | null {
++  return typeof value === "string" && value.length === 36 && uuid.test(value)
++    ? value.toLowerCase()
++    : null;
++}
++
++function sameUuid(a: unknown, b: unknown): boolean {
++  const left = canonicalUuid(a);
++  return left !== null && left === canonicalUuid(b);
++}
++
++function validStartEpoch(value: unknown): boolean {
++  // The fixed Common Stop ledger has a nonnegative bigint epoch.
++  if (typeof value !== "string" || !/^(?:0|[1-9][0-9]{0,18})$/u.test(value)) {
++    return false;
++  }
++  const exact = BigInt(value);
++  return exact <= 9223372036854775807n && exact.toString() === value;
++}
++
+ function sameOrigin(a: Origin, b: Origin): boolean {
+   return originEntries.every(([key]) =>
+-    typeof a[key] === "string" && !!a[key] && a[key] === b[key]
++    originUuidKeys.has(key)
++      ? sameUuid(a[key], b[key])
++      : typeof a[key] === "string" && !!a[key] && a[key] === b[key]
+   );
+ }
+ 
+ function sameCapture(a: Capture, b: Capture): boolean {
+-  return a.evidenceId === b.evidenceId && a.captureId === b.captureId &&
++  return sameUuid(a.evidenceId, b.evidenceId) &&
++    sameUuid(a.captureId, b.captureId) &&
+     a.captureXid === b.captureXid && a.receiptSha256 === b.receiptSha256 &&
+     a.responseReceivedUs === b.responseReceivedUs &&
+     a.httpStatus === b.httpStatus &&
+@@ -187,8 +221,7 @@ function validCapture(c: Capture): boolean {
+     startXid,
+     xUserId,
+   } = c.origin;
+-  return uuid.test(c.evidenceId) && uuid.test(c.captureId) &&
+-    hash.test(c.receiptSha256) &&
++  return hash.test(c.receiptSha256) &&
+     validXid(c.captureXid) && validXid(saveXid) && validXid(startXid) &&
+     c.captureXid !== saveXid && c.captureXid !== startXid &&
+     c.httpStatus === 201 && typeof c.providerPostId === "string" &&
+@@ -201,6 +234,22 @@ function validCapture(c: Capture): boolean {
+     BigInt(c.responseReceivedUs) < BigInt(close);
+ }
+ 
++function normalizeCapture(c: Capture): Capture | null {
++  const evidenceId = canonicalUuid(c.evidenceId);
++  const captureId = canonicalUuid(c.captureId);
++  if (!evidenceId || !captureId || !validStartEpoch(c.origin.startEpoch)) {
++    return null;
++  }
++  const origin = { ...c.origin };
++  for (const key of originUuidKeys) {
++    const value = canonicalUuid(origin[key]);
++    if (value === null) return null;
++    origin[key] = value;
++  }
++  const capture = { ...c, origin, evidenceId, captureId };
++  return validCapture(capture) ? capture : null;
++}
++
+ function distinctWriteXid(xid: string, capture: Capture): boolean {
+   return validXid(xid) && xid !== capture.origin.saveXid &&
+     xid !== capture.origin.startXid &&
+@@ -239,7 +288,7 @@ export function readJournalReceipt(row: JournalRow): Receipt | null {
+   const origin = Object.fromEntries(
+     originEntries.map(([key, column]) => [key, row[column]]),
+   ) as Origin;
+-  const capture: Capture = {
++  const capture = normalizeCapture({
+     origin,
+     evidenceId: row.evidence_id,
+     captureId: row.capture_id,
+@@ -248,11 +297,8 @@ export function readJournalReceipt(row: JournalRow): Receipt | null {
+     responseReceivedUs: row.response_received_us,
+     httpStatus: row.http_status,
+     providerPostId: row.provider_post_id,
+-  };
+-  if (
+-    !validCapture(capture) ||
+-    !distinctWriteXid(row.write_xid, capture)
+-  ) return null;
++  });
++  if (!capture || !distinctWriteXid(row.write_xid, capture)) return null;
+   return { decision: row.disposition, capture };
+ }
+ 
+@@ -304,10 +350,8 @@ function effectiveCapture(
+   ) return null;
+   const accepted = receipts.filter((r) => r.decision === "accepted");
+   if (accepted.length !== 1) return null;
+-  const capture = accepted[0].capture;
+-  return sameOrigin(pair.origin, capture.origin) && validCapture(capture)
+-    ? capture
+-    : null;
++  const capture = normalizeCapture(accepted[0].capture);
++  return capture && sameOrigin(pair.origin, capture.origin) ? capture : null;
+ }
+ 
+ // Called by a candidate ordinary-completion adapter under the same pair lock.
+@@ -344,7 +388,7 @@ function decide(
+   }
+   const accepted = effectiveCapture(pair, tx.receipts);
+   const reusedId = tx.receipts.some((r) =>
+-    r.capture.evidenceId === c.evidenceId
++    sameUuid(r.capture.evidenceId, c.evidenceId)
+   );
+   const publishedPostId = pair.terminal.state === "published"
+     ? pair.terminal.providerPostId
+@@ -368,14 +412,15 @@ function decide(
+ }
+ 
+ export async function reconcile(
+-  attemptId: string,
+-  evidenceId: string,
++  suppliedAttemptId: string,
++  suppliedEvidenceId: string,
+   ports: ReconciliationPorts | null,
+ ): Promise<Resolution> {
++  const attemptId = canonicalUuid(suppliedAttemptId);
++  const evidenceId = canonicalUuid(suppliedEvidenceId);
+   if (
+     ports?.scope !== "A_synthetic_non_withdrawn_x_daily" ||
+-    !uuid.test(attemptId) ||
+-    !uuid.test(evidenceId) || !validSession(ports.writerSession) ||
++    !attemptId || !evidenceId || !validSession(ports.writerSession) ||
+     !ports.g4ReaderLogin || !ports.g3ReaderLogin ||
+     ports.g4ReaderLogin === ports.g3ReaderLogin
+   ) return "unknown";
+@@ -384,15 +429,15 @@ export async function reconcile(
+   try {
+     const observed = await ports.g4Read(attemptId); // selectors only; no caller-supplied post ID
+     if (!observed) return "unknown";
+-    evidence = structuredClone(observed);
+-    const c = evidence.capture;
++    const snapshot = structuredClone(observed);
++    const c = normalizeCapture(snapshot.capture);
+     if (
+-      c.evidenceId !== evidenceId || c.origin.attemptId !== attemptId ||
+-      evidence.before.session.login !== ports.g4ReaderLogin ||
+-      !validCapture(c) || !independentRead(evidence, c.captureXid, writer)
++      !c || c.evidenceId !== evidenceId || c.origin.attemptId !== attemptId ||
++      snapshot.before.session.login !== ports.g4ReaderLogin ||
++      !independentRead(snapshot, c.captureXid, writer)
+     ) return "unknown";
+     Object.freeze(c.origin);
+-    Object.freeze(c);
++    evidence = { ...snapshot, capture: Object.freeze(c) };
+   } catch {
+     return "unknown";
+   }
+@@ -436,7 +481,9 @@ export async function reconcile(
+     result.kind === "rejected"
+   ) return "unknown";
+   if (result.kind === "committed") {
+-    return result.resolution === work.decision ? result.resolution : "unknown";
++    return work.decision !== undefined && result.resolution === work.decision
++      ? work.decision
++      : "unknown";
+   }
+ 
+   // A no-write decision has no new receipt to recover. Verify the exact
+diff --git a/checks/a09-x-late-success/reconciliation_test.ts b/checks/a09-x-late-success/reconciliation_test.ts
+index 99c365e..1cd1f13 100644
+--- a/checks/a09-x-late-success/reconciliation_test.ts
++++ b/checks/a09-x-late-success/reconciliation_test.ts
+@@ -107,6 +107,7 @@ function observation(c: Capture, session = g4Reader): Evidence {
+ }
+ 
+ function fixture(config: {
++  capture?: Capture;
+   terminal?: Terminal | null;
+   lostAck?: boolean;
+   stopped?: boolean;
+@@ -123,9 +124,11 @@ function fixture(config: {
+     | "wrong_http_status";
+   ackProof?: "wrong_xid" | "wrong_connection";
+ } = {}) {
++  const seed = config.capture ?? capture;
++  const fixtureOrigin = seed.origin;
+   let historical: HistoricalPair = Object.freeze({
+     scope: "A_synthetic_non_withdrawn_x_daily",
+-    origin,
++    origin: fixtureOrigin,
+     originalWriter: oldStart,
+     terminal: config.terminal === undefined ? unknown : config.terminal,
+   });
+@@ -134,7 +137,7 @@ function fixture(config: {
+   const events: string[] = [];
+   const readerXids: string[] = [];
+   let writerXid = 9007199254741004n;
+-  let observed = observation(capture);
++  let observed = observation(seed);
+   let last = Promise.resolve();
+   const serialized = <T>(work: () => T): Promise<T> => {
+     const next = last.then(work);
+@@ -148,13 +151,16 @@ function fixture(config: {
+     g4ReaderLogin: g4Reader.login,
+     g3ReaderLogin: recoveryReader.login,
+     g4Read(attemptId) {
+-      equal([...arguments], [origin.attemptId]);
+-      equal(attemptId, origin.attemptId);
++      equal([...arguments], [fixtureOrigin.attemptId]);
++      equal(attemptId, fixtureOrigin.attemptId);
+       events.push("g4-historical-read");
+       return Promise.resolve(observed);
+     },
+     commonTransaction(attemptId, permitId, work) {
+-      equal([attemptId, permitId], [origin.attemptId, origin.permitId]);
++      equal([attemptId, permitId], [
++        fixtureOrigin.attemptId,
++        fixtureOrigin.permitId,
++      ]);
+       return serialized(() => {
+         events.push(`common-original-pair:${phase}`);
+         const staged: JournalRow[] = [];
+@@ -236,7 +242,7 @@ function fixture(config: {
+ 
+   const view = () => ({
+     originalRow: {
+-      reservationId: origin.reservationId,
++      reservationId: fixtureOrigin.reservationId,
+       status: historical.terminal?.state === "published"
+         ? "published" as const
+         : "uncertain" as const,
+@@ -245,10 +251,12 @@ function fixture(config: {
+     receipts: receiptRows(),
+   });
+   const history: HistoryReader = {
+-    scope: origin,
++    scope: fixtureOrigin,
+     list: () => Promise.resolve([view()]),
+     get: (reservationId) =>
+-      Promise.resolve(reservationId === origin.reservationId ? view() : null),
++      Promise.resolve(
++        reservationId === fixtureOrigin.reservationId ? view() : null,
++      ),
+   };
+   return {
+     ports,
+@@ -263,8 +271,8 @@ function fixture(config: {
+     setEvidence: (next: Evidence) => {
+       observed = next;
+     },
+-    reconcile: (evidenceId = capture.evidenceId) =>
+-      reconcile(origin.attemptId, evidenceId, ports),
++    reconcile: (evidenceId = seed.evidenceId) =>
++      reconcile(fixtureOrigin.attemptId, evidenceId, ports),
+     ordinaryFinish: () =>
+       serialized(() => {
+         events.push("ordinary-original-pair");
+@@ -389,6 +397,67 @@ Deno.test("unknown ACK uses one independent G3 read and never invokes either wri
+   }
+ });
+ 
++Deno.test("P3(d) new quarantined lost COMMIT ACK accepts only the exact independent write", async () => {
++  const fetchBefore = globalThis.fetch;
++  let transportCalls = 0;
++  globalThis.fetch = () => {
++    transportCalls++;
++    throw new Error("reconciliation must not invoke transport");
++  };
++  try {
++    for (
++      const recovery of [
++        undefined,
++        "prior_write",
++        "other_commit",
++        "no_row",
++        "wrong_connection",
++        "wrong_login",
++      ] as const
++    ) {
++      const test = fixture({
++        terminal: unsent,
++        stopped: true,
++        lostAck: true,
++        recovery,
++      });
++      const original = test.pair();
++      await assertHistory(test, "uncertain");
++      const result = await test.reconcile();
++      equal(result, recovery === undefined ? "quarantined" : "unknown");
++      equal(test.pair() === original, true);
++      equal(test.rows.map((row) => row.decision), ["quarantined"]);
++      const writeXid = test.journal[0].write_xid;
++      equal(test.readerXids, [writeXid]);
++      equal(test.events, [
++        "g4-historical-read",
++        "common-original-pair:stopped",
++        "g3-append",
++        "g3-independent-readback",
++      ]);
++      equal(transportCalls, 0);
++      await assertHistory(test, "uncertain");
++
++      if (recovery === undefined) {
++        // The next explicit reconciliation sees the actual earlier quarantine.
++        // An ambiguous reply here has no new append to read back.
++        test.events.length = 0;
++        equal(await test.reconcile(), "unknown");
++        equal(test.journal.map((row) => row.write_xid), [writeXid]);
++        equal(test.readerXids, [writeXid]);
++        equal(test.events, [
++          "g4-historical-read",
++          "common-original-pair:stopped",
++        ]);
++        equal(transportCalls, 0);
++        await assertHistory(test, "uncertain");
++      }
++    }
++  } finally {
++    globalThis.fetch = fetchBefore;
++  }
++});
++
+ Deno.test("unmatched proof, wrong reader, missing start or changed deadline follow fail-closed boundary", async () => {
+   const test = fixture();
+   const mismatched = {
+@@ -482,6 +551,258 @@ Deno.test("definitive refusal, a mismatched result, and an invalid transaction w
+   }
+ });
+ 
++const letterUuid = (i: number) => `a000000${i}-a111-4abc-8abc-abcdef123456`;
++const uuidCapture: Capture = {
++  ...capture,
++  evidenceId: letterUuid(8),
++  captureId: letterUuid(9),
++  origin: {
++    ...origin,
++    attemptId: letterUuid(1),
++    permitId: letterUuid(2),
++    reservationId: letterUuid(3),
++    ownerId: letterUuid(0),
++    runId: letterUuid(4),
++    occurrenceId: letterUuid(5),
++    consentId: letterUuid(6),
++    stopInstanceId: letterUuid(7),
++  },
++};
++
++Deno.test("P3(b) canonical DB readback resolves a committed write with differently cased UUID evidence", async () => {
++  const canonical = uuidCapture.origin.ownerId;
++  const seed: Capture = {
++    ...uuidCapture,
++    origin: { ...uuidCapture.origin, ownerId: canonical.toUpperCase() },
++  };
++  const test = fixture({ capture: seed, lostAck: true });
++  const result = await reconcile(seed.origin.attemptId, seed.evidenceId, {
++    ...test.ports,
++    async g3Readback(...args) {
++      const read = await test.ports.g3Readback(...args);
++      return read && { ...read, row: { ...read.row, owner_id: canonical } };
++    },
++  });
++  equal(test.journal.length, 1);
++  equal(test.readerXids, [test.journal[0].write_xid]);
++  equal(result, "accepted");
++  equal(test.journal[0].owner_id, canonical);
++});
++
++Deno.test("P3(b) normalizes all proven UUID spellings and does not append again", async () => {
++  const seed: Capture = {
++    ...uuidCapture,
++    origin: { ...uuidCapture.origin, startEpoch: "9223372036854775807" },
++  };
++  const test = fixture({ capture: seed });
++  const uuidKeys = [
++    "attemptId",
++    "permitId",
++    "reservationId",
++    "ownerId",
++    "runId",
++    "occurrenceId",
++    "consentId",
++    "stopInstanceId",
++  ] as const;
++  const spelled = { ...seed.origin };
++  for (const key of uuidKeys) spelled[key] = spelled[key].toUpperCase();
++  test.setEvidence(observation({
++    ...seed,
++    origin: spelled,
++    evidenceId: seed.evidenceId.toUpperCase(),
++    captureId: seed.captureId.toUpperCase(),
++  }));
++  const ports: ReconciliationPorts = {
++    ...test.ports,
++    commonTransaction(attemptId, permitId, work) {
++      return test.ports.commonTransaction(attemptId, permitId, (tx) =>
++        work({
++          ...tx,
++          historical: { ...tx.historical, origin: spelled },
++          receipts: tx.receipts.map((receipt) => ({
++            ...receipt,
++            capture: {
++              ...receipt.capture,
++              evidenceId: receipt.capture.evidenceId.toUpperCase(),
++            },
++          })),
++        }));
++    },
++  };
++  const run = () =>
++    reconcile(
++      seed.origin.attemptId.toUpperCase(),
++      seed.evidenceId.toUpperCase(),
++      ports,
++    );
++  equal(await run(), "accepted");
++  const stored = test.rows[0];
++  equal(stored.decision, "accepted");
++  for (const key of Object.keys(seed) as (keyof Capture)[]) {
++    equal(stored.capture[key], seed[key]);
++  }
++  equal(await run(), "already_recorded");
++  equal(test.journal.length, 1);
++  equal(test.readerXids, []);
++  equal(test.events, [
++    "g4-historical-read",
++    "common-original-pair:open",
++    "g3-append",
++    "g4-historical-read",
++    "common-original-pair:open",
++  ]);
++});
++
++Deno.test("P3(b) ambiguous UUIDs and out-of-range or differing epochs never append or send", async () => {
++  const seed: Capture = {
++    ...uuidCapture,
++    origin: { ...uuidCapture.origin, startEpoch: "9007199254740993" },
++  };
++  const previousFetch = globalThis.fetch;
++  let sendCalls = 0;
++  globalThis.fetch = () => {
++    sendCalls++;
++    throw new Error("unexpected outbound transport");
++  };
++  try {
++    const test = fixture({ capture: seed });
++    const { attemptId } = seed.origin;
++    for (
++      const invalid of [
++        attemptId.replaceAll("-", ""),
++        `{${attemptId}}`,
++        `${attemptId}\n`,
++      ]
++    ) {
++      equal(await reconcile(invalid, seed.evidenceId, test.ports), "unknown");
++      equal(await reconcile(attemptId, invalid, test.ports), "unknown");
++    }
++    equal(test.events, []);
++    for (
++      const malformed of [
++        { ...seed, evidenceId: letterUuid(9) },
++        { ...seed, captureId: "{" + seed.captureId + "}" },
++      ]
++    ) {
++      test.events.length = 0;
++      test.setEvidence(observation(malformed));
++      equal(await test.reconcile(), "unknown");
++      equal(test.events, ["g4-historical-read"]);
++    }
++    for (
++      const update of [
++        { consentId: `{${seed.origin.consentId}}` },
++        { runId: letterUuid(9) },
++        { workspaceId: seed.origin.workspaceId.toUpperCase() },
++        { startEpoch: "9007199254740992" },
++        { startEpoch: "9223372036854775808" },
++        { startEpoch: "-1" },
++        { startEpoch: "+9" },
++        { startEpoch: "09" },
++        { startEpoch: "9e0" },
++        { startEpoch: "9\n" },
++        { startEpoch: 9 as unknown as string },
++      ]
++    ) {
++      test.events.length = 0;
++      test.setEvidence(
++        observation({ ...seed, origin: { ...seed.origin, ...update } }),
++      );
++      equal(await test.reconcile(), "unknown");
++      equal(test.events[0], "g4-historical-read");
++      equal(test.events.filter((event) => event === "g3-append"), []);
++    }
++    equal(test.journal.length, 0);
++    equal(test.readerXids, []);
++    equal(sendCalls, 0);
++    equal(await listReconciledHistory(test.history), [{
++      reservationId: seed.origin.reservationId,
++      status: "uncertain",
++    }]);
++  } finally {
++    globalThis.fetch = previousFetch;
++  }
++});
++
++Deno.test("P3 committed without a resolution stays unknown and never retries", async () => {
++  const test = fixture();
++  const appendError = new Error("fixture append failed before a decision");
++  let appendAttempts = 0;
++  const result = await reconcile(origin.attemptId, capture.evidenceId, {
++    ...test.ports,
++    async commonTransaction(attemptId, permitId, work) {
++      await test.ports.commonTransaction(attemptId, permitId, (tx) => {
++        try {
++          work({
++            ...tx,
++            append() {
++              appendAttempts++;
++              throw appendError;
++            },
++          });
++        } catch (error) {
++          equal(error === appendError, true);
++        }
++        return "unknown";
++      });
++      // Deliberately violate the port contract after the callback did not decide.
++      return { kind: "committed" } as unknown as Awaited<
++        ReturnType<ReconciliationPorts["commonTransaction"]>
++      >;
++    },
++  });
++  equal(appendAttempts, 1);
++  equal(test.journal.length, 0);
++  equal(test.readerXids, []);
++  equal(test.events, ["g4-historical-read", "common-original-pair:open"]);
++  equal(result, "unknown");
++});
++
++Deno.test("P3 a thrown independent G3 readback leaves this commit unknown without retry", async () => {
++  const test = fixture({ lostAck: true });
++  const readbacks: string[][] = [];
++  const result = await reconcile(origin.attemptId, capture.evidenceId, {
++    ...test.ports,
++    g3Readback(...selectors) {
++      readbacks.push(selectors);
++      throw new Error("fixture readback failed");
++    },
++  });
++  equal(result, "unknown");
++  equal(readbacks, [[
++    origin.attemptId,
++    capture.evidenceId,
++    capture.receiptSha256,
++    "9007199254741005",
++  ]]);
++  equal(test.journal.length, 1);
++  equal(test.events, [
++    "g4-historical-read",
++    "common-original-pair:open",
++    "g3-append",
++  ]);
++});
++
++Deno.test("P3 an asynchronously rejected common transaction does not recover or replay", async () => {
++  const test = fixture();
++  const result = await reconcile(origin.attemptId, capture.evidenceId, {
++    ...test.ports,
++    async commonTransaction(...args) {
++      await test.ports.commonTransaction(...args);
++      throw new Error("ordinary fixture rejection after asynchronous work");
++    },
++  });
++  equal(result, "unknown");
++  equal(test.journal.length, 1);
++  equal(test.readerXids, []);
++  equal(test.events, [
++    "g4-historical-read",
++    "common-original-pair:open",
++    "g3-append",
++  ]);
++});
++
+ Deno.test("losing a no-write replay reply never recovers an older accepted receipt as a new write", async () => {
+   const test = fixture({ lostAck: true });
+   equal(await test.reconcile(), "accepted");
+diff --git a/checks/a09-x-late-success/sql/03-g3-journal.NON_APPLY.sql b/checks/a09-x-late-success/sql/03-g3-journal.NON_APPLY.sql
+index 1526861..54c7634 100644
+--- a/checks/a09-x-late-success/sql/03-g3-journal.NON_APPLY.sql
++++ b/checks/a09-x-late-success/sql/03-g3-journal.NON_APPLY.sql
+@@ -47,12 +47,23 @@ REVOKE ALL ON postona_x_resv.a09_x_late_result_journal_v1 FROM PUBLIC;
+ CREATE FUNCTION private.postona_x_daily_reconcile_append_only_v1()
+ RETURNS trigger LANGUAGE plpgsql SECURITY INVOKER SET search_path = '' AS $append$
+ BEGIN
++  IF TG_OP = 'INSERT' THEN
++    IF NEW.write_xid IS DISTINCT FROM pg_catalog.pg_current_xact_id() THEN
++      RAISE EXCEPTION 'POSTONA_A09_X_LATE_WRITE_XID_MISMATCH' USING ERRCODE = '42501';
++    END IF;
++    RETURN NEW;
++  END IF;
+   RAISE EXCEPTION 'POSTONA_A09_X_LATE_APPEND_ONLY' USING ERRCODE = '42501';
+ END $append$;
+ REVOKE ALL ON FUNCTION private.postona_x_daily_reconcile_append_only_v1() FROM PUBLIC;
+ CREATE TRIGGER a09_x_late_result_append_only_v1
+   BEFORE UPDATE OR DELETE OR TRUNCATE ON postona_x_resv.a09_x_late_result_journal_v1
+   FOR EACH STATEMENT EXECUTE FUNCTION private.postona_x_daily_reconcile_append_only_v1();
++CREATE TRIGGER a09_x_late_result_write_xid_v1
++  BEFORE INSERT ON postona_x_resv.a09_x_late_result_journal_v1
++  FOR EACH ROW EXECUTE FUNCTION private.postona_x_daily_reconcile_append_only_v1();
++ALTER TABLE postona_x_resv.a09_x_late_result_journal_v1
++  ENABLE ALWAYS TRIGGER a09_x_late_result_write_xid_v1;
+ 
+ CREATE FUNCTION private.postona_x_daily_reconcile_v1(p_attempt uuid, p_evidence uuid)
+ RETURNS text LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = '' AS $reconcile$
+diff --git a/checks/a09-x-late-success/test_write_xid_contract.py b/checks/a09-x-late-success/test_write_xid_contract.py
+new file mode 100644
+index 0000000..8f7f7a8
+--- /dev/null
++++ b/checks/a09-x-late-success/test_write_xid_contract.py
+@@ -0,0 +1,101 @@
++"""Check the insert-only journal change against the 5969295 baseline, without a database."""
++import argparse
++import hashlib
++from pathlib import Path
++import re
++import subprocess
++import sys
++import tempfile
++import unittest
++
++BASE_SHA256 = "47887a9f7d9a81bf4355540a808c485d80594b516991c46e0531218ff03b0abf"
++DDL = Path(__file__).resolve().parent / "sql/03-g3-journal.NON_APPLY.sql"
++INSERT_BRANCH = """  IF TG_OP = 'INSERT' THEN
++    IF NEW.write_xid IS DISTINCT FROM pg_catalog.pg_current_xact_id() THEN
++      RAISE EXCEPTION 'POSTONA_A09_X_LATE_WRITE_XID_MISMATCH' USING ERRCODE = '42501';
++    END IF;
++    RETURN NEW;
++  END IF;
++"""
++INSERT_TRIGGER = """CREATE TRIGGER a09_x_late_result_write_xid_v1
++  BEFORE INSERT ON postona_x_resv.a09_x_late_result_journal_v1
++  FOR EACH ROW EXECUTE FUNCTION private.postona_x_daily_reconcile_append_only_v1();
++ALTER TABLE postona_x_resv.a09_x_late_result_journal_v1
++  ENABLE ALWAYS TRIGGER a09_x_late_result_write_xid_v1;
++"""
++BRANCH_ANCHOR = "AS $append$\nBEGIN\n"
++TRIGGER_ANCHOR = "  FOR EACH STATEMENT EXECUTE FUNCTION private.postona_x_daily_reconcile_append_only_v1();\n"
++OMITTED = object()
++TOP_XID = 9007199254741010
++ORIGINAL_XIDS = {9007199254741001, 9007199254741003, 9007199254741004}
++
++
++def fixture_insert(provided=OMITTED, top_xid=TOP_XID):
++    """Model the default, NULL-safe comparison and existing source-XID constraint."""
++    value = top_xid if provided is OMITTED else provided
++    return top_xid if value == top_xid and value not in ORIGINAL_XIDS else None
++
++
++class WriteXidContractTests(unittest.TestCase):
++    def test_fixed_ddl_has_only_the_new_insert_branch_and_trigger(self):
++        raw = self.baseline.read_bytes()
++        self.assertEqual(hashlib.sha256(raw).hexdigest(), BASE_SHA256)
++        base = raw.decode()
++        self.assertEqual(base.count(BRANCH_ANCHOR), 1)
++        self.assertEqual(base.count(TRIGGER_ANCHOR), 1)
++        expected = base.replace(BRANCH_ANCHOR, BRANCH_ANCHOR + INSERT_BRANCH, 1).replace(
++            TRIGGER_ANCHOR, TRIGGER_ANCHOR + INSERT_TRIGGER, 1,
++        )
++        self.assertEqual(self.candidate.read_text(), expected)
++
++    def test_matching_explicit_or_defaulted_xid_is_kept(self):
++        self.assertEqual(fixture_insert(TOP_XID), TOP_XID)
++        self.assertEqual(fixture_insert(), TOP_XID)
++
++    def test_null_caller_xid_is_rejected(self):
++        self.assertIsNone(fixture_insert(None))
++
++    def test_other_xids_including_fixture_subtransaction_are_rejected(self):
++        for supplied in (TOP_XID - 1, TOP_XID + 1, *sorted(ORIGINAL_XIDS)):
++            with self.subTest(supplied=supplied):
++                self.assertIsNone(fixture_insert(supplied))
++
++    def test_matching_xid_does_not_replace_existing_origin_constraint(self):
++        older_xid = min(ORIGINAL_XIDS)
++        self.assertIsNone(fixture_insert(older_xid, top_xid=older_xid))
++
++    def test_prior_write_xid_is_not_usable_for_a_new_write(self):
++        previous = fixture_insert(TOP_XID)
++        self.assertEqual(previous, TOP_XID)
++        self.assertIsNone(fixture_insert(previous, top_xid=TOP_XID + 1))
++
++
++def check_outer_sql(candidate, ecpg):
++    sql = re.sub(r"(?m)^--[^\n]*", "", candidate.read_text())
++    pattern = r"(?:DO|CREATE FUNCTION) [\s\S]*?\nEND \$\w+\$;|[^;]+;"
++    statements = [s.strip() for s in re.findall(pattern, sql)]
++    expected = ["begin", "do", "create", "create", "revoke", "create", "revoke", "create",
++                "create", "alter", "create", "revoke", "rollback"]
++    with tempfile.TemporaryDirectory(prefix="postona-xid-ecpg-") as scratch:
++        src = Path(scratch) / "journal.pgc"
++        out = Path(scratch) / "journal.c"
++        src.write_text("void verify(void) {\n" + "\n".join("EXEC SQL " + s for s in statements) + "\n}\n")
++        subprocess.run([ecpg, "-o", str(out), str(src)], check=True)
++        commands = re.findall(r'\bECPG(?:do|trans)\([^\n]*?"([a-z_ ]+)', out.read_text())
++        if [cmd.split()[0] for cmd in commands] != expected:
++            raise ValueError("unexpected outer ecpg statement sequence")
++    print("ecpg outer syntax only: 13 statements, including INSERT trigger and ENABLE ALWAYS")
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--baseline", type=Path, required=True)
++    parser.add_argument("--candidate", type=Path, default=DDL)
++    parser.add_argument("--ecpg")
++    args, unittest_args = parser.parse_known_args()
++    WriteXidContractTests.baseline, WriteXidContractTests.candidate = args.baseline, args.candidate
++    tests = unittest.main(argv=[sys.argv[0], *unittest_args], exit=False)
++    if not tests.result.wasSuccessful():
++        sys.exit(1)
++    if args.ecpg:
++        check_outer_sql(args.candidate, args.ecpg)

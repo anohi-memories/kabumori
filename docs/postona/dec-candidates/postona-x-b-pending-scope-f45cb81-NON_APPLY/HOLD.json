@@ -1,0 +1,18 @@
+{
+  "authorizes_execution": false,
+  "execution_stages": [],
+  "physical_pg17": "NOT_RUN",
+  "decision": "HOLD_NON_APPLY",
+  "verified": [
+    {
+      "stage": "pending_g5",
+      "signature": "private.postona_x_pending_claim_g5_scope_v1(uuid,xid8)",
+      "sha256": "c43731836f13bcd2c193e9a6c4f725ff11552c43758c781bf2bdc0637ae0033b"
+    },
+    {
+      "stage": "pending_g3",
+      "signature": "private.postona_x_pending_claim_g3_scope_v1(uuid,uuid,xid8)",
+      "sha256": "25e349095658e77b16671f1ffe792dc3e1693e6b3bc0d0787e71c1e2930db9bf"
+    }
+  ]
+}

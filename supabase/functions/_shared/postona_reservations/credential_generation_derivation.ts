@@ -12,7 +12,7 @@
  * offered to G4 (Issue #318 G3-48 REPORT): either G4's credentialFor answers G3's derived value, or it answers G4's raw value and this
  * adapter derives it. Nothing is cached; a source that is not `available === true` stays not connected.
  */
-import { CREDENTIAL_GENERATION_RE, X_ACCESS_TOKEN_RE, X_GENERATION_CREDENTIALS_NOT_CONNECTED, type XGenerationCredential, type XPostingGenerationCredentialSource } from "./x_credential_generation.ts";
+import { CREDENTIAL_GENERATION_RE, X_ACCESS_TOKEN_RE, X_GENERATION_CREDENTIALS_NOT_CONNECTED, type XCredentialAttempt, type XGenerationCredential, type XPostingGenerationCredentialSource } from "./x_credential_generation.ts";
 
 export type G3CredentialPlatform = "x" | "threads";
 
@@ -35,7 +35,7 @@ export async function g3CredentialGeneration(platform: G3CredentialPlatform, g4G
 export type XG4RawCredential = { token: string; g4Generation: string };
 export type XG4RawCredentialSource = {
   readonly available: boolean;
-  credentialFor(socialAccountId: string): Promise<XG4RawCredential | null>;
+  credentialFor(socialAccountId: string, attempt?: XCredentialAttempt): Promise<XG4RawCredential | null>;
 };
 
 /** One G4 read per lookup -> { token, G3's derived generation } | null. A throw, a bad token or a bad G4 value -> null. */
@@ -45,10 +45,10 @@ export function xGenerationSourceFromG4Raw(source: unknown): XPostingGenerationC
   const read = s.credentialFor.bind(s);
   return Object.freeze({
     available: true as const,
-    async credentialFor(socialAccountId: string): Promise<XGenerationCredential | null> {
+    async credentialFor(socialAccountId: string, attempt?: XCredentialAttempt): Promise<XGenerationCredential | null> {
       let raw: XG4RawCredential | null;
       try {
-        raw = await read(socialAccountId);
+        raw = attempt === undefined ? await read(socialAccountId) : await read(socialAccountId, attempt);
       } catch {
         return null;
       }

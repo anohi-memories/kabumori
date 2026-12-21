@@ -1,0 +1,5 @@
+Local PostgreSQL 17.11 bootstrap catalog; offline file observations.
+0416a5b74d7daf4a51c49c64df34a0f7cf42a3ff17173b155c352176ba85e889  /opt/homebrew/share/postgresql@17/postgres.bki
+3308:insert ( 3441 pg_control_system 11 10 12 1 0 0 0 f f f t f v s 0 0 2249 '' '{23,23,20,1184}' '{o,o,o,o}' '{pg_control_version,catalog_version_no,system_identifier,pg_control_last_modified}' _null_ _null_ pg_control_system _null_ _null_ _null_ _null_ )
+3389:insert ( 20 int8 11 10 8 FLOAT8PASSBYVAL b N f t ',' 0 - 0 1016 460 461 2408 2409 - - - d p f 0 -1 0 0 _null_ _null_ _null_ )
+OUT position 3 has OID 20 (int8). Existing contract admits positive canonical decimal text through 9223372036854775807.

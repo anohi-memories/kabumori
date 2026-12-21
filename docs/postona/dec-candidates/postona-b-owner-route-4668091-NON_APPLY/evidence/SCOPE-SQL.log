@@ -1,0 +1,3 @@
+01-g3-forward.NON_APPLY.sql outer ecpg 17.11 begin,do,do,create,revoke,do,rollback SHA-256 0f31e26b4f2cd99292bafbb4246cf9c45fa68413021ede347dd8bb608fcadab6
+02-g5-forward.NON_APPLY.sql outer ecpg 17.11 begin,do,do,create,revoke,do,rollback SHA-256 079c9d753a6797796807b08aa50a93cca7f6a349075f5d715f106a8bb3d1c1df
+Owner-only relation scope and current-XID predicates checked statically. Physical PG17 NOT_RUN.

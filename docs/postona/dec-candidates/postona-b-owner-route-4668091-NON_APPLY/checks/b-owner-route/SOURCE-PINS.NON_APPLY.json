@@ -1,0 +1,100 @@
+{
+  "kind": "postona-B-owner-route-approval-review-v1",
+  "base_head": "a96022521d1a644eb5609b15bcd2ae523ecc4c67",
+  "B_overlay_source_head": "dda191f120ee0f3dda1543e6be57b4d5281f0b08",
+  "stage08_and_10_pin_commits": [
+    "34b8a28ff0e235bf130d5e93de9b81ef38e3a0d1",
+    "dda191f120ee0f3dda1543e6be57b4d5281f0b08"
+  ],
+  "stage09_projection_pin_commit": "34b8a28ff0e235bf130d5e93de9b81ef38e3a0d1",
+  "recovery_review_head": "e7f7c10bc2b25832add115f16b5f243a61c6e769",
+  "linked_scope_rollback_head": "f45cb81a83518bb5cadbb9f45a4946bb132b2e0d",
+  "references": {
+    "B_overlay": {
+      "path": "B-OVERLAY.REFERENCE.json",
+      "root": "reference",
+      "sha256": "8171ce7a1a39711db16ba6444fecc9110ac9da98b3a6e66fdf23637766ec3139",
+      "classification": "B_FIXED_REVIEW_OVERLAY"
+    },
+    "B_integrated": {
+      "path": "sql/x-b-issuance-integrated/MANIFEST.NON_APPLY.json",
+      "root": "tree",
+      "sha256": "5ef5015757b5ad96875e4419eca9ca5abdd87c021090e8c5ceab6e0c8ee37b24",
+      "classification": "B_INTEGRATED_HOLD"
+    },
+    "stage08": {
+      "path": "34-08-g3-evidence.RAW.sql",
+      "root": "reference",
+      "sha256": "ef5db28c75a9444f64d8859a0aacaf26904376025506909569d344dd8c15d247",
+      "classification": "RAW"
+    },
+    "stage09": {
+      "path": "34-09-g5-binder-and-readback.PROJECTION.sql",
+      "root": "reference",
+      "sha256": "4eb181a884851adacc4f0a6433e42e9864b5b3d1daf76a160b18cd40e2d06e11",
+      "classification": "PROJECTION_ONLY",
+      "expected_raw_sha256": "45637b4550d6e0fec568a935538e2ca6282d4dddc489fb410655257695019d3c"
+    },
+    "stage10": {
+      "path": "34-10-g3-write.RAW.sql",
+      "root": "reference",
+      "sha256": "b84329fe64aa8249e5557e9ae86b471fc0519de660f08e205706d508f7bfc05c",
+      "classification": "RAW"
+    },
+    "recovery_manifest": {
+      "path": "sql/x-b-issuance-integrated/e7f7c10-RECOVERY.REFERENCE.json",
+      "root": "tree",
+      "sha256": "253b93cc7fd2b0a27924ef0d1f1d52470df9ca14621070856d17a9c005427c6f",
+      "classification": "RECOVERY_REVIEW"
+    },
+    "recovery_g5_forward": {
+      "path": "sql/x-issuance-recovery/01-g5-forward.NON_APPLY.sql",
+      "root": "tree",
+      "sha256": "60b50be3684b3f3b4d3c304d66de215f3909cabda1c8fdc32e86d27ce76d4a4e",
+      "classification": "NON_APPLY"
+    },
+    "recovery_g5_rollback": {
+      "path": "sql/x-issuance-recovery/01-g5-rollback.NON_APPLY.sql",
+      "root": "tree",
+      "sha256": "11b19dfb4eb069916bbf6e0334fa8786812e61fe9c005dbf9370e43a69cf3564",
+      "classification": "NON_APPLY"
+    },
+    "recovery_g3_forward": {
+      "path": "sql/x-issuance-recovery/02-g3-forward.NON_APPLY.sql",
+      "root": "tree",
+      "sha256": "fab4ea4d9253a7e322682ede3ddc1f62f8a745bf66f82783ee92e2df99865751",
+      "classification": "NON_APPLY"
+    },
+    "recovery_g3_rollback": {
+      "path": "sql/x-issuance-recovery/02-g3-rollback.NON_APPLY.sql",
+      "root": "tree",
+      "sha256": "45c9a6973de4956ab957db585f4ca1b08c5892e6735642bc121018f34c2d26b9",
+      "classification": "NON_APPLY"
+    },
+    "scope_g5_rollback": {
+      "path": "sql/x-pending-scope-withdrawal/01-g5-rollback.NON_APPLY.sql",
+      "root": "tree",
+      "sha256": "c43731836f13bcd2c193e9a6c4f725ff11552c43758c781bf2bdc0637ae0033b",
+      "classification": "NON_APPLY"
+    },
+    "scope_g3_rollback": {
+      "path": "sql/x-pending-scope-withdrawal/02-g3-rollback.NON_APPLY.sql",
+      "root": "tree",
+      "sha256": "25e349095658e77b16671f1ffe792dc3e1693e6b3bc0d0787e71c1e2930db9bf",
+      "classification": "NON_APPLY"
+    }
+  },
+  "decision": "HOLD_NON_APPLY",
+  "eligible_owner_route": null,
+  "adopted_evidence_authority": null,
+  "approved_route_evidence": {
+    "existing_approved_owner_route_and_stage09_original": null,
+    "same_B_management_handoff_and_exclusive_admission": null,
+    "actual_LOGIN_SESSION_USER_CURRENT_USER_and_effective_ACL": null,
+    "independent_observer_transaction_and_catalog": null,
+    "worker_reader_closure_and_added_privileges_removed": null
+  },
+  "authorizes_execution": false,
+  "execution_stages": [],
+  "physical_pg17": "NOT_RUN"
+}

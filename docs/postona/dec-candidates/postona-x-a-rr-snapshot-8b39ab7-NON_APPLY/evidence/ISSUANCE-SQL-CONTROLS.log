@@ -1,0 +1,2 @@
+wrong reverse order: exit=1; manifest closure or forward/rollback order differs
+changed G3 rollback: exit=1; g3 rollback: SQL digest differs

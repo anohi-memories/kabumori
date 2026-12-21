@@ -1,0 +1,7 @@
+ X-ISSUANCE-RECOVERY.NON_APPLY.md                   |  13 +-
+ sql/x-issuance-recovery/MANIFEST.NON_APPLY.json    |  20 +-
+ sql/x-issuance-recovery/verify.py                  | 214 +++++++++++++++++----
+ sql/x-issuance-recovery/verify_inputs_test.py      | 111 ++++++++++-
+ ...rsonal-daily-a09-issuance-recovery.NON_APPLY.ts |   4 +-
+ .../personal-daily-a09-issuance-recovery_test.ts   | 105 ++++++++++
+ 6 files changed, 419 insertions(+), 48 deletions(-)

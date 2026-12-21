@@ -1,0 +1,406 @@
+diff --git a/checks/b-owner-route/README.NON_APPLY.md b/checks/b-owner-route/README.NON_APPLY.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..1d56e68490db7cee04570740bb492edbb82adc1f
+--- /dev/null
++++ b/checks/b-owner-route/README.NON_APPLY.md
+@@ -0,0 +1,27 @@
++# 隔離B 所有者経路の承認前チェック
++
++**候補 NONE / HOLD / NON_APPLY**。基点 a96022521d1a644eb5609b15bcd2ae523ecc4c67。
++固定 pin と B overlay、同版の構造資料を読み、既存の承認済み実行経路が立証されているかを判定する。
++このチェックは SQL を生成・実行せず、実行リストを作らない。
++
++| 境界 | 確認したもの |
++| --- | --- |
++| stage 08 / 10 | 固定 raw 原本と B manifest の blob・SHA が一致。実行関数の guard は非super LOGIN から G3 owner／前段 owner への SET 到達を拒否する。インストール側は CURRENT_USER に NOLOGIN owner を要求する。 |
++| stage 09 | G5 owner の NOLOGIN／CURRENT_USER 条件は固定投影から読み取れる。B manifest が要求する未加工原本は未確認で、投影は採択対象外。 |
++| 発行回復・正逆 | forward は CURRENT_USER が NOLOGIN・非super owner であることを要求。rollback は CURRENT_USER が現存関数の owner と一致することを要求する。 |
++| B 入場・閉鎖 | 既存の専用管理用DB経由の隔離 B 受渡し、B の封鎖・排他的な SQL 実行セッション、prepared／別セッション／worker の不在、連続した接続ログを要求する。B manager の閉鎖段は、各 owner の DDL 権限を付与する証拠にはならない。 |
++
++恒常的な SET 到達は stage 08/10 の条件と両立しない。直接LOGINできない owner をログイン役に選べない。
++既有の承認済み経路が、段ごとの実 LOGIN・SESSION_USER・CURRENT_USER・実効ACL とともに原本で確認できるまでは候補なし。
++stage 09 原本と、同一 B の管理用DB入場・再封鎖、別 LOGIN／別接続・別取引の確認者のカタログ証拠が必要。
++worker／reader の停止、当該追加 EXECUTE／USAGE の撤去、対象の閉鎖と静止は独立して確認する。
++提案ファイルに OID や SHA を書いても、承認された証拠元の代用にはできない。権限拡張や暫定経路は追加しない。
++
++必要な設計確認は一文で残す。**隔離Bでは既存承認済みのどの経路で非super LOGINからownerへのSET到達を残さず各段のNOLOGIN ownerをCURRENT_USERにできるか、固定原本と別取引で観測した実LOGIN・実効ACL・閉鎖証跡を提示できますか。**
++
++保存書庫のルートで再現する。
++
++    python3 -B checks/b-owner-route/check.py --reference-dir reference
++    python3 -B checks/b-owner-route/check_test.py --reference-dir reference --report /tmp/postona-B-owner-route-HOLD.json
++
++実PG17、SQL、GRANT、ロール／HBA、既存候補の再レビュー、外部送信は NOT_RUN。
+diff --git a/checks/b-owner-route/SOURCE-PINS.NON_APPLY.json b/checks/b-owner-route/SOURCE-PINS.NON_APPLY.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..32745fd2fa6219c5245a9d8cea47ba2af90d5b4f
+--- /dev/null
++++ b/checks/b-owner-route/SOURCE-PINS.NON_APPLY.json
+@@ -0,0 +1,100 @@
++{
++  "kind": "postona-B-owner-route-approval-review-v1",
++  "base_head": "a96022521d1a644eb5609b15bcd2ae523ecc4c67",
++  "B_overlay_source_head": "dda191f120ee0f3dda1543e6be57b4d5281f0b08",
++  "stage08_and_10_pin_commits": [
++    "34b8a28ff0e235bf130d5e93de9b81ef38e3a0d1",
++    "dda191f120ee0f3dda1543e6be57b4d5281f0b08"
++  ],
++  "stage09_projection_pin_commit": "34b8a28ff0e235bf130d5e93de9b81ef38e3a0d1",
++  "recovery_review_head": "e7f7c10bc2b25832add115f16b5f243a61c6e769",
++  "linked_scope_rollback_head": "f45cb81a83518bb5cadbb9f45a4946bb132b2e0d",
++  "references": {
++    "B_overlay": {
++      "path": "B-OVERLAY.REFERENCE.json",
++      "root": "reference",
++      "sha256": "8171ce7a1a39711db16ba6444fecc9110ac9da98b3a6e66fdf23637766ec3139",
++      "classification": "B_FIXED_REVIEW_OVERLAY"
++    },
++    "B_integrated": {
++      "path": "sql/x-b-issuance-integrated/MANIFEST.NON_APPLY.json",
++      "root": "tree",
++      "sha256": "5ef5015757b5ad96875e4419eca9ca5abdd87c021090e8c5ceab6e0c8ee37b24",
++      "classification": "B_INTEGRATED_HOLD"
++    },
++    "stage08": {
++      "path": "34-08-g3-evidence.RAW.sql",
++      "root": "reference",
++      "sha256": "ef5db28c75a9444f64d8859a0aacaf26904376025506909569d344dd8c15d247",
++      "classification": "RAW"
++    },
++    "stage09": {
++      "path": "34-09-g5-binder-and-readback.PROJECTION.sql",
++      "root": "reference",
++      "sha256": "4eb181a884851adacc4f0a6433e42e9864b5b3d1daf76a160b18cd40e2d06e11",
++      "classification": "PROJECTION_ONLY",
++      "expected_raw_sha256": "45637b4550d6e0fec568a935538e2ca6282d4dddc489fb410655257695019d3c"
++    },
++    "stage10": {
++      "path": "34-10-g3-write.RAW.sql",
++      "root": "reference",
++      "sha256": "b84329fe64aa8249e5557e9ae86b471fc0519de660f08e205706d508f7bfc05c",
++      "classification": "RAW"
++    },
++    "recovery_manifest": {
++      "path": "sql/x-b-issuance-integrated/e7f7c10-RECOVERY.REFERENCE.json",
++      "root": "tree",
++      "sha256": "253b93cc7fd2b0a27924ef0d1f1d52470df9ca14621070856d17a9c005427c6f",
++      "classification": "RECOVERY_REVIEW"
++    },
++    "recovery_g5_forward": {
++      "path": "sql/x-issuance-recovery/01-g5-forward.NON_APPLY.sql",
++      "root": "tree",
++      "sha256": "60b50be3684b3f3b4d3c304d66de215f3909cabda1c8fdc32e86d27ce76d4a4e",
++      "classification": "NON_APPLY"
++    },
++    "recovery_g5_rollback": {
++      "path": "sql/x-issuance-recovery/01-g5-rollback.NON_APPLY.sql",
++      "root": "tree",
++      "sha256": "11b19dfb4eb069916bbf6e0334fa8786812e61fe9c005dbf9370e43a69cf3564",
++      "classification": "NON_APPLY"
++    },
++    "recovery_g3_forward": {
++      "path": "sql/x-issuance-recovery/02-g3-forward.NON_APPLY.sql",
++      "root": "tree",
++      "sha256": "fab4ea4d9253a7e322682ede3ddc1f62f8a745bf66f82783ee92e2df99865751",
++      "classification": "NON_APPLY"
++    },
++    "recovery_g3_rollback": {
++      "path": "sql/x-issuance-recovery/02-g3-rollback.NON_APPLY.sql",
++      "root": "tree",
++      "sha256": "45c9a6973de4956ab957db585f4ca1b08c5892e6735642bc121018f34c2d26b9",
++      "classification": "NON_APPLY"
++    },
++    "scope_g5_rollback": {
++      "path": "sql/x-pending-scope-withdrawal/01-g5-rollback.NON_APPLY.sql",
++      "root": "tree",
++      "sha256": "c43731836f13bcd2c193e9a6c4f725ff11552c43758c781bf2bdc0637ae0033b",
++      "classification": "NON_APPLY"
++    },
++    "scope_g3_rollback": {
++      "path": "sql/x-pending-scope-withdrawal/02-g3-rollback.NON_APPLY.sql",
++      "root": "tree",
++      "sha256": "25e349095658e77b16671f1ffe792dc3e1693e6b3bc0d0787e71c1e2930db9bf",
++      "classification": "NON_APPLY"
++    }
++  },
++  "decision": "HOLD_NON_APPLY",
++  "eligible_owner_route": null,
++  "adopted_evidence_authority": null,
++  "approved_route_evidence": {
++    "existing_approved_owner_route_and_stage09_original": null,
++    "same_B_management_handoff_and_exclusive_admission": null,
++    "actual_LOGIN_SESSION_USER_CURRENT_USER_and_effective_ACL": null,
++    "independent_observer_transaction_and_catalog": null,
++    "worker_reader_closure_and_added_privileges_removed": null
++  },
++  "authorizes_execution": false,
++  "execution_stages": [],
++  "physical_pg17": "NOT_RUN"
++}
+diff --git a/checks/b-owner-route/check.py b/checks/b-owner-route/check.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..6918ab7073c84cd770678f3f461e8a3f7eda3392
+--- /dev/null
++++ b/checks/b-owner-route/check.py
+@@ -0,0 +1,199 @@
++"""Read-only approval preflight for the fixed, sealed B owner boundaries."""
++import argparse
++from hashlib import sha1, sha256
++import json
++from pathlib import Path
++import re
++
++HERE = Path(__file__).resolve().parent
++ROOT = HERE.parents[1]
++PIN_SHA = "1ebd948809b276e5f6dffb745921a06e4b7e0cd733bc17789da0805f6a719708"
++B = "section6/x-atomic/B/"
++CLOSED = {
++    "B_readiness": "HOLD",
++    "owner_route_candidate": "NONE",
++    "authorizes_execution": False,
++    "execution_stages": [],
++    "physical_pg17": "NOT_RUN",
++}
++NOLOGIN_GUARD = "AND NOT (r.rolcanlogin OR r.rolsuper OR r.rolbypassrls OR r.rolcreaterole)"
++SET_DENIAL = "pg_catalog.pg_has_role(r.oid,v_previous_owner,'SET') OR pg_catalog.pg_has_role(r.oid,v_owner,'SET')"
++PHASES = {
++    "stage08": "forward/atomic-final/08-g3-evidence",
++    "stage09": "forward/atomic-final/09-g5-binder-and-readback",
++    "stage10": "forward/atomic-final/10-g3-write",
++    "closure": "reverse/closure-and-handoff",
++}
++
++
++def need(check, reason):
++    if not check:
++        raise ValueError(reason)
++
++
++def pinned(file, sha):
++    raw = file.read_bytes()
++    need(sha256(raw).hexdigest() == sha, f"{file.name}: fixed SHA-256 differs")
++    return raw
++
++
++def source_anchors(source, label, *required):
++    flat = " ".join(source.decode().split())
++    need(all(fragment in flat for fragment in required), f"{label}: fixed source guard differs")
++
++
++def inspect_sources(reference_dir):
++    spec = json.loads(pinned(HERE / "SOURCE-PINS.NON_APPLY.json", PIN_SHA))
++    need(spec["decision"] == "HOLD_NON_APPLY" and spec["eligible_owner_route"] is None
++         and spec["adopted_evidence_authority"] is None and spec["authorizes_execution"] is False
++         and spec["execution_stages"] == [] and spec["physical_pg17"] == "NOT_RUN"
++         and all(value is None for value in spec["approved_route_evidence"].values()),
++         "owner route has no adopted evidence authority")
++    sources = {
++        key: pinned((reference_dir if value["root"] == "reference" else ROOT) / value["path"], value["sha256"])
++        for key, value in spec["references"].items()
++    }
++    overlay = json.loads(sources["B_overlay"])
++    profile = overlay["profiles"]["B"]
++    integrated = json.loads(sources["B_integrated"])
++    need(overlay["source_head"] == spec["B_overlay_source_head"]
++         and integrated["decision"] == "HOLD_NON_APPLY"
++         and integrated["authorizes_execution"] is False
++         and integrated["execution_stages"] == profile["execution_stages"] == []
++         and profile["evidence"] is None and profile["approval_requested"] is False
++         and all(overlay[k] is False and profile[k] is False
++                 for k in ("allow_connection", "allow_apply", "allow_rollback")),
++         "fixed isolated B closure differs")
++    rows = {row["phase"]: row for group in profile["insert_before"] for row in group["stages"]}
++    for key, phase in PHASES.items():
++        row = rows[B + phase]
++        need(row["execution"] == "HOLD" and row["approved_sql"] is None
++             and all(row[field] is None for field in (
++                 "owner_observed", "installer_session_user", "installer_current_user",
++                 "effective_acl", "connection_observed",
++             )), f"{key}: observed authority differs")
++        if key in ("stage08", "stage10"):
++            raw = sources[key]
++            blob = sha1(f"blob {len(raw)}\0".encode() + raw).hexdigest()
++            pin = row["review_source"]
++            need(row["owner_lane"] == "g3" and pin["blob"] == blob
++                 and pin["sha256"] == spec["references"][key]["sha256"], f"{key}: structural raw pin differs")
++            source_anchors(raw, key, "r.rolname=CURRENT_USER", NOLOGIN_GUARD,
++                           "r.rolcanlogin AND NOT r.rolsuper", SET_DENIAL)
++        if key == "stage09":
++            need(row["owner_lane"] == "g5" and spec["references"][key]["classification"] == "PROJECTION_ONLY"
++                 and row["review_source"]["sha256"] == spec["references"][key]["expected_raw_sha256"]
++                 and row["review_source"]["sha256"] != spec["references"][key]["sha256"],
++                 "stage09 projection cannot be admitted as the raw input")
++            source_anchors(sources[key], key, "r.rolname=CURRENT_USER", NOLOGIN_GUARD,
++                           "SESSION_USER=CURRENT_USER OR v_previous_owner=v_owner")
++
++    recovery = json.loads(sources["recovery_manifest"])
++    for lane, stage in recovery["stages"].items():
++        need(stage["owner_lane"] == lane and stage["catalog_owner"] is None and stage["effective_acl"] is None,
++             f"{lane}: recovery owner or ACL substituted")
++        for direction in ("forward", "rollback"):
++            key = f"recovery_{lane}_{direction}"
++            need(stage[direction]["sha256"] == spec["references"][key]["sha256"]
++                 and stage[f"approved_{direction}_sql_sha256"] is None, f"{key}: review bytes differ")
++        source_anchors(sources[f"recovery_{lane}_forward"], lane + "/forward",
++                       "r.rolname = CURRENT_USER", NOLOGIN_GUARD)
++        source_anchors(sources[f"recovery_{lane}_rollback"], lane + "/rollback",
++                       "p.proowner = (CURRENT_USER::pg_catalog.regrole)::oid",
++                       f"DROP FUNCTION {stage['signature']} RESTRICT;")
++        source_anchors(sources[f"scope_{lane}_rollback"], lane + "/scope withdrawal",
++                       "v_operator CONSTANT oid := NULL", "v_auditor CONSTANT oid := NULL",
++                       "v_operator = v_auditor",
++                       *[f"v_receipt->'{key}' IS DISTINCT FROM 'true'::jsonb" for key in (
++                           "workerClosed", "readerClosed", "addedExecuteRemoved", "addedUsageRemoved"
++                       )])
++    connection = profile["connection_contract"]
++    need(connection["transport"] == "existing sealed isolated B/maintenance database gated handoff only"
++         and connection["profile"] == "B" and connection["physical_identity"] is None
++         and connection["session_roles"] is None and rows[B + PHASES["closure"]]["owner_lane"] == "B_manager",
++         "B management admission evidence differs")
++    sequence = [
++        "section6/B-all-entrypoints-closure-proof", "x/90-close-entrypoints", "x/91-confirm-quiescence",
++        "section6/B-extended-withdrawal-gate", B + PHASES["closure"],
++    ]
++    positions = [profile["review_order"].index(stage) for stage in sequence]
++    need(positions == sorted(set(positions)), "B closure and management handoff order differs")
++    return {
++        "basis": spec["base_head"],
++        "stage08_and_10": {"classification": "RAW", "deny_non_super_login_SET_reach": True},
++        "stage09": {"classification": "PROJECTION_ONLY", "raw_adopted": False},
++        "recovery": "forward requires NOLOGIN current owner; rollback matches current_user to existing owner",
++        "B_connection_contract": connection,
++        "closure_order": sequence,
++        "required_approval_evidence": spec["approved_route_evidence"],
++    }
++
++
++def inspect_proposal(proposal, basis):
++    """Reject contradicted or unverified proposals; no route is adopted here."""
++    if proposal is None:
++        return {"decision": "HOLD_NON_APPLY", "missing": sorted(basis["required_approval_evidence"])}
++    method = proposal.get("method")
++    rejected = {
++        "direct_owner_login": "a NOLOGIN owner cannot be the direct LOGIN",
++        "permanent_set_role": "permanent SET contradicts the stage08/10 LOGIN reachability guard",
++        "temporary_set_role": "no temporary SET path is adopted",
++        "superuser_session": "no superuser execution path is adopted",
++    }
++    need(method not in rejected, rejected.get(method, "unapproved method"))
++    need(method == "existing_owner_route" and proposal.get("profile") == "B",
++         "unapproved method or non-B profile")
++    owner = proposal.get("owners", {})
++    need(set(owner) == {"g3", "g5"} and all(type(oid) is int and oid > 0 for oid in owner.values()),
++         "owner identities must be explicit OIDs")
++    need(owner["g3"] != owner["g5"], "G3 and G5 owners must remain distinct")
++    need(proposal.get("lane") in owner and type(proposal.get("current_user_oid")) is int
++         and proposal["current_user_oid"] == owner[proposal["lane"]],
++         "current_user must match the stage owner")
++    need(all(proposal.get(flag) is False for flag in (
++         "uses_superuser", "uses_permanent_set", "uses_temporary_set", "owner_is_login"
++    )), "unapproved privilege path or owner LOGIN")
++    login, auditor = proposal.get("operator_login_oid"), proposal.get("auditor_login_oid")
++    need(type(login) is int and login > 0 and login not in owner.values(), "unverified operator LOGIN")
++    need(type(auditor) is int and auditor > 0 and auditor not in {*owner.values(), login}
++         and proposal.get("observer_shares_transaction") is False,
++         "catalog auditor must be separate from the operator, owner and execution transaction")
++    need(proposal.get("connection") == "sealed_B_management_handoff",
++         "B requires the fixed maintenance-database admission and re-seal")
++    proofs = proposal.get("evidence", {})
++    need(isinstance(proofs, dict)
++         and set(proofs) <= basis["required_approval_evidence"].keys(), "unrecognized approval evidence")
++    for evidence in basis["required_approval_evidence"]:
++        sha = proofs.get(evidence)
++        need(isinstance(sha, str) and re.fullmatch(r"[0-9a-f]{64}", sha),
++             f"unverified approval evidence: {evidence}")
++    raise ValueError("proposal hashes are not adopted evidence of an existing owner route")
++
++
++def decide(basis, proposal):
++    try:
++        decision = inspect_proposal(proposal, basis)
++    except (ValueError, TypeError, KeyError, AttributeError) as error:
++        return {**CLOSED, "decision": "REFUSED", "reason": str(error)}
++    return {**CLOSED, **decision, "fixed_basis": basis}
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--reference-dir", type=Path, required=True)
++    parser.add_argument("--proposal", type=Path)
++    args = parser.parse_args()
++    try:
++        basis = inspect_sources(args.reference_dir)
++        proposal = json.loads(args.proposal.read_bytes()) if args.proposal else None
++        need(not args.proposal or isinstance(proposal, dict), "proposal must be an object")
++        report = decide(basis, proposal)
++    except (OSError, ValueError, TypeError, KeyError, AttributeError) as error:
++        print(json.dumps({**CLOSED, "decision": "REFUSED", "reason": str(error)}))
++        return 1
++    print(json.dumps(report, indent=2))
++    return int(report["decision"] == "REFUSED")
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/checks/b-owner-route/check_test.py b/checks/b-owner-route/check_test.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..eecd85625829d8656cf8fcfb14d6f41d7c4b4029
+--- /dev/null
++++ b/checks/b-owner-route/check_test.py
+@@ -0,0 +1,56 @@
++"""Drive the approval decision using one read of each fixed input."""
++import argparse
++import json
++from pathlib import Path
++
++from check import decide, inspect_sources
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--reference-dir", type=Path, required=True)
++    parser.add_argument("--report", type=Path, required=True)
++    args = parser.parse_args()
++    basis = inspect_sources(args.reference_dir)
++    closed = decide(basis, None)
++    assert closed["decision"] == "HOLD_NON_APPLY"
++    # Fabricated OIDs and hashes exercise the decision, never the catalog.
++    claim = {
++        "method": "existing_owner_route", "profile": "B", "lane": "g3",
++        "owners": {"g3": 100, "g5": 200}, "current_user_oid": 100,
++        "operator_login_oid": 300, "auditor_login_oid": 400,
++        "owner_is_login": False, "uses_superuser": False,
++        "uses_permanent_set": False, "uses_temporary_set": False,
++        "observer_shares_transaction": False, "connection": "sealed_B_management_handoff",
++        "evidence": {name: "a" * 64 for name in basis["required_approval_evidence"]},
++    }
++    cases = (
++        ("direct NOLOGIN owner", {"method": "direct_owner_login"}, "cannot be the direct LOGIN"),
++        ("permanent SET", {"method": "permanent_set_role"}, "stage08/10"),
++        ("temporary SET", {"method": "temporary_set_role"}, "temporary SET path"),
++        ("superuser method", {"method": "superuser_session"}, "no superuser"),
++        ("unified owners", {"owners": {"g3": 100, "g5": 100}}, "must remain distinct"),
++        ("wrong current_user lane", {"current_user_oid": 200}, "current_user must match"),
++        ("superuser in claimed existing path", {"uses_superuser": True}, "unapproved privilege"),
++        ("unproven operator LOGIN", {"operator_login_oid": None}, "unverified operator LOGIN"),
++        ("auditor shares execution transaction", {"observer_shares_transaction": True}, "auditor must be separate"),
++        ("auditor is operator LOGIN", {"auditor_login_oid": 300}, "auditor must be separate"),
++        ("direct DB connection", {"connection": "direct_B_database"}, "maintenance-database"),
++        ("claim omits writer and reader closure", {
++            "evidence": {k: v for k, v in claim["evidence"].items()
++                         if k != "worker_reader_closure_and_added_privileges_removed"}
++        }, "worker_reader_closure_and_added_privileges_removed"),
++        ("claims with hashes and no adopted authority", {}, "not adopted evidence"),
++    )
++    for name, change, reason in cases:
++        report = decide(basis, {**claim, **change})
++        assert report["decision"] == "REFUSED" and reason in report["reason"], (name, report)
++        assert report["B_readiness"] == "HOLD" and report["owner_route_candidate"] == "NONE", name
++        assert report["authorizes_execution"] is False and report["execution_stages"] == [], name
++        print(f"{name}: REFUSED ({report['reason']})")
++    args.report.write_text(json.dumps(closed, indent=2) + "\n")
++    print(f"{len(cases)} refusals; fixed input alone: NONE/HOLD; physical PG17 NOT_RUN")
++
++
++if __name__ == "__main__":
++    main()

@@ -1,0 +1,15 @@
+$ python3 -B checks/a09-x-late-success/test_write_xid_contract.py --baseline "$FIXED_PRIOR_DDL" --ecpg /opt/homebrew/bin/ecpg -v
+test_fixed_ddl_has_only_the_new_insert_branch_and_trigger (__main__.WriteXidContractTests) ... ok
+test_matching_explicit_or_defaulted_xid_is_kept (__main__.WriteXidContractTests) ... ok
+test_matching_xid_does_not_replace_existing_origin_constraint (__main__.WriteXidContractTests) ... ok
+test_null_caller_xid_is_rejected (__main__.WriteXidContractTests) ... ok
+test_other_xids_including_fixture_subtransaction_are_rejected (__main__.WriteXidContractTests) ... ok
+test_prior_write_xid_is_not_usable_for_a_new_write (__main__.WriteXidContractTests) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.000s
+
+OK
+ecpg outer syntax only: 13 statements, including INSERT trigger and ENABLE ALWAYS
+exit=0; P3(c) unchanged static/model contract and outer syntax
+NOT_RUN: live PostgreSQL, physical catalog, SQL application and external transport

@@ -1,0 +1,6 @@
+FAIL: test_fixed_ddl_has_only_the_new_insert_branch_and_trigger (__main__.WriteXidContractTests)
+FAILED (failures=1)
+exit=1; 03-g3-journal.NON_APPLY.sql rejected
+FAIL: test_fixed_ddl_has_only_the_new_insert_branch_and_trigger (__main__.WriteXidContractTests)
+FAILED (failures=1)
+exit=1; null-unsafe.sql rejected

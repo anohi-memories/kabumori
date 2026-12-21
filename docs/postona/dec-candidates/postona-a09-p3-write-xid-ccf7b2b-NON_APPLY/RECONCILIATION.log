@@ -1,0 +1,23 @@
+deno 2.9.6 (stable, release, aarch64-apple-darwin)
+v8 15.0.245.2-rusty
+typescript 6.0.3
+$ deno test --cached-only --no-remote --no-npm --no-lock --deny-env --deny-read --deny-write --deny-net --deny-import --deny-ffi --deny-run --no-config checks/a09-x-late-success/reconciliation_test.ts
+Check checks/a09-x-late-success/reconciliation_test.ts
+running 12 tests from ./checks/a09-x-late-success/reconciliation_test.ts
+G4 historical proof after stop appends once, keeping the original unknown and reservation ID ... ok (980µs)
+unsent and conflicting post evidence are quarantined without overwriting ... ok (5ms)
+candidate ordinary completion and reconciliation serialize on the same historical pair ... ok (215µs)
+unknown ACK uses one independent G3 read and never invokes either writer again ... ok (533µs)
+unmatched proof, wrong reader, missing start or changed deadline follow fail-closed boundary ... ok (147µs)
+review 7579335170: an older receipt cannot turn an ordinary error into acceptance ... ok (144µs)
+definitive refusal, a mismatched result, and an invalid transaction witness do not read ... ok (234µs)
+P3 committed without a resolution stays unknown and never retries ... ok (187µs)
+P3 a thrown independent G3 readback leaves this commit unknown without retry ... ok (69µs)
+P3 an asynchronously rejected common transaction does not recover or replay ... ok (57µs)
+losing a no-write replay reply never recovers an older accepted receipt as a new write ... ok (74µs)
+the G3 row alone reconstructs all capture evidence and preserves microseconds ... ok (124µs)
+
+ok | 12 passed | 0 failed (8ms)
+
+exit=0; independent exact-XID readback and no-replay regression preserved
+NOT_RUN: PostgreSQL connection, DDL/PLpgSQL execution, real privilege and XID behavior

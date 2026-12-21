@@ -1,0 +1,17 @@
+G5-FORWARD12-DAILY-DEPS.NON_APPLY.json
+G5-FORWARD12-PINS.NON_APPLY.json
+G5-WRITER-PREFIX.NON_APPLY.json
+REVIEW-P2.NON_APPLY.md
+evidence/AUTH-VERIFIER.json
+evidence/DAILY-VERIFIER.json
+evidence/TESTS.log
+evidence/WRITER-NEGATIVES.json
+g5_writer_prefix_evidence.py
+restore_g5_review_inputs.py
+sql/12-g5-orchestrate.NON_APPLY.sql
+test_g5_writer_order_model.py
+test_g5_writer_source_pins.py
+test_verify_g5_forward12.py
+verify_g3_restore_inputs.py
+verify_g5_forward12.py
+verify_g5_forward12_daily_dependencies.py

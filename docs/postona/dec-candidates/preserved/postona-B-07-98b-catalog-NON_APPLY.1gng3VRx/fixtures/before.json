@@ -1,0 +1,265 @@
+{
+  "B_identity": "91b924cdb5678e237708ae9ca9e5baff6e34f0740a543823b5aa9918a40dcbfe",
+  "baseline_sha256": "ca5df7628c326356a9ef455034bf4103d7ea87298d0a304f2de4cb1205601a80",
+  "catalog": {
+    "audited_roles": [
+      "PUBLIC",
+      "anon",
+      "authenticated",
+      "service_role",
+      "authenticator",
+      "fixture_g3_owner",
+      "fixture_g5_owner",
+      "fixture_auditor",
+      "fixture_claim_login"
+    ],
+    "functions": {
+      "private.account_lifecycle_lock": [
+        {
+          "acl": [
+            {
+              "grantable": false,
+              "grantee": "fixture_g5_owner",
+              "grantor": "fixture_g5_owner",
+              "privilege": "EXECUTE"
+            }
+          ],
+          "arguments_sha256": "636a8d1d6059de9db51c14fb67ca1b9ba618b488df715455d15af8835f4dd2da",
+          "config": [
+            "search_path=\"\""
+          ],
+          "defaults": "false",
+          "dependencies": [
+            {
+              "dependency_type": "normal",
+              "direction": "requires",
+              "object": "fixture dependency on private.account_lifecycle_lock"
+            }
+          ],
+          "effective_execute": {
+            "PUBLIC": false,
+            "anon": false,
+            "authenticated": false,
+            "authenticator": false,
+            "fixture_auditor": false,
+            "fixture_claim_login": false,
+            "fixture_g3_owner": false,
+            "fixture_g5_owner": true,
+            "service_role": false
+          },
+          "language": "plpgsql",
+          "owner_oid": 5002,
+          "prosrc_sha256": "fc6e8c2f083a832c3819903c7dd002deef082f2eacd689c7a0162c56350d7597",
+          "result": "public.common_accounts",
+          "returns_set": false,
+          "security_definer": true,
+          "signature": "private.account_lifecycle_lock(uuid,boolean,boolean)",
+          "volatility": "v"
+        }
+      ],
+      "private.account_lifecycle_service_state_refusal": [
+        {
+          "acl": [
+            {
+              "grantable": false,
+              "grantee": "fixture_g5_owner",
+              "grantor": "fixture_g5_owner",
+              "privilege": "EXECUTE"
+            }
+          ],
+          "arguments_sha256": "b40b2ce5b9d8ba55e0429247f59800a8be5f5fd7d888f288d36a252c0cd37130",
+          "config": [
+            "search_path=\"\"",
+            "lock_timeout=3s"
+          ],
+          "defaults": null,
+          "dependencies": [
+            {
+              "dependency_type": "normal",
+              "direction": "requires",
+              "object": "fixture dependency on private.account_lifecycle_service_state_refusal"
+            }
+          ],
+          "effective_execute": {
+            "PUBLIC": false,
+            "anon": false,
+            "authenticated": false,
+            "authenticator": false,
+            "fixture_auditor": false,
+            "fixture_claim_login": false,
+            "fixture_g3_owner": false,
+            "fixture_g5_owner": true,
+            "service_role": false
+          },
+          "language": "plpgsql",
+          "owner_oid": 5002,
+          "prosrc_sha256": "bf0f49823a1de26cad2f5fc264c3fe1ab2d6020e455f7886154bf308e3253b3a",
+          "result": "text",
+          "returns_set": false,
+          "security_definer": true,
+          "signature": "private.account_lifecycle_service_state_refusal(uuid,text)",
+          "volatility": "v"
+        }
+      ],
+      "private.postona_ai_personal_daily_claim_v1": [
+        {
+          "acl": [
+            {
+              "grantable": false,
+              "grantee": "fixture_g3_owner",
+              "grantor": "fixture_g3_owner",
+              "privilege": "EXECUTE"
+            },
+            {
+              "grantable": false,
+              "grantee": "fixture_claim_login",
+              "grantor": "fixture_g3_owner",
+              "privilege": "EXECUTE"
+            }
+          ],
+          "arguments_sha256": "0260a7a810f0258b97e0dc9ad02725b05165b6ddef466a42bfde2ffcf6cab1a9",
+          "config": [
+            "search_path=\"\""
+          ],
+          "defaults": null,
+          "dependencies": [
+            {
+              "dependency_type": "normal",
+              "direction": "requires",
+              "object": "fixture dependency on private.postona_ai_personal_daily_claim_v1"
+            }
+          ],
+          "effective_execute": {
+            "PUBLIC": false,
+            "anon": false,
+            "authenticated": false,
+            "authenticator": false,
+            "fixture_auditor": false,
+            "fixture_claim_login": true,
+            "fixture_g3_owner": true,
+            "fixture_g5_owner": false,
+            "service_role": false
+          },
+          "language": "plpgsql",
+          "owner_oid": 5001,
+          "prosrc_sha256": "672ac416d1266acaa88f688980e73562e2b80657bbf34238864b6832d8da9c47",
+          "result": "TABLE(outcome text,run_id uuid,occurrence_id uuid,scheduled_at text,consent_id uuid,settings_version text,revocation_version text,budget_slot integer)",
+          "returns_set": true,
+          "security_definer": false,
+          "signature": "private.postona_ai_personal_daily_claim_v1(uuid)",
+          "volatility": "v"
+        }
+      ],
+      "private.postona_personal_worker_verdict": [
+        {
+          "acl": [
+            {
+              "grantable": false,
+              "grantee": "fixture_g5_owner",
+              "grantor": "fixture_g5_owner",
+              "privilege": "EXECUTE"
+            }
+          ],
+          "arguments_sha256": "eda36b2f780a137755c7bff3d4e0e5cdc094517c5dbd6b02221addf652d7ca75",
+          "config": [
+            "search_path=\"\"",
+            "row_security=off"
+          ],
+          "defaults": null,
+          "dependencies": [
+            {
+              "dependency_type": "normal",
+              "direction": "requires",
+              "object": "fixture dependency on private.postona_personal_worker_verdict"
+            }
+          ],
+          "effective_execute": {
+            "PUBLIC": false,
+            "anon": false,
+            "authenticated": false,
+            "authenticator": false,
+            "fixture_auditor": false,
+            "fixture_claim_login": false,
+            "fixture_g3_owner": false,
+            "fixture_g5_owner": true,
+            "service_role": false
+          },
+          "language": "plpgsql",
+          "owner_oid": 5002,
+          "prosrc_sha256": "25f2aff5e334502eeaac66c2f17c66883f1f945705a0cd4971dea73b0e6a529e",
+          "result": "text",
+          "returns_set": false,
+          "security_definer": true,
+          "signature": "private.postona_personal_worker_verdict(uuid,text,text,bigint)",
+          "volatility": "s"
+        }
+      ],
+      "private.postona_x_daily_g5_lifecycle_v1": [
+        {
+          "acl": [
+            {
+              "grantable": false,
+              "grantee": "fixture_g5_owner",
+              "grantor": "fixture_g5_owner",
+              "privilege": "EXECUTE"
+            }
+          ],
+          "arguments_sha256": "1201f52edce6762adc78838375889d23f15ea5f78d58c37bcb7e4113f3d6c39f",
+          "config": [
+            "search_path=\"\""
+          ],
+          "defaults": null,
+          "dependencies": [
+            {
+              "dependency_type": "normal",
+              "direction": "requires",
+              "object": "fixture dependency on private.postona_x_daily_g5_lifecycle_v1"
+            }
+          ],
+          "effective_execute": {
+            "PUBLIC": false,
+            "anon": false,
+            "authenticated": false,
+            "authenticator": false,
+            "fixture_auditor": false,
+            "fixture_claim_login": false,
+            "fixture_g3_owner": false,
+            "fixture_g5_owner": true,
+            "service_role": false
+          },
+          "language": "plpgsql",
+          "owner_oid": 5002,
+          "prosrc_sha256": "b1157de7d83072108f809347adcafed06fcd7bbe62b1b6d79e6a78f837e8dbfe",
+          "result": "boolean",
+          "returns_set": false,
+          "security_definer": false,
+          "signature": "private.postona_x_daily_g5_lifecycle_v1(uuid,text,bigint)",
+          "volatility": "v"
+        }
+      ],
+      "private.postona_x_generation_context_lock_v1": []
+    },
+    "owners": {
+      "g3": {
+        "bypass_rls": false,
+        "can_login": false,
+        "create_role": false,
+        "name": "fixture_g3_owner",
+        "oid": 5001,
+        "superuser": false
+      },
+      "g5": {
+        "bypass_rls": false,
+        "can_login": false,
+        "create_role": false,
+        "name": "fixture_g5_owner",
+        "oid": 5002,
+        "superuser": false
+      }
+    }
+  },
+  "kind": "synthetic_B_catalog_NON_APPLY_v1",
+  "observer": "fixture_auditor",
+  "phase": "before_forward07",
+  "snapshot_id": "fixture_snapshot_1"
+}

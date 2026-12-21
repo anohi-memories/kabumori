@@ -1,0 +1,9 @@
+sql/x-b-issuance-review/MANIFEST.NON_APPLY.json
+sql/x-pending-scope-withdrawal/01-g5-rollback.NON_APPLY.sql
+sql/x-pending-scope-withdrawal/02-g3-rollback.NON_APPLY.sql
+sql/x-pending-scope-withdrawal/MANIFEST.NON_APPLY.json
+sql/x-pending-scope-withdrawal/README.NON_APPLY.md
+sql/x-pending-scope-withdrawal/verify.py
+sql/x-pending-scope-withdrawal/verify_test.py
+sql/x-pending-scope/01-g3-forward.NON_APPLY.sql
+sql/x-pending-scope/02-g5-forward.NON_APPLY.sql

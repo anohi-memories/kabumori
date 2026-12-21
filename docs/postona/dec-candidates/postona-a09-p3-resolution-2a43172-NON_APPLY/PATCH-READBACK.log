@@ -1,0 +1,7 @@
+candidate 2a43172b631d269409278f4bf8514741ffb9f78d
+archive-derived base de67d20e0affd545cf4e040d01ffb33ffc7aab17
+tree 5d647fb79371b9041b49233f34eee324f1f3e85c
+bd840ecc15c723eaee5275fe593dd6bdf317802a1d898456ed6a1e9892539732  /private/tmp/postona-a09-p3-resolution-NON_APPLY.9pVlepbm/packet/DIFF.patch
+fffbfa8084f66a760d8151840085c1a3421fb9b5a3388323baffc4a5dc7c3b71  checks/a09-x-late-success/reconciliation.ts
+4e22a783b203c8c14824b0bf9e565c833eb6421ec3602185f189646c7e2936eb  checks/a09-x-late-success/reconciliation_test.ts
+Independent patch replay: both changed sources match the candidate; only TypeScript files changed.

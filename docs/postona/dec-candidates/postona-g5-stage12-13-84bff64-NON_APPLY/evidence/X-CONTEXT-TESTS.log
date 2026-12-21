@@ -1,0 +1,21 @@
+$ python3 -B -m unittest -v test_x_generation_context_model
+test_execution_or_grant_cannot_replace_the_hold (test_x_generation_context_model.ClosedBoundaryTests) ... ok
+test_absent_or_uncommitted_receipt_cannot_be_replaced_or_consumed (test_x_generation_context_model.ExistingContextTests) ... ok
+test_already_committed_claim_cannot_move_slot_or_provider (test_x_generation_context_model.ExistingContextTests) ... ok
+test_key_cannot_select_an_existing_run_or_another_binding (test_x_generation_context_model.ExistingContextTests) ... ok
+test_observation_must_match_current_g5_lock_and_live_consent (test_x_generation_context_model.ExistingContextTests) ... ok
+test_schedule_must_be_committed_and_visible_from_another_transaction (test_x_generation_context_model.ExistingContextTests) ... ok
+test_valid_existing_output_uses_original_values_without_mutation (test_x_generation_context_model.ExistingContextTests) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.001s
+
+OK
+$ python3 -B verify_x_generation_context_contract.py --archive-dir "$LOCAL_REVIEW_ARCHIVES" --b-overlay "$FIXED_B_OVERLAY"
+exit 0; verified fixed G3 call and B/G5 pins, report: X-CONTEXT-CHECK.json
+HOLD: B overlay does not match the fixed plan
+PASS: modified B overlay rejected (exit 1)
+ecpg (PostgreSQL) 17.11 (Homebrew)
+$ ecpg -o context-outer.c context-outer.pgc
+PASS: ecpg produced four outer statements (BEGIN, DO, CREATE FUNCTION, ROLLBACK)
+NOT_RUN: PostgreSQL compilation, execution, live owner/ACL/lock observations and SQL application

@@ -1,0 +1,38 @@
+{
+  "authorizes_execution": false,
+  "bundle_closed_context_body": "ea790a268c45442d2c4c31958886500957c6197eecd575b8034454005b6614c9",
+  "bundle_sha256": "748ceb32755a778e5e886a4cd0266d5914aabf76c7600c440c522a52a2b0b970",
+  "decision": "HOLD_NON_APPLY",
+  "exact_originals": {
+    "34-08-g3-evidence": {
+      "blob": "9f9e679c494441dc294bf0672c6f4df117199b1a",
+      "commit": "34b8a28ff0e235bf130d5e93de9b81ef38e3a0d1",
+      "path": "checks/x-atomic-issue/atomic-final/sql/08-g3-evidence.NON_APPLY.sql",
+      "sha256": "ef5db28c75a9444f64d8859a0aacaf26904376025506909569d344dd8c15d247"
+    },
+    "34-10-g3-write": {
+      "blob": "1ba78acaf5c36139c52b8cca6a1d9a48fd7523df",
+      "commit": "34b8a28ff0e235bf130d5e93de9b81ef38e3a0d1",
+      "path": "checks/x-atomic-issue/atomic-final/sql/10-g3-write.NON_APPLY.sql",
+      "sha256": "b84329fe64aa8249e5557e9ae86b471fc0519de660f08e205706d508f7bfc05c"
+    },
+    "dccb-13-g3-invoker": {
+      "blob": "0a99e23245ed81c3bf608f75d558571ae949b5bc",
+      "commit": "dccb7988b10d566f36527d55d202fa77b3ec6d21",
+      "path": "checks/x-atomic-issue/atomic-final/sql/13-g3-invoker.NON_APPLY.sql",
+      "sha256": "5a34d4c2c7a092f27020c3ce7c6f1af85177b0a2d8615ea4556d87fac6a2382b"
+    }
+  },
+  "head": "84bff64e28a989fc63b1632164947cfb8cd57ffd",
+  "physical_pg17": "NOT_RUN",
+  "prelock_owner_handoff_for_state_consent_receipt_verified": false,
+  "stage08_evidence_body": "1e12ef2c567cfa6cf40a27daa7078e0e95dcac26161354686a614f4583b238df",
+  "stage09_full_raw_verified": false,
+  "stage09_projected_function_bodies_matching_stage10_raw_pins": {
+    "private.postona_x_bind_generation_receipt_v1(uuid,uuid)": "cfeaaadc575716401fbc9e26113db74c44a6ab7d5f482b6b00d6f24425766d91",
+    "private.postona_x_claim_write_proof_v1(uuid)": "f7b42d3f0e8a1ff0bfd768a3ee0a6adf39c7314f0dca85582463d7ab6a812884"
+  },
+  "stage10_writer_body": "08179b2aae5bceec6725c73ea90766d58c5e6d8b5702652e14f308e14e22808a",
+  "stage12_full_raw_verified": false,
+  "stage13_requires_body": "73c82aace742cadb189fd6f25e38a5e2b5aa90e24948e19a381093c502326630"
+}

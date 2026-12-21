@@ -1,0 +1,46 @@
+Check supabase/candidates/postona_ai_personal_save/personal-daily-a09-issuance-recovery_test.ts
+Check supabase/candidates/postona_ai_personal_save/personal-daily-a09-stage09-claim-xid_test.ts
+Check supabase/candidates/postona_ai_personal_save/personal-daily-a09-stage09-read_test.ts
+Check supabase/candidates/postona_ai_personal_save/personal-daily-a09-x-claim-recovery_test.ts
+running 21 tests from ./supabase/candidates/postona_ai_personal_save/personal-daily-a09-issuance-recovery_test.ts
+G5 and G3 run in one guarded statement for the original schedule and claim XID ... ok (678µs)
+missing, mismatched or stale proofs stay unknown with no fallback ... ok (385µs)
+reader identity, server generation, commit status and visibility remain binding ... ok (183µs)
+unbound and ordinary existing claims leave only the original claim call ... ok (46µs)
+issuance recovery borrow failure stays unknown without retry or write ... ok (192µs)
+issuance recovery readyForQuery T stays unknown without retry or write ... ok (22µs)
+issuance recovery readyForQuery E stays unknown without retry or write ... ok (13µs)
+issuance recovery readyForQuery false stays unknown without retry or write ... ok (15µs)
+issuance recovery BEGIN rejection stays unknown without retry or write ... ok (47µs)
+issuance recovery READ rejection stays unknown without retry or write ... ok (26µs)
+issuance recovery admission result false stays unknown without retry or write ... ok (12µs)
+issuance recovery ROLLBACK rejection stays unknown without retry or write ... ok (39µs)
+issuance recovery discard rejection stays unknown without retry or write ... ok (35µs)
+wrong transport mode, cluster or designated reader do not borrow ... ok (41µs)
+invalid original transaction and scope evidence do not open the reader ... ok (90µs)
+an inconsistent writer ACK neither acknowledges nor opens recovery ... ok (56µs)
+G3 mismatches in binding and unexpected proof keys remain unknown ... ok (180µs)
+an awaited driver cannot substitute the captured transport or claim evidence ... ok (78µs)
+system_identifier accepts the positive int8 upper bound as exact text ... ok (40µs)
+out-of-range or noncanonical system_identifier never borrows ... ok (49µs)
+explicit null disables recovery while omission preserves the Stage09 path ... ok (113µs)
+running 5 tests from ./supabase/candidates/postona_ai_personal_save/personal-daily-a09-stage09-claim-xid_test.ts
+new recovery reads the original schedule and claim XID once and returns stored IDs ... ok (418µs)
+old XID, other schedule, missing, invisible and ambiguous ledger evidence stay unknown ... ok (162µs)
+worker independently rejects different run, wrong stored XID and noncanonical XID text ... ok (101µs)
+shared reader login, physical connection, assigned XID or write mode do not recover ... ok (73µs)
+unbound new reader stays closed and an existing run never enters recovery ... ok (48µs)
+running 3 tests from ./supabase/candidates/postona_ai_personal_save/personal-daily-a09-stage09-read_test.ts
+worker sends one guarded stage 09 read with the fixed UUID ABI and stays unknown ... ok (465µs)
+default-closed, active lease, and ineligible reader have no alternate read ... ok (111µs)
+missing rows, unexpected fields and transport failure never become claim recovery ... ok (225µs)
+running 6 tests from ./supabase/candidates/postona_ai_personal_save/personal-daily-a09-x-claim-recovery_test.ts
+ordinary existing run returns from claim without borrowing the independent reader ... ok (344µs)
+typed reply loss reads the original request and claim XID once, as existing only ... ok (121µs)
+absent, wrong, or failed readback remains unknown with one read at most ... ok (251µs)
+missing binding or independent port and unauthenticated writer proof keep the path closed ... ok (49µs)
+business refusal and a generic claim exception do not trigger recovery ... ok (56µs)
+positive same-writer ACK remains distinct from existing and recovered runs ... ok (56µs)
+
+ok | 35 passed | 0 failed (67ms)
+

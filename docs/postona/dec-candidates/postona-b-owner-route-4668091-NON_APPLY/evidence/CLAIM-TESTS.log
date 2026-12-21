@@ -1,0 +1,10 @@
+Check supabase/candidates/postona_ai_personal_save/personal-daily-a09-x-claim-recovery_test.ts
+running 6 tests from ./supabase/candidates/postona_ai_personal_save/personal-daily-a09-x-claim-recovery_test.ts
+ordinary existing run returns from claim without borrowing the independent reader ... ok (393µs)
+typed reply loss reads the original request and claim XID once, as existing only ... ok (154µs)
+absent, wrong, or failed readback remains unknown with one read at most ... ok (292µs)
+missing binding or independent port and unauthenticated writer proof keep the path closed ... ok (59µs)
+business refusal and a generic claim exception do not trigger recovery ... ok (69µs)
+positive same-writer ACK remains distinct from existing and recovered runs ... ok (95µs)
+
+ok | 6 passed | 0 failed (2ms)

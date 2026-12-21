@@ -20,9 +20,15 @@
 import type { XPostingCredentialSource } from "./x_publisher.ts";
 
 export type XGenerationCredential = { token: string; generation: string };
+export type XCredentialAttempt = Readonly<{
+  reservationId: string;
+  leaseToken: string;
+  /** The verified caller's session for a manual begin. A scheduled worker has no caller session. */
+  sessionId?: string | null;
+}>;
 export type XPostingGenerationCredentialSource = {
   readonly available: boolean;
-  credentialFor(socialAccountId: string): Promise<XGenerationCredential | null>;
+  credentialFor(socialAccountId: string, attempt?: XCredentialAttempt): Promise<XGenerationCredential | null>;
 };
 
 /** G4 has not delivered a reviewed generation-bound source (Issue #131): nothing can be sent. */

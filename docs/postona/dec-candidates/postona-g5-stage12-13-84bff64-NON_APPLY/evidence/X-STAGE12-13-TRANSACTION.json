@@ -1,0 +1,303 @@
+{
+  "authorizes_execution": false,
+  "b_overlay_sha256": "8171ce7a1a39711db16ba6444fecc9110ac9da98b3a6e66fdf23637766ec3139",
+  "closed_candidate": {
+    "live_positive_branch": false,
+    "prosrc_sha256": "ea790a268c45442d2c4c31958886500957c6197eecd575b8034454005b6614c9",
+    "sql_sha256": "28e506978a1f2b2a5df9f9e0e177c848e2672e60d44b8241015500a9a17756c2"
+  },
+  "decision": "HOLD_NON_APPLY",
+  "g3_13": {
+    "bytes": 5048,
+    "call_line": 59,
+    "expected_callee_prosrc_sha256": "73c82aace742cadb189fd6f25e38a5e2b5aa90e24948e19a381093c502326630",
+    "json_fields": [
+      "outcome",
+      "run",
+      "occurrence",
+      "scheduledAt",
+      "consent",
+      "settingsVersion",
+      "revocationVersion",
+      "budgetSlot"
+    ],
+    "pin": {
+      "blob": "0a99e23245ed81c3bf608f75d558571ae949b5bc",
+      "head": "8dfc228c62e9f00fdb51469f6e14b05c15a48ff7",
+      "path": "checks/x-atomic-issue/atomic-final/sql/13-g3-invoker.NON_APPLY.sql",
+      "reviewed_predecessor": {
+        "blob": "bcbc754002e57d8a27782f9863ff61b0bd39de66",
+        "head": "34b8a28ff0e235bf130d5e93de9b81ef38e3a0d1",
+        "path": "checks/x-atomic-issue/atomic-final/sql/13-g3-invoker.NON_APPLY.sql",
+        "sha256": "1f101ac73db73814e9215f14f81e8bed742dc24e4eefaa67042a05acf14eaeab"
+      },
+      "sha256": "5a34d4c2c7a092f27020c3ce7c6f1af85177b0a2d8615ea4556d87fac6a2382b"
+    },
+    "result": "RETURNS TABLE ( outcome text, run_id uuid, occurrence_id uuid, scheduled_at text, consent_id uuid, settings_version text, revocation_version text, budget_slot integer )"
+  },
+  "g5_expected_raw": {
+    "pin": {
+      "blob": "f2a6374c504822c790406c2e01e557eefc36dff9",
+      "head": "8dfc228c62e9f00fdb51469f6e14b05c15a48ff7",
+      "path": "checks/x-atomic-issue/atomic-final/sql/12-g5-orchestrate.NON_APPLY.sql",
+      "reviewed_predecessor": {
+        "blob": "76e0000207fdd56bad93fbf93d5d8775978bc010",
+        "head": "34b8a28ff0e235bf130d5e93de9b81ef38e3a0d1",
+        "path": "checks/x-atomic-issue/atomic-final/sql/12-g5-orchestrate.NON_APPLY.sql",
+        "sha256": "de387e22858df6de901881757171f9adc1b2247b6bc7a55d3bb3b76837d19fb1"
+      },
+      "sha256": "ff89cbdacb118e256d4f06a4b23f5d8fbb1596186e9d9c3419b36e1bf49449c6"
+    },
+    "verified": false
+  },
+  "g5_raw_supporting_pins": {
+    "a_fixture": {
+      "blob": "a7755418748934f5aec37bd80b3d4a592b238173",
+      "bytes": 20096,
+      "commit": "e5550f8cab2ea3868acdf2019b77939e8068c61e",
+      "path": "v5-x-fixture-source-forward.NON_APPLY.sql",
+      "sha256": "2bb72294ce009568c29ae09db7abd5fd0040fa6b509f5a2c83fff93cb9c0e6b7"
+    },
+    "c433_link": {
+      "blob": "79a634fef96b61d17f6eee354794985659244287",
+      "bytes": 13934,
+      "commit": "c433b61181e7f0714a4b550150bcf447381ff09f",
+      "path": "checks/g5-generation-provider-link/sql/01-g5-forward.NON_APPLY.sql",
+      "sha256": "847303c5ae5cc29c14780803b367b82bac98b7115a50af07ac573531657dddb4"
+    },
+    "capacity": {
+      "blob": "cd940998c019aab401bf87775b45e0b82c9415c4",
+      "bytes": 16873,
+      "commit": "a63cc16472ecf5d4e2a4c9bad84b8558664154b2",
+      "path": "checks/g5-mock-capacity/sql/01-g5-mock-capacity-forward.NON_APPLY.sql",
+      "sha256": "3c7a60a8f6bb02b5c09c131878a59375a4a8f7efe5489dbf31ef24011700df93"
+    },
+    "capacity_b": {
+      "blob": "472244027eaf5fb767f3b3910ba1e8fb23df67ec",
+      "bytes": 17811,
+      "commit": "a63cc16472ecf5d4e2a4c9bad84b8558664154b2",
+      "path": "checks/joint-ab/section6/B/sql/01-g5-capacity-empty-forward.NON_APPLY.sql",
+      "sha256": "592c291acb2628832e774274aef3e73fa2858ac61da9319f0912cf218d68ee15"
+    },
+    "durable_confirm_v5": {
+      "blob": "6b4307c3b3f7f04d174ac5bc5fc2c51f57b5c725",
+      "bytes": 20385,
+      "commit": "e5550f8cab2ea3868acdf2019b77939e8068c61e",
+      "path": "consent-v5-forward.NON_APPLY.sql",
+      "sha256": "65f7ccfa86bac3f10c5b887b7a0e4ab54e68a91b0977b0a30b4b0fc4a2826aff"
+    },
+    "durable_scope_ddl": {
+      "blob": "3db0ac57201580e8863852b8e982426bfad90c5c",
+      "bytes": 36576,
+      "commit": "e5550f8cab2ea3868acdf2019b77939e8068c61e",
+      "path": "supabase/candidates/postona_ai_personal_save/durable-consent-forward.NON_APPLY.sql",
+      "sha256": "0c5e90daffedf1216e8eca800791674bdcb7986cddf9b9778e21a3a638f818e3"
+    }
+  },
+  "g5_review_projection": {
+    "body_sha256": "f88aba1c6cf108a866eda3b91f0cc33460b55565f0db17945e38831095ae7f69",
+    "bytes": 20188,
+    "result": "RETURNS jsonb",
+    "sha256": "9eb03f5e917bf7ff8f2dede7f4dce8cfbf341dea3b86b148552afc4b701fa84f",
+    "signature": "private.postona_x_generation_context_lock_v1(uuid)"
+  },
+  "independent_readback": {
+    "adopted": false,
+    "pin": {
+      "blob": "95b59c8662cdfb89e0b9f676021a5894a6a742b8",
+      "head": "dda191f120ee0f3dda1543e6be57b4d5281f0b08",
+      "path": "checks/x-atomic-issue/atomic-final/sql/09-g5-binder-and-readback.NON_APPLY.sql",
+      "sha256": "45637b4550d6e0fec568a935538e2ca6282d4dddc489fb410655257695019d3c"
+    },
+    "signature": "private.postona_x_claim_committed_read_v1(uuid)"
+  },
+  "missing_evidence": [
+    "schedule_evidence",
+    "shared_provider_source",
+    "durable_owner_and_writers",
+    "claim_login",
+    "acl"
+  ],
+  "physical_pg17": "NOT_RUN",
+  "schedule_reader": {
+    "pin": {
+      "blob": "a456b0e2a14b95c7daa234b2076705572f2b82ed",
+      "head": "8dfc228c62e9f00fdb51469f6e14b05c15a48ff7",
+      "path": "checks/x-atomic-issue/schedule-owner/sql/01-g5-schedule-prefix.NON_APPLY.sql",
+      "reviewed_predecessor": {
+        "blob": "fafc50916133fd696e658e2ca9277bbd6586b3a2",
+        "head": "34b8a28ff0e235bf130d5e93de9b81ef38e3a0d1",
+        "path": "checks/x-atomic-issue/schedule-owner/sql/01-g5-schedule-prefix.NON_APPLY.sql",
+        "sha256": "9ef51c86f17431cd73453f038fc828a2eecb2acfcb6994e00829adae6dbbc8d5"
+      },
+      "sha256": "daf03f16909af706e6214c47dd0b5e354a4641cf301b014c8feb114310a21ee9"
+    },
+    "projection_sha256": "ef49d883095e8d6108966e6b8cc5a0ae61a618c56b0cafab6e76b73d30f9a910",
+    "raw_verified": false,
+    "result": "RETURNS private.postona_x_generation_schedule_bindings_v1",
+    "signature": "private.postona_x_generation_schedule_binding_v1(uuid)"
+  },
+  "transaction_evidence": {
+    "g3_write": {
+      "body_verified": false,
+      "pin": {
+        "blob": "1ba78acaf5c36139c52b8cca6a1d9a48fd7523df",
+        "head": "dda191f120ee0f3dda1543e6be57b4d5281f0b08",
+        "path": "checks/x-atomic-issue/atomic-final/sql/10-g3-write.NON_APPLY.sql",
+        "sha256": "b84329fe64aa8249e5557e9ae86b471fc0519de660f08e205706d508f7bfc05c"
+      }
+    },
+    "ownership": {
+      "section6/x-atomic/A/forward/atomic-final/09-g5-binder-and-readback": {
+        "catalog_owner": null,
+        "lane": "g5"
+      },
+      "section6/x-atomic/A/forward/atomic-final/10-g3-write": {
+        "catalog_owner": null,
+        "lane": "g3"
+      },
+      "section6/x-atomic/A/forward/atomic-final/12-g5-orchestrate": {
+        "catalog_owner": null,
+        "lane": "g5"
+      },
+      "section6/x-atomic/A/forward/atomic-final/13-g3-invoker": {
+        "catalog_owner": null,
+        "lane": "g3"
+      },
+      "section6/x-atomic/A/forward/owner-handoff/07-g5-connect": {
+        "catalog_owner": null,
+        "lane": "g5"
+      },
+      "section6/x-atomic/B/forward/atomic-final/09-g5-binder-and-readback": {
+        "catalog_owner": null,
+        "lane": "g5"
+      },
+      "section6/x-atomic/B/forward/atomic-final/10-g3-write": {
+        "catalog_owner": null,
+        "lane": "g3"
+      },
+      "section6/x-atomic/B/forward/atomic-final/12-g5-orchestrate": {
+        "catalog_owner": null,
+        "lane": "g5"
+      },
+      "section6/x-atomic/B/forward/atomic-final/13-g3-invoker": {
+        "catalog_owner": null,
+        "lane": "g3"
+      },
+      "section6/x-atomic/B/forward/owner-handoff/07-g5-connect": {
+        "catalog_owner": null,
+        "lane": "g5"
+      },
+      "section6/x-atomic/B/reverse/atomic-final/98b-g5-orchestration-restore": {
+        "catalog_owner": null,
+        "lane": "g5"
+      }
+    },
+    "pending_adoption": {
+      "acl": {
+        "PG17": "NOT_RUN",
+        "accepted": null,
+        "required": "\u7f72\u540d\u3054\u3068\u306eowner\u30fbgrantor\u30fb\u65e2\u5b9aACL\u30fb\u5b9f\u52b9EXECUTE/USAGE\u30fbPUBLIC/LOGIN/SET\u30fb\u4e0d\u8981\u306a\u8868/\u5217\u6a29\u9650\u306e\u62d2\u5426"
+      },
+      "atomic_commit": {
+        "PG17": "NOT_RUN",
+        "accepted": null,
+        "required": "run+\u8a3c\u62e0+binding\u540c\u4e00\u5dfb\u623b\u3057\u3002\u6587\u5185\u7de0\u5207\u691c\u67fb\u3042\u308a\u3002\u7de0\u5207\u5f8c\u306e\u30af\u30e9\u30a4\u30a2\u30f3\u30c8COMMIT\u898f\u7a0b\u306f\u672a\u63a1\u629e\u306e\u305f\u3081\u5b9f\u884c\u62d2\u5426\u3002\u7269\u7406\u8a66\u9a13NOT_RUN"
+      },
+      "claim_login": {
+        "PG17": "NOT_RUN",
+        "accepted": null,
+        "required": "\u65e2\u5b58claim\u5c02\u7528LOGIN\u3001SESSION_USER/CURRENT_USER\u3001\u5165\u53e3INVOKER\u3068ROLE\u7d4c\u8def"
+      },
+      "durable_owner_and_writers": {
+        "PG17": "NOT_RUN",
+        "accepted": null,
+        "required": "\u8010\u4e45state/consent owner\u306e\u5b9f\u30ab\u30bf\u30ed\u30b0\u3068\u3001\u65e2\u5b58\u53d7\u9818/Common/G4/\u8010\u4e45writer\u304c\u540c\u3058G5\u4e0a\u4f4d\u30ed\u30c3\u30af\u3067\u5e8f\u5217\u5316\u3055\u308c\u308b\u8a3c\u62e0"
+      },
+      "owner_handoff": {
+        "PG17": "NOT_RUN",
+        "accepted": null,
+        "required": "\u540c\u4e00\u30c8\u30c3\u30d7XID/PID/\u5b9fLOGIN/\u5b9a\u523bID\u3068owner\u9593\u53d7\u6e21\u3001\u5148\u884cG5 lock\u3092\u518d\u53d6\u5f97\u3057\u306a\u3044\u3053\u3068"
+      },
+      "readback": {
+        "PG17": "NOT_RUN",
+        "accepted": null,
+        "required": "\u5225LOGIN/backend\u3001\u540c\u4e00A\u304b\u3064RR READ ONLY\u306e\u78ba\u5b9a\u8aad\u53d6\u3001\u5fdc\u7b54\u4e0d\u660e\u3092\u518dclaim\u3057\u306a\u3044\u5b9f\u547c\u51fa"
+      },
+      "schedule_evidence": {
+        "PG17": "NOT_RUN",
+        "accepted": null,
+        "required": "\u5408\u6210\u00a5980\u30fb\u975e\u9000\u4f1a1\u4ef6\u306eG5\u5b9a\u523b/\u7de0\u5207/\u8010\u4e45\u627f\u8a8d/\u9031\u5e8f\u6570/\u5171\u6709\u78ba\u5b9a\u53d7\u9818\u3002\u540c\u4e00scope\u306e\u8a2d\u5b9a\u30fb\u6642\u8a08\u306e\u8a3c\u62e0"
+      },
+      "shared_provider_source": {
+        "PG17": "NOT_RUN",
+        "accepted": null,
+        "required": "\u65e2\u5b58G5 capacity/approval\u3001Threads\u767a\u884c\u6b63\u672c\u3001G5\u54c1\u8cea\u30bd\u30fc\u30b9\u524d\u6bb5\u3001\u5171\u6709\u30ea\u30f3\u30af\u5236\u7d04\u30fbowner\u3002\u540c\u3058\u30d7\u30e9\u30c3\u30c8\u30d5\u30a9\u30fc\u30e0\u5225\u53f0\u5e33\u3067\u5b50\u3060\u3051\u8ffd\u52a0"
+      }
+    },
+    "projected_forward12": {
+      "bind_atomicity": "G3 stage 10 and G5 stage 09 raw bodies and installed behavior still required",
+      "existing": "committed visible receipt, approval and provider link; return through existing reader before witness",
+      "existing_call_context": "explicit same claim LOGIN, READ COMMITTED and read-write, not independent ACK recovery",
+      "new": "G5 witness keyed by schedule/top XID/backend/LOGIN; sealed G4 proof before G3 write",
+      "post_g3": "same witness cleanup and final clock; direct call set checked on this projection only"
+    },
+    "review_baseline": {
+      "expected_baseline_prosrc_sha256": "688e84cc9e47da5165e7d59a8dcd7178f46a25bb836408c90920b6d11d44c906",
+      "matching_projected_prosrc_sha256": "57f25c5e3a30e39c922575e4c434dd2f240832dcc072513850ec96796bead828",
+      "operational_98b_pin": {
+        "approved": false,
+        "from_head": "fa95d5dc14913e2846f734eea143824cd286bd16",
+        "path": "checks/joint-ab/section6/x-atomic-candidate/b-reverse/98b-g5-orchestration-restore.NON_APPLY.sql",
+        "predecessor": "section6/x-atomic/B/reverse/atomic-final/98a-g3-invoker-restore",
+        "predecessor_review_sha256": "4af9f6665a01803037d842f83bde89a435e9757338c84911ebadd34ffee913ad",
+        "sha256": "183ba80fc0986972a10d3b23b1ae14508a838eac57fd79dada038e048fd403ac",
+        "template_head": "8dfc228c62e9f00fdb51469f6e14b05c15a48ff7"
+      },
+      "raw_pair_verified": false,
+      "stage_07_projection_sha256": "cee9afa32de475e5a4257ca8626d794910956316fff63cca08fcd0e349298887",
+      "stage_07_raw_pin": {
+        "blob": "c3faad57fa91da3811a1a089f0335d30803b9a45",
+        "head": "8dfc228c62e9f00fdb51469f6e14b05c15a48ff7",
+        "path": "checks/x-atomic-issue/owner-handoff/sql/07-g5-connect.NON_APPLY.sql",
+        "reviewed_predecessor": {
+          "blob": "0dde6bae2803fea819775cf1f1f18a4da9636dfe",
+          "head": "34b8a28ff0e235bf130d5e93de9b81ef38e3a0d1",
+          "path": "checks/x-atomic-issue/owner-handoff/sql/07-g5-connect.NON_APPLY.sql",
+          "sha256": "44c86bc93e13b501e60f45047fe9863c6ad46faec123d703cab47fde4a5c51d1"
+        },
+        "sha256": "219cd457bb0837b201a2ecd28ad5983bf65a9941f0191dd297dadf2ca5bc1688"
+      },
+      "stage_98b_template_projection_sha256": "9b7fb61929587e4eb1bc7765c1be4d72463d57f8c96738ed571c6fbd5d2006fa",
+      "stage_98b_template_raw_pin": {
+        "blob": "e6fc0fa4d2fe77247eca92d47e97b915971931a5",
+        "head": "8dfc228c62e9f00fdb51469f6e14b05c15a48ff7",
+        "path": "checks/x-atomic-issue/atomic-final/sql/98b-g5-orchestration-restore.NON_APPLY.sql",
+        "reviewed_predecessor": {
+          "blob": "7f6eb2ef4cf684e8e9764e5ffd5e8daca3575442",
+          "head": "34b8a28ff0e235bf130d5e93de9b81ef38e3a0d1",
+          "path": "checks/x-atomic-issue/atomic-final/sql/98b-g5-orchestration-restore.NON_APPLY.sql",
+          "sha256": "60cc30f9540634a13659f1a330f739c250594c646bc8f564af3d039208c129de"
+        },
+        "sha256": "6e2119b61d7b2876b3360174b2406bfd9e667a458e6cc2353e099df266e9b34a"
+      }
+    },
+    "source_receipt": {
+      "issuer": "private.postona_ai_mock_capacity_claim_v1(uuid)",
+      "issuer_xid": "xid8 assigned by server in issuing transaction; inserted_pending_commit is provisional",
+      "observer_cross_owner_direct_locks": [
+        "postona_common_stop.controls FOR UPDATE",
+        "postona_g4_x_oauth workspace",
+        "public.social_accounts and postona_g4_x_oauth.connections FOR SHARE"
+      ],
+      "observer_prosrc_pins": {
+        "private.postona_ai_daily_consent_observe_v5(uuid)": "e88a55c70fa3aa49c24ccf55aa534f90298b0f53e979bc4ba279cb0325f80c0a",
+        "private.postona_ai_pg17_a09_locked(uuid,text,text)": "a2cda75ff4b32494f226e0dc379d635a0708beac5ebea0375a694edbb9c321ca",
+        "private.postona_ai_pg17_a09_observe_live(uuid)": "003f7ec69c066c513cc2d18f29144648838bc27fe987cf9fd98b4396e0c9fc88"
+      },
+      "observer_role": "A-specific INVOKER under the issuer's pinned owner; no stage 12 handoff or COMMIT proof",
+      "receipt": "private.postona_ai_mock_capacity_receipt_v1",
+      "receipt_mutation": "immutable singleton; unique receipt and generation IDs"
+    }
+  }
+}

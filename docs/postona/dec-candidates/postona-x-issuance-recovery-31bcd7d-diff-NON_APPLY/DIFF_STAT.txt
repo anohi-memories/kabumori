@@ -1,0 +1,17 @@
+ X-ISSUANCE-RECOVERY.NON_APPLY.md                   |  41 +++
+ evidence/ISSUANCE-RAW-PINS.log                     |   9 +
+ evidence/ISSUANCE-SQL-CHECKS.log                   |   9 +
+ evidence/ISSUANCE-SQL-CONTROLS.log                 |   2 +
+ evidence/ISSUANCE-WORKER-TESTS.log                 |  28 ++
+ .../01-g5-forward.NON_APPLY.sql                    | 125 ++++++++
+ .../01-g5-rollback.NON_APPLY.sql                   |  36 +++
+ .../02-g3-forward.NON_APPLY.sql                    | 130 +++++++++
+ .../02-g3-rollback.NON_APPLY.sql                   |  36 +++
+ sql/x-issuance-recovery/MANIFEST.NON_APPLY.json    | 120 ++++++++
+ sql/x-issuance-recovery/SOURCE-PINS.NON_APPLY.json | 116 ++++++++
+ sql/x-issuance-recovery/restore_sources.py         | 100 +++++++
+ sql/x-issuance-recovery/verify.py                  | 133 +++++++++
+ ...rsonal-daily-a09-issuance-recovery.NON_APPLY.ts | 207 ++++++++++++++
+ .../personal-daily-a09-issuance-recovery_test.ts   | 314 +++++++++++++++++++++
+ .../personal-daily-a09-worker.NON_APPLY.ts         |  18 ++
+ 16 files changed, 1424 insertions(+)

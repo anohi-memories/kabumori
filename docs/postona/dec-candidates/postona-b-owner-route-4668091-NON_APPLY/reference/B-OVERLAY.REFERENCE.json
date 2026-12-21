@@ -1,0 +1,3179 @@
+{
+  "kind": "STATIC_REVIEW_OVERLAY_NOT_RUNNER_INPUT",
+  "source_head": "dda191f120ee0f3dda1543e6be57b4d5281f0b08",
+  "historical_inputs_head": "8aabd97004738ea30def4ab45d6f226dc0439615",
+  "decision": "HOLD_NON_APPLY",
+  "PG17": "NOT_RUN",
+  "approval_request_ready": false,
+  "allow_connection": false,
+  "allow_apply": false,
+  "allow_rollback": false,
+  "base_manifests": {
+    "A": {
+      "head": "dda191f120ee0f3dda1543e6be57b4d5281f0b08",
+      "path": "checks/joint-ab/section6/A/STAGES.NON_APPLY.json",
+      "blob": "f33eaf777ac108243d2b07ede7ce899ce7bad952",
+      "sha256": "c59e12bdaab4a707294c36417f9d871dd9c108befd0baf1b0ef14976fe525997"
+    },
+    "B": {
+      "head": "dda191f120ee0f3dda1543e6be57b4d5281f0b08",
+      "path": "checks/joint-ab/section6/B/STAGES.NON_APPLY.json",
+      "blob": "2169cbe679c07b6e27df40c5b03d3b8a1ad7ec57",
+      "sha256": "29a7ef2c67896f984ed6173d5250074bda527d4b8ce899d458b4d78d940f88f8"
+    }
+  },
+  "component_lineage": [
+    {
+      "parent": "8aabd97004738ea30def4ab45d6f226dc0439615",
+      "head": "1db0b0c7670b8880a87ada6f05e25185d92bad5f",
+      "pins": {
+        "head": "1db0b0c7670b8880a87ada6f05e25185d92bad5f",
+        "path": "checks/x-atomic-issue/schedule-owner/PINS.NON_APPLY.json",
+        "blob": "7bca48581f5eb6cc3d6fb0e31ffd768f3242dad0",
+        "sha256": "2b37ae19b3aef39b3e387c5ab88ff9cc1def0e9673e3bc3df013f40918be3f54"
+      }
+    },
+    {
+      "parent": "1db0b0c7670b8880a87ada6f05e25185d92bad5f",
+      "head": "0730aa33db139f656eff1df87cc9577db5e9aa56",
+      "pins": {
+        "head": "0730aa33db139f656eff1df87cc9577db5e9aa56",
+        "path": "checks/x-atomic-issue/owner-handoff/PINS.NON_APPLY.json",
+        "blob": "5fcca989b60b1262f2756db645181e45fa8b56c4",
+        "sha256": "f3abfa5a9932c1479e3213813d6cb6ffc00e8f6282244f1244ea853e1b8bd8fe"
+      }
+    },
+    {
+      "parent": "0730aa33db139f656eff1df87cc9577db5e9aa56",
+      "head": "dda191f120ee0f3dda1543e6be57b4d5281f0b08",
+      "pins": {
+        "head": "dda191f120ee0f3dda1543e6be57b4d5281f0b08",
+        "path": "checks/x-atomic-issue/atomic-final/PINS.NON_APPLY.json",
+        "blob": "14b72448dd52373a8c80a04731c26c4d9f436309",
+        "sha256": "9deb08b79d50da3edf6fc35ade9819e30205e117e48a15fd00dafc088b26c07d"
+      }
+    }
+  ],
+  "pinned_external_inputs": {
+    "g3_base_claim": {
+      "head": "e5550f8cab2ea3868acdf2019b77939e8068c61e",
+      "path": "fixed/personal-daily-claim-forward.NON_APPLY.sql",
+      "blob": "616e81c54b098c64187487235125f3ed2be26bd1",
+      "sha256": "eb8c220319c94fde39df6462bf48dc8592bad7582eb918f6a759467c84e15287"
+    },
+    "g3_base_week_ledger": {
+      "head": "e5550f8cab2ea3868acdf2019b77939e8068c61e",
+      "path": "fixed/personal-daily-week-ledger.NON_APPLY.sql",
+      "blob": "a6e5757dc5c2e3faccf1429559c4e0862bd13ba0",
+      "sha256": "fc8a55e07a1c081b8c30796acd00d810459e05b970c3c603233a0fef8fe9e8f9"
+    },
+    "durable_owner_source": {
+      "head": "e5550f8cab2ea3868acdf2019b77939e8068c61e",
+      "path": "supabase/candidates/postona_ai_personal_save/durable-consent-forward.NON_APPLY.sql",
+      "blob": "3db0ac57201580e8863852b8e982426bfad90c5c",
+      "sha256": "0c5e90daffedf1216e8eca800791674bdcb7986cddf9b9778e21a3a638f818e3"
+    },
+    "fixed_observer": {
+      "head": "e5550f8cab2ea3868acdf2019b77939e8068c61e",
+      "path": "v5-x-fixture-source-forward.NON_APPLY.sql",
+      "blob": "a7755418748934f5aec37bd80b3d4a592b238173",
+      "sha256": "2bb72294ce009568c29ae09db7abd5fd0040fa6b509f5a2c83fff93cb9c0e6b7"
+    },
+    "durable_consent_confirm_v5": {
+      "head": "e5550f8cab2ea3868acdf2019b77939e8068c61e",
+      "path": "consent-v5-forward.NON_APPLY.sql",
+      "blob": "6b4307c3b3f7f04d174ac5bc5fc2c51f57b5c725",
+      "sha256": "65f7ccfa86bac3f10c5b887b7a0e4ab54e68a91b0977b0a30b4b0fc4a2826aff"
+    },
+    "g5_core_fence": {
+      "head": "e5550f8cab2ea3868acdf2019b77939e8068c61e",
+      "path": "tools/postona-a09/ref/21a5cad4/supabase/migrations/20261012130000_common_account_core_service_fence.sql",
+      "blob": "455b9a6c13beaab8a25dc018d25d966d6e77a240",
+      "sha256": "88dd4507b9b2c2d07d9c9d03fd1853d470fcbedf2c06d778a0d94a5d2e8a40e0"
+    },
+    "g5_lifecycle_foundation": {
+      "head": "e5550f8cab2ea3868acdf2019b77939e8068c61e",
+      "path": "tools/postona-a09/ref/21a5cad4/supabase/migrations/20261001150000_common_account_lifecycle_foundation.sql",
+      "blob": "203574b8db1a454b96b694272a6e2e7efe40145e",
+      "sha256": "e632214b5602c12ee73d9a7475af36791138099a1a7fdba7e8fb521afc01cde3"
+    },
+    "g5_service_write_guard": {
+      "head": "e5550f8cab2ea3868acdf2019b77939e8068c61e",
+      "path": "tools/postona-a09/ref/21a5cad4/supabase/migrations/20261010051938_common_account_service_write_guard.sql",
+      "blob": "da587631cfe8872e3ccf6fd521b919a5439c6574",
+      "sha256": "d6db1c1343a409ab169c4c4821ca8b6f1159621a80dd8544bda21c7efc2f5e4a"
+    },
+    "routine_lexer": {
+      "head": "e5550f8cab2ea3868acdf2019b77939e8068c61e",
+      "path": "tools/postona-a09/integrated-dry-run/owner_split/routine_inventory.py",
+      "blob": "b2dfb1c9d8d65803bcc56bf968cb5dc4ef69683d",
+      "sha256": "8e9c6b419344e69cf4e0b65e9b3543dabc19dd007a129a6b4c16c816d96630a2"
+    },
+    "B_catalog_recipe": {
+      "head": "e5550f8cab2ea3868acdf2019b77939e8068c61e",
+      "path": "tools/postona-a09/integrated-dry-run/owner_split/semantic.sqlsrc",
+      "blob": "c52c17e7e543ff84e460a9921c57285c7291751f",
+      "sha256": "d5988ec44637819dbd6d2eeae18c62d5d11536ca5e2fdba24994bcd0d93ccfcf"
+    },
+    "shared_provider_forward": {
+      "head": "c433b61181e7f0714a4b550150bcf447381ff09f",
+      "path": "checks/g5-generation-provider-link/sql/01-g5-forward.NON_APPLY.sql",
+      "blob": "79a634fef96b61d17f6eee354794985659244287",
+      "sha256": "847303c5ae5cc29c14780803b367b82bac98b7115a50af07ac573531657dddb4"
+    },
+    "shared_provider_inverse": {
+      "head": "c433b61181e7f0714a4b550150bcf447381ff09f",
+      "path": "checks/g5-generation-provider-link/sql/91-g5-reverse.NON_APPLY.sql",
+      "blob": "c3d554991d7c1af33c3644fc722cf711d9b1f3d1",
+      "sha256": "8750a8a05fefebcedc651ef999611aec7942656d0a999d825f005a685c896462"
+    },
+    "shared_receipt_ddl_and_issuer": {
+      "head": "34b8a28ff0e235bf130d5e93de9b81ef38e3a0d1",
+      "path": "checks/g5-mock-capacity/sql/01-g5-mock-capacity-forward.NON_APPLY.sql",
+      "blob": "cd940998c019aab401bf87775b45e0b82c9415c4",
+      "sha256": "3c7a60a8f6bb02b5c09c131878a59375a4a8f7efe5489dbf31ef24011700df93"
+    },
+    "link_quality_predecessor": {
+      "head": "dda191f120ee0f3dda1543e6be57b4d5281f0b08",
+      "path": "checks/g5-g6-g3-final-quality/sql/01-g5-forward.NON_APPLY.sql",
+      "blob": "1ea3064c48ed28aee6c833b364f050a56c944580",
+      "sha256": "80c7019587a66238550560155fc99a340298f9f6b09fd6ea7c7e37bc6acd3807"
+    }
+  },
+  "runtime_lock_review": {
+    "base": "34b8a28ff0e235bf130d5e93de9b81ef38e3a0d1",
+    "source": "8dfc228c62e9f00fdb51469f6e14b05c15a48ff7",
+    "report": 7531942050,
+    "revised_stages": [
+      "atomic-final/12-g5-orchestrate",
+      "atomic-final/13-g3-invoker",
+      "atomic-final/98b-g5-orchestration-restore",
+      "atomic-final/98c-common-restore",
+      "atomic-final/98e-g5-bind-reverse",
+      "owner-handoff/07-g5-connect",
+      "owner-handoff/93-g5-restore",
+      "owner-handoff/94-common-lock-reverse",
+      "schedule-owner/01-g5-schedule-prefix",
+      "schedule-owner/92-g5-schedule-prefix-reverse"
+    ],
+    "current_evidence": "offline structure only",
+    "commit_at_or_after_deadline": "UNADOPTED_HOLD"
+  },
+  "pinned_prior_guards": {
+    "checks/joint-ab/section6/A/STAGES.NON_APPLY.json": {
+      "head": "dda191f120ee0f3dda1543e6be57b4d5281f0b08",
+      "path": "checks/joint-ab/section6/A/STAGES.NON_APPLY.json",
+      "blob": "f33eaf777ac108243d2b07ede7ce899ce7bad952",
+      "sha256": "c59e12bdaab4a707294c36417f9d871dd9c108befd0baf1b0ef14976fe525997"
+    },
+    "checks/joint-ab/section6/B/STAGES.NON_APPLY.json": {
+      "head": "dda191f120ee0f3dda1543e6be57b4d5281f0b08",
+      "path": "checks/joint-ab/section6/B/STAGES.NON_APPLY.json",
+      "blob": "2169cbe679c07b6e27df40c5b03d3b8a1ad7ec57",
+      "sha256": "29a7ef2c67896f984ed6173d5250074bda527d4b8ce899d458b4d78d940f88f8"
+    },
+    "checks/x-atomic-issue/call_boundary.py": {
+      "head": "dda191f120ee0f3dda1543e6be57b4d5281f0b08",
+      "path": "checks/x-atomic-issue/call_boundary.py",
+      "blob": "dbe2786b09c97530489a1b16f21ab9303ce86562",
+      "sha256": "23b58d432493d9acbfc8dd9c3c619b22ae258ec9e77f86616732587fa2ae5520"
+    },
+    "checks/x-atomic-issue/sql/01-g3-evidence.NON_APPLY.sql": {
+      "head": "dda191f120ee0f3dda1543e6be57b4d5281f0b08",
+      "path": "checks/x-atomic-issue/sql/01-g3-evidence.NON_APPLY.sql",
+      "blob": "9aca5319f50f3853a2a5649f52cd62f4fafcdb7c",
+      "sha256": "ccc662165a250e7940e99f7b754d04340f7305fcd6f46a29c40dfc8ae8decba6"
+    },
+    "checks/x-atomic-issue/sql/02-g5-generation-link.NON_APPLY.sql": {
+      "head": "dda191f120ee0f3dda1543e6be57b4d5281f0b08",
+      "path": "checks/x-atomic-issue/sql/02-g5-generation-link.NON_APPLY.sql",
+      "blob": "7fb4966469029db0e87a8ee2889544b270a5bc56",
+      "sha256": "8b8eeaf26b213bc56811ff097c8722805ff58865c03f33b3adbc3f16600fa680"
+    },
+    "checks/x-atomic-issue/sql/03-g3-claim-forward.NON_APPLY.sql": {
+      "head": "dda191f120ee0f3dda1543e6be57b4d5281f0b08",
+      "path": "checks/x-atomic-issue/sql/03-g3-claim-forward.NON_APPLY.sql",
+      "blob": "3c46950ce1ad0976fff249f5d49b301c47612e26",
+      "sha256": "f05ae9f205080bad1275d7f7c91f925299c528dee79b61ca824f5fcaa5ec2337"
+    },
+    "checks/x-atomic-issue/sql/91-g3-claim-restore.NON_APPLY.sql": {
+      "head": "dda191f120ee0f3dda1543e6be57b4d5281f0b08",
+      "path": "checks/x-atomic-issue/sql/91-g3-claim-restore.NON_APPLY.sql",
+      "blob": "a627c1ee121a80599922470860d4efb269d0caee",
+      "sha256": "bb8d8b4f62b2e6446f69dc30c3c7ddd9c25f6cec1ea1dc6bd4bad25da5716039"
+    },
+    "checks/x-atomic-issue/sql/92-g5-link-reverse.NON_APPLY.sql": {
+      "head": "dda191f120ee0f3dda1543e6be57b4d5281f0b08",
+      "path": "checks/x-atomic-issue/sql/92-g5-link-reverse.NON_APPLY.sql",
+      "blob": "109b8c82f32e34b54b6c201f44d56b7169712043",
+      "sha256": "cbbc3218cbbc5f2cceda3b093b72f009444dd8408a36cbe6aa9d0458519c4d9a"
+    },
+    "checks/x-atomic-issue/sql/93-g3-evidence-reverse.NON_APPLY.sql": {
+      "head": "dda191f120ee0f3dda1543e6be57b4d5281f0b08",
+      "path": "checks/x-atomic-issue/sql/93-g3-evidence-reverse.NON_APPLY.sql",
+      "blob": "1853b8dff659e65ee3dd8c232eb71017d568e154",
+      "sha256": "fd868838e4496e12bad088163babaf73ef5221bf30513dd9086f6e62f2dad212"
+    },
+    "checks/joint-ab/section6/X-SAVE-SOURCES.NON_APPLY.json": {
+      "head": "dda191f120ee0f3dda1543e6be57b4d5281f0b08",
+      "path": "checks/joint-ab/section6/X-SAVE-SOURCES.NON_APPLY.json",
+      "blob": "835ebf811db362ab3c4681675f0d3442a0077ca7",
+      "sha256": "c2fb3b862829c2345292fe4de1eb7d0924b05ca269b31c95c283f0d29b6acf31"
+    },
+    "checks/x-atomic-issue/verify.py": {
+      "head": "dda191f120ee0f3dda1543e6be57b4d5281f0b08",
+      "path": "checks/x-atomic-issue/verify.py",
+      "blob": "f37c01e76615400a112f155cc161d488770db960",
+      "sha256": "5348b9a16a117a63b5233a47041e4ad82d97464db52ae0a6f64083743ca75876"
+    }
+  },
+  "offline_inspections": {
+    "schedule-owner": {
+      "path": "evidence/schedule-owner.log",
+      "sha256": "82f6233e5bc6ed118eba280263fa6bfae6f36b42d9aec7caa4387c2c44f2e4d4",
+      "evidence": "prior_offline_only",
+      "head": "1db0b0c7670b8880a87ada6f05e25185d92bad5f"
+    },
+    "owner-handoff": {
+      "path": "evidence/owner-handoff.log",
+      "sha256": "a510eba553307281734d825e64fb52b0f82a47c35caafc3ffdb8e868b9c9eec0",
+      "evidence": "prior_offline_only",
+      "head": "0730aa33db139f656eff1df87cc9577db5e9aa56"
+    },
+    "atomic-final": {
+      "path": "evidence/atomic-final.log",
+      "sha256": "f2dffc16c561df983cdb2ad7e1eb7c639d5757f22127beb1349bb5368236d682",
+      "evidence": "prior_offline_only",
+      "head": "dda191f120ee0f3dda1543e6be57b4d5281f0b08"
+    }
+  },
+  "supporting_preexisting_approval_input": {
+    "head": "8aabd97004738ea30def4ab45d6f226dc0439615",
+    "manifest_sha256": "c718aa0ce46edb3f6109f86b0ac02f62e8b6cdf44243119380699ea8a86b148c",
+    "scope": "A COMMIT/post-catalog checklist and B five owner boundaries; no live evidence"
+  },
+  "missing_evidence": {
+    "baseline_claim": {
+      "required": "G3週台帳scope/budget/run実体と旧claim INVOKERの定義・owner。既設をカタログで照合し欠落を勝手にinstallしない",
+      "accepted": null,
+      "PG17": "NOT_RUN"
+    },
+    "schedule_evidence": {
+      "required": "合成¥980・非退会1件のG5定刻/締切/耐久承認/週序数/共有確定受領。同一scopeの設定・時計の証拠",
+      "accepted": null,
+      "PG17": "NOT_RUN"
+    },
+    "shared_provider_source": {
+      "required": "既存G5 capacity/approval、Threads発行正本、G5品質ソース前段、共有リンク制約・owner。同じプラットフォーム別台帳で子だけ追加",
+      "accepted": null,
+      "PG17": "NOT_RUN"
+    },
+    "claim_login": {
+      "required": "既存claim専用LOGIN、SESSION_USER/CURRENT_USER、入口INVOKERとROLE経路",
+      "accepted": null,
+      "PG17": "NOT_RUN"
+    },
+    "durable_owner_and_writers": {
+      "required": "耐久state/consent ownerの実カタログと、既存受領/Common/G4/耐久writerが同じG5上位ロックで序列化される証拠",
+      "accepted": null,
+      "PG17": "NOT_RUN"
+    },
+    "acl": {
+      "required": "署名ごとのowner・grantor・既定ACL・実効EXECUTE/USAGE・PUBLIC/LOGIN/SET・不要な表/列権限の拒否",
+      "accepted": null,
+      "PG17": "NOT_RUN"
+    },
+    "stop_owner": {
+      "required": "Common controls/instanceの実owner、固定停止入口とepoch/operation条件",
+      "accepted": null,
+      "PG17": "NOT_RUN"
+    },
+    "g4_writers": {
+      "required": "G4接続・refresh所有者、workspace advisoryと既存全writerの順、現世代",
+      "accepted": null,
+      "PG17": "NOT_RUN"
+    },
+    "owner_handoff": {
+      "required": "同一トップXID/PID/実LOGIN/定刻IDとowner間受渡、先行G5 lockを再取得しないこと",
+      "accepted": null,
+      "PG17": "NOT_RUN"
+    },
+    "g3_force_rls": {
+      "required": "既存FORCE RLS、G3 owner限定の実効可視性とDML、B空の否定証拠",
+      "accepted": null,
+      "PG17": "NOT_RUN"
+    },
+    "g3_slot_order": {
+      "required": "G3 advisory→scope→週枠→runと通常予約の側の同じ排他/枠・締切",
+      "accepted": null,
+      "PG17": "NOT_RUN"
+    },
+    "atomic_commit": {
+      "required": "run+証拠+binding同一巻戻し。文内締切検査あり。締切後のクライアントCOMMIT規程は未採択のため実行拒否。物理試験NOT_RUN",
+      "accepted": null,
+      "PG17": "NOT_RUN"
+    },
+    "readback": {
+      "required": "別LOGIN/backend、同一AかつRR READ ONLYの確定読取、応答不明を再claimしない実呼出",
+      "accepted": null,
+      "PG17": "NOT_RUN"
+    },
+    "no_extra_consumption": {
+      "required": "明示経路は検査。実overload/暗黙トリガー/ルール/default/CHECK/RLS/遅延効果と確定後件数はNOT_RUN",
+      "accepted": null,
+      "PG17": "NOT_RUN"
+    },
+    "original_invoker_restore": {
+      "required": "停止版とは区別した旧G3 owner INVOKER本文指紋30b02d9f…と入場閉鎖の独立確認",
+      "accepted": null,
+      "PG17": "NOT_RUN"
+    },
+    "legacy_92_locked_no_x": {
+      "required": "旧92のprovider links NOWAIT排他＋RLS可視＋Xリンクゼロ＋旧claim復元を、各相当破壊DDLと同じ取引に入れる。改訂候補の実観測と採択は未了",
+      "accepted": null,
+      "PG17": "NOT_RUN"
+    },
+    "legacy_93_exact_reverse": {
+      "required": "旧93は元INVOKER定義とbinder/context/scheduleの不在を要求。改訂98fは元定義と入口不在を要求。実観測は未了",
+      "accepted": null,
+      "PG17": "NOT_RUN"
+    },
+    "reverse_body_dependencies": {
+      "required": "pg_dependと動的/本文参照の完全な独立証跡、後段の閉鎖・撤去、grantor付きACL",
+      "accepted": null,
+      "PG17": "NOT_RUN"
+    },
+    "empty_witness": {
+      "required": "同じREAD COMMITTED取引でNOWAIT排他を取得し、別文でRLS可視・論理/必要な物理空を確認",
+      "accepted": null,
+      "PG17": "NOT_RUN"
+    },
+    "b_structural_authorization": {
+      "required": "空Bの同構造専用のforward/逆SQLと別承認が未採択。A用実行SQL・資格・seed・証拠の移植不可",
+      "accepted": null,
+      "PG17": "NOT_RUN"
+    },
+    "b_handoff": {
+      "required": "同一B、前段確定COMMIT/独立後カタログ、封鎖・接続ログ連続、実LOGIN、prepared無し",
+      "accepted": null,
+      "PG17": "NOT_RUN"
+    },
+    "b_same_revision": {
+      "required": "今回固定HEADと候補manifest/全SQL指紋、空B正逆・ACL・原点再照合を独立に受領",
+      "accepted": null,
+      "PG17": "NOT_RUN"
+    },
+    "a_b_separation": {
+      "required": "A/B別の稼働primary、Unix socket、system ID、DB OID、起動時点、A独立承認",
+      "accepted": null,
+      "PG17": "NOT_RUN"
+    },
+    "provider_consumers_reverse": {
+      "required": "X撤回後、Threads/G5/G6の本文依存を解消して共有リンクを落とす。品質source/Threads発行表/receipt/approvalより前",
+      "accepted": null,
+      "PG17": "NOT_RUN"
+    }
+  },
+  "candidate_acl_requirements": [
+    {
+      "stage_artifact": "schedule-owner/01-g5-schedule-prefix",
+      "from_owner_lane": "claim_login",
+      "owning_lane": "g5",
+      "exact_signature": "private.postona_x_generation_context_lock_v1(uuid)",
+      "only_if_adopted": [
+        "exact_EXECUTE",
+        "indispensable_schema_USAGE"
+      ],
+      "effective_login": null,
+      "effective_acl": null,
+      "granted": false
+    },
+    {
+      "stage_artifact": "owner-handoff/03-g5-witness",
+      "from_owner_lane": "common",
+      "owning_lane": "g5",
+      "exact_signature": "private.postona_x_claim_g5_witness_read_v1(uuid)",
+      "only_if_adopted": [
+        "exact_EXECUTE",
+        "indispensable_schema_USAGE"
+      ],
+      "effective_login": null,
+      "effective_acl": null,
+      "granted": false
+    },
+    {
+      "stage_artifact": "owner-handoff/04-common-witness",
+      "from_owner_lane": "g4",
+      "owning_lane": "common",
+      "exact_signature": "postona_common_stop.x_daily_claim_witness_read_v1(uuid)",
+      "only_if_adopted": [
+        "exact_EXECUTE",
+        "indispensable_schema_USAGE"
+      ],
+      "effective_login": null,
+      "effective_acl": null,
+      "granted": false
+    },
+    {
+      "stage_artifact": "owner-handoff/05-g4-lock",
+      "from_owner_lane": "common",
+      "owning_lane": "g4",
+      "exact_signature": "private.postona_x_daily_credential_lock_v1(uuid)",
+      "only_if_adopted": [
+        "exact_EXECUTE",
+        "indispensable_schema_USAGE"
+      ],
+      "effective_login": null,
+      "effective_acl": null,
+      "granted": false
+    },
+    {
+      "stage_artifact": "owner-handoff/06-common-lock",
+      "from_owner_lane": "g5",
+      "owning_lane": "common",
+      "exact_signature": "postona_common_stop.x_daily_claim_lock_v1(uuid)",
+      "only_if_adopted": [
+        "exact_EXECUTE",
+        "indispensable_schema_USAGE"
+      ],
+      "effective_login": null,
+      "effective_acl": null,
+      "granted": false
+    },
+    {
+      "stage_artifact": "atomic-final/08-g3-evidence",
+      "from_owner_lane": "g5",
+      "owning_lane": "g3",
+      "exact_signature": "private.postona_x_new_run_evidence_v1(uuid)",
+      "only_if_adopted": [
+        "exact_EXECUTE",
+        "indispensable_schema_USAGE"
+      ],
+      "effective_login": null,
+      "effective_acl": null,
+      "granted": false
+    },
+    {
+      "stage_artifact": "atomic-final/08-g3-evidence",
+      "from_owner_lane": "g5",
+      "owning_lane": "g3",
+      "exact_signature": "private.postona_x_daily_claim_committed_evidence_v1(uuid)",
+      "only_if_adopted": [
+        "exact_EXECUTE",
+        "indispensable_schema_USAGE"
+      ],
+      "effective_login": null,
+      "effective_acl": null,
+      "granted": false
+    },
+    {
+      "stage_artifact": "atomic-final/09-g5-binder-and-readback",
+      "from_owner_lane": "g3",
+      "owning_lane": "g5",
+      "exact_signature": "private.postona_x_bind_generation_receipt_v1(uuid,uuid)",
+      "only_if_adopted": [
+        "exact_EXECUTE",
+        "indispensable_schema_USAGE"
+      ],
+      "effective_login": null,
+      "effective_acl": null,
+      "granted": false
+    },
+    {
+      "stage_artifact": "atomic-final/09-g5-binder-and-readback",
+      "from_owner_lane": "g3",
+      "owning_lane": "g5",
+      "exact_signature": "private.postona_x_claim_write_proof_v1(uuid)",
+      "only_if_adopted": [
+        "exact_EXECUTE",
+        "indispensable_schema_USAGE"
+      ],
+      "effective_login": null,
+      "effective_acl": null,
+      "granted": false
+    },
+    {
+      "stage_artifact": "atomic-final/09-g5-binder-and-readback",
+      "from_owner_lane": "independent_readback_login",
+      "owning_lane": "g5",
+      "exact_signature": "private.postona_x_claim_committed_read_v1(uuid)",
+      "only_if_adopted": [
+        "exact_EXECUTE",
+        "indispensable_schema_USAGE"
+      ],
+      "effective_login": null,
+      "effective_acl": null,
+      "granted": false
+    },
+    {
+      "stage_artifact": "atomic-final/10-g3-write",
+      "from_owner_lane": "g5",
+      "owning_lane": "g3",
+      "exact_signature": "private.postona_x_daily_claim_write_v1(uuid)",
+      "only_if_adopted": [
+        "exact_EXECUTE",
+        "indispensable_schema_USAGE"
+      ],
+      "effective_login": null,
+      "effective_acl": null,
+      "granted": false
+    },
+    {
+      "stage_artifact": "atomic-final/13-g3-invoker",
+      "from_owner_lane": "claim_login",
+      "owning_lane": "g3",
+      "exact_signature": "private.postona_ai_personal_daily_claim_v1(uuid)",
+      "only_if_adopted": [
+        "exact_EXECUTE",
+        "indispensable_schema_USAGE"
+      ],
+      "effective_login": null,
+      "effective_acl": null,
+      "granted": false
+    }
+  ],
+  "forbidden_privilege_changes": [
+    "direct_cross_owner_table_DML_or_SELECT",
+    "role_membership",
+    "direct_I1_EXECUTE",
+    "PUBLIC_or_generic_service_role_EXECUTE"
+  ],
+  "legacy_reverse_guards": {
+    "legacy_92_locked_zero_X": "coded_in_B_98e_and_92_with_original_invoker_and_same_transaction_empty_check",
+    "legacy_93_requires_absent": [
+      "private.postona_x_bind_generation_receipt_v1(uuid,uuid)",
+      "private.postona_x_generation_context_lock_v1(uuid)",
+      "private.postona_x_generation_schedule_binding_v1(uuid)"
+    ],
+    "original_invoker_prosrc_sha256": "30b02d9f18c98908d69563d2bfb4bed2fa85bd626a8d1a12c597f4437529459a",
+    "current_98f_required_stopped_invoker_prosrc_sha256": "016875afdade315a0238f154143800c5ebdd62c4a5bfe3bba79ef689e0f1461f",
+    "98f_archived_bytes": "INCOMPATIBLE_WITH_LEGACY_93",
+    "98f_B_candidate": "ORIGINAL_INVOKER_AND_ABSENT_92_ENTRIES_REQUIRED",
+    "98e_and_92_B_candidate": "EMPTY_B_LOCK_VISIBILITY_AND_ZERO_X_CODED",
+    "B_revisions": {
+      "atomic-final/98a-g3-invoker-restore": {
+        "path": "checks/joint-ab/section6/x-atomic-candidate/b-reverse/98a-g3-invoker-restore.NON_APPLY.sql",
+        "sha256": "4af9f6665a01803037d842f83bde89a435e9757338c84911ebadd34ffee913ad",
+        "from_head": "fa95d5dc14913e2846f734eea143824cd286bd16",
+        "predecessor": "section6/x-atomic/B/reverse/closure-and-handoff",
+        "approved": false,
+        "predecessor_review_sha256": null
+      },
+      "atomic-final/98b-g5-orchestration-restore": {
+        "path": "checks/joint-ab/section6/x-atomic-candidate/b-reverse/98b-g5-orchestration-restore.NON_APPLY.sql",
+        "sha256": "183ba80fc0986972a10d3b23b1ae14508a838eac57fd79dada038e048fd403ac",
+        "from_head": "fa95d5dc14913e2846f734eea143824cd286bd16",
+        "predecessor": "section6/x-atomic/B/reverse/atomic-final/98a-g3-invoker-restore",
+        "approved": false,
+        "template_head": "8dfc228c62e9f00fdb51469f6e14b05c15a48ff7",
+        "predecessor_review_sha256": "4af9f6665a01803037d842f83bde89a435e9757338c84911ebadd34ffee913ad"
+      },
+      "atomic-final/98c-common-restore": {
+        "path": "checks/joint-ab/section6/x-atomic-candidate/b-reverse/98c-common-restore.NON_APPLY.sql",
+        "sha256": "48d7fb31cc900a39102d8c8639ca6e1c2ed7d4f4b485a8aa80563d5eacd846ba",
+        "from_head": "fa95d5dc14913e2846f734eea143824cd286bd16",
+        "predecessor": "section6/x-atomic/B/reverse/atomic-final/98b-g5-orchestration-restore",
+        "approved": false,
+        "template_head": "8dfc228c62e9f00fdb51469f6e14b05c15a48ff7",
+        "predecessor_review_sha256": "183ba80fc0986972a10d3b23b1ae14508a838eac57fd79dada038e048fd403ac"
+      },
+      "atomic-final/98d-g3-write-reverse": {
+        "path": "checks/joint-ab/section6/x-atomic-candidate/b-reverse/98d-g3-write-reverse.NON_APPLY.sql",
+        "sha256": "97e9dc1aeebecd9db80df79954c2955fdf3ce995ba395fe9c8850955a051fe61",
+        "from_head": "fa95d5dc14913e2846f734eea143824cd286bd16",
+        "predecessor": "section6/x-atomic/B/reverse/atomic-final/98c-common-restore",
+        "approved": false,
+        "predecessor_review_sha256": "48d7fb31cc900a39102d8c8639ca6e1c2ed7d4f4b485a8aa80563d5eacd846ba"
+      },
+      "schedule-owner/91-g3-claim-original": {
+        "path": "checks/joint-ab/section6/x-atomic-candidate/b-reverse/91-g3-claim-original.NON_APPLY.sql",
+        "sha256": "7a45f22052b7c104abb0fb622d6c7c0e4ca6250571890cc593d380a33ad0f6e8",
+        "from_head": "fa95d5dc14913e2846f734eea143824cd286bd16",
+        "predecessor": "section6/x-atomic/B/reverse/atomic-final/98d-g3-write-reverse",
+        "approved": false,
+        "predecessor_review_sha256": "97e9dc1aeebecd9db80df79954c2955fdf3ce995ba395fe9c8850955a051fe61"
+      },
+      "atomic-final/98e-g5-bind-reverse": {
+        "path": "checks/joint-ab/section6/x-atomic-candidate/b-reverse/98e-g5-bind-reverse.NON_APPLY.sql",
+        "sha256": "f4e8cfbec7779ddb17cf25d8f8d268ee0a6a9a1ae5b011685e10a8608374b4a4",
+        "from_head": "fa95d5dc14913e2846f734eea143824cd286bd16",
+        "predecessor": "section6/x-atomic/B/reverse/schedule-owner/91-g3-claim-original",
+        "approved": false,
+        "template_head": "8dfc228c62e9f00fdb51469f6e14b05c15a48ff7",
+        "predecessor_review_sha256": "7a45f22052b7c104abb0fb622d6c7c0e4ca6250571890cc593d380a33ad0f6e8"
+      },
+      "owner-handoff/93-g5-restore": {
+        "path": "checks/joint-ab/section6/x-atomic-candidate/b-reverse/93-g5-restore.NON_APPLY.sql",
+        "sha256": "b4b5c20ea39bc46dfb38c528bb261bc36cbe5086064c52b43d320ecc4bfc41ab",
+        "from_head": "fa95d5dc14913e2846f734eea143824cd286bd16",
+        "predecessor": "section6/x-atomic/B/reverse/atomic-final/98e-g5-bind-reverse",
+        "approved": false,
+        "template_head": "8dfc228c62e9f00fdb51469f6e14b05c15a48ff7",
+        "predecessor_review_sha256": "f4e8cfbec7779ddb17cf25d8f8d268ee0a6a9a1ae5b011685e10a8608374b4a4"
+      },
+      "owner-handoff/94-common-lock-reverse": {
+        "path": "checks/joint-ab/section6/x-atomic-candidate/b-reverse/94-common-lock-reverse.NON_APPLY.sql",
+        "sha256": "dc3eb96a927b9440a8d1f170bf2fd8e130abc431d44eb541c98248076b08171b",
+        "from_head": "fa95d5dc14913e2846f734eea143824cd286bd16",
+        "predecessor": "section6/x-atomic/B/reverse/owner-handoff/93-g5-restore",
+        "approved": false,
+        "template_head": "8dfc228c62e9f00fdb51469f6e14b05c15a48ff7",
+        "predecessor_review_sha256": "b4b5c20ea39bc46dfb38c528bb261bc36cbe5086064c52b43d320ecc4bfc41ab"
+      },
+      "owner-handoff/95-g4-lock-reverse": {
+        "path": "checks/joint-ab/section6/x-atomic-candidate/b-reverse/95-g4-lock-reverse.NON_APPLY.sql",
+        "sha256": "dbf4ad2e78c1b15b20d6d469938ac40396f01efed89f47674c81946d63e7f371",
+        "from_head": "fa95d5dc14913e2846f734eea143824cd286bd16",
+        "predecessor": "section6/x-atomic/B/reverse/owner-handoff/94-common-lock-reverse",
+        "approved": false,
+        "predecessor_review_sha256": "dc3eb96a927b9440a8d1f170bf2fd8e130abc431d44eb541c98248076b08171b"
+      },
+      "owner-handoff/96-common-witness-reverse": {
+        "path": "checks/joint-ab/section6/x-atomic-candidate/b-reverse/96-common-witness-reverse.NON_APPLY.sql",
+        "sha256": "0ab70cf867a99731a4b790bc0c209a345d5aab6c83521620f3f64a8894206d24",
+        "from_head": "fa95d5dc14913e2846f734eea143824cd286bd16",
+        "predecessor": "section6/x-atomic/B/reverse/owner-handoff/95-g4-lock-reverse",
+        "approved": false,
+        "predecessor_review_sha256": "dbf4ad2e78c1b15b20d6d469938ac40396f01efed89f47674c81946d63e7f371"
+      },
+      "owner-handoff/97-g5-witness-reverse": {
+        "path": "checks/joint-ab/section6/x-atomic-candidate/b-reverse/97-g5-witness-reverse.NON_APPLY.sql",
+        "sha256": "d8cabd29711fd7474445cdf4c626a918617509d0a6e9632254c056145cbe185a",
+        "from_head": "fa95d5dc14913e2846f734eea143824cd286bd16",
+        "predecessor": "section6/x-atomic/B/reverse/owner-handoff/96-common-witness-reverse",
+        "approved": false,
+        "predecessor_review_sha256": "0ab70cf867a99731a4b790bc0c209a345d5aab6c83521620f3f64a8894206d24"
+      },
+      "schedule-owner/92-g5-schedule-prefix-reverse": {
+        "path": "checks/joint-ab/section6/x-atomic-candidate/b-reverse/92-g5-schedule-prefix-reverse.NON_APPLY.sql",
+        "sha256": "84312c0f5864c41e91397f14be554e2f06ce0ec98b6d9be6983edc8658ee30ad",
+        "from_head": "fa95d5dc14913e2846f734eea143824cd286bd16",
+        "predecessor": "section6/x-atomic/B/reverse/owner-handoff/97-g5-witness-reverse",
+        "approved": false,
+        "template_head": "8dfc228c62e9f00fdb51469f6e14b05c15a48ff7",
+        "predecessor_review_sha256": "d8cabd29711fd7474445cdf4c626a918617509d0a6e9632254c056145cbe185a"
+      },
+      "atomic-final/98f-g3-evidence-reverse": {
+        "path": "checks/joint-ab/section6/x-atomic-candidate/b-reverse/98f-g3-evidence-reverse.NON_APPLY.sql",
+        "sha256": "97fd59b1ad52952067095c575e44add2c0154cd5f6ccf113efe762578c08c5ce",
+        "from_head": "fa95d5dc14913e2846f734eea143824cd286bd16",
+        "predecessor": "section6/x-atomic/B/reverse/schedule-owner/92-g5-schedule-prefix-reverse",
+        "approved": false,
+        "predecessor_review_sha256": "84312c0f5864c41e91397f14be554e2f06ce0ec98b6d9be6983edc8658ee30ad"
+      }
+    },
+    "executable_replacement": null,
+    "decision": "HOLD"
+  },
+  "no_additional_shared_capacity_check": {
+    "fixed_successor_body_edges": {
+      "postona_common_stop.x_daily_claim_lock_v1": [
+        "postona_common_stop.a09_daily_ledger_control_v1",
+        "private.postona_x_claim_g5_witness_read_v1",
+        "private.postona_x_daily_credential_lock_v1"
+      ],
+      "postona_common_stop.x_daily_claim_witness_read_v1": [],
+      "postona_x_resv.ai_personal_daily_x_evidence_immutable_v1": [],
+      "private.postona_ai_personal_daily_claim_v1": [
+        "private.postona_x_generation_context_lock_v1"
+      ],
+      "private.postona_x_bind_generation_receipt_v1": [
+        "private.postona_x_new_run_evidence_v1"
+      ],
+      "private.postona_x_claim_committed_read_v1": [
+        "private.postona_x_daily_claim_committed_evidence_v1"
+      ],
+      "private.postona_x_claim_g5_witness_read_v1": [],
+      "private.postona_x_claim_write_proof_v1": [],
+      "private.postona_x_daily_claim_committed_evidence_v1": [],
+      "private.postona_x_daily_claim_write_v1": [
+        "postona_x_resv.assert_slots_free",
+        "postona_x_resv.in_band",
+        "private.postona_x_bind_generation_receipt_v1",
+        "private.postona_x_claim_write_proof_v1"
+      ],
+      "private.postona_x_daily_credential_lock_v1": [
+        "postona_common_stop.x_daily_claim_witness_read_v1",
+        "postona_g4_credential.x_publish_credential_verdict",
+        "postona_g4_x_oauth.lock_workspace"
+      ],
+      "private.postona_x_generation_context_lock_v1": [
+        "postona_common_stop.x_daily_claim_lock_v1",
+        "private.account_lifecycle_service_state_refusal",
+        "private.postona_ai_daily_consent_band_v5",
+        "private.postona_x_claim_committed_read_v1",
+        "private.postona_x_daily_claim_write_v1",
+        "private.postona_x_generation_schedule_binding_v1"
+      ],
+      "private.postona_x_generation_schedule_binding_v1": [],
+      "private.postona_x_new_run_evidence_v1": [],
+      "private.postona_x_schedule_immutable_v1": []
+    },
+    "external_explicit_calls": [
+      "postona_common_stop.a09_daily_ledger_control_v1",
+      "postona_g4_credential.x_publish_credential_verdict",
+      "postona_g4_x_oauth.lock_workspace",
+      "postona_x_resv.assert_slots_free",
+      "postona_x_resv.in_band",
+      "private.account_lifecycle_service_state_refusal",
+      "private.postona_ai_daily_consent_band_v5"
+    ],
+    "legacy_scanner_mode": "explicit_only_no_implicit_PG17_claim",
+    "implicit_paths": "NOT_RUN",
+    "execution": "HOLD"
+  },
+  "B_stage_evidence": {
+    "baseline": "fa95d5dc14913e2846f734eea143824cd286bd16",
+    "recipe": {
+      "head": "e5550f8cab2ea3868acdf2019b77939e8068c61e",
+      "path": "tools/postona-a09/integrated-dry-run/owner_split/semantic.sqlsrc",
+      "blob": "c52c17e7e543ff84e460a9921c57285c7291751f",
+      "sha256": "d5988ec44637819dbd6d2eeae18c62d5d11536ca5e2fdba24994bcd0d93ccfcf"
+    },
+    "before_first_DDL": {
+      "review_boundary": "section6/x-atomic/B/reverse/closure-and-handoff",
+      "approved_sealing_operation_and_commit_source": null
+    },
+    "adopted_commit_producer": null,
+    "adopted_independent_catalog_producer": null,
+    "adopted_semantic_catalog_policy": null,
+    "approved_predecessor_stage_and_catalog_pins": null,
+    "adopted_closure_acl_and_body_dependency_proof": null,
+    "handoff_to_inherited_rollback": {
+      "from": "section6/x-atomic/B/reverse/atomic-final/98f-g3-evidence-reverse",
+      "to": "threads-reconciliation-final/91-g3-reverse",
+      "adopted_evidence": null
+    },
+    "execution": "HOLD",
+    "PG17": "NOT_RUN"
+  },
+  "profiles": {
+    "A": {
+      "base_order": [
+        "section6/A-before-any-pg17",
+        "x/00-baseline",
+        "x/10-g5-forward",
+        "x/20-g3-forward",
+        "x/25-private-usage-forward",
+        "x/28-x-schema-usage-forward",
+        "x/30-g5-acl-forward",
+        "x/31-g3-acl-forward",
+        "x/40-common-forward",
+        "x/48-common-schema-usage-forward",
+        "x/50-child-acl-forward",
+        "x/60-g3-history-forward",
+        "threads/partition-g3-forward",
+        "threads/partition-common-forward",
+        "threads/g5-fence-forward",
+        "threads/g3-receipts-forward",
+        "threads/g3-save-overlay-forward",
+        "threads/g4-diagnostic-forward",
+        "threads/g3-reconciliation-forward",
+        "threads/g3-cleanup-bridge-forward",
+        "joint-common-stop/08-common-observe-forward",
+        "joint-common-stop/09-threads-g3-observe-forward",
+        "joint-start-ledger/10-g3-threads-start-origin-forward",
+        "joint-start-ledger/11-common-ledger-branches-forward",
+        "joint-threads-disconnect/12-g4-connection-fence-forward",
+        "joint-threads-disconnect/13-common-threads-reader-forward",
+        "joint-threads-disconnect/14-g3-disconnect-snapshot-forward",
+        "joint-threads-disconnect/15-common-threads-preserve-forward",
+        "joint-threads-generation/16-g4-daily-generation-forward",
+        "joint-threads-generation/17-common-threads-generation-forward",
+        "joint-g5-common-prefix/18-g5-fence-forward",
+        "joint-g5-common-prefix/19-common-controls-forward",
+        "joint-g5-common-prefix/20-common-generation-overlay-forward",
+        "approved-generation-settings/01-g5-approved-settings-forward",
+        "g5-mock-capacity/01-g5-mock-capacity-forward",
+        "g6-threads-save/21-g6-save-evidence-forward",
+        "g6-threads-save/22-g3-save-evidence-overlay-forward",
+        "threads-g5-g4-authority/01-g5-entrypoints",
+        "threads-g5-entitlement/01-g5-forward",
+        "threads-issued-binding/01-g5-issuance-forward",
+        "threads-issued-binding/02-g5-verdict-overlay",
+        "threads-g5-g4-authority/02-common-worker-bridge",
+        "threads-g5-g4-authority/03-g4-disconnect-entry",
+        "threads-disconnect-session/01-g5-session-overlay",
+        "threads-disconnect-session/02-g4-session-overlay",
+        "threads-disconnect-final/01-common-forward",
+        "threads-disconnect-final/02-g3-forward",
+        "threads-disconnect-final/03-g4-forward",
+        "g5-g6-g3-final-quality/01-g5-forward",
+        "g5-g6-g3-final-quality/02-g6-forward",
+        "g5-g6-g3-final-quality/03-g3-forward",
+        "threads-disconnect-v2/01-g4-v2-forward",
+        "threads-reconciliation-final/01-common-forward",
+        "threads-reconciliation-final/02-g3-forward",
+        "threads/acl-observe",
+        "section6/A-expanded-acl-observe",
+        "x/70-independent-postcheck",
+        "x/80-separate-activation",
+        "section6/A-run-joint-mock",
+        "section6/A-independent-acceptance"
+      ],
+      "review_order": [
+        "section6/A-before-any-pg17",
+        "section6/x-atomic/A/require-B-same-revision",
+        "x/00-baseline",
+        "x/10-g5-forward",
+        "x/20-g3-forward",
+        "x/25-private-usage-forward",
+        "x/28-x-schema-usage-forward",
+        "x/30-g5-acl-forward",
+        "x/31-g3-acl-forward",
+        "x/40-common-forward",
+        "x/48-common-schema-usage-forward",
+        "x/50-child-acl-forward",
+        "x/60-g3-history-forward",
+        "threads/partition-g3-forward",
+        "threads/partition-common-forward",
+        "threads/g5-fence-forward",
+        "threads/g3-receipts-forward",
+        "threads/g3-save-overlay-forward",
+        "threads/g4-diagnostic-forward",
+        "threads/g3-reconciliation-forward",
+        "threads/g3-cleanup-bridge-forward",
+        "joint-common-stop/08-common-observe-forward",
+        "joint-common-stop/09-threads-g3-observe-forward",
+        "joint-start-ledger/10-g3-threads-start-origin-forward",
+        "joint-start-ledger/11-common-ledger-branches-forward",
+        "joint-threads-disconnect/12-g4-connection-fence-forward",
+        "joint-threads-disconnect/13-common-threads-reader-forward",
+        "joint-threads-disconnect/14-g3-disconnect-snapshot-forward",
+        "joint-threads-disconnect/15-common-threads-preserve-forward",
+        "joint-threads-generation/16-g4-daily-generation-forward",
+        "joint-threads-generation/17-common-threads-generation-forward",
+        "joint-g5-common-prefix/18-g5-fence-forward",
+        "joint-g5-common-prefix/19-common-controls-forward",
+        "joint-g5-common-prefix/20-common-generation-overlay-forward",
+        "approved-generation-settings/01-g5-approved-settings-forward",
+        "g5-mock-capacity/01-g5-mock-capacity-forward",
+        "g6-threads-save/21-g6-save-evidence-forward",
+        "g6-threads-save/22-g3-save-evidence-overlay-forward",
+        "threads-g5-g4-authority/01-g5-entrypoints",
+        "threads-g5-entitlement/01-g5-forward",
+        "threads-issued-binding/01-g5-issuance-forward",
+        "threads-issued-binding/02-g5-verdict-overlay",
+        "threads-g5-g4-authority/02-common-worker-bridge",
+        "threads-g5-g4-authority/03-g4-disconnect-entry",
+        "threads-disconnect-session/01-g5-session-overlay",
+        "threads-disconnect-session/02-g4-session-overlay",
+        "threads-disconnect-final/01-common-forward",
+        "threads-disconnect-final/02-g3-forward",
+        "threads-disconnect-final/03-g4-forward",
+        "g5-g6-g3-final-quality/01-g5-forward",
+        "g5-g6-g3-final-quality/02-g6-forward",
+        "g5-g6-g3-final-quality/03-g3-forward",
+        "threads-disconnect-v2/01-g4-v2-forward",
+        "threads-reconciliation-final/01-common-forward",
+        "threads-reconciliation-final/02-g3-forward",
+        "section6/x-atomic/A/forward/shared-provider-link",
+        "section6/x-atomic/A/forward/schedule-owner/01-g5-schedule-prefix",
+        "section6/x-atomic/A/forward/schedule-owner/02-g3-claim-gate",
+        "section6/x-atomic/A/forward/owner-handoff/03-g5-witness",
+        "section6/x-atomic/A/forward/owner-handoff/04-common-witness",
+        "section6/x-atomic/A/forward/owner-handoff/05-g4-lock",
+        "section6/x-atomic/A/forward/owner-handoff/06-common-lock",
+        "section6/x-atomic/A/forward/owner-handoff/07-g5-connect",
+        "section6/x-atomic/A/forward/atomic-final/08-g3-evidence",
+        "section6/x-atomic/A/forward/atomic-final/09-g5-binder-and-readback",
+        "section6/x-atomic/A/forward/atomic-final/10-g3-write",
+        "section6/x-atomic/A/forward/atomic-final/11-common-cleanup",
+        "section6/x-atomic/A/forward/atomic-final/12-g5-orchestrate",
+        "section6/x-atomic/A/forward/atomic-final/13-g3-invoker",
+        "threads/acl-observe",
+        "section6/A-expanded-acl-observe",
+        "x/70-independent-postcheck",
+        "section6/x-atomic/A/expanded-acceptance",
+        "x/80-separate-activation",
+        "section6/A-run-joint-mock",
+        "section6/A-independent-acceptance"
+      ],
+      "insert_before": [
+        {
+          "inherited_phase": "threads/acl-observe",
+          "stages": [
+            {
+              "phase": "section6/x-atomic/A/forward/shared-provider-link",
+              "target": "A",
+              "owner_lane": "g5",
+              "owner_observed": null,
+              "installer_session_user": null,
+              "installer_current_user": null,
+              "effective_acl": null,
+              "installed_catalog": {
+                "before": null,
+                "after": null
+              },
+              "connection_observed": null,
+              "connection_request": "A_same_running_instance_under_adopted_owner_or_independent_observer",
+              "execution": "HOLD",
+              "PG17": "NOT_RUN",
+              "status": "HELD_SOURCE",
+              "review_source": {
+                "head": "c433b61181e7f0714a4b550150bcf447381ff09f",
+                "path": "checks/g5-generation-provider-link/sql/01-g5-forward.NON_APPLY.sql",
+                "blob": "79a634fef96b61d17f6eee354794985659244287",
+                "sha256": "847303c5ae5cc29c14780803b367b82bac98b7115a50af07ac573531657dddb4"
+              },
+              "approved_sql": null,
+              "input_data": null,
+              "inspection_log": null,
+              "blocked_by": [
+                "shared_provider_source",
+                "acl",
+                "a_b_separation"
+              ],
+              "prospective_predecessor": "threads-reconciliation-final/02-g3-forward"
+            },
+            {
+              "phase": "section6/x-atomic/A/forward/schedule-owner/01-g5-schedule-prefix",
+              "target": "A",
+              "owner_lane": "g5",
+              "owner_observed": null,
+              "installer_session_user": null,
+              "installer_current_user": null,
+              "effective_acl": null,
+              "installed_catalog": {
+                "before": null,
+                "after": null
+              },
+              "connection_observed": null,
+              "connection_request": "A_same_running_instance_under_adopted_owner_or_independent_observer",
+              "execution": "HOLD",
+              "PG17": "NOT_RUN",
+              "status": "HELD_SOURCE",
+              "review_source": {
+                "head": "8dfc228c62e9f00fdb51469f6e14b05c15a48ff7",
+                "path": "checks/x-atomic-issue/schedule-owner/sql/01-g5-schedule-prefix.NON_APPLY.sql",
+                "blob": "a456b0e2a14b95c7daa234b2076705572f2b82ed",
+                "sha256": "daf03f16909af706e6214c47dd0b5e354a4641cf301b014c8feb114310a21ee9",
+                "reviewed_predecessor": {
+                  "head": "34b8a28ff0e235bf130d5e93de9b81ef38e3a0d1",
+                  "path": "checks/x-atomic-issue/schedule-owner/sql/01-g5-schedule-prefix.NON_APPLY.sql",
+                  "blob": "fafc50916133fd696e658e2ca9277bbd6586b3a2",
+                  "sha256": "9ef51c86f17431cd73453f038fc828a2eecb2acfcb6994e00829adae6dbbc8d5"
+                }
+              },
+              "approved_sql": null,
+              "input_data": null,
+              "inspection_log": null,
+              "blocked_by": [
+                "schedule_evidence",
+                "durable_owner_and_writers",
+                "shared_provider_source",
+                "a_b_separation"
+              ],
+              "prospective_predecessor": "section6/x-atomic/A/forward/shared-provider-link"
+            },
+            {
+              "phase": "section6/x-atomic/A/forward/schedule-owner/02-g3-claim-gate",
+              "target": "A",
+              "owner_lane": "g3",
+              "owner_observed": null,
+              "installer_session_user": null,
+              "installer_current_user": null,
+              "effective_acl": null,
+              "installed_catalog": {
+                "before": null,
+                "after": null
+              },
+              "connection_observed": null,
+              "connection_request": "A_same_running_instance_under_adopted_owner_or_independent_observer",
+              "execution": "HOLD",
+              "PG17": "NOT_RUN",
+              "status": "HELD_SOURCE",
+              "review_source": {
+                "head": "1db0b0c7670b8880a87ada6f05e25185d92bad5f",
+                "path": "checks/x-atomic-issue/schedule-owner/sql/02-g3-claim-gate.NON_APPLY.sql",
+                "blob": "57aad0b818369ba5d399272135c67f87eebc1c93",
+                "sha256": "c26222cbe35520db627b68c9261261e4f0ce6ff244d0bd0136c34631a5c858e0"
+              },
+              "approved_sql": null,
+              "input_data": null,
+              "inspection_log": {
+                "path": "evidence/schedule-owner.log",
+                "sha256": "82f6233e5bc6ed118eba280263fa6bfae6f36b42d9aec7caa4387c2c44f2e4d4",
+                "evidence": "prior_offline_only",
+                "head": "1db0b0c7670b8880a87ada6f05e25185d92bad5f"
+              },
+              "blocked_by": [
+                "baseline_claim",
+                "claim_login",
+                "acl",
+                "a_b_separation"
+              ],
+              "prospective_predecessor": "section6/x-atomic/A/forward/schedule-owner/01-g5-schedule-prefix"
+            },
+            {
+              "phase": "section6/x-atomic/A/forward/owner-handoff/03-g5-witness",
+              "target": "A",
+              "owner_lane": "g5",
+              "owner_observed": null,
+              "installer_session_user": null,
+              "installer_current_user": null,
+              "effective_acl": null,
+              "installed_catalog": {
+                "before": null,
+                "after": null
+              },
+              "connection_observed": null,
+              "connection_request": "A_same_running_instance_under_adopted_owner_or_independent_observer",
+              "execution": "HOLD",
+              "PG17": "NOT_RUN",
+              "status": "HELD_SOURCE",
+              "review_source": {
+                "head": "0730aa33db139f656eff1df87cc9577db5e9aa56",
+                "path": "checks/x-atomic-issue/owner-handoff/sql/03-g5-witness.NON_APPLY.sql",
+                "blob": "747620bd7e75afab3135026541676fe37d44cc40",
+                "sha256": "b99ce8356082123f2d367f01fcb139f1c1dc7252d2166d59f8cff9bfa1f75dd6"
+              },
+              "approved_sql": null,
+              "input_data": null,
+              "inspection_log": {
+                "path": "evidence/owner-handoff.log",
+                "sha256": "a510eba553307281734d825e64fb52b0f82a47c35caafc3ffdb8e868b9c9eec0",
+                "evidence": "prior_offline_only",
+                "head": "0730aa33db139f656eff1df87cc9577db5e9aa56"
+              },
+              "blocked_by": [
+                "durable_owner_and_writers",
+                "acl",
+                "a_b_separation"
+              ],
+              "prospective_predecessor": "section6/x-atomic/A/forward/schedule-owner/02-g3-claim-gate"
+            },
+            {
+              "phase": "section6/x-atomic/A/forward/owner-handoff/04-common-witness",
+              "target": "A",
+              "owner_lane": "common",
+              "owner_observed": null,
+              "installer_session_user": null,
+              "installer_current_user": null,
+              "effective_acl": null,
+              "installed_catalog": {
+                "before": null,
+                "after": null
+              },
+              "connection_observed": null,
+              "connection_request": "A_same_running_instance_under_adopted_owner_or_independent_observer",
+              "execution": "HOLD",
+              "PG17": "NOT_RUN",
+              "status": "HELD_SOURCE",
+              "review_source": {
+                "head": "0730aa33db139f656eff1df87cc9577db5e9aa56",
+                "path": "checks/x-atomic-issue/owner-handoff/sql/04-common-witness.NON_APPLY.sql",
+                "blob": "4947d81604b89a507d38447fad3598ef99b37fe3",
+                "sha256": "274a358a92fcee1ec0fd1a56b3e09531e9a90930b9ca9a446438b1d285049b20"
+              },
+              "approved_sql": null,
+              "input_data": null,
+              "inspection_log": {
+                "path": "evidence/owner-handoff.log",
+                "sha256": "a510eba553307281734d825e64fb52b0f82a47c35caafc3ffdb8e868b9c9eec0",
+                "evidence": "prior_offline_only",
+                "head": "0730aa33db139f656eff1df87cc9577db5e9aa56"
+              },
+              "blocked_by": [
+                "stop_owner",
+                "acl",
+                "a_b_separation"
+              ],
+              "prospective_predecessor": "section6/x-atomic/A/forward/owner-handoff/03-g5-witness"
+            },
+            {
+              "phase": "section6/x-atomic/A/forward/owner-handoff/05-g4-lock",
+              "target": "A",
+              "owner_lane": "g4",
+              "owner_observed": null,
+              "installer_session_user": null,
+              "installer_current_user": null,
+              "effective_acl": null,
+              "installed_catalog": {
+                "before": null,
+                "after": null
+              },
+              "connection_observed": null,
+              "connection_request": "A_same_running_instance_under_adopted_owner_or_independent_observer",
+              "execution": "HOLD",
+              "PG17": "NOT_RUN",
+              "status": "HELD_SOURCE",
+              "review_source": {
+                "head": "0730aa33db139f656eff1df87cc9577db5e9aa56",
+                "path": "checks/x-atomic-issue/owner-handoff/sql/05-g4-lock.NON_APPLY.sql",
+                "blob": "87ef61228d0cced160b10f74059c1dc3c8152409",
+                "sha256": "944cee996d8b9ed24b2f74fcecdc000c10f6dadd5e993b3cbb5b91d89912e5ea"
+              },
+              "approved_sql": null,
+              "input_data": null,
+              "inspection_log": {
+                "path": "evidence/owner-handoff.log",
+                "sha256": "a510eba553307281734d825e64fb52b0f82a47c35caafc3ffdb8e868b9c9eec0",
+                "evidence": "prior_offline_only",
+                "head": "0730aa33db139f656eff1df87cc9577db5e9aa56"
+              },
+              "blocked_by": [
+                "g4_writers",
+                "acl",
+                "a_b_separation"
+              ],
+              "prospective_predecessor": "section6/x-atomic/A/forward/owner-handoff/04-common-witness"
+            },
+            {
+              "phase": "section6/x-atomic/A/forward/owner-handoff/06-common-lock",
+              "target": "A",
+              "owner_lane": "common",
+              "owner_observed": null,
+              "installer_session_user": null,
+              "installer_current_user": null,
+              "effective_acl": null,
+              "installed_catalog": {
+                "before": null,
+                "after": null
+              },
+              "connection_observed": null,
+              "connection_request": "A_same_running_instance_under_adopted_owner_or_independent_observer",
+              "execution": "HOLD",
+              "PG17": "NOT_RUN",
+              "status": "HELD_SOURCE",
+              "review_source": {
+                "head": "0730aa33db139f656eff1df87cc9577db5e9aa56",
+                "path": "checks/x-atomic-issue/owner-handoff/sql/06-common-lock.NON_APPLY.sql",
+                "blob": "ab5cd6d80772fc31f3eb10184df56cb98f8062dc",
+                "sha256": "8d1c17b8292b3db727ed1396be9225271176d9cae59199d2e98372d5f38d5e32"
+              },
+              "approved_sql": null,
+              "input_data": null,
+              "inspection_log": {
+                "path": "evidence/owner-handoff.log",
+                "sha256": "a510eba553307281734d825e64fb52b0f82a47c35caafc3ffdb8e868b9c9eec0",
+                "evidence": "prior_offline_only",
+                "head": "0730aa33db139f656eff1df87cc9577db5e9aa56"
+              },
+              "blocked_by": [
+                "stop_owner",
+                "owner_handoff",
+                "acl",
+                "a_b_separation"
+              ],
+              "prospective_predecessor": "section6/x-atomic/A/forward/owner-handoff/05-g4-lock"
+            },
+            {
+              "phase": "section6/x-atomic/A/forward/owner-handoff/07-g5-connect",
+              "target": "A",
+              "owner_lane": "g5",
+              "owner_observed": null,
+              "installer_session_user": null,
+              "installer_current_user": null,
+              "effective_acl": null,
+              "installed_catalog": {
+                "before": null,
+                "after": null
+              },
+              "connection_observed": null,
+              "connection_request": "A_same_running_instance_under_adopted_owner_or_independent_observer",
+              "execution": "HOLD",
+              "PG17": "NOT_RUN",
+              "status": "HELD_SOURCE",
+              "review_source": {
+                "head": "8dfc228c62e9f00fdb51469f6e14b05c15a48ff7",
+                "path": "checks/x-atomic-issue/owner-handoff/sql/07-g5-connect.NON_APPLY.sql",
+                "blob": "c3faad57fa91da3811a1a089f0335d30803b9a45",
+                "sha256": "219cd457bb0837b201a2ecd28ad5983bf65a9941f0191dd297dadf2ca5bc1688",
+                "reviewed_predecessor": {
+                  "head": "34b8a28ff0e235bf130d5e93de9b81ef38e3a0d1",
+                  "path": "checks/x-atomic-issue/owner-handoff/sql/07-g5-connect.NON_APPLY.sql",
+                  "blob": "0dde6bae2803fea819775cf1f1f18a4da9636dfe",
+                  "sha256": "44c86bc93e13b501e60f45047fe9863c6ad46faec123d703cab47fde4a5c51d1"
+                }
+              },
+              "approved_sql": null,
+              "input_data": null,
+              "inspection_log": null,
+              "blocked_by": [
+                "owner_handoff",
+                "durable_owner_and_writers",
+                "schedule_evidence",
+                "a_b_separation"
+              ],
+              "prospective_predecessor": "section6/x-atomic/A/forward/owner-handoff/06-common-lock"
+            },
+            {
+              "phase": "section6/x-atomic/A/forward/atomic-final/08-g3-evidence",
+              "target": "A",
+              "owner_lane": "g3",
+              "owner_observed": null,
+              "installer_session_user": null,
+              "installer_current_user": null,
+              "effective_acl": null,
+              "installed_catalog": {
+                "before": null,
+                "after": null
+              },
+              "connection_observed": null,
+              "connection_request": "A_same_running_instance_under_adopted_owner_or_independent_observer",
+              "execution": "HOLD",
+              "PG17": "NOT_RUN",
+              "status": "HELD_SOURCE",
+              "review_source": {
+                "head": "dda191f120ee0f3dda1543e6be57b4d5281f0b08",
+                "path": "checks/x-atomic-issue/atomic-final/sql/08-g3-evidence.NON_APPLY.sql",
+                "blob": "9f9e679c494441dc294bf0672c6f4df117199b1a",
+                "sha256": "ef5db28c75a9444f64d8859a0aacaf26904376025506909569d344dd8c15d247"
+              },
+              "approved_sql": null,
+              "input_data": null,
+              "inspection_log": {
+                "path": "evidence/atomic-final.log",
+                "sha256": "f2dffc16c561df983cdb2ad7e1eb7c639d5757f22127beb1349bb5368236d682",
+                "evidence": "prior_offline_only",
+                "head": "dda191f120ee0f3dda1543e6be57b4d5281f0b08"
+              },
+              "blocked_by": [
+                "g3_force_rls",
+                "acl",
+                "baseline_claim",
+                "a_b_separation"
+              ],
+              "prospective_predecessor": "section6/x-atomic/A/forward/owner-handoff/07-g5-connect"
+            },
+            {
+              "phase": "section6/x-atomic/A/forward/atomic-final/09-g5-binder-and-readback",
+              "target": "A",
+              "owner_lane": "g5",
+              "owner_observed": null,
+              "installer_session_user": null,
+              "installer_current_user": null,
+              "effective_acl": null,
+              "installed_catalog": {
+                "before": null,
+                "after": null
+              },
+              "connection_observed": null,
+              "connection_request": "A_same_running_instance_under_adopted_owner_or_independent_observer",
+              "execution": "HOLD",
+              "PG17": "NOT_RUN",
+              "status": "HELD_SOURCE",
+              "review_source": {
+                "head": "dda191f120ee0f3dda1543e6be57b4d5281f0b08",
+                "path": "checks/x-atomic-issue/atomic-final/sql/09-g5-binder-and-readback.NON_APPLY.sql",
+                "blob": "95b59c8662cdfb89e0b9f676021a5894a6a742b8",
+                "sha256": "45637b4550d6e0fec568a935538e2ca6282d4dddc489fb410655257695019d3c"
+              },
+              "approved_sql": null,
+              "input_data": null,
+              "inspection_log": {
+                "path": "evidence/atomic-final.log",
+                "sha256": "f2dffc16c561df983cdb2ad7e1eb7c639d5757f22127beb1349bb5368236d682",
+                "evidence": "prior_offline_only",
+                "head": "dda191f120ee0f3dda1543e6be57b4d5281f0b08"
+              },
+              "blocked_by": [
+                "shared_provider_source",
+                "acl",
+                "readback",
+                "a_b_separation"
+              ],
+              "prospective_predecessor": "section6/x-atomic/A/forward/atomic-final/08-g3-evidence"
+            },
+            {
+              "phase": "section6/x-atomic/A/forward/atomic-final/10-g3-write",
+              "target": "A",
+              "owner_lane": "g3",
+              "owner_observed": null,
+              "installer_session_user": null,
+              "installer_current_user": null,
+              "effective_acl": null,
+              "installed_catalog": {
+                "before": null,
+                "after": null
+              },
+              "connection_observed": null,
+              "connection_request": "A_same_running_instance_under_adopted_owner_or_independent_observer",
+              "execution": "HOLD",
+              "PG17": "NOT_RUN",
+              "status": "HELD_SOURCE",
+              "review_source": {
+                "head": "dda191f120ee0f3dda1543e6be57b4d5281f0b08",
+                "path": "checks/x-atomic-issue/atomic-final/sql/10-g3-write.NON_APPLY.sql",
+                "blob": "1ba78acaf5c36139c52b8cca6a1d9a48fd7523df",
+                "sha256": "b84329fe64aa8249e5557e9ae86b471fc0519de660f08e205706d508f7bfc05c"
+              },
+              "approved_sql": null,
+              "input_data": null,
+              "inspection_log": {
+                "path": "evidence/atomic-final.log",
+                "sha256": "f2dffc16c561df983cdb2ad7e1eb7c639d5757f22127beb1349bb5368236d682",
+                "evidence": "prior_offline_only",
+                "head": "dda191f120ee0f3dda1543e6be57b4d5281f0b08"
+              },
+              "blocked_by": [
+                "g3_force_rls",
+                "g3_slot_order",
+                "owner_handoff",
+                "a_b_separation"
+              ],
+              "prospective_predecessor": "section6/x-atomic/A/forward/atomic-final/09-g5-binder-and-readback"
+            },
+            {
+              "phase": "section6/x-atomic/A/forward/atomic-final/11-common-cleanup",
+              "target": "A",
+              "owner_lane": "common",
+              "owner_observed": null,
+              "installer_session_user": null,
+              "installer_current_user": null,
+              "effective_acl": null,
+              "installed_catalog": {
+                "before": null,
+                "after": null
+              },
+              "connection_observed": null,
+              "connection_request": "A_same_running_instance_under_adopted_owner_or_independent_observer",
+              "execution": "HOLD",
+              "PG17": "NOT_RUN",
+              "status": "HELD_SOURCE",
+              "review_source": {
+                "head": "dda191f120ee0f3dda1543e6be57b4d5281f0b08",
+                "path": "checks/x-atomic-issue/atomic-final/sql/11-common-cleanup.NON_APPLY.sql",
+                "blob": "625dac3a17320cecec1c720e675c6022d3863681",
+                "sha256": "2ef06fbcfa6b5de27b4577eb36b111b49abc970fcb736d8a955ea94ee56a0c37"
+              },
+              "approved_sql": null,
+              "input_data": null,
+              "inspection_log": {
+                "path": "evidence/atomic-final.log",
+                "sha256": "f2dffc16c561df983cdb2ad7e1eb7c639d5757f22127beb1349bb5368236d682",
+                "evidence": "prior_offline_only",
+                "head": "dda191f120ee0f3dda1543e6be57b4d5281f0b08"
+              },
+              "blocked_by": [
+                "owner_handoff",
+                "atomic_commit",
+                "a_b_separation"
+              ],
+              "prospective_predecessor": "section6/x-atomic/A/forward/atomic-final/10-g3-write"
+            },
+            {
+              "phase": "section6/x-atomic/A/forward/atomic-final/12-g5-orchestrate",
+              "target": "A",
+              "owner_lane": "g5",
+              "owner_observed": null,
+              "installer_session_user": null,
+              "installer_current_user": null,
+              "effective_acl": null,
+              "installed_catalog": {
+                "before": null,
+                "after": null
+              },
+              "connection_observed": null,
+              "connection_request": "A_same_running_instance_under_adopted_owner_or_independent_observer",
+              "execution": "HOLD",
+              "PG17": "NOT_RUN",
+              "status": "HELD_SOURCE",
+              "review_source": {
+                "head": "8dfc228c62e9f00fdb51469f6e14b05c15a48ff7",
+                "path": "checks/x-atomic-issue/atomic-final/sql/12-g5-orchestrate.NON_APPLY.sql",
+                "blob": "f2a6374c504822c790406c2e01e557eefc36dff9",
+                "sha256": "ff89cbdacb118e256d4f06a4b23f5d8fbb1596186e9d9c3419b36e1bf49449c6",
+                "reviewed_predecessor": {
+                  "head": "34b8a28ff0e235bf130d5e93de9b81ef38e3a0d1",
+                  "path": "checks/x-atomic-issue/atomic-final/sql/12-g5-orchestrate.NON_APPLY.sql",
+                  "blob": "76e0000207fdd56bad93fbf93d5d8775978bc010",
+                  "sha256": "de387e22858df6de901881757171f9adc1b2247b6bc7a55d3bb3b76837d19fb1"
+                }
+              },
+              "approved_sql": null,
+              "input_data": null,
+              "inspection_log": null,
+              "blocked_by": [
+                "durable_owner_and_writers",
+                "schedule_evidence",
+                "atomic_commit",
+                "a_b_separation"
+              ],
+              "prospective_predecessor": "section6/x-atomic/A/forward/atomic-final/11-common-cleanup"
+            },
+            {
+              "phase": "section6/x-atomic/A/forward/atomic-final/13-g3-invoker",
+              "target": "A",
+              "owner_lane": "g3",
+              "owner_observed": null,
+              "installer_session_user": null,
+              "installer_current_user": null,
+              "effective_acl": null,
+              "installed_catalog": {
+                "before": null,
+                "after": null
+              },
+              "connection_observed": null,
+              "connection_request": "A_same_running_instance_under_adopted_owner_or_independent_observer",
+              "execution": "HOLD",
+              "PG17": "NOT_RUN",
+              "status": "HELD_SOURCE",
+              "review_source": {
+                "head": "8dfc228c62e9f00fdb51469f6e14b05c15a48ff7",
+                "path": "checks/x-atomic-issue/atomic-final/sql/13-g3-invoker.NON_APPLY.sql",
+                "blob": "0a99e23245ed81c3bf608f75d558571ae949b5bc",
+                "sha256": "5a34d4c2c7a092f27020c3ce7c6f1af85177b0a2d8615ea4556d87fac6a2382b",
+                "reviewed_predecessor": {
+                  "head": "34b8a28ff0e235bf130d5e93de9b81ef38e3a0d1",
+                  "path": "checks/x-atomic-issue/atomic-final/sql/13-g3-invoker.NON_APPLY.sql",
+                  "blob": "bcbc754002e57d8a27782f9863ff61b0bd39de66",
+                  "sha256": "1f101ac73db73814e9215f14f81e8bed742dc24e4eefaa67042a05acf14eaeab"
+                }
+              },
+              "approved_sql": null,
+              "input_data": null,
+              "inspection_log": null,
+              "blocked_by": [
+                "claim_login",
+                "acl",
+                "atomic_commit",
+                "readback",
+                "no_extra_consumption",
+                "a_b_separation"
+              ],
+              "prospective_predecessor": "section6/x-atomic/A/forward/atomic-final/12-g5-orchestrate"
+            }
+          ]
+        },
+        {
+          "inherited_phase": "x/00-baseline",
+          "stages": [
+            {
+              "phase": "section6/x-atomic/A/require-B-same-revision",
+              "target": "A",
+              "owner_lane": "independent_reader",
+              "owner_observed": null,
+              "installer_session_user": null,
+              "installer_current_user": null,
+              "effective_acl": null,
+              "installed_catalog": {
+                "before": null,
+                "after": null
+              },
+              "connection_observed": null,
+              "connection_request": "A_same_running_instance_under_adopted_owner_or_independent_observer",
+              "execution": "HOLD",
+              "PG17": "NOT_RUN",
+              "status": "UNADOPTED_GATE",
+              "review_source": null,
+              "approved_sql": null,
+              "input_data": null,
+              "inspection_log": null,
+              "blocked_by": [
+                "b_same_revision",
+                "a_b_separation",
+                "baseline_claim"
+              ],
+              "prospective_predecessor": "section6/A-before-any-pg17"
+            }
+          ]
+        },
+        {
+          "inherited_phase": "x/80-separate-activation",
+          "stages": [
+            {
+              "phase": "section6/x-atomic/A/expanded-acceptance",
+              "target": "A",
+              "owner_lane": "independent_reader",
+              "owner_observed": null,
+              "installer_session_user": null,
+              "installer_current_user": null,
+              "effective_acl": null,
+              "installed_catalog": {
+                "before": null,
+                "after": null
+              },
+              "connection_observed": null,
+              "connection_request": "A_same_running_instance_under_adopted_owner_or_independent_observer",
+              "execution": "HOLD",
+              "PG17": "NOT_RUN",
+              "status": "UNADOPTED_GATE",
+              "review_source": null,
+              "approved_sql": null,
+              "input_data": null,
+              "inspection_log": null,
+              "blocked_by": [
+                "b_same_revision",
+                "a_b_separation",
+                "atomic_commit",
+                "readback",
+                "acl",
+                "no_extra_consumption"
+              ],
+              "prospective_predecessor": "x/70-independent-postcheck"
+            }
+          ]
+        }
+      ],
+      "approval_requested": false,
+      "allow_connection": false,
+      "allow_apply": false,
+      "allow_rollback": false,
+      "execution_stages": [],
+      "evidence": null,
+      "data_policy": {
+        "fixture_only": "synthetic_980_nonwithdrawn_one",
+        "fixture_payload": null,
+        "shared_generation_limit": 1,
+        "activation_approval": null
+      },
+      "connection_contract": {
+        "transport": "isolated_unix_socket_only",
+        "profile": "A",
+        "physical_identity": null,
+        "session_roles": null,
+        "readback": "separate adopted LOGIN and backend; RR READ ONLY and same running A"
+      },
+      "requires_external_success": {
+        "target": "B",
+        "terminal": "section6/x-atomic/B/empty-origin-accepted",
+        "inherits_terminal": "section6/B-empty-origin-accepted",
+        "same_fixed_head_and_overlay_sha256_required": true,
+        "must_precede": [
+          "section6/A-before-any-pg17",
+          "section6/A-run-joint-mock",
+          "section6/A-independent-acceptance",
+          "x/00-baseline",
+          "x/80-separate-activation"
+        ],
+        "proof": null,
+        "a_separate_approval": null
+      }
+    },
+    "B": {
+      "base_order": [
+        "x/00-baseline",
+        "x/10-g5-forward",
+        "x/20-g3-forward",
+        "x/25-private-usage-forward",
+        "x/28-x-schema-usage-forward",
+        "x/30-g5-acl-forward",
+        "x/31-g3-acl-forward",
+        "x/40-common-forward",
+        "x/48-common-schema-usage-forward",
+        "x/50-child-acl-forward",
+        "x/60-g3-history-forward",
+        "threads/partition-g3-forward",
+        "threads/partition-common-forward",
+        "threads/g5-fence-forward",
+        "threads/g3-receipts-forward",
+        "threads/g3-save-overlay-forward",
+        "threads/g4-diagnostic-forward",
+        "threads/g3-reconciliation-forward",
+        "threads/g3-cleanup-bridge-forward",
+        "joint-common-stop/08-common-observe-forward",
+        "joint-common-stop/09-threads-g3-observe-forward",
+        "joint-start-ledger/10-g3-threads-start-origin-forward",
+        "joint-start-ledger/11-common-ledger-branches-forward",
+        "joint-threads-disconnect/12-g4-connection-fence-forward",
+        "joint-threads-disconnect/13-common-threads-reader-forward",
+        "joint-threads-disconnect/14-g3-disconnect-snapshot-forward",
+        "joint-threads-disconnect/15-common-threads-preserve-forward",
+        "joint-threads-generation/16-g4-daily-generation-forward",
+        "joint-threads-generation/17-common-threads-generation-forward",
+        "joint-g5-common-prefix/18-g5-fence-forward",
+        "joint-g5-common-prefix/19-common-controls-forward",
+        "joint-g5-common-prefix/20-common-generation-overlay-forward",
+        "approved-generation-settings/01-g5-approved-settings-forward",
+        "g5-mock-capacity/01-g5-mock-capacity-forward",
+        "g6-threads-save/21-g6-save-evidence-forward",
+        "g6-threads-save/22-g3-save-evidence-overlay-forward",
+        "b-g5-g4/forward/01-01-g5-entrypoints",
+        "b-g5-g4/forward/02-01-g5-forward",
+        "b-g5-g4/forward/03-01-g5-issuance-forward",
+        "b-g5-g4/forward/04-02-g5-verdict-overlay",
+        "b-g5-g4/forward/05-02-common-worker-bridge",
+        "b-g5-g4/forward/06-03-g4-disconnect-entry",
+        "b-g5-g4/forward/07-01-g5-session-overlay",
+        "b-g5-g4/forward/08-02-g4-session-overlay",
+        "b-g5-g4/forward/09-01-common-forward",
+        "b-g5-g4/forward/10-02-g3-forward",
+        "b-g5-g4/forward/11-03-g4-forward",
+        "section6/B-extended-forward-gate",
+        "g5-g6-g3-final-quality/01-g5-forward",
+        "g5-g6-g3-final-quality/02-g6-forward",
+        "g5-g6-g3-final-quality/03-g3-forward",
+        "threads-disconnect-v2/01-g4-v2-forward",
+        "threads-reconciliation-final/01-common-forward",
+        "threads-reconciliation-final/02-g3-forward",
+        "threads/acl-observe",
+        "section6/B-expanded-acl-observe",
+        "x/70-independent-postcheck",
+        "section6/B-all-entrypoints-closure-proof",
+        "x/90-close-entrypoints",
+        "x/91-confirm-quiescence",
+        "section6/B-extended-withdrawal-gate",
+        "threads-reconciliation-final/91-g3-reverse",
+        "threads-reconciliation-final/92-common-reverse",
+        "threads-disconnect-v2/91-g4-v2-reverse",
+        "g5-g6-g3-final-quality/91-g3-restore",
+        "g5-g6-g3-final-quality/92-g6-reverse",
+        "g5-g6-g3-final-quality/93-g5-reverse",
+        "section6/B-resume-historical-handoff",
+        "b-g5-g4/reverse/01-91-g4-restore",
+        "b-g5-g4/reverse/02-remove-final-g3-entrypoints",
+        "b-g5-g4/reverse/03-remove-final-common-entrypoint",
+        "b-g5-g4/reverse/04-91-g4-session-rollback",
+        "b-g5-g4/reverse/05-92-g5-session-rollback",
+        "b-g5-g4/reverse/06-remove-g4-disconnect-entrypoint",
+        "b-g5-g4/reverse/07-remove-common-worker-entrypoint",
+        "b-g5-g4/reverse/08-91-g5-verdict-restore",
+        "b-g5-g4/reverse/09-withdraw-issued-run-objects",
+        "b-g5-g4/reverse/10-remove-g5-authority-entrypoints",
+        "b-g5-g4/reverse/11-91-g5-reverse",
+        "g6-threads-save/reverse-01-g3-save-evidence-overlay",
+        "g6-threads-save/reverse-02-g6-save-evidence",
+        "g5-mock-capacity/reverse-01-g5-mock-capacity",
+        "approved-generation-settings/reverse-01-g5-approved-settings",
+        "joint-g5-common-prefix/reverse-01-common-generation-overlay",
+        "joint-g5-common-prefix/reverse-02-common-controls",
+        "joint-g5-common-prefix/reverse-03-g5-fence",
+        "joint-threads-generation/reverse-01-common-threads-generation",
+        "joint-threads-generation/reverse-02-g4-daily-generation",
+        "joint-threads-disconnect/reverse-01-common-preserve",
+        "joint-threads-disconnect/reverse-02-g3-source",
+        "joint-threads-disconnect/reverse-03-common-reader",
+        "joint-threads-disconnect/reverse-04-g4-fence",
+        "joint-start-ledger/93c-common-ledger-branches-rollback",
+        "joint-start-ledger/93d-g3-threads-start-origin-rollback",
+        "joint-common-stop/93a-threads-g3-observe-rollback",
+        "joint-common-stop/93b-common-observe-rollback",
+        "threads/g3-cleanup-bridge-reverse",
+        "threads/g3-reconciliation-reverse",
+        "threads/g4-diagnostic-reverse",
+        "threads/g3-save-overlay-reverse",
+        "threads/g3-receipts-reverse",
+        "threads/g5-fence-reverse",
+        "threads/partition-common-reverse",
+        "threads/partition-g3-reverse",
+        "x/92-g3-history-reverse",
+        "x/93-common-routines-reverse",
+        "x/93b-child-acl-reverse",
+        "x/94-common-table-reverse",
+        "x/95a-g3-acl-reverse",
+        "x/95b-g5-acl-reverse",
+        "x/95c-x-schema-usage-reverse",
+        "x/95d-common-schema-usage-reverse",
+        "x/96-g3-reverse",
+        "x/97-g5-reverse",
+        "x/97b-private-usage-reverse",
+        "x/98-baseline-recheck",
+        "section6/B-empty-origin-accepted"
+      ],
+      "review_order": [
+        "section6/x-atomic/B/require-B-empty-structure",
+        "x/00-baseline",
+        "x/10-g5-forward",
+        "x/20-g3-forward",
+        "x/25-private-usage-forward",
+        "x/28-x-schema-usage-forward",
+        "x/30-g5-acl-forward",
+        "x/31-g3-acl-forward",
+        "x/40-common-forward",
+        "x/48-common-schema-usage-forward",
+        "x/50-child-acl-forward",
+        "x/60-g3-history-forward",
+        "threads/partition-g3-forward",
+        "threads/partition-common-forward",
+        "threads/g5-fence-forward",
+        "threads/g3-receipts-forward",
+        "threads/g3-save-overlay-forward",
+        "threads/g4-diagnostic-forward",
+        "threads/g3-reconciliation-forward",
+        "threads/g3-cleanup-bridge-forward",
+        "joint-common-stop/08-common-observe-forward",
+        "joint-common-stop/09-threads-g3-observe-forward",
+        "joint-start-ledger/10-g3-threads-start-origin-forward",
+        "joint-start-ledger/11-common-ledger-branches-forward",
+        "joint-threads-disconnect/12-g4-connection-fence-forward",
+        "joint-threads-disconnect/13-common-threads-reader-forward",
+        "joint-threads-disconnect/14-g3-disconnect-snapshot-forward",
+        "joint-threads-disconnect/15-common-threads-preserve-forward",
+        "joint-threads-generation/16-g4-daily-generation-forward",
+        "joint-threads-generation/17-common-threads-generation-forward",
+        "joint-g5-common-prefix/18-g5-fence-forward",
+        "joint-g5-common-prefix/19-common-controls-forward",
+        "joint-g5-common-prefix/20-common-generation-overlay-forward",
+        "approved-generation-settings/01-g5-approved-settings-forward",
+        "g5-mock-capacity/01-g5-mock-capacity-forward",
+        "g6-threads-save/21-g6-save-evidence-forward",
+        "g6-threads-save/22-g3-save-evidence-overlay-forward",
+        "b-g5-g4/forward/01-01-g5-entrypoints",
+        "b-g5-g4/forward/02-01-g5-forward",
+        "b-g5-g4/forward/03-01-g5-issuance-forward",
+        "b-g5-g4/forward/04-02-g5-verdict-overlay",
+        "b-g5-g4/forward/05-02-common-worker-bridge",
+        "b-g5-g4/forward/06-03-g4-disconnect-entry",
+        "b-g5-g4/forward/07-01-g5-session-overlay",
+        "b-g5-g4/forward/08-02-g4-session-overlay",
+        "b-g5-g4/forward/09-01-common-forward",
+        "b-g5-g4/forward/10-02-g3-forward",
+        "b-g5-g4/forward/11-03-g4-forward",
+        "section6/B-extended-forward-gate",
+        "g5-g6-g3-final-quality/01-g5-forward",
+        "g5-g6-g3-final-quality/02-g6-forward",
+        "g5-g6-g3-final-quality/03-g3-forward",
+        "threads-disconnect-v2/01-g4-v2-forward",
+        "threads-reconciliation-final/01-common-forward",
+        "threads-reconciliation-final/02-g3-forward",
+        "section6/x-atomic/B/forward/shared-provider-link",
+        "section6/x-atomic/B/forward/schedule-owner/01-g5-schedule-prefix",
+        "section6/x-atomic/B/forward/schedule-owner/02-g3-claim-gate",
+        "section6/x-atomic/B/forward/owner-handoff/03-g5-witness",
+        "section6/x-atomic/B/forward/owner-handoff/04-common-witness",
+        "section6/x-atomic/B/forward/owner-handoff/05-g4-lock",
+        "section6/x-atomic/B/forward/owner-handoff/06-common-lock",
+        "section6/x-atomic/B/forward/owner-handoff/07-g5-connect",
+        "section6/x-atomic/B/forward/atomic-final/08-g3-evidence",
+        "section6/x-atomic/B/forward/atomic-final/09-g5-binder-and-readback",
+        "section6/x-atomic/B/forward/atomic-final/10-g3-write",
+        "section6/x-atomic/B/forward/atomic-final/11-common-cleanup",
+        "section6/x-atomic/B/forward/atomic-final/12-g5-orchestrate",
+        "section6/x-atomic/B/forward/atomic-final/13-g3-invoker",
+        "threads/acl-observe",
+        "section6/B-expanded-acl-observe",
+        "section6/x-atomic/B/expanded-catalog-and-acl",
+        "x/70-independent-postcheck",
+        "section6/B-all-entrypoints-closure-proof",
+        "x/90-close-entrypoints",
+        "x/91-confirm-quiescence",
+        "section6/B-extended-withdrawal-gate",
+        "section6/x-atomic/B/reverse/closure-and-handoff",
+        "section6/x-atomic/B/reverse/atomic-final/98a-g3-invoker-restore",
+        "section6/x-atomic/B/reverse/atomic-final/98b-g5-orchestration-restore",
+        "section6/x-atomic/B/reverse/atomic-final/98c-common-restore",
+        "section6/x-atomic/B/reverse/atomic-final/98d-g3-write-reverse",
+        "section6/x-atomic/B/reverse/schedule-owner/91-g3-claim-original",
+        "section6/x-atomic/B/reverse/atomic-final/98e-g5-bind-reverse",
+        "section6/x-atomic/B/reverse/owner-handoff/93-g5-restore",
+        "section6/x-atomic/B/reverse/owner-handoff/94-common-lock-reverse",
+        "section6/x-atomic/B/reverse/owner-handoff/95-g4-lock-reverse",
+        "section6/x-atomic/B/reverse/owner-handoff/96-common-witness-reverse",
+        "section6/x-atomic/B/reverse/owner-handoff/97-g5-witness-reverse",
+        "section6/x-atomic/B/reverse/schedule-owner/92-g5-schedule-prefix-reverse",
+        "section6/x-atomic/B/reverse/atomic-final/98f-g3-evidence-reverse",
+        "threads-reconciliation-final/91-g3-reverse",
+        "threads-reconciliation-final/92-common-reverse",
+        "threads-disconnect-v2/91-g4-v2-reverse",
+        "g5-g6-g3-final-quality/91-g3-restore",
+        "g5-g6-g3-final-quality/92-g6-reverse",
+        "section6/x-atomic/B/reverse/shared-provider-link",
+        "g5-g6-g3-final-quality/93-g5-reverse",
+        "section6/B-resume-historical-handoff",
+        "b-g5-g4/reverse/01-91-g4-restore",
+        "b-g5-g4/reverse/02-remove-final-g3-entrypoints",
+        "b-g5-g4/reverse/03-remove-final-common-entrypoint",
+        "b-g5-g4/reverse/04-91-g4-session-rollback",
+        "b-g5-g4/reverse/05-92-g5-session-rollback",
+        "b-g5-g4/reverse/06-remove-g4-disconnect-entrypoint",
+        "b-g5-g4/reverse/07-remove-common-worker-entrypoint",
+        "b-g5-g4/reverse/08-91-g5-verdict-restore",
+        "b-g5-g4/reverse/09-withdraw-issued-run-objects",
+        "b-g5-g4/reverse/10-remove-g5-authority-entrypoints",
+        "b-g5-g4/reverse/11-91-g5-reverse",
+        "g6-threads-save/reverse-01-g3-save-evidence-overlay",
+        "g6-threads-save/reverse-02-g6-save-evidence",
+        "g5-mock-capacity/reverse-01-g5-mock-capacity",
+        "approved-generation-settings/reverse-01-g5-approved-settings",
+        "joint-g5-common-prefix/reverse-01-common-generation-overlay",
+        "joint-g5-common-prefix/reverse-02-common-controls",
+        "joint-g5-common-prefix/reverse-03-g5-fence",
+        "joint-threads-generation/reverse-01-common-threads-generation",
+        "joint-threads-generation/reverse-02-g4-daily-generation",
+        "joint-threads-disconnect/reverse-01-common-preserve",
+        "joint-threads-disconnect/reverse-02-g3-source",
+        "joint-threads-disconnect/reverse-03-common-reader",
+        "joint-threads-disconnect/reverse-04-g4-fence",
+        "joint-start-ledger/93c-common-ledger-branches-rollback",
+        "joint-start-ledger/93d-g3-threads-start-origin-rollback",
+        "joint-common-stop/93a-threads-g3-observe-rollback",
+        "joint-common-stop/93b-common-observe-rollback",
+        "threads/g3-cleanup-bridge-reverse",
+        "threads/g3-reconciliation-reverse",
+        "threads/g4-diagnostic-reverse",
+        "threads/g3-save-overlay-reverse",
+        "threads/g3-receipts-reverse",
+        "threads/g5-fence-reverse",
+        "threads/partition-common-reverse",
+        "threads/partition-g3-reverse",
+        "x/92-g3-history-reverse",
+        "x/93-common-routines-reverse",
+        "x/93b-child-acl-reverse",
+        "x/94-common-table-reverse",
+        "x/95a-g3-acl-reverse",
+        "x/95b-g5-acl-reverse",
+        "x/95c-x-schema-usage-reverse",
+        "x/95d-common-schema-usage-reverse",
+        "x/96-g3-reverse",
+        "x/97-g5-reverse",
+        "x/97b-private-usage-reverse",
+        "x/98-baseline-recheck",
+        "section6/B-empty-origin-accepted",
+        "section6/x-atomic/B/empty-origin-accepted"
+      ],
+      "insert_before": [
+        {
+          "inherited_phase": "x/00-baseline",
+          "stages": [
+            {
+              "phase": "section6/x-atomic/B/require-B-empty-structure",
+              "target": "B",
+              "owner_lane": "independent_reader",
+              "owner_observed": null,
+              "installer_session_user": null,
+              "installer_current_user": null,
+              "effective_acl": null,
+              "installed_catalog": {
+                "before": null,
+                "after": null
+              },
+              "connection_observed": null,
+              "connection_request": "sealed_B_only_under_same_revision_B_handoff",
+              "execution": "HOLD",
+              "PG17": "NOT_RUN",
+              "status": "UNADOPTED_GATE",
+              "review_source": null,
+              "approved_sql": null,
+              "input_data": null,
+              "inspection_log": null,
+              "blocked_by": [
+                "b_structural_authorization",
+                "a_b_separation",
+                "baseline_claim"
+              ],
+              "prospective_predecessor": null
+            }
+          ]
+        },
+        {
+          "inherited_phase": "threads/acl-observe",
+          "stages": [
+            {
+              "phase": "section6/x-atomic/B/forward/shared-provider-link",
+              "target": "B",
+              "owner_lane": "g5",
+              "owner_observed": null,
+              "installer_session_user": null,
+              "installer_current_user": null,
+              "effective_acl": null,
+              "installed_catalog": {
+                "before": null,
+                "after": null
+              },
+              "connection_observed": null,
+              "connection_request": "sealed_B_only_under_same_revision_B_handoff",
+              "execution": "HOLD",
+              "PG17": "NOT_RUN",
+              "status": "B_STRUCTURAL_SOURCE_UNADOPTED",
+              "review_source": {
+                "head": "c433b61181e7f0714a4b550150bcf447381ff09f",
+                "path": "checks/g5-generation-provider-link/sql/01-g5-forward.NON_APPLY.sql",
+                "blob": "79a634fef96b61d17f6eee354794985659244287",
+                "sha256": "847303c5ae5cc29c14780803b367b82bac98b7115a50af07ac573531657dddb4"
+              },
+              "approved_sql": null,
+              "input_data": null,
+              "inspection_log": null,
+              "blocked_by": [
+                "shared_provider_source",
+                "acl",
+                "b_structural_authorization"
+              ],
+              "prospective_predecessor": "threads-reconciliation-final/02-g3-forward"
+            },
+            {
+              "phase": "section6/x-atomic/B/forward/schedule-owner/01-g5-schedule-prefix",
+              "target": "B",
+              "owner_lane": "g5",
+              "owner_observed": null,
+              "installer_session_user": null,
+              "installer_current_user": null,
+              "effective_acl": null,
+              "installed_catalog": {
+                "before": null,
+                "after": null
+              },
+              "connection_observed": null,
+              "connection_request": "sealed_B_only_under_same_revision_B_handoff",
+              "execution": "HOLD",
+              "PG17": "NOT_RUN",
+              "status": "B_STRUCTURAL_SOURCE_UNADOPTED",
+              "review_source": {
+                "head": "8dfc228c62e9f00fdb51469f6e14b05c15a48ff7",
+                "path": "checks/x-atomic-issue/schedule-owner/sql/01-g5-schedule-prefix.NON_APPLY.sql",
+                "blob": "a456b0e2a14b95c7daa234b2076705572f2b82ed",
+                "sha256": "daf03f16909af706e6214c47dd0b5e354a4641cf301b014c8feb114310a21ee9",
+                "reviewed_predecessor": {
+                  "head": "34b8a28ff0e235bf130d5e93de9b81ef38e3a0d1",
+                  "path": "checks/x-atomic-issue/schedule-owner/sql/01-g5-schedule-prefix.NON_APPLY.sql",
+                  "blob": "fafc50916133fd696e658e2ca9277bbd6586b3a2",
+                  "sha256": "9ef51c86f17431cd73453f038fc828a2eecb2acfcb6994e00829adae6dbbc8d5"
+                }
+              },
+              "approved_sql": null,
+              "input_data": null,
+              "inspection_log": null,
+              "blocked_by": [
+                "schedule_evidence",
+                "durable_owner_and_writers",
+                "shared_provider_source",
+                "b_structural_authorization"
+              ],
+              "prospective_predecessor": "section6/x-atomic/B/forward/shared-provider-link"
+            },
+            {
+              "phase": "section6/x-atomic/B/forward/schedule-owner/02-g3-claim-gate",
+              "target": "B",
+              "owner_lane": "g3",
+              "owner_observed": null,
+              "installer_session_user": null,
+              "installer_current_user": null,
+              "effective_acl": null,
+              "installed_catalog": {
+                "before": null,
+                "after": null
+              },
+              "connection_observed": null,
+              "connection_request": "sealed_B_only_under_same_revision_B_handoff",
+              "execution": "HOLD",
+              "PG17": "NOT_RUN",
+              "status": "B_STRUCTURAL_SOURCE_UNADOPTED",
+              "review_source": {
+                "head": "1db0b0c7670b8880a87ada6f05e25185d92bad5f",
+                "path": "checks/x-atomic-issue/schedule-owner/sql/02-g3-claim-gate.NON_APPLY.sql",
+                "blob": "57aad0b818369ba5d399272135c67f87eebc1c93",
+                "sha256": "c26222cbe35520db627b68c9261261e4f0ce6ff244d0bd0136c34631a5c858e0"
+              },
+              "approved_sql": null,
+              "input_data": null,
+              "inspection_log": {
+                "path": "evidence/schedule-owner.log",
+                "sha256": "82f6233e5bc6ed118eba280263fa6bfae6f36b42d9aec7caa4387c2c44f2e4d4",
+                "evidence": "prior_offline_only",
+                "head": "1db0b0c7670b8880a87ada6f05e25185d92bad5f"
+              },
+              "blocked_by": [
+                "baseline_claim",
+                "claim_login",
+                "acl",
+                "b_structural_authorization"
+              ],
+              "prospective_predecessor": "section6/x-atomic/B/forward/schedule-owner/01-g5-schedule-prefix"
+            },
+            {
+              "phase": "section6/x-atomic/B/forward/owner-handoff/03-g5-witness",
+              "target": "B",
+              "owner_lane": "g5",
+              "owner_observed": null,
+              "installer_session_user": null,
+              "installer_current_user": null,
+              "effective_acl": null,
+              "installed_catalog": {
+                "before": null,
+                "after": null
+              },
+              "connection_observed": null,
+              "connection_request": "sealed_B_only_under_same_revision_B_handoff",
+              "execution": "HOLD",
+              "PG17": "NOT_RUN",
+              "status": "B_STRUCTURAL_SOURCE_UNADOPTED",
+              "review_source": {
+                "head": "0730aa33db139f656eff1df87cc9577db5e9aa56",
+                "path": "checks/x-atomic-issue/owner-handoff/sql/03-g5-witness.NON_APPLY.sql",
+                "blob": "747620bd7e75afab3135026541676fe37d44cc40",
+                "sha256": "b99ce8356082123f2d367f01fcb139f1c1dc7252d2166d59f8cff9bfa1f75dd6"
+              },
+              "approved_sql": null,
+              "input_data": null,
+              "inspection_log": {
+                "path": "evidence/owner-handoff.log",
+                "sha256": "a510eba553307281734d825e64fb52b0f82a47c35caafc3ffdb8e868b9c9eec0",
+                "evidence": "prior_offline_only",
+                "head": "0730aa33db139f656eff1df87cc9577db5e9aa56"
+              },
+              "blocked_by": [
+                "durable_owner_and_writers",
+                "acl",
+                "b_structural_authorization"
+              ],
+              "prospective_predecessor": "section6/x-atomic/B/forward/schedule-owner/02-g3-claim-gate"
+            },
+            {
+              "phase": "section6/x-atomic/B/forward/owner-handoff/04-common-witness",
+              "target": "B",
+              "owner_lane": "common",
+              "owner_observed": null,
+              "installer_session_user": null,
+              "installer_current_user": null,
+              "effective_acl": null,
+              "installed_catalog": {
+                "before": null,
+                "after": null
+              },
+              "connection_observed": null,
+              "connection_request": "sealed_B_only_under_same_revision_B_handoff",
+              "execution": "HOLD",
+              "PG17": "NOT_RUN",
+              "status": "B_STRUCTURAL_SOURCE_UNADOPTED",
+              "review_source": {
+                "head": "0730aa33db139f656eff1df87cc9577db5e9aa56",
+                "path": "checks/x-atomic-issue/owner-handoff/sql/04-common-witness.NON_APPLY.sql",
+                "blob": "4947d81604b89a507d38447fad3598ef99b37fe3",
+                "sha256": "274a358a92fcee1ec0fd1a56b3e09531e9a90930b9ca9a446438b1d285049b20"
+              },
+              "approved_sql": null,
+              "input_data": null,
+              "inspection_log": {
+                "path": "evidence/owner-handoff.log",
+                "sha256": "a510eba553307281734d825e64fb52b0f82a47c35caafc3ffdb8e868b9c9eec0",
+                "evidence": "prior_offline_only",
+                "head": "0730aa33db139f656eff1df87cc9577db5e9aa56"
+              },
+              "blocked_by": [
+                "stop_owner",
+                "acl",
+                "b_structural_authorization"
+              ],
+              "prospective_predecessor": "section6/x-atomic/B/forward/owner-handoff/03-g5-witness"
+            },
+            {
+              "phase": "section6/x-atomic/B/forward/owner-handoff/05-g4-lock",
+              "target": "B",
+              "owner_lane": "g4",
+              "owner_observed": null,
+              "installer_session_user": null,
+              "installer_current_user": null,
+              "effective_acl": null,
+              "installed_catalog": {
+                "before": null,
+                "after": null
+              },
+              "connection_observed": null,
+              "connection_request": "sealed_B_only_under_same_revision_B_handoff",
+              "execution": "HOLD",
+              "PG17": "NOT_RUN",
+              "status": "B_STRUCTURAL_SOURCE_UNADOPTED",
+              "review_source": {
+                "head": "0730aa33db139f656eff1df87cc9577db5e9aa56",
+                "path": "checks/x-atomic-issue/owner-handoff/sql/05-g4-lock.NON_APPLY.sql",
+                "blob": "87ef61228d0cced160b10f74059c1dc3c8152409",
+                "sha256": "944cee996d8b9ed24b2f74fcecdc000c10f6dadd5e993b3cbb5b91d89912e5ea"
+              },
+              "approved_sql": null,
+              "input_data": null,
+              "inspection_log": {
+                "path": "evidence/owner-handoff.log",
+                "sha256": "a510eba553307281734d825e64fb52b0f82a47c35caafc3ffdb8e868b9c9eec0",
+                "evidence": "prior_offline_only",
+                "head": "0730aa33db139f656eff1df87cc9577db5e9aa56"
+              },
+              "blocked_by": [
+                "g4_writers",
+                "acl",
+                "b_structural_authorization"
+              ],
+              "prospective_predecessor": "section6/x-atomic/B/forward/owner-handoff/04-common-witness"
+            },
+            {
+              "phase": "section6/x-atomic/B/forward/owner-handoff/06-common-lock",
+              "target": "B",
+              "owner_lane": "common",
+              "owner_observed": null,
+              "installer_session_user": null,
+              "installer_current_user": null,
+              "effective_acl": null,
+              "installed_catalog": {
+                "before": null,
+                "after": null
+              },
+              "connection_observed": null,
+              "connection_request": "sealed_B_only_under_same_revision_B_handoff",
+              "execution": "HOLD",
+              "PG17": "NOT_RUN",
+              "status": "B_STRUCTURAL_SOURCE_UNADOPTED",
+              "review_source": {
+                "head": "0730aa33db139f656eff1df87cc9577db5e9aa56",
+                "path": "checks/x-atomic-issue/owner-handoff/sql/06-common-lock.NON_APPLY.sql",
+                "blob": "ab5cd6d80772fc31f3eb10184df56cb98f8062dc",
+                "sha256": "8d1c17b8292b3db727ed1396be9225271176d9cae59199d2e98372d5f38d5e32"
+              },
+              "approved_sql": null,
+              "input_data": null,
+              "inspection_log": {
+                "path": "evidence/owner-handoff.log",
+                "sha256": "a510eba553307281734d825e64fb52b0f82a47c35caafc3ffdb8e868b9c9eec0",
+                "evidence": "prior_offline_only",
+                "head": "0730aa33db139f656eff1df87cc9577db5e9aa56"
+              },
+              "blocked_by": [
+                "stop_owner",
+                "owner_handoff",
+                "acl",
+                "b_structural_authorization"
+              ],
+              "prospective_predecessor": "section6/x-atomic/B/forward/owner-handoff/05-g4-lock"
+            },
+            {
+              "phase": "section6/x-atomic/B/forward/owner-handoff/07-g5-connect",
+              "target": "B",
+              "owner_lane": "g5",
+              "owner_observed": null,
+              "installer_session_user": null,
+              "installer_current_user": null,
+              "effective_acl": null,
+              "installed_catalog": {
+                "before": null,
+                "after": null
+              },
+              "connection_observed": null,
+              "connection_request": "sealed_B_only_under_same_revision_B_handoff",
+              "execution": "HOLD",
+              "PG17": "NOT_RUN",
+              "status": "B_STRUCTURAL_SOURCE_UNADOPTED",
+              "review_source": {
+                "head": "8dfc228c62e9f00fdb51469f6e14b05c15a48ff7",
+                "path": "checks/x-atomic-issue/owner-handoff/sql/07-g5-connect.NON_APPLY.sql",
+                "blob": "c3faad57fa91da3811a1a089f0335d30803b9a45",
+                "sha256": "219cd457bb0837b201a2ecd28ad5983bf65a9941f0191dd297dadf2ca5bc1688",
+                "reviewed_predecessor": {
+                  "head": "34b8a28ff0e235bf130d5e93de9b81ef38e3a0d1",
+                  "path": "checks/x-atomic-issue/owner-handoff/sql/07-g5-connect.NON_APPLY.sql",
+                  "blob": "0dde6bae2803fea819775cf1f1f18a4da9636dfe",
+                  "sha256": "44c86bc93e13b501e60f45047fe9863c6ad46faec123d703cab47fde4a5c51d1"
+                }
+              },
+              "approved_sql": null,
+              "input_data": null,
+              "inspection_log": null,
+              "blocked_by": [
+                "owner_handoff",
+                "durable_owner_and_writers",
+                "schedule_evidence",
+                "b_structural_authorization"
+              ],
+              "prospective_predecessor": "section6/x-atomic/B/forward/owner-handoff/06-common-lock"
+            },
+            {
+              "phase": "section6/x-atomic/B/forward/atomic-final/08-g3-evidence",
+              "target": "B",
+              "owner_lane": "g3",
+              "owner_observed": null,
+              "installer_session_user": null,
+              "installer_current_user": null,
+              "effective_acl": null,
+              "installed_catalog": {
+                "before": null,
+                "after": null
+              },
+              "connection_observed": null,
+              "connection_request": "sealed_B_only_under_same_revision_B_handoff",
+              "execution": "HOLD",
+              "PG17": "NOT_RUN",
+              "status": "B_STRUCTURAL_SOURCE_UNADOPTED",
+              "review_source": {
+                "head": "dda191f120ee0f3dda1543e6be57b4d5281f0b08",
+                "path": "checks/x-atomic-issue/atomic-final/sql/08-g3-evidence.NON_APPLY.sql",
+                "blob": "9f9e679c494441dc294bf0672c6f4df117199b1a",
+                "sha256": "ef5db28c75a9444f64d8859a0aacaf26904376025506909569d344dd8c15d247"
+              },
+              "approved_sql": null,
+              "input_data": null,
+              "inspection_log": {
+                "path": "evidence/atomic-final.log",
+                "sha256": "f2dffc16c561df983cdb2ad7e1eb7c639d5757f22127beb1349bb5368236d682",
+                "evidence": "prior_offline_only",
+                "head": "dda191f120ee0f3dda1543e6be57b4d5281f0b08"
+              },
+              "blocked_by": [
+                "g3_force_rls",
+                "acl",
+                "baseline_claim",
+                "b_structural_authorization"
+              ],
+              "prospective_predecessor": "section6/x-atomic/B/forward/owner-handoff/07-g5-connect"
+            },
+            {
+              "phase": "section6/x-atomic/B/forward/atomic-final/09-g5-binder-and-readback",
+              "target": "B",
+              "owner_lane": "g5",
+              "owner_observed": null,
+              "installer_session_user": null,
+              "installer_current_user": null,
+              "effective_acl": null,
+              "installed_catalog": {
+                "before": null,
+                "after": null
+              },
+              "connection_observed": null,
+              "connection_request": "sealed_B_only_under_same_revision_B_handoff",
+              "execution": "HOLD",
+              "PG17": "NOT_RUN",
+              "status": "B_STRUCTURAL_SOURCE_UNADOPTED",
+              "review_source": {
+                "head": "dda191f120ee0f3dda1543e6be57b4d5281f0b08",
+                "path": "checks/x-atomic-issue/atomic-final/sql/09-g5-binder-and-readback.NON_APPLY.sql",
+                "blob": "95b59c8662cdfb89e0b9f676021a5894a6a742b8",
+                "sha256": "45637b4550d6e0fec568a935538e2ca6282d4dddc489fb410655257695019d3c"
+              },
+              "approved_sql": null,
+              "input_data": null,
+              "inspection_log": {
+                "path": "evidence/atomic-final.log",
+                "sha256": "f2dffc16c561df983cdb2ad7e1eb7c639d5757f22127beb1349bb5368236d682",
+                "evidence": "prior_offline_only",
+                "head": "dda191f120ee0f3dda1543e6be57b4d5281f0b08"
+              },
+              "blocked_by": [
+                "shared_provider_source",
+                "acl",
+                "readback",
+                "b_structural_authorization"
+              ],
+              "prospective_predecessor": "section6/x-atomic/B/forward/atomic-final/08-g3-evidence"
+            },
+            {
+              "phase": "section6/x-atomic/B/forward/atomic-final/10-g3-write",
+              "target": "B",
+              "owner_lane": "g3",
+              "owner_observed": null,
+              "installer_session_user": null,
+              "installer_current_user": null,
+              "effective_acl": null,
+              "installed_catalog": {
+                "before": null,
+                "after": null
+              },
+              "connection_observed": null,
+              "connection_request": "sealed_B_only_under_same_revision_B_handoff",
+              "execution": "HOLD",
+              "PG17": "NOT_RUN",
+              "status": "B_STRUCTURAL_SOURCE_UNADOPTED",
+              "review_source": {
+                "head": "dda191f120ee0f3dda1543e6be57b4d5281f0b08",
+                "path": "checks/x-atomic-issue/atomic-final/sql/10-g3-write.NON_APPLY.sql",
+                "blob": "1ba78acaf5c36139c52b8cca6a1d9a48fd7523df",
+                "sha256": "b84329fe64aa8249e5557e9ae86b471fc0519de660f08e205706d508f7bfc05c"
+              },
+              "approved_sql": null,
+              "input_data": null,
+              "inspection_log": {
+                "path": "evidence/atomic-final.log",
+                "sha256": "f2dffc16c561df983cdb2ad7e1eb7c639d5757f22127beb1349bb5368236d682",
+                "evidence": "prior_offline_only",
+                "head": "dda191f120ee0f3dda1543e6be57b4d5281f0b08"
+              },
+              "blocked_by": [
+                "g3_force_rls",
+                "g3_slot_order",
+                "owner_handoff",
+                "b_structural_authorization"
+              ],
+              "prospective_predecessor": "section6/x-atomic/B/forward/atomic-final/09-g5-binder-and-readback"
+            },
+            {
+              "phase": "section6/x-atomic/B/forward/atomic-final/11-common-cleanup",
+              "target": "B",
+              "owner_lane": "common",
+              "owner_observed": null,
+              "installer_session_user": null,
+              "installer_current_user": null,
+              "effective_acl": null,
+              "installed_catalog": {
+                "before": null,
+                "after": null
+              },
+              "connection_observed": null,
+              "connection_request": "sealed_B_only_under_same_revision_B_handoff",
+              "execution": "HOLD",
+              "PG17": "NOT_RUN",
+              "status": "B_STRUCTURAL_SOURCE_UNADOPTED",
+              "review_source": {
+                "head": "dda191f120ee0f3dda1543e6be57b4d5281f0b08",
+                "path": "checks/x-atomic-issue/atomic-final/sql/11-common-cleanup.NON_APPLY.sql",
+                "blob": "625dac3a17320cecec1c720e675c6022d3863681",
+                "sha256": "2ef06fbcfa6b5de27b4577eb36b111b49abc970fcb736d8a955ea94ee56a0c37"
+              },
+              "approved_sql": null,
+              "input_data": null,
+              "inspection_log": {
+                "path": "evidence/atomic-final.log",
+                "sha256": "f2dffc16c561df983cdb2ad7e1eb7c639d5757f22127beb1349bb5368236d682",
+                "evidence": "prior_offline_only",
+                "head": "dda191f120ee0f3dda1543e6be57b4d5281f0b08"
+              },
+              "blocked_by": [
+                "owner_handoff",
+                "atomic_commit",
+                "b_structural_authorization"
+              ],
+              "prospective_predecessor": "section6/x-atomic/B/forward/atomic-final/10-g3-write"
+            },
+            {
+              "phase": "section6/x-atomic/B/forward/atomic-final/12-g5-orchestrate",
+              "target": "B",
+              "owner_lane": "g5",
+              "owner_observed": null,
+              "installer_session_user": null,
+              "installer_current_user": null,
+              "effective_acl": null,
+              "installed_catalog": {
+                "before": null,
+                "after": null
+              },
+              "connection_observed": null,
+              "connection_request": "sealed_B_only_under_same_revision_B_handoff",
+              "execution": "HOLD",
+              "PG17": "NOT_RUN",
+              "status": "B_STRUCTURAL_SOURCE_UNADOPTED",
+              "review_source": {
+                "head": "8dfc228c62e9f00fdb51469f6e14b05c15a48ff7",
+                "path": "checks/x-atomic-issue/atomic-final/sql/12-g5-orchestrate.NON_APPLY.sql",
+                "blob": "f2a6374c504822c790406c2e01e557eefc36dff9",
+                "sha256": "ff89cbdacb118e256d4f06a4b23f5d8fbb1596186e9d9c3419b36e1bf49449c6",
+                "reviewed_predecessor": {
+                  "head": "34b8a28ff0e235bf130d5e93de9b81ef38e3a0d1",
+                  "path": "checks/x-atomic-issue/atomic-final/sql/12-g5-orchestrate.NON_APPLY.sql",
+                  "blob": "76e0000207fdd56bad93fbf93d5d8775978bc010",
+                  "sha256": "de387e22858df6de901881757171f9adc1b2247b6bc7a55d3bb3b76837d19fb1"
+                }
+              },
+              "approved_sql": null,
+              "input_data": null,
+              "inspection_log": null,
+              "blocked_by": [
+                "durable_owner_and_writers",
+                "schedule_evidence",
+                "atomic_commit",
+                "b_structural_authorization"
+              ],
+              "prospective_predecessor": "section6/x-atomic/B/forward/atomic-final/11-common-cleanup"
+            },
+            {
+              "phase": "section6/x-atomic/B/forward/atomic-final/13-g3-invoker",
+              "target": "B",
+              "owner_lane": "g3",
+              "owner_observed": null,
+              "installer_session_user": null,
+              "installer_current_user": null,
+              "effective_acl": null,
+              "installed_catalog": {
+                "before": null,
+                "after": null
+              },
+              "connection_observed": null,
+              "connection_request": "sealed_B_only_under_same_revision_B_handoff",
+              "execution": "HOLD",
+              "PG17": "NOT_RUN",
+              "status": "B_STRUCTURAL_SOURCE_UNADOPTED",
+              "review_source": {
+                "head": "8dfc228c62e9f00fdb51469f6e14b05c15a48ff7",
+                "path": "checks/x-atomic-issue/atomic-final/sql/13-g3-invoker.NON_APPLY.sql",
+                "blob": "0a99e23245ed81c3bf608f75d558571ae949b5bc",
+                "sha256": "5a34d4c2c7a092f27020c3ce7c6f1af85177b0a2d8615ea4556d87fac6a2382b",
+                "reviewed_predecessor": {
+                  "head": "34b8a28ff0e235bf130d5e93de9b81ef38e3a0d1",
+                  "path": "checks/x-atomic-issue/atomic-final/sql/13-g3-invoker.NON_APPLY.sql",
+                  "blob": "bcbc754002e57d8a27782f9863ff61b0bd39de66",
+                  "sha256": "1f101ac73db73814e9215f14f81e8bed742dc24e4eefaa67042a05acf14eaeab"
+                }
+              },
+              "approved_sql": null,
+              "input_data": null,
+              "inspection_log": null,
+              "blocked_by": [
+                "claim_login",
+                "acl",
+                "atomic_commit",
+                "readback",
+                "no_extra_consumption",
+                "b_structural_authorization"
+              ],
+              "prospective_predecessor": "section6/x-atomic/B/forward/atomic-final/12-g5-orchestrate"
+            }
+          ]
+        },
+        {
+          "inherited_phase": "x/70-independent-postcheck",
+          "stages": [
+            {
+              "phase": "section6/x-atomic/B/expanded-catalog-and-acl",
+              "target": "B",
+              "owner_lane": "independent_reader",
+              "owner_observed": null,
+              "installer_session_user": null,
+              "installer_current_user": null,
+              "effective_acl": null,
+              "installed_catalog": {
+                "before": null,
+                "after": null
+              },
+              "connection_observed": null,
+              "connection_request": "sealed_B_only_under_same_revision_B_handoff",
+              "execution": "HOLD",
+              "PG17": "NOT_RUN",
+              "status": "UNADOPTED_GATE",
+              "review_source": null,
+              "approved_sql": null,
+              "input_data": null,
+              "inspection_log": null,
+              "blocked_by": [
+                "acl",
+                "b_structural_authorization"
+              ],
+              "prospective_predecessor": "section6/B-expanded-acl-observe"
+            }
+          ]
+        },
+        {
+          "inherited_phase": "threads-reconciliation-final/91-g3-reverse",
+          "stages": [
+            {
+              "phase": "section6/x-atomic/B/reverse/closure-and-handoff",
+              "target": "B",
+              "owner_lane": "B_manager",
+              "owner_observed": null,
+              "installer_session_user": null,
+              "installer_current_user": null,
+              "effective_acl": null,
+              "installed_catalog": {
+                "before": null,
+                "after": null
+              },
+              "connection_observed": null,
+              "connection_request": "sealed_B_only_under_same_revision_B_handoff",
+              "execution": "HOLD",
+              "PG17": "NOT_RUN",
+              "status": "UNADOPTED_GATE",
+              "review_source": null,
+              "approved_sql": null,
+              "input_data": null,
+              "inspection_log": null,
+              "blocked_by": [
+                "b_handoff",
+                "acl",
+                "b_structural_authorization"
+              ],
+              "prospective_predecessor": "section6/B-extended-withdrawal-gate"
+            },
+            {
+              "phase": "section6/x-atomic/B/reverse/atomic-final/98a-g3-invoker-restore",
+              "target": "B",
+              "owner_lane": "g3",
+              "owner_observed": null,
+              "installer_session_user": null,
+              "installer_current_user": null,
+              "effective_acl": null,
+              "installed_catalog": {
+                "before": null,
+                "after": null
+              },
+              "connection_observed": null,
+              "connection_request": "sealed_B_only_under_same_revision_B_handoff",
+              "execution": "HOLD",
+              "PG17": "NOT_RUN",
+              "status": "B_HARDENED_WITHDRAWAL_SOURCE_UNADOPTED",
+              "review_source": {
+                "path": "checks/joint-ab/section6/x-atomic-candidate/b-reverse/98a-g3-invoker-restore.NON_APPLY.sql",
+                "sha256": "4af9f6665a01803037d842f83bde89a435e9757338c84911ebadd34ffee913ad",
+                "from_head": "fa95d5dc14913e2846f734eea143824cd286bd16",
+                "predecessor": "section6/x-atomic/B/reverse/closure-and-handoff",
+                "approved": false,
+                "predecessor_review_sha256": null
+              },
+              "approved_sql": null,
+              "input_data": null,
+              "inspection_log": null,
+              "blocked_by": [
+                "acl",
+                "original_invoker_restore",
+                "b_handoff",
+                "b_structural_authorization"
+              ],
+              "supersedes_review_source": {
+                "head": "dda191f120ee0f3dda1543e6be57b4d5281f0b08",
+                "path": "checks/x-atomic-issue/atomic-final/sql/98a-g3-invoker-restore.NON_APPLY.sql",
+                "blob": "306128c376aaaf8c9abf5132c527b5d542f5dd1e",
+                "sha256": "53dd73f3f9b62433fb9c5e43f275330f83628a88a0002f648c49e0375a049e0e"
+              },
+              "required_independent_predecessor": "section6/x-atomic/B/reverse/closure-and-handoff",
+              "prospective_predecessor": "section6/x-atomic/B/reverse/closure-and-handoff"
+            },
+            {
+              "phase": "section6/x-atomic/B/reverse/atomic-final/98b-g5-orchestration-restore",
+              "target": "B",
+              "owner_lane": "g5",
+              "owner_observed": null,
+              "installer_session_user": null,
+              "installer_current_user": null,
+              "effective_acl": null,
+              "installed_catalog": {
+                "before": null,
+                "after": null
+              },
+              "connection_observed": null,
+              "connection_request": "sealed_B_only_under_same_revision_B_handoff",
+              "execution": "HOLD",
+              "PG17": "NOT_RUN",
+              "status": "B_HARDENED_WITHDRAWAL_SOURCE_UNADOPTED",
+              "review_source": {
+                "path": "checks/joint-ab/section6/x-atomic-candidate/b-reverse/98b-g5-orchestration-restore.NON_APPLY.sql",
+                "sha256": "183ba80fc0986972a10d3b23b1ae14508a838eac57fd79dada038e048fd403ac",
+                "from_head": "fa95d5dc14913e2846f734eea143824cd286bd16",
+                "predecessor": "section6/x-atomic/B/reverse/atomic-final/98a-g3-invoker-restore",
+                "approved": false,
+                "template_head": "8dfc228c62e9f00fdb51469f6e14b05c15a48ff7",
+                "predecessor_review_sha256": "4af9f6665a01803037d842f83bde89a435e9757338c84911ebadd34ffee913ad"
+              },
+              "approved_sql": null,
+              "input_data": null,
+              "inspection_log": null,
+              "blocked_by": [
+                "acl",
+                "reverse_body_dependencies",
+                "b_handoff",
+                "b_structural_authorization"
+              ],
+              "supersedes_review_source": {
+                "head": "8dfc228c62e9f00fdb51469f6e14b05c15a48ff7",
+                "path": "checks/x-atomic-issue/atomic-final/sql/98b-g5-orchestration-restore.NON_APPLY.sql",
+                "blob": "e6fc0fa4d2fe77247eca92d47e97b915971931a5",
+                "sha256": "6e2119b61d7b2876b3360174b2406bfd9e667a458e6cc2353e099df266e9b34a",
+                "reviewed_predecessor": {
+                  "head": "34b8a28ff0e235bf130d5e93de9b81ef38e3a0d1",
+                  "path": "checks/x-atomic-issue/atomic-final/sql/98b-g5-orchestration-restore.NON_APPLY.sql",
+                  "blob": "7f6eb2ef4cf684e8e9764e5ffd5e8daca3575442",
+                  "sha256": "60cc30f9540634a13659f1a330f739c250594c646bc8f564af3d039208c129de"
+                }
+              },
+              "required_independent_predecessor": "section6/x-atomic/B/reverse/atomic-final/98a-g3-invoker-restore",
+              "prospective_predecessor": "section6/x-atomic/B/reverse/atomic-final/98a-g3-invoker-restore"
+            },
+            {
+              "phase": "section6/x-atomic/B/reverse/atomic-final/98c-common-restore",
+              "target": "B",
+              "owner_lane": "common",
+              "owner_observed": null,
+              "installer_session_user": null,
+              "installer_current_user": null,
+              "effective_acl": null,
+              "installed_catalog": {
+                "before": null,
+                "after": null
+              },
+              "connection_observed": null,
+              "connection_request": "sealed_B_only_under_same_revision_B_handoff",
+              "execution": "HOLD",
+              "PG17": "NOT_RUN",
+              "status": "B_HARDENED_WITHDRAWAL_SOURCE_UNADOPTED",
+              "review_source": {
+                "path": "checks/joint-ab/section6/x-atomic-candidate/b-reverse/98c-common-restore.NON_APPLY.sql",
+                "sha256": "48d7fb31cc900a39102d8c8639ca6e1c2ed7d4f4b485a8aa80563d5eacd846ba",
+                "from_head": "fa95d5dc14913e2846f734eea143824cd286bd16",
+                "predecessor": "section6/x-atomic/B/reverse/atomic-final/98b-g5-orchestration-restore",
+                "approved": false,
+                "template_head": "8dfc228c62e9f00fdb51469f6e14b05c15a48ff7",
+                "predecessor_review_sha256": "183ba80fc0986972a10d3b23b1ae14508a838eac57fd79dada038e048fd403ac"
+              },
+              "approved_sql": null,
+              "input_data": null,
+              "inspection_log": null,
+              "blocked_by": [
+                "acl",
+                "reverse_body_dependencies",
+                "b_handoff",
+                "b_structural_authorization"
+              ],
+              "supersedes_review_source": {
+                "head": "8dfc228c62e9f00fdb51469f6e14b05c15a48ff7",
+                "path": "checks/x-atomic-issue/atomic-final/sql/98c-common-restore.NON_APPLY.sql",
+                "blob": "789e8d375f815abb89c2e931dbfa769dbd66d93b",
+                "sha256": "241cf63b8460a1a929892c55a3230ecb137689176f45882570ea6d36ea6a0e7a",
+                "reviewed_predecessor": {
+                  "head": "34b8a28ff0e235bf130d5e93de9b81ef38e3a0d1",
+                  "path": "checks/x-atomic-issue/atomic-final/sql/98c-common-restore.NON_APPLY.sql",
+                  "blob": "e07b16f43949148436484526578368986671c2d7",
+                  "sha256": "05ec8c9b344c2691f71cf194ebd05886e2e0f3a08cd1bccebe6e7d409115a12f"
+                }
+              },
+              "required_independent_predecessor": "section6/x-atomic/B/reverse/atomic-final/98b-g5-orchestration-restore",
+              "prospective_predecessor": "section6/x-atomic/B/reverse/atomic-final/98b-g5-orchestration-restore"
+            },
+            {
+              "phase": "section6/x-atomic/B/reverse/atomic-final/98d-g3-write-reverse",
+              "target": "B",
+              "owner_lane": "g3",
+              "owner_observed": null,
+              "installer_session_user": null,
+              "installer_current_user": null,
+              "effective_acl": null,
+              "installed_catalog": {
+                "before": null,
+                "after": null
+              },
+              "connection_observed": null,
+              "connection_request": "sealed_B_only_under_same_revision_B_handoff",
+              "execution": "HOLD",
+              "PG17": "NOT_RUN",
+              "status": "B_HARDENED_WITHDRAWAL_SOURCE_UNADOPTED",
+              "review_source": {
+                "path": "checks/joint-ab/section6/x-atomic-candidate/b-reverse/98d-g3-write-reverse.NON_APPLY.sql",
+                "sha256": "97e9dc1aeebecd9db80df79954c2955fdf3ce995ba395fe9c8850955a051fe61",
+                "from_head": "fa95d5dc14913e2846f734eea143824cd286bd16",
+                "predecessor": "section6/x-atomic/B/reverse/atomic-final/98c-common-restore",
+                "approved": false,
+                "predecessor_review_sha256": "48d7fb31cc900a39102d8c8639ca6e1c2ed7d4f4b485a8aa80563d5eacd846ba"
+              },
+              "approved_sql": null,
+              "input_data": null,
+              "inspection_log": null,
+              "blocked_by": [
+                "acl",
+                "reverse_body_dependencies",
+                "b_handoff",
+                "b_structural_authorization"
+              ],
+              "supersedes_review_source": {
+                "head": "dda191f120ee0f3dda1543e6be57b4d5281f0b08",
+                "path": "checks/x-atomic-issue/atomic-final/sql/98d-g3-write-reverse.NON_APPLY.sql",
+                "blob": "413dd0cc70e5af376d5da92e99da294f8bdf7a3b",
+                "sha256": "235d4c12cfd4670d3f192684d38dc4a28c2f47b82cf86081fb8036ffea8a999a"
+              },
+              "required_independent_predecessor": "section6/x-atomic/B/reverse/atomic-final/98c-common-restore",
+              "prospective_predecessor": "section6/x-atomic/B/reverse/atomic-final/98c-common-restore"
+            },
+            {
+              "phase": "section6/x-atomic/B/reverse/schedule-owner/91-g3-claim-original",
+              "target": "B",
+              "owner_lane": "g3",
+              "owner_observed": null,
+              "installer_session_user": null,
+              "installer_current_user": null,
+              "effective_acl": null,
+              "installed_catalog": {
+                "before": null,
+                "after": null
+              },
+              "connection_observed": null,
+              "connection_request": "sealed_B_only_under_same_revision_B_handoff",
+              "execution": "HOLD",
+              "PG17": "NOT_RUN",
+              "status": "B_HARDENED_WITHDRAWAL_SOURCE_UNADOPTED",
+              "review_source": {
+                "path": "checks/joint-ab/section6/x-atomic-candidate/b-reverse/91-g3-claim-original.NON_APPLY.sql",
+                "sha256": "7a45f22052b7c104abb0fb622d6c7c0e4ca6250571890cc593d380a33ad0f6e8",
+                "from_head": "fa95d5dc14913e2846f734eea143824cd286bd16",
+                "predecessor": "section6/x-atomic/B/reverse/atomic-final/98d-g3-write-reverse",
+                "approved": false,
+                "predecessor_review_sha256": "97e9dc1aeebecd9db80df79954c2955fdf3ce995ba395fe9c8850955a051fe61"
+              },
+              "approved_sql": null,
+              "input_data": null,
+              "inspection_log": null,
+              "blocked_by": [
+                "original_invoker_restore",
+                "acl",
+                "b_handoff",
+                "b_structural_authorization"
+              ],
+              "supersedes_review_source": {
+                "head": "1db0b0c7670b8880a87ada6f05e25185d92bad5f",
+                "path": "checks/x-atomic-issue/schedule-owner/sql/91-g3-claim-original.NON_APPLY.sql",
+                "blob": "26b8473c7a56c2dcede0336f07e35dddacc6b428",
+                "sha256": "0e5e4cdad28d82dfda3c1ba9f5c8f0236f7cde427c0e18b303fb2306d9c1fd31"
+              },
+              "required_independent_predecessor": "section6/x-atomic/B/reverse/atomic-final/98d-g3-write-reverse",
+              "prospective_predecessor": "section6/x-atomic/B/reverse/atomic-final/98d-g3-write-reverse"
+            },
+            {
+              "phase": "section6/x-atomic/B/reverse/atomic-final/98e-g5-bind-reverse",
+              "target": "B",
+              "owner_lane": "g5",
+              "owner_observed": null,
+              "installer_session_user": null,
+              "installer_current_user": null,
+              "effective_acl": null,
+              "installed_catalog": {
+                "before": null,
+                "after": null
+              },
+              "connection_observed": null,
+              "connection_request": "sealed_B_only_under_same_revision_B_handoff",
+              "execution": "HOLD",
+              "PG17": "NOT_RUN",
+              "status": "B_HARDENED_WITHDRAWAL_SOURCE_UNADOPTED",
+              "review_source": {
+                "path": "checks/joint-ab/section6/x-atomic-candidate/b-reverse/98e-g5-bind-reverse.NON_APPLY.sql",
+                "sha256": "f4e8cfbec7779ddb17cf25d8f8d268ee0a6a9a1ae5b011685e10a8608374b4a4",
+                "from_head": "fa95d5dc14913e2846f734eea143824cd286bd16",
+                "predecessor": "section6/x-atomic/B/reverse/schedule-owner/91-g3-claim-original",
+                "approved": false,
+                "template_head": "8dfc228c62e9f00fdb51469f6e14b05c15a48ff7",
+                "predecessor_review_sha256": "7a45f22052b7c104abb0fb622d6c7c0e4ca6250571890cc593d380a33ad0f6e8"
+              },
+              "approved_sql": null,
+              "input_data": null,
+              "inspection_log": null,
+              "blocked_by": [
+                "legacy_92_locked_no_x",
+                "reverse_body_dependencies",
+                "b_handoff",
+                "b_structural_authorization"
+              ],
+              "supersedes_review_source": {
+                "head": "8dfc228c62e9f00fdb51469f6e14b05c15a48ff7",
+                "path": "checks/x-atomic-issue/atomic-final/sql/98e-g5-bind-reverse.NON_APPLY.sql",
+                "blob": "681163129be91fb9e6009b36d147fa3c4f78a54d",
+                "sha256": "cabde4ab48b6bf94f25dbad7c0c4f5b5fbc1031dcac058b9eb9119d58fc76707",
+                "reviewed_predecessor": {
+                  "head": "34b8a28ff0e235bf130d5e93de9b81ef38e3a0d1",
+                  "path": "checks/x-atomic-issue/atomic-final/sql/98e-g5-bind-reverse.NON_APPLY.sql",
+                  "blob": "edc60ea6d529ac423870a67b1dcb54f054acdc50",
+                  "sha256": "b221401d1fad32c5595a1404ccb8a24e296ac0731790c7de321f817c04f97965"
+                }
+              },
+              "required_independent_predecessor": "section6/x-atomic/B/reverse/schedule-owner/91-g3-claim-original",
+              "prospective_predecessor": "section6/x-atomic/B/reverse/schedule-owner/91-g3-claim-original"
+            },
+            {
+              "phase": "section6/x-atomic/B/reverse/owner-handoff/93-g5-restore",
+              "target": "B",
+              "owner_lane": "g5",
+              "owner_observed": null,
+              "installer_session_user": null,
+              "installer_current_user": null,
+              "effective_acl": null,
+              "installed_catalog": {
+                "before": null,
+                "after": null
+              },
+              "connection_observed": null,
+              "connection_request": "sealed_B_only_under_same_revision_B_handoff",
+              "execution": "HOLD",
+              "PG17": "NOT_RUN",
+              "status": "B_HARDENED_WITHDRAWAL_SOURCE_UNADOPTED",
+              "review_source": {
+                "path": "checks/joint-ab/section6/x-atomic-candidate/b-reverse/93-g5-restore.NON_APPLY.sql",
+                "sha256": "b4b5c20ea39bc46dfb38c528bb261bc36cbe5086064c52b43d320ecc4bfc41ab",
+                "from_head": "fa95d5dc14913e2846f734eea143824cd286bd16",
+                "predecessor": "section6/x-atomic/B/reverse/atomic-final/98e-g5-bind-reverse",
+                "approved": false,
+                "template_head": "8dfc228c62e9f00fdb51469f6e14b05c15a48ff7",
+                "predecessor_review_sha256": "f4e8cfbec7779ddb17cf25d8f8d268ee0a6a9a1ae5b011685e10a8608374b4a4"
+              },
+              "approved_sql": null,
+              "input_data": null,
+              "inspection_log": null,
+              "blocked_by": [
+                "reverse_body_dependencies",
+                "b_handoff",
+                "b_structural_authorization"
+              ],
+              "supersedes_review_source": {
+                "head": "8dfc228c62e9f00fdb51469f6e14b05c15a48ff7",
+                "path": "checks/x-atomic-issue/owner-handoff/sql/93-g5-restore.NON_APPLY.sql",
+                "blob": "2907cd1c3c71ea26f0c32e5774237f95dde202df",
+                "sha256": "f6a99cb561f442e363462e95f0b5a2993e0f3e4ccf3203c862217db6a1fb3c7e",
+                "reviewed_predecessor": {
+                  "head": "34b8a28ff0e235bf130d5e93de9b81ef38e3a0d1",
+                  "path": "checks/x-atomic-issue/owner-handoff/sql/93-g5-restore.NON_APPLY.sql",
+                  "blob": "91677d3072a2663dde486bb9c1216b556a3160f2",
+                  "sha256": "b33f6de31403715664e81253f5f755e2f822d2418db460271a80315df6d40f25"
+                }
+              },
+              "required_independent_predecessor": "section6/x-atomic/B/reverse/atomic-final/98e-g5-bind-reverse",
+              "prospective_predecessor": "section6/x-atomic/B/reverse/atomic-final/98e-g5-bind-reverse"
+            },
+            {
+              "phase": "section6/x-atomic/B/reverse/owner-handoff/94-common-lock-reverse",
+              "target": "B",
+              "owner_lane": "common",
+              "owner_observed": null,
+              "installer_session_user": null,
+              "installer_current_user": null,
+              "effective_acl": null,
+              "installed_catalog": {
+                "before": null,
+                "after": null
+              },
+              "connection_observed": null,
+              "connection_request": "sealed_B_only_under_same_revision_B_handoff",
+              "execution": "HOLD",
+              "PG17": "NOT_RUN",
+              "status": "B_HARDENED_WITHDRAWAL_SOURCE_UNADOPTED",
+              "review_source": {
+                "path": "checks/joint-ab/section6/x-atomic-candidate/b-reverse/94-common-lock-reverse.NON_APPLY.sql",
+                "sha256": "dc3eb96a927b9440a8d1f170bf2fd8e130abc431d44eb541c98248076b08171b",
+                "from_head": "fa95d5dc14913e2846f734eea143824cd286bd16",
+                "predecessor": "section6/x-atomic/B/reverse/owner-handoff/93-g5-restore",
+                "approved": false,
+                "template_head": "8dfc228c62e9f00fdb51469f6e14b05c15a48ff7",
+                "predecessor_review_sha256": "b4b5c20ea39bc46dfb38c528bb261bc36cbe5086064c52b43d320ecc4bfc41ab"
+              },
+              "approved_sql": null,
+              "input_data": null,
+              "inspection_log": null,
+              "blocked_by": [
+                "acl",
+                "reverse_body_dependencies",
+                "b_handoff",
+                "b_structural_authorization"
+              ],
+              "supersedes_review_source": {
+                "head": "8dfc228c62e9f00fdb51469f6e14b05c15a48ff7",
+                "path": "checks/x-atomic-issue/owner-handoff/sql/94-common-lock-reverse.NON_APPLY.sql",
+                "blob": "85955df1eb91d9211cd2fed5010290b7b467331d",
+                "sha256": "bbc5df76107485163e73f74f831597b9e65caf6a401cab5e1b52e5ed30e34f2e",
+                "reviewed_predecessor": {
+                  "head": "34b8a28ff0e235bf130d5e93de9b81ef38e3a0d1",
+                  "path": "checks/x-atomic-issue/owner-handoff/sql/94-common-lock-reverse.NON_APPLY.sql",
+                  "blob": "59cea0231f6a06b08dc5561436b988c2d60ec078",
+                  "sha256": "a3d5217b51940b699a6973d9dfc5290ff46958ae92cca615ce7b6bd4c40ed695"
+                }
+              },
+              "required_independent_predecessor": "section6/x-atomic/B/reverse/owner-handoff/93-g5-restore",
+              "prospective_predecessor": "section6/x-atomic/B/reverse/owner-handoff/93-g5-restore"
+            },
+            {
+              "phase": "section6/x-atomic/B/reverse/owner-handoff/95-g4-lock-reverse",
+              "target": "B",
+              "owner_lane": "g4",
+              "owner_observed": null,
+              "installer_session_user": null,
+              "installer_current_user": null,
+              "effective_acl": null,
+              "installed_catalog": {
+                "before": null,
+                "after": null
+              },
+              "connection_observed": null,
+              "connection_request": "sealed_B_only_under_same_revision_B_handoff",
+              "execution": "HOLD",
+              "PG17": "NOT_RUN",
+              "status": "B_HARDENED_WITHDRAWAL_SOURCE_UNADOPTED",
+              "review_source": {
+                "path": "checks/joint-ab/section6/x-atomic-candidate/b-reverse/95-g4-lock-reverse.NON_APPLY.sql",
+                "sha256": "dbf4ad2e78c1b15b20d6d469938ac40396f01efed89f47674c81946d63e7f371",
+                "from_head": "fa95d5dc14913e2846f734eea143824cd286bd16",
+                "predecessor": "section6/x-atomic/B/reverse/owner-handoff/94-common-lock-reverse",
+                "approved": false,
+                "predecessor_review_sha256": "dc3eb96a927b9440a8d1f170bf2fd8e130abc431d44eb541c98248076b08171b"
+              },
+              "approved_sql": null,
+              "input_data": null,
+              "inspection_log": null,
+              "blocked_by": [
+                "acl",
+                "reverse_body_dependencies",
+                "b_handoff",
+                "b_structural_authorization"
+              ],
+              "supersedes_review_source": {
+                "head": "0730aa33db139f656eff1df87cc9577db5e9aa56",
+                "path": "checks/x-atomic-issue/owner-handoff/sql/95-g4-lock-reverse.NON_APPLY.sql",
+                "blob": "1ecd12c8fff8447609451dcaad4332d42857e922",
+                "sha256": "c35cf14758a2d3c10fa44cbfebf48cb283d4c3b7e788367bd781f98da3eb6b5a"
+              },
+              "required_independent_predecessor": "section6/x-atomic/B/reverse/owner-handoff/94-common-lock-reverse",
+              "prospective_predecessor": "section6/x-atomic/B/reverse/owner-handoff/94-common-lock-reverse"
+            },
+            {
+              "phase": "section6/x-atomic/B/reverse/owner-handoff/96-common-witness-reverse",
+              "target": "B",
+              "owner_lane": "common",
+              "owner_observed": null,
+              "installer_session_user": null,
+              "installer_current_user": null,
+              "effective_acl": null,
+              "installed_catalog": {
+                "before": null,
+                "after": null
+              },
+              "connection_observed": null,
+              "connection_request": "sealed_B_only_under_same_revision_B_handoff",
+              "execution": "HOLD",
+              "PG17": "NOT_RUN",
+              "status": "B_HARDENED_WITHDRAWAL_SOURCE_UNADOPTED",
+              "review_source": {
+                "path": "checks/joint-ab/section6/x-atomic-candidate/b-reverse/96-common-witness-reverse.NON_APPLY.sql",
+                "sha256": "0ab70cf867a99731a4b790bc0c209a345d5aab6c83521620f3f64a8894206d24",
+                "from_head": "fa95d5dc14913e2846f734eea143824cd286bd16",
+                "predecessor": "section6/x-atomic/B/reverse/owner-handoff/95-g4-lock-reverse",
+                "approved": false,
+                "predecessor_review_sha256": "dbf4ad2e78c1b15b20d6d469938ac40396f01efed89f47674c81946d63e7f371"
+              },
+              "approved_sql": null,
+              "input_data": null,
+              "inspection_log": null,
+              "blocked_by": [
+                "empty_witness",
+                "reverse_body_dependencies",
+                "b_handoff",
+                "b_structural_authorization"
+              ],
+              "supersedes_review_source": {
+                "head": "0730aa33db139f656eff1df87cc9577db5e9aa56",
+                "path": "checks/x-atomic-issue/owner-handoff/sql/96-common-witness-reverse.NON_APPLY.sql",
+                "blob": "58a054050943936c5a6acb05c4987e9713f80f87",
+                "sha256": "f3b80ef2d4a4b9baa685e05a7a4d431fc37f1017a7c09534fff28657613c78bb"
+              },
+              "required_independent_predecessor": "section6/x-atomic/B/reverse/owner-handoff/95-g4-lock-reverse",
+              "prospective_predecessor": "section6/x-atomic/B/reverse/owner-handoff/95-g4-lock-reverse"
+            },
+            {
+              "phase": "section6/x-atomic/B/reverse/owner-handoff/97-g5-witness-reverse",
+              "target": "B",
+              "owner_lane": "g5",
+              "owner_observed": null,
+              "installer_session_user": null,
+              "installer_current_user": null,
+              "effective_acl": null,
+              "installed_catalog": {
+                "before": null,
+                "after": null
+              },
+              "connection_observed": null,
+              "connection_request": "sealed_B_only_under_same_revision_B_handoff",
+              "execution": "HOLD",
+              "PG17": "NOT_RUN",
+              "status": "B_HARDENED_WITHDRAWAL_SOURCE_UNADOPTED",
+              "review_source": {
+                "path": "checks/joint-ab/section6/x-atomic-candidate/b-reverse/97-g5-witness-reverse.NON_APPLY.sql",
+                "sha256": "d8cabd29711fd7474445cdf4c626a918617509d0a6e9632254c056145cbe185a",
+                "from_head": "fa95d5dc14913e2846f734eea143824cd286bd16",
+                "predecessor": "section6/x-atomic/B/reverse/owner-handoff/96-common-witness-reverse",
+                "approved": false,
+                "predecessor_review_sha256": "0ab70cf867a99731a4b790bc0c209a345d5aab6c83521620f3f64a8894206d24"
+              },
+              "approved_sql": null,
+              "input_data": null,
+              "inspection_log": null,
+              "blocked_by": [
+                "empty_witness",
+                "reverse_body_dependencies",
+                "b_handoff",
+                "b_structural_authorization"
+              ],
+              "supersedes_review_source": {
+                "head": "0730aa33db139f656eff1df87cc9577db5e9aa56",
+                "path": "checks/x-atomic-issue/owner-handoff/sql/97-g5-witness-reverse.NON_APPLY.sql",
+                "blob": "2938fb74547ebaea72bd01bbcceb71607fa23d3b",
+                "sha256": "78331489e4425bfeb40a41e5bd9a1a047dbdba4d65b56e37440b14cabe30d872"
+              },
+              "required_independent_predecessor": "section6/x-atomic/B/reverse/owner-handoff/96-common-witness-reverse",
+              "prospective_predecessor": "section6/x-atomic/B/reverse/owner-handoff/96-common-witness-reverse"
+            },
+            {
+              "phase": "section6/x-atomic/B/reverse/schedule-owner/92-g5-schedule-prefix-reverse",
+              "target": "B",
+              "owner_lane": "g5",
+              "owner_observed": null,
+              "installer_session_user": null,
+              "installer_current_user": null,
+              "effective_acl": null,
+              "installed_catalog": {
+                "before": null,
+                "after": null
+              },
+              "connection_observed": null,
+              "connection_request": "sealed_B_only_under_same_revision_B_handoff",
+              "execution": "HOLD",
+              "PG17": "NOT_RUN",
+              "status": "B_HARDENED_WITHDRAWAL_SOURCE_UNADOPTED",
+              "review_source": {
+                "path": "checks/joint-ab/section6/x-atomic-candidate/b-reverse/92-g5-schedule-prefix-reverse.NON_APPLY.sql",
+                "sha256": "84312c0f5864c41e91397f14be554e2f06ce0ec98b6d9be6983edc8658ee30ad",
+                "from_head": "fa95d5dc14913e2846f734eea143824cd286bd16",
+                "predecessor": "section6/x-atomic/B/reverse/owner-handoff/97-g5-witness-reverse",
+                "approved": false,
+                "template_head": "8dfc228c62e9f00fdb51469f6e14b05c15a48ff7",
+                "predecessor_review_sha256": "d8cabd29711fd7474445cdf4c626a918617509d0a6e9632254c056145cbe185a"
+              },
+              "approved_sql": null,
+              "input_data": null,
+              "inspection_log": null,
+              "blocked_by": [
+                "legacy_92_locked_no_x",
+                "empty_witness",
+                "b_handoff",
+                "b_structural_authorization"
+              ],
+              "supersedes_review_source": {
+                "head": "8dfc228c62e9f00fdb51469f6e14b05c15a48ff7",
+                "path": "checks/x-atomic-issue/schedule-owner/sql/92-g5-schedule-prefix-reverse.NON_APPLY.sql",
+                "blob": "340108c10cc6713bc08048d967c65693d2095fb2",
+                "sha256": "6a430476fe68016e75d503fa1390b686a7b0651f2a01c49a3fe7a297ce5217b5",
+                "reviewed_predecessor": {
+                  "head": "34b8a28ff0e235bf130d5e93de9b81ef38e3a0d1",
+                  "path": "checks/x-atomic-issue/schedule-owner/sql/92-g5-schedule-prefix-reverse.NON_APPLY.sql",
+                  "blob": "a173375cf808f8af900414c17e811b3947667bc5",
+                  "sha256": "8766efa49c4334897385dd09fe3e1b6860cc7f4ee92f35a87dea0cdae8a60525"
+                }
+              },
+              "required_independent_predecessor": "section6/x-atomic/B/reverse/owner-handoff/97-g5-witness-reverse",
+              "prospective_predecessor": "section6/x-atomic/B/reverse/owner-handoff/97-g5-witness-reverse"
+            },
+            {
+              "phase": "section6/x-atomic/B/reverse/atomic-final/98f-g3-evidence-reverse",
+              "target": "B",
+              "owner_lane": "g3",
+              "owner_observed": null,
+              "installer_session_user": null,
+              "installer_current_user": null,
+              "effective_acl": null,
+              "installed_catalog": {
+                "before": null,
+                "after": null
+              },
+              "connection_observed": null,
+              "connection_request": "sealed_B_only_under_same_revision_B_handoff",
+              "execution": "HOLD",
+              "PG17": "NOT_RUN",
+              "status": "B_HARDENED_WITHDRAWAL_SOURCE_UNADOPTED",
+              "review_source": {
+                "path": "checks/joint-ab/section6/x-atomic-candidate/b-reverse/98f-g3-evidence-reverse.NON_APPLY.sql",
+                "sha256": "97fd59b1ad52952067095c575e44add2c0154cd5f6ccf113efe762578c08c5ce",
+                "from_head": "fa95d5dc14913e2846f734eea143824cd286bd16",
+                "predecessor": "section6/x-atomic/B/reverse/schedule-owner/92-g5-schedule-prefix-reverse",
+                "approved": false,
+                "predecessor_review_sha256": "84312c0f5864c41e91397f14be554e2f06ce0ec98b6d9be6983edc8658ee30ad"
+              },
+              "approved_sql": null,
+              "input_data": null,
+              "inspection_log": null,
+              "blocked_by": [
+                "legacy_93_exact_reverse",
+                "empty_witness",
+                "g3_force_rls",
+                "b_handoff",
+                "b_structural_authorization"
+              ],
+              "supersedes_review_source": {
+                "head": "dda191f120ee0f3dda1543e6be57b4d5281f0b08",
+                "path": "checks/x-atomic-issue/atomic-final/sql/98f-g3-evidence-reverse.NON_APPLY.sql",
+                "blob": "26a1075b8d38f1b5acd635490a0e4313b17da7eb",
+                "sha256": "aeffd44a6f808f432addec79b4e1e911607b1ff6223788aabca8b93f81650329"
+              },
+              "required_independent_predecessor": "section6/x-atomic/B/reverse/schedule-owner/92-g5-schedule-prefix-reverse",
+              "prospective_predecessor": "section6/x-atomic/B/reverse/schedule-owner/92-g5-schedule-prefix-reverse"
+            }
+          ]
+        },
+        {
+          "inherited_phase": "g5-g6-g3-final-quality/93-g5-reverse",
+          "stages": [
+            {
+              "phase": "section6/x-atomic/B/reverse/shared-provider-link",
+              "target": "B",
+              "owner_lane": "g5",
+              "owner_observed": null,
+              "installer_session_user": null,
+              "installer_current_user": null,
+              "effective_acl": null,
+              "installed_catalog": {
+                "before": null,
+                "after": null
+              },
+              "connection_observed": null,
+              "connection_request": "sealed_B_only_under_same_revision_B_handoff",
+              "execution": "HOLD",
+              "PG17": "NOT_RUN",
+              "status": "B_WITHDRAWAL_SOURCE_UNADOPTED",
+              "review_source": {
+                "head": "c433b61181e7f0714a4b550150bcf447381ff09f",
+                "path": "checks/g5-generation-provider-link/sql/91-g5-reverse.NON_APPLY.sql",
+                "blob": "c3d554991d7c1af33c3644fc722cf711d9b1f3d1",
+                "sha256": "8750a8a05fefebcedc651ef999611aec7942656d0a999d825f005a685c896462"
+              },
+              "approved_sql": null,
+              "input_data": null,
+              "inspection_log": null,
+              "blocked_by": [
+                "provider_consumers_reverse",
+                "b_handoff",
+                "acl",
+                "b_structural_authorization"
+              ],
+              "prospective_predecessor": "g5-g6-g3-final-quality/92-g6-reverse"
+            }
+          ]
+        },
+        {
+          "inherited_phase": null,
+          "stages": [
+            {
+              "phase": "section6/x-atomic/B/empty-origin-accepted",
+              "target": "B",
+              "owner_lane": "independent_reader",
+              "owner_observed": null,
+              "installer_session_user": null,
+              "installer_current_user": null,
+              "effective_acl": null,
+              "installed_catalog": {
+                "before": null,
+                "after": null
+              },
+              "connection_observed": null,
+              "connection_request": "sealed_B_only_under_same_revision_B_handoff",
+              "execution": "HOLD",
+              "PG17": "NOT_RUN",
+              "status": "UNADOPTED_GATE",
+              "review_source": null,
+              "approved_sql": null,
+              "input_data": null,
+              "inspection_log": null,
+              "blocked_by": [
+                "b_same_revision",
+                "b_handoff",
+                "b_structural_authorization"
+              ],
+              "prospective_predecessor": "section6/B-empty-origin-accepted"
+            }
+          ]
+        }
+      ],
+      "approval_requested": false,
+      "allow_connection": false,
+      "allow_apply": false,
+      "allow_rollback": false,
+      "execution_stages": [],
+      "evidence": null,
+      "data_policy": {
+        "fixture_payload": null,
+        "subject_identifiers": [],
+        "A_fixture_import": [],
+        "A_evidence_import": [],
+        "secrets_or_login_credentials": [],
+        "A_targets_forbidden": true,
+        "activation_approval": null,
+        "no_A_evidence_deletion": true,
+        "empty_structure_only": true
+      },
+      "connection_contract": {
+        "transport": "existing sealed isolated B/maintenance database gated handoff only",
+        "profile": "B",
+        "physical_identity": null,
+        "session_roles": null,
+        "requirements": [
+          "separate_cluster_and_database_from_A",
+          "datallowconn_false_at_stage",
+          "exclusive_approved_SQL_ready_backend",
+          "no_prepared_no_foreign_session_or_worker",
+          "independent_catalog_and_continuous_connection_logs",
+          "no_A_fixture_or_credentials"
+        ]
+      },
+      "terminal_proof": {
+        "required_terminal": "section6/x-atomic/B/empty-origin-accepted",
+        "baseline_terminal": "section6/B-empty-origin-accepted",
+        "approved_B_stage_plan": null,
+        "catalog_baseline": null,
+        "after_rollback_catalog": null,
+        "separate_B_approval": null,
+        "effective_acl": null,
+        "independent_attestation": null
+      }
+    }
+  }
+}

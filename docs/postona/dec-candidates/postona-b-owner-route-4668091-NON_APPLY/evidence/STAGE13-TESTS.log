@@ -1,0 +1,13 @@
+Check supabase/candidates/postona_ai_personal_save/personal-daily-a09-stage13-claim-capture_test.ts
+Check supabase/candidates/postona_ai_personal_save/personal-daily-a09-issuance-recovery_test.ts
+running 3 tests from ./supabase/candidates/postona_ai_personal_save/personal-daily-a09-stage13-claim-capture_test.ts
+same lease captures only server pins and the fixed stage 13 result ... ok (1ms)
+Worker accepts an existing run but closes a new claim with missing owner scope ... ok (950µs)
+unobserved writer or identity changes never yield recovery evidence ... ok (948µs)
+running 4 tests from ./supabase/candidates/postona_ai_personal_save/personal-daily-a09-issuance-recovery_test.ts
+G5 and G3 run in one guarded statement for the original schedule and claim XID ... ok (1ms)
+missing, mismatched or stale proofs stay unknown with no fallback ... ok (985µs)
+reader identity, server generation, commit status and visibility remain binding ... ok (532µs)
+unbound or ordinary existing claims do not borrow and transport failures do not retry ... ok (574µs)
+
+ok | 7 passed | 0 failed (138ms)

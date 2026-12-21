@@ -1,0 +1,14 @@
+test_absent_catalog_observation_or_auth_only_substitution (test_catalog.CatalogCLI) ... ok
+test_dependency_missing_or_changed (test_catalog.CatalogCLI) ... ok
+test_direct_and_effective_acl_drift (test_catalog.CatalogCLI) ... ok
+test_identical_drift_in_both_snapshots_and_unpinned_baseline (test_catalog.CatalogCLI) ... ok
+test_owner_change_and_login_capability (test_catalog.CatalogCLI) ... ok
+test_phase_cluster_and_snapshot_binding (test_catalog.CatalogCLI) ... ok
+test_same_fixed_catalog_across_checkpoints (test_catalog.CatalogCLI) ... ok
+test_wrong_signature_or_extra_overload (test_catalog.CatalogCLI) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.519s
+
+OK
+{"authorizes_execution": false, "comparison": "SYNTHETIC_CATALOG_MATCH", "decision": "HOLD_NON_APPLY", "execution_stages": [], "physical_pg17": "NOT_RUN"}

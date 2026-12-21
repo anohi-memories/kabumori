@@ -1,0 +1,6 @@
+Fixed Worker base e7f7c10bc2b25832add115f16b5f243a61c6e769.
+Base archive: postona-x-issuance-recovery-e7f7c10-p2-NON_APPLY.tar.gz
+SHA-256: 6df7964cf43ec4fc95b01fbfdf2aad8deefb960f4cdd39e30fe6121ab2e4f31f
+The base archive contains its own incremental bundle from 31bcd7df404d7bbcea56e74b8c43905daf08b060.
+Worker recovery SELECT SHA-256: fb5e19b24dc8c7cd480e4c612a6cd4423d2137224f8cfdadd9199ea3474a1a18
+Physical B / A: NOT_RUN. Synthetic snapshot sequence only. Execution approval: HOLD.

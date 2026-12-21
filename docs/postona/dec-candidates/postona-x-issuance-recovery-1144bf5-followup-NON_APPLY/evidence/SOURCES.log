@@ -1,0 +1,22 @@
+01-g5-forward.NON_APPLY.sql: begin do do create revoke do rollback; SHA-256 60b50be3684b3f3b4d3c304d66de215f3909cabda1c8fdc32e86d27ce76d4a4e
+01-g5-rollback.NON_APPLY.sql: begin do do drop rollback; SHA-256 11b19dfb4eb069916bbf6e0334fa8786812e61fe9c005dbf9370e43a69cf3564
+02-g3-forward.NON_APPLY.sql: begin do do create revoke do rollback; SHA-256 fab4ea4d9253a7e322682ede3ddc1f62f8a745bf66f82783ee92e2df99865751
+02-g3-rollback.NON_APPLY.sql: begin do do drop rollback; SHA-256 45c9a6973de4956ab957db585f4ca1b08c5892e6735642bc121018f34c2d26b9
+capacity: exact raw source verified
+c433_link: exact raw source verified
+g3_week: exact raw source verified
+34-08-g3-evidence: exact raw source verified
+34-10-g3-write: exact raw source verified
+g3_claim: exact raw source verified
+34-02-g3-claim-gate: exact raw source verified
+dccb-13-g3-invoker: exact raw source verified
+g5_schedule/34-01-g5-schedule-prefix: UNVERIFIED_RAW (projection excluded from coverage)
+g5_schedule/dccb-01-g5-schedule-prefix: UNVERIFIED_RAW (projection excluded from coverage)
+g5_binder/34-09-g5-binder-and-readback: UNVERIFIED_RAW (projection excluded from coverage)
+private.postona_ai_mock_capacity_receipt_v1: 13 read columns verified
+private.postona_ai_generation_provider_links_v1: 8 read columns verified
+postona_x_resv.ai_personal_daily_runs_v1: 11 read columns verified
+postona_x_resv.ai_personal_daily_x_new_evidence_v1: 8 read columns verified
+G3 proof: 21 read keys present in 35 writer keys
+Fixed claim, stage 02 and stage 13: exact signature and predecessor/installed body hashes, legacy read/insert and return anchors verified
+G5 schedule and 09 binder raw inputs unadopted; HOLD_NON_APPLY; live PG17 NOT_RUN.

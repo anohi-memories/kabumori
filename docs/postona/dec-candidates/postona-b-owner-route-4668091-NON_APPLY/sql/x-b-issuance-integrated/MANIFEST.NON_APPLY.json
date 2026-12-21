@@ -1,0 +1,74 @@
+{
+  "kind": "postona-b-x-issuance-integrated-review-v1",
+  "decision": "HOLD_NON_APPLY",
+  "authorizes_execution": false,
+  "execution_stages": [],
+  "inputs": {
+    "B_map": {
+      "head": "225ebbf6f2cf0b26d9f29176c960de241cb88dad",
+      "path": "sql/x-b-issuance-review/MANIFEST.NON_APPLY.json",
+      "sha256": "9d1e7b7d55c67f090e7575df7193ef35f0203464823563a23e58f9d06677bd7f"
+    },
+    "B_guard": {
+      "head": "225ebbf6f2cf0b26d9f29176c960de241cb88dad",
+      "path": "sql/x-b-issuance-review/guard.py",
+      "sha256": "c8955e83c16ebfa91614717ca5fe10633bd6ff199a5f21a603552c488dadc281"
+    },
+    "scope_rollback_map": {
+      "head": "f45cb81a83518bb5cadbb9f45a4946bb132b2e0d",
+      "path": "sql/x-pending-scope-withdrawal/MANIFEST.NON_APPLY.json",
+      "sha256": "b869e1ba21a327926703c846bc374efe322a7a84ba737ec0ec7d0f806de2c186"
+    },
+    "scope_rollback_guard": {
+      "head": "f45cb81a83518bb5cadbb9f45a4946bb132b2e0d",
+      "path": "sql/x-pending-scope-withdrawal/verify.py",
+      "sha256": "8c8841bb7d389fc8fcf1c68604a0b4fc3bbf99d359334821738fabab2cb32fb1"
+    },
+    "recovery_review": {
+      "head": "e7f7c10bc2b25832add115f16b5f243a61c6e769",
+      "path": "sql/x-b-issuance-integrated/e7f7c10-RECOVERY.REFERENCE.json",
+      "sha256": "253b93cc7fd2b0a27924ef0d1f1d52470df9ca14621070856d17a9c005427c6f"
+    }
+  },
+  "scope_forward_head": "007e07fd0b2606ca156d9c58f17c7f3588d2fec2",
+  "recovery_review_status": "UNDER_REVIEW_NON_APPLY",
+  "A_reference": {
+    "head": "8b39ab7c0eaf729d5996fd3d82b8053d44cd386c",
+    "archive_sha256": "12538801b9f92f94a78720c74a0d0d8fb135d52bcdb40926158d3d449659c0d0",
+    "use": "SYNTHETIC_A_ONLY",
+    "counts_as_B_evidence": false
+  },
+  "resolved_candidate_gap": "pending_scope_reverses",
+  "remaining_B_approval_deliverables": {
+    "same_revision_raw_SQL": {
+      "stage_ids": [
+        "schedule01",
+        "stage07",
+        "stage09",
+        "stage12",
+        "stage98a",
+        "stage98b"
+      ],
+      "deliverable": "Unredacted original bytes with source path, full commit and SHA-256; if replaced, new fixed reviewed source and dependencies.",
+      "approved": null
+    },
+    "real_B_owner_LOGIN_ACL": {
+      "deliverable": "B-specific owner/LOGIN and effective ACL matrix pinned to approved B identity and exact routine signatures.",
+      "required_rows": [
+        "G5 lifecycle owner and G3 reservation owner: actual NOLOGIN role/OID and owned relations.",
+        "Per-stage operator LOGIN and independent auditor LOGIN: actual role/OID, physical separation and allowed B admission.",
+        "Claim and issuance recovery reader identities used in the ACL checks: actual LOGIN/OID and disabled entry during B.",
+        "PUBLIC and each named LOGIN: explicit/default/effective EXECUTE and schema USAGE, INHERIT and SET reach, precise grants to remove and closure checks."
+      ],
+      "approved": null
+    }
+  },
+  "separate_physical_evidence": {
+    "B_generation_and_exclusive_admission_reseal": "NOT_RUN",
+    "B_independent_baseline_catalog_and_dependency_observations": "NOT_RUN",
+    "B_worker_reader_closure_and_added_grants_removed": "NOT_RUN",
+    "B_G5_commit_and_independent_absence_before_G3": "NOT_RUN",
+    "B_fresh_independent_closure_before_98a_and_same_revision_B_receipt": "NOT_RUN",
+    "A_after_B_physical_acceptance": "NOT_RUN"
+  }
+}

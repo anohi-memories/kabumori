@@ -1,0 +1,13 @@
+test_auth_only_stage12_is_rejected_as_daily_stage12 (test_preflight.OwnerPrefix) ... ok
+test_fixed_originals_check_and_hold_catalog (test_preflight.OwnerPrefix) ... ok
+test_g3_contract_signature_or_body_drift_rejected (test_preflight.OwnerPrefix) ... ok
+test_g5_receipt_writer_lock_order_is_checked (test_preflight.OwnerPrefix) ... ok
+test_owner_separation_lexical_guard_is_checked (test_preflight.OwnerPrefix) ... ok
+test_projection_rejected_as_stage12_original (test_preflight.OwnerPrefix) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.135s
+
+OK
+
+sh check_before_catalog.sh: exit=2

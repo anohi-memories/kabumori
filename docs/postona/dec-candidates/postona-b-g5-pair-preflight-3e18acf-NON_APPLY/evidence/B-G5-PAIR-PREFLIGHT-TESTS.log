@@ -1,0 +1,14 @@
+$ python3 -B inspect_b_g5_pairs.py --overlay "$FIXED_B_OVERLAY" --archive-dir "$LOCAL_REVIEW_ARCHIVES"
+preflight exit=2 (HOLD_NON_APPLY)
+$ python3 -B test_b_g5_pairs.py --overlay "$FIXED_B_OVERLAY" --archive-dir "$LOCAL_REVIEW_ARCHIVES" -v
+test_bound_owner_and_order (__main__.PairControls) ... ok
+test_changed_postflight_owner_guard_is_refused (__main__.PairControls) ... ok
+test_changed_rollback_body_with_same_declared_pins_is_refused (__main__.PairControls) ... ok
+test_inverse_pin_drift_is_refused (__main__.PairControls) ... ok
+test_reverse_swapped_or_predecessor_missing (__main__.PairControls) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.006s
+
+OK
+NOT_RUN: exact original SQL, SQL execution, physical PG17, live catalog, owner and ACL

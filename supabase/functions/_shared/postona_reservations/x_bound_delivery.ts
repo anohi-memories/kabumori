@@ -5,7 +5,7 @@
  * pre_publish_check and is not tied to any generation, so a token read across a refresh / reconnect could be one the database never
  * checked. This worker closes that, as the Threads dispatcher (threads_dispatch.ts) and the single post (single_post.ts) already do:
  *   1. claim_due (004; 014's trigger pins the account's credential generation on the claimed row);
- *   2. per row, ONE credentialFor(account) -> { token, generation } (G4; xGenerationSourceFromG4Raw derives G3's value from G4's raw one);
+ *   2. per row, ONE credentialFor(account, attempt) -> { token, generation } (G4; xGenerationSourceFromG4Raw derives G3's value from G4's raw one);
  *   3. pre_publish_check_bound (015): 004's pre_publish_check unchanged, and when it answers OK the generation pinned at claim, which
  *      014's row_publishable has just found equal to the current one (G4 verified, the same connection);
  *   4. exactly one X create, only when the token's generation equals that pinned generation, with a one-shot source of that token;
@@ -97,7 +97,10 @@ export async function runBoundXReservationDelivery(input: {
     // 2. the token and its generation: one read, before the last check
     let credential: XGenerationCredential | null;
     try {
-      credential = await input.credentials.credentialFor(item.socialAccountId);
+      credential = await input.credentials.credentialFor(item.socialAccountId, {
+        reservationId: item.reservationId,
+        leaseToken: item.leaseToken,
+      });
     } catch {
       credential = null;
     }

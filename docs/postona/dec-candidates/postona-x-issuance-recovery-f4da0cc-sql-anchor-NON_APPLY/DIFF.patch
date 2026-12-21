@@ -1,0 +1,374 @@
+diff --git a/X-ISSUANCE-RECOVERY.NON_APPLY.md b/X-ISSUANCE-RECOVERY.NON_APPLY.md
+index e204f16046f1275d919af749364ce0a38a821d13..6b8f30c093ac05f5f777a1188667ddf26e6b012a 100644
+--- a/X-ISSUANCE-RECOVERY.NON_APPLY.md
++++ b/X-ISSUANCE-RECOVERY.NON_APPLY.md
+@@ -27,7 +27,7 @@ BはAのデータ・fixture・証拠を持ち込まず、既存の空構造に
+ 
+ 固定 stage 08/10 は非super LOGIN から G3 owner と前段 owner への SET 到達を拒否する。既存承認済みの所有者経路を原本・実効ACLで採択するまで **HOLD**。A/B の所有者分離を維持する。独立 reader の直接 LOGIN と owner への所属・SET 到達なしは未実測。
+ 
+-撤回手順の前提は Worker の `issuanceRecovery: null` の明示、またはジョブ停止と独立した静止確認。プロパティ欠落／`undefined` は既存 reader 選択の入力として扱う。続いて、この追加だけの EXECUTE と不可欠な USAGE を外して実効閉鎖を確認する。その後、所有者別に発行回復の G3 → G5 の限定定義を撤回し、別接続で不在を確認する。実 LOGIN、ACL、実カタログ、Unix socket と再起動世代、FORCE RLS、共有模擬容量の受入は HOLD。
++暫定SET・恒常SET・superuser経路は未採択。撤回手順の前提は Worker の `issuanceRecovery: null` の明示、またはジョブ停止の後に行う、別主体による静止確認。既に処理中の読取が閉じたことを独立確認するまで撤回を進めない。不明な元試行は `unknown` のまま保持する。プロパティ欠落／`undefined` は既存 reader 選択の入力として扱う。続いて、この追加だけの EXECUTE と不可欠な USAGE を外して実効閉鎖を確認する。その後、所有者別に発行回復の G3 → G5 の限定定義を撤回し、別接続で不在を確認する。実 LOGIN、ACL、実カタログ、Unix socket と再起動世代、FORCE RLS、共有模擬容量の受入は HOLD。
+ 
+ ## system_identifier の型条件
+ 
+@@ -38,13 +38,22 @@ BはAのデータ・fixture・証拠を持ち込まず、既存の空構造に
+ 符号・先頭ゼロ・空白・数値への暗黙変換を受け付けない。
+ この根拠はインストール済みの静的カタログ原本。物理 PG17 の属性・volatility・ロック挙動は未観測。
+ 
++## SQL の信頼アンカー
++
++候補とは別に保存済みの e7f7c10 書庫を必須入力とする。書庫の完全 SHA-256
++`6df7964cf43ec4fc95b01fbfdf2aad8deefb960f4cdd39e30fe6121ab2e4f31f`、
++完全 HEAD と tree を照合し、G5/G3 の正逆4本をヘッダ・本文込みで全バイト比較する。
++4本は起点 31bcd7d の固定SQLと同一。候補側で更新された指紋はアンカーにならない。
++書庫、固定ID、または必要メンバーに不一致・欠落があれば拒否する。ACL／停止契約も全キーと値を固定して照合する。
++この一致は固定SQLの同一性だけを示す。字句検査は既知の読取構造の補助で、SQLの一般的な安全判定は行わない。
++
+ ## 無通信再現
+ 
+ ```sh
+ dir=supabase/candidates/postona_ai_personal_save
+ python3 -B sql/x-issuance-recovery/restore_sources.py \
+   --archive-dir "$local_archives" --output "$new_scratch_source_dir"
+-python3 -B sql/x-issuance-recovery/verify.py --ecpg "$installed_ecpg" \
++python3 -B sql/x-issuance-recovery/verify.py --trusted-sql-archive "$trusted_e7f7c10_archive" --ecpg "$installed_ecpg" \
+   --verified-sources "$new_scratch_source_dir"
+ deno test --no-config --no-remote --cached-only \
+   "$dir/personal-daily-a09-issuance-recovery_test.ts" \
+diff --git a/sql/x-issuance-recovery/MANIFEST.NON_APPLY.json b/sql/x-issuance-recovery/MANIFEST.NON_APPLY.json
+index 2c75eee923b9b14e3dcf761c35a9692735e70ecd..17a6f38487748ab75228b4a567803836ee80b32f 100644
+--- a/sql/x-issuance-recovery/MANIFEST.NON_APPLY.json
++++ b/sql/x-issuance-recovery/MANIFEST.NON_APPLY.json
+@@ -114,8 +114,15 @@
+     "disable_recovery": {
+       "method": "explicit_null_or_job_stop",
+       "issuanceRecovery": null,
+-      "observed": null
+-    }
++      "observed": null,
++      "quiescence_must_be_observed_independently": true,
++      "unresolved_attempt_after_stop": "unknown"
++    },
++    "unadopted_owner_transitions": [
++      "temporary SET",
++      "permanent SET",
++      "superuser session"
++    ]
+   },
+   "source_evidence": {
+     "review_heads": [
+diff --git a/sql/x-issuance-recovery/verify.py b/sql/x-issuance-recovery/verify.py
+index 5ef592c36500eb2205c91586da6b37e43449c1db..5c27858c91b436a73109a5040600969c6f894269 100644
+--- a/sql/x-issuance-recovery/verify.py
++++ b/sql/x-issuance-recovery/verify.py
+@@ -1,13 +1,30 @@
+-"""Verify closed SQL candidates and optional pinned owner-source bytes without a database."""
++"""Compare closed candidates to an independent SQL archive before offline source checks."""
+ import argparse
+ from hashlib import sha1, sha256
++from io import BytesIO
+ import json
+ from pathlib import Path
+ import re
+ import subprocess
++import tarfile
+ import tempfile
+ 
+ ROOT = Path(__file__).resolve().parent
++# Fixed pre-followup archive. The candidate manifest cannot select this source
++# or change its identity. These four SQL blobs also match the initial 31bcd7d.
++TRUSTED_ARCHIVE_ROOT = "postona-x-issuance-recovery-e7f7c10-p2-NON_APPLY"
++TRUSTED_ARCHIVE_SHA256 = "6df7964cf43ec4fc95b01fbfdf2aad8deefb960f4cdd39e30fe6121ab2e4f31f"
++TRUSTED_ARCHIVE_BYTES = 193030
++TRUSTED_SQL_HEAD = "e7f7c10bc2b25832add115f16b5f243a61c6e769"
++TRUSTED_SQL_TREE = "480a4d757a40568895140a38b9655ecc14fbd31a"
++SQL_PREFIX = "sql/x-issuance-recovery"
++SQL_FILES = {
++    "g5": {"forward": "01-g5-forward.NON_APPLY.sql", "rollback": "01-g5-rollback.NON_APPLY.sql"},
++    "g3": {"forward": "02-g3-forward.NON_APPLY.sql", "rollback": "02-g3-rollback.NON_APPLY.sql"},
++}
++# Pin the complete ACL contract, including observed state, proposed bounds
++# and stop/withdrawal policy. This is an offline contract only.
++READER_ACL_SHA256 = "7d869b1bc3f86f8a5a3a88f1fa27b7ef48b5b7a842363c9625b9efa784ba9b32"
+ STATEMENT = re.compile(
+     r"^DO (?P<tag>\$[a-z_]+\$).*?^(?P=tag);"
+     r"|^CREATE FUNCTION .*?^\$recovery\$;"
+@@ -112,6 +129,39 @@ def digest(value):
+     return sha256(value).hexdigest()
+ 
+ 
++def unique_fields(pairs):
++    record = {}
++    for key, value in pairs:
++        require(key not in record, f"duplicate manifest key: {key}")
++        record[key] = value
++    return record
++
++
++def trusted_sql(archive):
++    require(archive.is_file(), "independent SQL anchor archive is missing")
++    require(archive.stat().st_size == TRUSTED_ARCHIVE_BYTES, "independent SQL anchor archive length differs")
++    raw = archive.read_bytes()
++    require(len(raw) == TRUSTED_ARCHIVE_BYTES and digest(raw) == TRUSTED_ARCHIVE_SHA256,
++            "independent SQL anchor archive SHA-256 differs")
++    try:
++        with tarfile.open(fileobj=BytesIO(raw), mode="r:gz") as fixed:
++            def read_member(relative):
++                name = f"{TRUSTED_ARCHIVE_ROOT}/{relative}"
++                members = [member for member in fixed.getmembers() if member.name == name]
++                require(len(members) == 1 and members[0].isfile(),
++                        f"independent SQL anchor member missing or ambiguous: {relative}")
++                return fixed.extractfile(members[0]).read()
++
++            require(read_member("HEAD.txt") == (TRUSTED_SQL_HEAD + "\n").encode()
++                    and read_member("TREE.txt") == (TRUSTED_SQL_TREE + "\n").encode(),
++                    "independent SQL anchor commit/tree differs")
++            return {lane: {direction: read_member(f"{SQL_PREFIX}/{name}")
++                           for direction, name in pair.items()}
++                    for lane, pair in SQL_FILES.items()}
++    except (OSError, tarfile.TarError) as error:
++        raise SystemExit(f"independent SQL anchor could not be read: {error}")
++
++
+ def statements(sql):
+     matches = list(STATEMENT.finditer(sql))
+     remaining = STATEMENT.sub("", sql)
+@@ -131,14 +181,16 @@ def parse_outer(ecpg, expected, sql):
+     require([s.split()[0] for s in parsed] == expected, "outer SQL parser result differs")
+ 
+ 
+-def verify_pair(lane, row, ecpg):
++def verify_pair(lane, row, fixed_sql, ecpg):
+     signature = row["signature"]
+     require(all(row[k] is None for k in ("catalog_owner", "effective_acl", "approved_forward_sql_sha256",
+                                             "approved_rollback_sql_sha256")), f"{lane}: unexpected adoption")
+     for direction in ("forward", "rollback"):
+         record = row[direction]
++        require(record["path"] == SQL_FILES[lane][direction], f"{lane} {direction}: fixed SQL path differs")
+         raw = (ROOT / record["path"]).read_bytes()
+-        require(digest(raw) == record["sha256"], f"{lane} {direction}: SQL digest differs")
++        require(raw == fixed_sql[direction], f"{lane} {direction}: independent SQL anchor bytes differ")
++        require(digest(raw) == record["sha256"], f"{lane} {direction}: candidate SQL pin differs")
+         outer = statements(raw.decode())
+         hold = f"DO $non_apply$ BEGIN RAISE EXCEPTION 'POSTONA_X_ISSUANCE_RECOVERY_{lane.upper()}_"
+         hold += f"{direction.upper()}_NON_APPLY' USING ERRCODE = '42501'; END; $non_apply$;"
+@@ -164,7 +216,8 @@ def verify_pair(lane, row, ecpg):
+                     f"{lane}: withdrawal target or body guard drift")
+             expected = ["begin", "do", "do", "drop", "rollback"]
+         parse_outer(ecpg, expected, outer)
+-        print(f"{record['path']}: {' '.join(expected)}; SHA-256 {record['sha256']}")
++        print(f"{record['path']}: full bytes match independent anchor; "
++              f"outer {' '.join(expected)}; SHA-256 {record['sha256']}")
+ 
+ 
+ def ordered(source, label, *anchors):
+@@ -372,10 +425,11 @@ def verify_sources(directory, pins):
+ 
+ def main():
+     parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--trusted-sql-archive", type=Path, required=True)
+     parser.add_argument("--ecpg", default="ecpg")
+     parser.add_argument("--verified-sources", type=Path)
+     args = parser.parse_args()
+-    plan = json.loads((ROOT / "MANIFEST.NON_APPLY.json").read_bytes())
++    plan = json.loads((ROOT / "MANIFEST.NON_APPLY.json").read_bytes(), object_pairs_hook=unique_fields)
+     require(plan["decision"] == "HOLD_NON_APPLY" and plan["physical_pg17"] == "NOT_RUN"
+             and all(plan[k] is False for k in ("allow_connection", "allow_apply", "allow_rollback"))
+             and all(not profile["execution_stages"] for profile in plan["profiles"].values())
+@@ -383,21 +437,11 @@ def main():
+             and plan["reader_acl"]["granted"] is False and plan["reader_acl"]["effective_login"] is None
+             and plan["sql_review_order"] == {"forward": ["g5", "g3"], "rollback": ["g3", "g5"]},
+             "manifest closure or forward/rollback order differs")
+-    reader = plan["reader_acl"]
+-    membership = reader["role_membership_candidate"]
+-    owner_route = reader["existing_owner_route"]
+-    require(set(membership) == {"reader_session_identity", "reader_to_owner", "observed"}
+-            and membership["reader_session_identity"] == "dedicated direct NOINHERIT LOGIN only"
+-            and membership["reader_to_owner"] == "no membership, inherited access, or SET"
+-            and all(item is None for item in (membership["observed"], reader["observed_role_membership"],
+-                                              reader["effective_acl"]))
+-            and owner_route == {"status": "HOLD_EXISTING_OWNER_ROUTE_UNADOPTED", "approved": False,
+-                                "source_pin": None, "observed_acl": None}
+-            and owner_route["approved"] is False,
+-            "owner route or effective ACL is unadopted")
+-    require(reader["disable_recovery"] == {"method": "explicit_null_or_job_stop",
+-                                          "issuanceRecovery": None, "observed": None},
+-            "recovery stop must specify explicit null or job stop")
++    reader_contract = json.dumps(plan["reader_acl"], sort_keys=True, separators=(",", ":")).encode()
++    require(digest(reader_contract) == READER_ACL_SHA256, "complete reader ACL/stop contract differs")
++    require(set(plan["stages"]) == set(SQL_FILES), "fixed SQL stage set differs")
++    fixed_sql = trusted_sql(args.trusted_sql_archive)
++    print(f"Independent SQL archive verified: HEAD {TRUSTED_SQL_HEAD}, SHA-256 {TRUSTED_ARCHIVE_SHA256}")
+     require(plan["physical_validation"] == {"volatility_and_locking": "NOT_RUN",
+                                             "real_owner_route_and_effective_acl": "NOT_RUN"},
+             "physical owner route or locking result is unobserved")
+@@ -411,7 +455,7 @@ def main():
+     pins = json.loads((ROOT / "SOURCE-PINS.NON_APPLY.json").read_bytes())
+     verify_source_classification(pins, evidence)
+     for lane in ("g5", "g3"):
+-        verify_pair(lane, plan["stages"][lane], args.ecpg)
++        verify_pair(lane, plan["stages"][lane], fixed_sql[lane], args.ecpg)
+     if args.verified_sources is None:
+         print("Raw owner-source reproduction: NOT_RUN (no input directory)")
+     else:
+diff --git a/sql/x-issuance-recovery/verify_inputs_test.py b/sql/x-issuance-recovery/verify_inputs_test.py
+index 0cc577639341096fbf4375eea0ff1c6c0d6e77ce..31c934fdd8e9f5669c8543c94ba4974c8cae1da0 100644
+--- a/sql/x-issuance-recovery/verify_inputs_test.py
++++ b/sql/x-issuance-recovery/verify_inputs_test.py
+@@ -16,25 +16,25 @@ def refuse(command, label, expected):
+     print(f"{label}: refused (exit 1)")
+ 
+ 
+-def changed_reader(directory, before, after):
++def changed_sql(directory, direction, before, after, repin):
+     plan = directory / "MANIFEST.NON_APPLY.json"
+     fixture = json.loads(plan.read_bytes())
+     stage = fixture["stages"]["g3"]
+-    forward = directory / stage["forward"]["path"]
+-    reverse = directory / stage["rollback"]["path"]
+-    opening, body, closing = forward.read_bytes().split(b"$recovery$")
+-    changed = body.replace(before.encode(), after.encode(), 1)
+-    assert changed != body
+-    replacement = b"$recovery$".join((opening, changed, closing))
+-    body_pin = sha256(changed).hexdigest()
+-    new_reverse = reverse.read_bytes().replace(stage["candidate_prosrc_sha256"].encode(), body_pin.encode())
+-    # Re-pin the local mutation so the actual verifier must examine its SQL
+-    # body, rather than merely observe a mismatch with the old digest.
+-    stage["candidate_prosrc_sha256"] = body_pin
+-    stage["forward"]["sha256"] = sha256(replacement).hexdigest()
+-    stage["rollback"]["sha256"] = sha256(new_reverse).hexdigest()
+-    forward.write_bytes(replacement)
+-    reverse.write_bytes(new_reverse)
++    sql = directory / stage[direction]["path"]
++    old = sql.read_bytes()
++    replacement = old.replace(before.encode(), after.encode(), 1)
++    assert replacement != old
++    sql.write_bytes(replacement)
++    if not repin:
++        return
++    stage[direction]["sha256"] = sha256(replacement).hexdigest()
++    if direction == "forward":
++        body_pin = sha256(replacement.split(b"$recovery$")[1]).hexdigest()
++        reverse = directory / stage["rollback"]["path"]
++        reverse_bytes = reverse.read_bytes().replace(stage["candidate_prosrc_sha256"].encode(), body_pin.encode())
++        reverse.write_bytes(reverse_bytes)
++        stage["candidate_prosrc_sha256"] = body_pin
++        stage["rollback"]["sha256"] = sha256(reverse_bytes).hexdigest()
+     plan.write_text(json.dumps(fixture))
+ 
+ 
+@@ -48,27 +48,19 @@ def mutate_record(directory, filename, keys, replacement):
+     file.write_text(json.dumps(data))
+ 
+ 
+-def review_controls(verify, work, ecpg):
++def review_controls(verify, work, common):
+     manifest = "MANIFEST.NON_APPLY.json"
+     pins = "SOURCE-PINS.NON_APPLY.json"
++    # Harmless whitespace or comments, exercising byte identity independently
++    # of the candidate's own rewritten full-file and function-body hashes.
++    header = ("LANGUAGE plpgsql STABLE", "LANGUAGE plpgsql  STABLE")
++    body = ("  RETURN v_result;", "  -- non-executable review comment\n  RETURN v_result;")
+     mutations = (
+-        ("extra digit-bearing proof key", "WHERE e.schedule_id",
+-         "WHERE e.prelock_proof->>'proof_v2' IS NOT NULL AND e.schedule_id",
+-         "prelock proof key drift"),
+-        ("alternate proof accessor", "(e.prelock_proof->>'receipt_id')::uuid IS NOT NULL",
+-         "jsonb_extract_path_text(e.prelock_proof, 'receipt_id')::uuid IS NOT NULL",
+-         "unsupported prelock proof access"),
+-        ("computed proof key", "e.prelock_proof->>'receipt_id'",
+-         "e.prelock_proof->>('receipt_id')", "unsupported prelock proof access"),
+-        ("extra JOIN", "WHERE e.schedule_id",
+-         "JOIN private.unknown_relation extra ON true WHERE e.schedule_id",
+-         "undeclared FROM/JOIN"),
+-        ("comma range", "ai_personal_daily_x_new_evidence_v1 e",
+-         "ai_personal_daily_x_new_evidence_v1 e, private.extra q",
+-         "candidate query alias or relation drift"),
+-        ("undeclared data alias", "WHERE e.schedule_id",
+-         "WHERE unknown.marker IS NOT NULL AND e.schedule_id", "undeclared alias"),
+-        ("undeclared catalog alias", "WHERE r.rolname", "WHERE unknown.rolname", "undeclared alias"),
++        ("harmless header whitespace", "forward", *header, False),
++        ("harmless body comment", "forward", *body, False),
++        ("header plus rewritten candidate pin", "forward", *header, True),
++        ("body plus rewritten forward/prosrc/rollback pins", "forward", *body, True),
++        ("rollback whitespace plus rewritten pin", "rollback", "BEGIN;\n", "BEGIN;\n\n", True),
+     )
+     evidence = ("source_evidence", "xid_and_scope_evidence")
+     flags = (
+@@ -84,35 +76,47 @@ def review_controls(verify, work, ecpg):
+         ("binder approval claimed", manifest, ("source_evidence", "g5_x_binder_raw_verified"),
+          True, "unverified evidence marked conclusive"),
+         ("real ACL observation claimed", manifest, ("reader_acl", "role_membership_candidate", "observed"),
+-         {}, "owner route or effective ACL"),
++         {}, "complete reader ACL/stop contract differs"),
+         ("operator SET permission proposed", manifest,
+          ("reader_acl", "role_membership_candidate", "future_operator_to_owner"),
+-         "SET TRUE", "owner route or effective ACL"),
++         "SET TRUE", "complete reader ACL/stop contract differs"),
+         ("owner route prematurely approved", manifest, ("reader_acl", "existing_owner_route", "approved"),
+-         True, "owner route or effective ACL"),
++         True, "complete reader ACL/stop contract differs"),
+         ("recovery stop without explicit null", manifest, ("reader_acl", "disable_recovery"),
+-         {"method": "explicit_null_or_job_stop", "observed": None}, "recovery stop must specify explicit null"),
++         {"method": "explicit_null_or_job_stop", "observed": None}, "complete reader ACL/stop contract differs"),
++        ("extra ACL contract key", manifest, ("reader_acl", "approval_override"),
++         "fixture", "complete reader ACL/stop contract differs"),
+     )
+-    for index, (label, before, after, expected) in enumerate(mutations):
+-        copy = work / f"body-{index}"
++    for index, (label, direction, before, after, repin) in enumerate(mutations):
++        copy = work / f"sql-{index}"
+         shutil.copytree(verify.parent, copy)
+-        changed_reader(copy, before, after)
+-        refuse([sys.executable, "-B", str(copy / verify.name), "--ecpg", ecpg], label, expected)
++        changed_sql(copy, direction, before, after, repin)
++        refuse([sys.executable, "-B", str(copy / verify.name), *common], label,
++               f"g3 {direction}: independent SQL anchor bytes differ")
+     for index, (label, filename, keys, replacement, expected) in enumerate(flags):
+         copy = work / f"flag-{index}"
+         shutil.copytree(verify.parent, copy)
+         mutate_record(copy, filename, keys, replacement)
+-        refuse([sys.executable, "-B", str(copy / verify.name), "--ecpg", ecpg], label, expected)
++        refuse([sys.executable, "-B", str(copy / verify.name), *common], label, expected)
+     return len(mutations) + len(flags)
+ 
+ 
+ def main():
+     parser = argparse.ArgumentParser(description=__doc__)
+     parser.add_argument("sources", type=Path)
++    parser.add_argument("--trusted-sql-archive", type=Path, required=True)
+     parser.add_argument("--ecpg", default="ecpg")
+     args = parser.parse_args()
+     verify = Path(__file__).with_name("verify.py")
+-    command = [sys.executable, "-B", str(verify), "--ecpg", args.ecpg]
++    prefix = [sys.executable, "-B", str(verify)]
++    common = ["--ecpg", args.ecpg, "--trusted-sql-archive", str(args.trusted_sql_archive)]
++    command = prefix + common
++    positive = subprocess.run(command + ["--verified-sources", str(args.sources)],
++                              capture_output=True, text=True, check=False)
++    if (positive.returncode != 0 or positive.stdout.count("full bytes match independent anchor") != 4
++            or "HOLD_NON_APPLY" not in positive.stdout):
++        raise SystemExit(f"fixed reference did not reproduce: {positive.stderr}")
++    print("fixed original archive: four full-byte matches; HOLD_NON_APPLY (exit 0)")
+     cases = (
+         ("g3_week.sql", "g3_claim.sql", "g3_week: raw Git blob"),
+         ("dccb-13-g3-invoker.RAW.sql", None, "dccb-13-g3-invoker.RAW.sql"),
+@@ -130,8 +134,16 @@ def main():
+             else:
+                 shutil.copyfile(args.sources / replacement, scratch / target)
+             refuse(command + ["--verified-sources", str(scratch)], target, expected)
+-        reviewed = review_controls(verify, Path(directory), args.ecpg)
+-    print(f"{len(cases) + reviewed} source, SQL body and closure controls passed; live PG17 NOT_RUN")
++        work = Path(directory)
++        refuse(prefix + ["--trusted-sql-archive", str(work / "missing.tar.gz")],
++               "missing independent archive", "independent SQL anchor archive is missing")
++        altered = work / "altered.tar.gz"
++        data = args.trusted_sql_archive.read_bytes()
++        altered.write_bytes(data[:-1] + bytes([data[-1] ^ 1]))
++        refuse(prefix + ["--trusted-sql-archive", str(altered)],
++               "modified independent archive", "independent SQL anchor archive SHA-256 differs")
++        reviewed = review_controls(verify, work, common)
++    print(f"{len(cases) + reviewed + 2} refusals; physical PG17 NOT_RUN")
+ 
+ 
+ 

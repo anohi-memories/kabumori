@@ -1,0 +1,19 @@
+{
+  "source_pins_verified": 3,
+  "outer_sql": [
+    "begin",
+    "do",
+    "do",
+    "create",
+    "revoke",
+    "do",
+    "rollback"
+  ],
+  "b_overlay_closed": true,
+  "review_sql_sha256": "f251dff0f3b63f2c9272cdb5eb2ddaecf157a7f06bbba62b41ed6bbfb5ead0a4",
+  "adapter_prosrc_sha256": "b1157de7d83072108f809347adcafed06fcd7bbe62b1b6d79e6a78f837e8dbfe",
+  "adapter_catalog_guard": "STATIC_VERIFIED",
+  "state": "HOLD_NON_APPLY",
+  "authorizes_execution": false,
+  "physical_pg17": "NOT_RUN"
+}

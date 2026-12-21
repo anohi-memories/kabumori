@@ -1,0 +1,1546 @@
+diff --git a/X-ISSUANCE-RECOVERY.NON_APPLY.md b/X-ISSUANCE-RECOVERY.NON_APPLY.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..9dca75ccb0badc9bb707dea8b9c2a507e2d37da3
+--- /dev/null
++++ b/X-ISSUANCE-RECOVERY.NON_APPLY.md
+@@ -0,0 +1,41 @@
++# Xの日次発行を同じ取引の証拠で照合する候補
++
++**HOLD / NON_APPLY**。固定基点 `9e9ab26d1945cd730bdcb533138a6fb19bf67295`。G5・G3の独立した読取関数案と、COMMIT応答不明時だけ動くA09の無通信Worker結線を追加した。既存v1・actor・ロール・権限・writer・Threads／通常予約／手動投稿には差分がない。
++
++## 原典で確認できたもの
++
++| 固定入力 | 照合できた内容 |
++| --- | --- |
++| 72932b37の冷再現入力、レビュー7517953205 | 既存G5容量台帳の `receipt_id/generation_run_id/issuer_xid`（容量DDL 24–45行）と、G5 provider linkの `provider_run_id/capacity_receipt_id/issued_xid`、一意制約（c433 link DDL 18–31行）。共有生成受領の `issuer_xid` とX子発行の `issued_xid` は別の取引。 |
++| 34b8a28の固定差分、レビュー7531942050 | raw stage 08の22–30行はG3の `schedule_id` 一意、`run_id`、`writer_xid xid8`、writer PID/LOGIN。raw stage 10の72、193–224行は元runをINSERTし、同じstatementの例外境界で同じXIDから発行証拠を保存してG5 binderを呼ぶ。新しい列や証拠書込みは不要。 |
++| dccb7988の固定差分、レビュー7532898207 | raw stage 13のclaim呼出・返却。G5定刻DDL/読取とstage 09のX binderはレビュー投影まで。stage 09投影134–136行はlink XIDの意味を示し、既存readerは239–265行で保存XIDを内部照合する。投影は生SQL・設置済みカタログの証拠に使わない。 |
++
++対応する完全commit、Git blob、SHA-256、raw／投影の別は `sql/x-issuance-recovery/SOURCE-PINS.NON_APPLY.json`。復元済み原本のうちG5容量・linkとG3の08/10を機械照合した。
++
++## 差分の境界
++
++- G5案 `private.postona_x_issued_run_recovery_v1(uuid,xid8)` は、確認済みG5共有受領・X linkを読み、それぞれのXIDの確定／可視性と定刻投影に対する本人・workspace・アカウント・世代・受領の一致を条件にする。定刻の表・列・ownerを投影だけから採択せず、owner内の定刻読取箇所はNULLで閉じたまま。解除にはrawの定刻DDL／writerとX binderの照合、正式owner・カタログの採択が必要。
++- G3案 `private.postona_x_issued_run_evidence_read_v1(uuid,xid8)` は保存 `schedule_id/writer_xid` で証拠を引き、元runと不変の事前証拠を照合する。返却するXIDは保存列由来。現行runのFORCE RLSは維持し、不可視や一意な行が取れない場合はNULL。G5の表を直接参照しない。
++- どちらも文書用のforwardと正確な閉鎖定義だけを撤回する `DROP FUNCTION ... RESTRICT` を分けた。常時拒否の先頭ブロック、NULLの実読取設定、新設関数のPUBLIC既定EXECUTEの撤去と作成後閉鎖確認を持つ。reader `postona_x_issuance_recovery_reader` の正式LOGIN・最小EXECUTE/USAGEは `MANIFEST.NON_APPLY.json` の未採択項目。実際のGRANT・ロール作成を含まない。
++- Workerは元claimのCOMMIT応答不明の時だけ専用の合成接続を借り、`REPEATABLE READ READ ONLY` の1文でG5/G3を呼ぶ。接続実測に相当する観測はLOGIN、PID、物理接続、ローカルprimary、DB OID、system identifier、postmaster起動世代、reader XID未割当、claim XIDの確定と同じsnapshotでの可視性。両者の元定刻・元run・保存XID・本人/workspace/アカウント・接続世代・共有受領を照合し、確定情報だけを返す。開始許可や生成・追加消費・保存・送信は起動しない。実claim側からこの独立照合に必要な起動世代と元scopeを捕捉する正式な供給元は未接続。
++
++## B先行とA受入の関所
++
++BはAのデータ・fixture・証拠を持ち込まず、既存の空構造に対して別承認で同版の所有者・ACL・前進／撤回・原点カタログ一致を採取する必要がある。順序は候補レビュー上のG5→G3、逆はG3→G5。従来のB段階表や既存ランナーへの実行登録は含まない。AはそのB実測後に、G5定刻正本・X binder・発行時scope捕捉、G3 FORCE RLSの実効可視性、Bと別の実接続とreader ACLを照合し、隔離AのX/Threads併走を確認する。
++
++## 無通信再現
++
++```sh
++dir=supabase/candidates/postona_ai_personal_save
++python3 -B sql/x-issuance-recovery/restore_sources.py \
++  --archive-dir "$local_archives" --output "$new_scratch_source_dir"
++python3 -B sql/x-issuance-recovery/verify.py --ecpg "$installed_ecpg" \
++  --verified-sources "$new_scratch_source_dir"
++deno test --no-config --no-remote --cached-only \
++  "$dir/personal-daily-a09-issuance-recovery_test.ts" \
++  "$dir/personal-daily-a09-stage09-claim-xid_test.ts" \
++  "$dir/personal-daily-a09-stage09-read_test.ts" \
++  "$dir/personal-daily-a09-x-claim-recovery_test.ts"
++```
++
++ecpg 17.11は外側SQLの構文を検査。Workerの試験は注入されたtransportで実際のクエリ・bindを捕捉し、既存と新規のテストを同じ候補で通す。PL/pgSQL内部のDB実行、SQL適用/撤回、実カタログ/ACL、物理B/A、投稿は **NOT_RUN**。
+diff --git a/evidence/ISSUANCE-RAW-PINS.log b/evidence/ISSUANCE-RAW-PINS.log
+new file mode 100644
+index 0000000000000000000000000000000000000000..04838366b3c33590f534497ac383c23a1ff3d95c
+--- /dev/null
++++ b/evidence/ISSUANCE-RAW-PINS.log
+@@ -0,0 +1,9 @@
++g3_claim RAW eb8c220319c94fde39df6462bf48dc8592bad7582eb918f6a759467c84e15287
++capacity RAW 3c7a60a8f6bb02b5c09c131878a59375a4a8f7efe5489dbf31ef24011700df93
++c433_link RAW 847303c5ae5cc29c14780803b367b82bac98b7115a50af07ac573531657dddb4
++34-01-g5-schedule-prefix PROJECTION 8f7123bb644920fa5c6c3b2730e8a9a2ddd25496be0c5b70d6a7cbb24bf030c1
++34-08-g3-evidence RAW ef5db28c75a9444f64d8859a0aacaf26904376025506909569d344dd8c15d247
++34-09-g5-binder-and-readback PROJECTION 4eb181a884851adacc4f0a6433e42e9864b5b3d1daf76a160b18cd40e2d06e11
++34-10-g3-write RAW b84329fe64aa8249e5557e9ae86b471fc0519de660f08e205706d508f7bfc05c
++dccb-01-g5-schedule-prefix PROJECTION ef49d883095e8d6108966e6b8cc5a0ae61a618c56b0cafab6e76b73d30f9a910
++dccb-13-g3-invoker RAW 5a34d4c2c7a092f27020c3ce7c6f1af85177b0a2d8615ea4556d87fac6a2382b
+diff --git a/evidence/ISSUANCE-SQL-CHECKS.log b/evidence/ISSUANCE-SQL-CHECKS.log
+new file mode 100644
+index 0000000000000000000000000000000000000000..bb0baf4678ac6fcd6c4b311657ce7d6a2c6d6a9f
+--- /dev/null
++++ b/evidence/ISSUANCE-SQL-CHECKS.log
+@@ -0,0 +1,9 @@
++01-g5-forward.NON_APPLY.sql: begin do do create revoke do rollback; SHA-256 60b50be3684b3f3b4d3c304d66de215f3909cabda1c8fdc32e86d27ce76d4a4e
++01-g5-rollback.NON_APPLY.sql: begin do do drop rollback; SHA-256 11b19dfb4eb069916bbf6e0334fa8786812e61fe9c005dbf9370e43a69cf3564
++02-g3-forward.NON_APPLY.sql: begin do do create revoke do rollback; SHA-256 fab4ea4d9253a7e322682ede3ddc1f62f8a745bf66f82783ee92e2df99865751
++02-g3-rollback.NON_APPLY.sql: begin do do drop rollback; SHA-256 45c9a6973de4956ab957db585f4ca1b08c5892e6735642bc121018f34c2d26b9
++capacity: exact raw source and ordered anchors verified
++c433_link: exact raw source and ordered anchors verified
++34-08-g3-evidence: exact raw source and ordered anchors verified
++34-10-g3-write: exact raw source and ordered anchors verified
++G5 schedule and 09 binder raw inputs unadopted; HOLD_NON_APPLY; live PG17 NOT_RUN.
+diff --git a/evidence/ISSUANCE-SQL-CONTROLS.log b/evidence/ISSUANCE-SQL-CONTROLS.log
+new file mode 100644
+index 0000000000000000000000000000000000000000..5d668d35dc77d93ff5a856e5a2a19d0627639db1
+--- /dev/null
++++ b/evidence/ISSUANCE-SQL-CONTROLS.log
+@@ -0,0 +1,2 @@
++wrong reverse order: exit=1; manifest closure or forward/rollback order differs
++changed G3 rollback: exit=1; g3 rollback: SQL digest differs
+diff --git a/evidence/ISSUANCE-WORKER-TESTS.log b/evidence/ISSUANCE-WORKER-TESTS.log
+new file mode 100644
+index 0000000000000000000000000000000000000000..e1a70c91762ad7bb795b4dcee53bb8ac7a8fd15a
+--- /dev/null
++++ b/evidence/ISSUANCE-WORKER-TESTS.log
+@@ -0,0 +1,28 @@
++Check supabase/candidates/postona_ai_personal_save/personal-daily-a09-issuance-recovery_test.ts
++Check supabase/candidates/postona_ai_personal_save/personal-daily-a09-stage09-claim-xid_test.ts
++Check supabase/candidates/postona_ai_personal_save/personal-daily-a09-stage09-read_test.ts
++Check supabase/candidates/postona_ai_personal_save/personal-daily-a09-x-claim-recovery_test.ts
++running 4 tests from ./supabase/candidates/postona_ai_personal_save/personal-daily-a09-issuance-recovery_test.ts
++G5 and G3 run in one guarded statement for the original schedule and claim XID ... ok (1ms)
++missing, mismatched or stale proofs stay unknown with no fallback ... ok (1ms)
++reader identity, server generation, commit status and visibility remain binding ... ok (586µs)
++unbound or ordinary existing claims do not borrow and transport failures do not retry ... ok (978µs)
++running 5 tests from ./supabase/candidates/postona_ai_personal_save/personal-daily-a09-stage09-claim-xid_test.ts
++new recovery reads the original schedule and claim XID once and returns stored IDs ... ok (1ms)
++old XID, other schedule, missing, invisible and ambiguous ledger evidence stay unknown ... ok (588µs)
++worker independently rejects different run, wrong stored XID and noncanonical XID text ... ok (502µs)
++shared reader login, physical connection, assigned XID or write mode do not recover ... ok (359µs)
++unbound new reader stays closed and an existing run never enters recovery ... ok (283µs)
++running 3 tests from ./supabase/candidates/postona_ai_personal_save/personal-daily-a09-stage09-read_test.ts
++worker sends one guarded stage 09 read with the fixed UUID ABI and stays unknown ... ok (1ms)
++default-closed, active lease, and ineligible reader have no alternate read ... ok (484µs)
++missing rows, unexpected fields and transport failure never become claim recovery ... ok (812µs)
++running 6 tests from ./supabase/candidates/postona_ai_personal_save/personal-daily-a09-x-claim-recovery_test.ts
++ordinary existing run returns from claim without borrowing the independent reader ... ok (952µs)
++typed reply loss reads the original request and claim XID once, as existing only ... ok (480µs)
++absent, wrong, or failed readback remains unknown with one read at most ... ok (885µs)
++missing binding or independent port and unauthenticated writer proof keep the path closed ... ok (330µs)
++business refusal and a generic claim exception do not trigger recovery ... ok (356µs)
++positive same-writer ACK remains distinct from existing and recovered runs ... ok (360µs)
++
++ok | 18 passed | 0 failed (842ms)
+diff --git a/sql/x-issuance-recovery/01-g5-forward.NON_APPLY.sql b/sql/x-issuance-recovery/01-g5-forward.NON_APPLY.sql
+new file mode 100644
+index 0000000000000000000000000000000000000000..62475f097dfd04a89c5d353c7a6d06ef6fcc2c5f
+--- /dev/null
++++ b/sql/x-issuance-recovery/01-g5-forward.NON_APPLY.sql
+@@ -0,0 +1,125 @@
++-- Isolated A read candidate. B review is limited to objects and withdrawal.
++BEGIN;
++
++DO $non_apply$
++BEGIN
++  RAISE EXCEPTION 'POSTONA_X_ISSUANCE_RECOVERY_G5_FORWARD_NON_APPLY' USING ERRCODE = '42501';
++END;
++$non_apply$;
++
++DO $owner$
++BEGIN
++  IF pg_catalog.current_setting('server_version_num')::integer / 10000 <> 17 OR NOT EXISTS (
++       SELECT FROM pg_catalog.pg_roles r
++       WHERE r.rolname = CURRENT_USER
++         AND NOT (r.rolcanlogin OR r.rolsuper OR r.rolbypassrls OR r.rolcreaterole)
++     )
++     OR (SELECT count(*) FROM pg_catalog.pg_class c
++         WHERE c.oid IN (
++           pg_catalog.to_regclass('private.postona_ai_mock_capacity_receipt_v1'),
++           pg_catalog.to_regclass('private.postona_ai_generation_provider_links_v1')
++         ) AND c.relowner = (CURRENT_USER::pg_catalog.regrole)::oid AND c.relrowsecurity) <> 2
++     OR pg_catalog.to_regprocedure('private.postona_x_issued_run_recovery_v1(uuid,xid8)') IS NOT NULL
++  THEN RAISE EXCEPTION 'POSTONA_X_ISSUANCE_RECOVERY_G5_OWNER_UNBOUND' USING ERRCODE = '42501'; END IF;
++END;
++$owner$;
++
++CREATE FUNCTION private.postona_x_issued_run_recovery_v1(
++  p_schedule_binding_id uuid, p_expected_claim_xid xid8
++) RETURNS jsonb
++LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = '' AS $recovery$
++DECLARE
++  v_reader_login CONSTANT name := NULL;
++  v_a_database_oid CONSTANT oid := NULL;
++  v_a_system_identifier CONSTANT bigint := NULL;
++  v_a_started_at CONSTANT timestamptz := NULL;
++  -- Source pin unadopted. This is a local contract slot for the G5 owner's
++  -- committed schedule projection, with its own issue XID and receipt scope.
++  -- Populate from the verified schedule relation in this RR snapshot only.
++  v_schedule CONSTANT jsonb := NULL;
++  v_result jsonb;
++BEGIN
++  IF v_reader_login IS NULL OR v_a_database_oid IS NULL OR
++     v_a_system_identifier IS NULL OR v_a_started_at IS NULL OR v_schedule IS NULL
++  THEN RETURN NULL; END IF;
++
++  IF p_schedule_binding_id IS NULL OR p_expected_claim_xid IS NULL
++     OR v_reader_login IS DISTINCT FROM 'postona_x_issuance_recovery_reader'::name
++     OR SESSION_USER IS DISTINCT FROM v_reader_login OR SESSION_USER = CURRENT_USER
++     OR NOT EXISTS (
++       SELECT FROM pg_catalog.pg_roles r WHERE r.rolname = SESSION_USER AND r.rolcanlogin
++         AND NOT (r.rolsuper OR r.rolbypassrls OR r.rolcreaterole)
++     )
++     OR pg_catalog.pg_has_role(SESSION_USER, CURRENT_USER, 'MEMBER')
++     OR pg_catalog.current_setting('transaction_isolation') IS DISTINCT FROM 'repeatable read'
++     OR pg_catalog.current_setting('transaction_read_only') IS DISTINCT FROM 'on'
++     OR pg_catalog.current_setting('row_security') IS DISTINCT FROM 'on'
++     OR pg_catalog.pg_current_xact_id_if_assigned() IS NOT NULL
++     OR pg_catalog.pg_is_in_recovery() OR pg_catalog.inet_server_addr() IS NOT NULL
++     OR pg_catalog.pg_postmaster_start_time() IS DISTINCT FROM v_a_started_at
++     OR (SELECT d.oid FROM pg_catalog.pg_database d WHERE d.datname = pg_catalog.current_database())
++          IS DISTINCT FROM v_a_database_oid
++     OR (SELECT s.system_identifier FROM pg_catalog.pg_control_system() s)
++          IS DISTINCT FROM v_a_system_identifier
++     OR (v_schedule->>'scheduleBindingId')::uuid IS DISTINCT FROM p_schedule_binding_id
++     OR (v_schedule->>'scheduleXid')::xid8 IS NOT DISTINCT FROM p_expected_claim_xid
++     OR pg_catalog.pg_xact_status((v_schedule->>'scheduleXid')::xid8) IS DISTINCT FROM 'committed'
++     OR pg_catalog.pg_visible_in_snapshot((v_schedule->>'scheduleXid')::xid8,
++           pg_catalog.pg_current_snapshot()) IS NOT TRUE
++  THEN RETURN NULL; END IF;
++
++  SELECT pg_catalog.jsonb_build_object(
++    'scheduleBindingId', (v_schedule->>'scheduleBindingId')::uuid,
++    'runId', l.provider_run_id, 'occurrenceId', l.provider_occurrence_id,
++    'claimXid', l.issued_xid::text, 'receiptId', c.receipt_id, 'receiptXid', c.issuer_xid::text,
++    'generationRunId', c.generation_run_id, 'generationOccurrenceId', c.occurrence_id,
++    'ownerId', c.owner_id, 'workspaceId', c.workspace_id,
++    'accountId', c.x_anchor_account_id, 'providerUserId', c.x_anchor_user_id,
++    'connectionGeneration', c.credential_generation, 'consentId', c.consent_id,
++    'approvalId', l.approval_id, 'lifecycleVersion', c.lifecycle_version::text
++  ) INTO STRICT v_result
++  FROM private.postona_ai_generation_provider_links_v1 l
++  JOIN private.postona_ai_mock_capacity_receipt_v1 c ON c.receipt_id = l.capacity_receipt_id
++  WHERE l.provider = 'x' AND c.singleton
++    AND l.issued_xid = p_expected_claim_xid AND l.issued_xid <> c.issuer_xid
++    AND pg_catalog.pg_xact_status(l.issued_xid) = 'committed'
++    AND pg_catalog.pg_visible_in_snapshot(l.issued_xid, pg_catalog.pg_current_snapshot()) IS TRUE
++    AND pg_catalog.pg_xact_status(c.issuer_xid) = 'committed'
++    AND pg_catalog.pg_visible_in_snapshot(c.issuer_xid, pg_catalog.pg_current_snapshot()) IS TRUE
++    AND (c.receipt_id, l.provider_occurrence_id, l.approval_id, l.provider_user_id, l.closes_before)
++        = ((v_schedule->>'receiptId')::uuid, (v_schedule->>'occurrenceId')::uuid,
++           (v_schedule->>'approvalId')::uuid, v_schedule->>'providerUserId',
++           (v_schedule->>'closesBefore')::timestamptz)
++    AND (c.owner_id, c.workspace_id, c.x_anchor_account_id, c.x_anchor_user_id,
++         c.credential_generation, c.consent_id, c.lifecycle_version, c.scheduled_at)
++        = ((v_schedule->>'ownerId')::uuid, v_schedule->>'workspaceId', v_schedule->>'accountId',
++           v_schedule->>'providerUserId', v_schedule->>'connectionGeneration',
++           (v_schedule->>'consentId')::uuid, (v_schedule->>'lifecycleVersion')::bigint,
++           (v_schedule->>'scheduledAt')::timestamptz)
++    AND l.provider_run_id NOT IN (c.receipt_id, c.generation_run_id, c.occurrence_id,
++                                  (v_schedule->>'scheduleBindingId')::uuid);
++  RETURN v_result;
++EXCEPTION
++  WHEN NO_DATA_FOUND OR TOO_MANY_ROWS THEN RETURN NULL;
++END;
++$recovery$;
++
++REVOKE ALL ON FUNCTION private.postona_x_issued_run_recovery_v1(uuid,xid8) FROM PUBLIC;
++
++DO $acl$
++DECLARE
++  v_function oid := pg_catalog.to_regprocedure('private.postona_x_issued_run_recovery_v1(uuid,xid8)');
++BEGIN
++  IF EXISTS (
++       SELECT FROM pg_catalog.pg_proc p CROSS JOIN LATERAL
++         pg_catalog.aclexplode(COALESCE(p.proacl, pg_catalog.acldefault('f', p.proowner))) a
++       WHERE p.oid = v_function AND (a.grantee <> p.proowner OR a.grantor <> p.proowner)
++     ) OR EXISTS (
++       SELECT FROM pg_catalog.pg_roles r WHERE r.rolcanlogin AND NOT r.rolsuper
++         AND pg_catalog.has_function_privilege(r.oid, v_function, 'EXECUTE')
++     )
++  THEN RAISE EXCEPTION 'POSTONA_X_ISSUANCE_RECOVERY_G5_CLOSED_ACL_REQUIRED' USING ERRCODE = '42501'; END IF;
++END;
++$acl$;
++
++ROLLBACK;
+diff --git a/sql/x-issuance-recovery/01-g5-rollback.NON_APPLY.sql b/sql/x-issuance-recovery/01-g5-rollback.NON_APPLY.sql
+new file mode 100644
+index 0000000000000000000000000000000000000000..ce62a68be29e8f985c38ffd7b6058b8e91819989
+--- /dev/null
++++ b/sql/x-issuance-recovery/01-g5-rollback.NON_APPLY.sql
+@@ -0,0 +1,36 @@
++-- Withdraw only the precise closed candidate under its original owner.
++BEGIN;
++
++DO $non_apply$
++BEGIN
++  RAISE EXCEPTION 'POSTONA_X_ISSUANCE_RECOVERY_G5_ROLLBACK_NON_APPLY' USING ERRCODE = '42501';
++END;
++$non_apply$;
++
++DO $identity$
++DECLARE
++  v_function oid := pg_catalog.to_regprocedure('private.postona_x_issued_run_recovery_v1(uuid,xid8)');
++BEGIN
++  IF NOT EXISTS (
++       SELECT FROM pg_catalog.pg_proc p
++       WHERE p.oid = v_function AND p.proowner = (CURRENT_USER::pg_catalog.regrole)::oid
++         AND p.prokind = 'f' AND p.prosecdef AND p.provolatile = 's' AND NOT p.proretset
++         AND p.prorettype = 'jsonb'::pg_catalog.regtype::oid
++         AND p.proconfig = ARRAY['search_path=""']::text[]
++         AND pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(p.prosrc, 'UTF8')), 'hex')
++             = 'cbcb292b4e5752fd414e681afa86d762ff68639d2adc1513ccfbcb9573b9bd91'
++     ) OR EXISTS (
++       SELECT FROM pg_catalog.pg_proc p CROSS JOIN LATERAL
++         pg_catalog.aclexplode(COALESCE(p.proacl, pg_catalog.acldefault('f', p.proowner))) a
++       WHERE p.oid = v_function AND (a.grantee <> p.proowner OR a.grantor <> p.proowner)
++     ) OR EXISTS (
++       SELECT FROM pg_catalog.pg_roles r WHERE r.rolcanlogin AND NOT r.rolsuper
++         AND pg_catalog.has_function_privilege(r.oid, v_function, 'EXECUTE')
++     )
++  THEN RAISE EXCEPTION 'POSTONA_X_ISSUANCE_RECOVERY_G5_ROLLBACK_IDENTITY_REFUSED' USING ERRCODE = '42501'; END IF;
++END;
++$identity$;
++
++DROP FUNCTION private.postona_x_issued_run_recovery_v1(uuid,xid8) RESTRICT;
++
++ROLLBACK;
+diff --git a/sql/x-issuance-recovery/02-g3-forward.NON_APPLY.sql b/sql/x-issuance-recovery/02-g3-forward.NON_APPLY.sql
+new file mode 100644
+index 0000000000000000000000000000000000000000..4ecb9d1e1375a47f400c106b3e069f94be49acb6
+--- /dev/null
++++ b/sql/x-issuance-recovery/02-g3-forward.NON_APPLY.sql
+@@ -0,0 +1,130 @@
++-- Isolated A read candidate. B review is limited to objects and withdrawal.
++BEGIN;
++
++DO $non_apply$
++BEGIN
++  RAISE EXCEPTION 'POSTONA_X_ISSUANCE_RECOVERY_G3_FORWARD_NON_APPLY' USING ERRCODE = '42501';
++END;
++$non_apply$;
++
++DO $owner$
++BEGIN
++  IF pg_catalog.current_setting('server_version_num')::integer / 10000 <> 17 OR NOT EXISTS (
++       SELECT FROM pg_catalog.pg_roles r
++       WHERE r.rolname = CURRENT_USER
++         AND NOT (r.rolcanlogin OR r.rolsuper OR r.rolbypassrls OR r.rolcreaterole)
++     )
++     OR NOT EXISTS (
++       SELECT FROM pg_catalog.pg_class c
++       WHERE c.oid = pg_catalog.to_regclass('postona_x_resv.ai_personal_daily_runs_v1')
++         AND c.relowner = (CURRENT_USER::pg_catalog.regrole)::oid
++         AND c.relrowsecurity AND c.relforcerowsecurity
++     )
++     OR NOT EXISTS (
++       SELECT FROM pg_catalog.pg_class c
++       WHERE c.oid = pg_catalog.to_regclass('postona_x_resv.ai_personal_daily_x_new_evidence_v1')
++         AND c.relowner = (CURRENT_USER::pg_catalog.regrole)::oid AND c.relrowsecurity
++     )
++     OR pg_catalog.to_regprocedure('private.postona_x_issued_run_evidence_read_v1(uuid,xid8)') IS NOT NULL
++  THEN RAISE EXCEPTION 'POSTONA_X_ISSUANCE_RECOVERY_G3_OWNER_UNBOUND' USING ERRCODE = '42501'; END IF;
++END;
++$owner$;
++
++CREATE FUNCTION private.postona_x_issued_run_evidence_read_v1(
++  p_schedule_binding_id uuid, p_expected_claim_xid xid8
++) RETURNS jsonb
++LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = '' AS $recovery$
++DECLARE
++  v_reader_login CONSTANT name := NULL;
++  v_a_database_oid CONSTANT oid := NULL;
++  v_a_system_identifier CONSTANT bigint := NULL;
++  v_a_started_at CONSTANT timestamptz := NULL;
++  v_result jsonb;
++BEGIN
++  IF v_reader_login IS NULL OR v_a_database_oid IS NULL OR
++     v_a_system_identifier IS NULL OR v_a_started_at IS NULL
++  THEN RETURN NULL; END IF;
++
++  IF p_schedule_binding_id IS NULL OR p_expected_claim_xid IS NULL
++     OR v_reader_login IS DISTINCT FROM 'postona_x_issuance_recovery_reader'::name
++     OR SESSION_USER IS DISTINCT FROM v_reader_login OR SESSION_USER = CURRENT_USER
++     OR NOT EXISTS (
++       SELECT FROM pg_catalog.pg_roles r WHERE r.rolname = SESSION_USER AND r.rolcanlogin
++         AND NOT (r.rolsuper OR r.rolbypassrls OR r.rolcreaterole)
++     )
++     OR pg_catalog.pg_has_role(SESSION_USER, CURRENT_USER, 'MEMBER')
++     OR pg_catalog.current_setting('transaction_isolation') IS DISTINCT FROM 'repeatable read'
++     OR pg_catalog.current_setting('transaction_read_only') IS DISTINCT FROM 'on'
++     OR pg_catalog.current_setting('row_security') IS DISTINCT FROM 'on'
++     OR pg_catalog.pg_current_xact_id_if_assigned() IS NOT NULL
++     OR pg_catalog.pg_is_in_recovery() OR pg_catalog.inet_server_addr() IS NOT NULL
++     OR pg_catalog.pg_postmaster_start_time() IS DISTINCT FROM v_a_started_at
++     OR (SELECT d.oid FROM pg_catalog.pg_database d WHERE d.datname = pg_catalog.current_database())
++          IS DISTINCT FROM v_a_database_oid
++     OR (SELECT s.system_identifier FROM pg_catalog.pg_control_system() s)
++          IS DISTINCT FROM v_a_system_identifier
++  THEN RETURN NULL; END IF;
++
++  SELECT pg_catalog.jsonb_build_object(
++    'scheduleBindingId', e.schedule_id, 'runId', r.run_id, 'occurrenceId', r.occurrence_id,
++    'claimXid', e.writer_xid::text, 'receiptId', (e.prelock_proof->>'receipt_id')::uuid,
++    'receiptXid', ((e.prelock_proof->>'receipt_xid')::xid8)::text,
++    'generationRunId', (e.prelock_proof->>'generation_run_id')::uuid,
++    'generationOccurrenceId', (e.prelock_proof->>'generation_occurrence_id')::uuid,
++    'ownerId', r.owner_user_id, 'workspaceId', r.workspace_id,
++    'accountId', r.social_account_id, 'providerUserId', r.platform_user_id,
++    'connectionGeneration', r.credential_generation, 'consentId', r.consent_id,
++    'approvalId', (e.prelock_proof->>'approval_id')::uuid,
++    'lifecycleVersion', ((e.prelock_proof->>'lifecycle_version')::bigint)::text,
++    'writerPid', e.writer_pid, 'writerLogin', e.writer_login::text
++  ) INTO STRICT v_result
++  FROM postona_x_resv.ai_personal_daily_x_new_evidence_v1 e
++  JOIN postona_x_resv.ai_personal_daily_runs_v1 r ON r.run_id = e.run_id
++  WHERE e.schedule_id = p_schedule_binding_id AND e.writer_xid = p_expected_claim_xid
++    AND r.provider = 'x' AND r.budget_slot = e.budget_slot
++    AND e.prelock_proof->>'provider' = 'x'
++    AND e.schedule_id = (e.prelock_proof->>'schedule_id')::uuid
++    AND e.writer_xid = (e.prelock_proof->>'writer_xid')::xid8
++    AND e.writer_pid = (e.prelock_proof->>'writer_pid')::integer
++    AND e.writer_login = (e.prelock_proof->>'writer_login')::name
++    AND e.writer_pid <> pg_catalog.pg_backend_pid() AND e.writer_login <> SESSION_USER
++    AND e.intent_id = (e.prelock_proof->>'intent_id')::uuid
++    AND pg_catalog.pg_xact_status(e.writer_xid) = 'committed'
++    AND pg_catalog.pg_visible_in_snapshot(e.writer_xid, pg_catalog.pg_current_snapshot()) IS TRUE
++    AND e.writer_xid <> (e.prelock_proof->>'receipt_xid')::xid8
++    AND (e.prelock_proof->>'receipt_id')::uuid IS NOT NULL
++    AND (e.prelock_proof->>'generation_run_id')::uuid IS NOT NULL
++    AND (e.prelock_proof->>'generation_occurrence_id')::uuid IS NOT NULL
++    AND (e.prelock_proof->>'approval_id')::uuid IS NOT NULL
++    AND (e.prelock_proof->>'lifecycle_version')::bigint > 0
++    AND (r.run_id, r.occurrence_id, r.owner_user_id, r.workspace_id, r.social_account_id,
++         r.platform_user_id, r.credential_generation, r.consent_id, r.scheduled_at)
++        = ((e.prelock_proof->>'requested_run_id')::uuid, (e.prelock_proof->>'occurrence_id')::uuid,
++           (e.prelock_proof->>'owner_id')::uuid, e.prelock_proof->>'workspace_id', e.prelock_proof->>'account_id',
++           e.prelock_proof->>'provider_user_id', e.prelock_proof->>'credential_generation',
++           (e.prelock_proof->>'consent_id')::uuid, (e.prelock_proof->>'scheduled_at')::timestamptz);
++  RETURN v_result;
++EXCEPTION
++  WHEN NO_DATA_FOUND OR TOO_MANY_ROWS THEN RETURN NULL;
++END;
++$recovery$;
++
++REVOKE ALL ON FUNCTION private.postona_x_issued_run_evidence_read_v1(uuid,xid8) FROM PUBLIC;
++
++DO $acl$
++DECLARE
++  v_function oid := pg_catalog.to_regprocedure('private.postona_x_issued_run_evidence_read_v1(uuid,xid8)');
++BEGIN
++  IF EXISTS (
++       SELECT FROM pg_catalog.pg_proc p CROSS JOIN LATERAL
++         pg_catalog.aclexplode(COALESCE(p.proacl, pg_catalog.acldefault('f', p.proowner))) a
++       WHERE p.oid = v_function AND (a.grantee <> p.proowner OR a.grantor <> p.proowner)
++     ) OR EXISTS (
++       SELECT FROM pg_catalog.pg_roles r WHERE r.rolcanlogin AND NOT r.rolsuper
++         AND pg_catalog.has_function_privilege(r.oid, v_function, 'EXECUTE')
++     )
++  THEN RAISE EXCEPTION 'POSTONA_X_ISSUANCE_RECOVERY_G3_CLOSED_ACL_REQUIRED' USING ERRCODE = '42501'; END IF;
++END;
++$acl$;
++
++ROLLBACK;
+diff --git a/sql/x-issuance-recovery/02-g3-rollback.NON_APPLY.sql b/sql/x-issuance-recovery/02-g3-rollback.NON_APPLY.sql
+new file mode 100644
+index 0000000000000000000000000000000000000000..b43a74cac2e6cc81696cb84759cd580bce7b6b3d
+--- /dev/null
++++ b/sql/x-issuance-recovery/02-g3-rollback.NON_APPLY.sql
+@@ -0,0 +1,36 @@
++-- Withdraw only the precise closed candidate under its original owner.
++BEGIN;
++
++DO $non_apply$
++BEGIN
++  RAISE EXCEPTION 'POSTONA_X_ISSUANCE_RECOVERY_G3_ROLLBACK_NON_APPLY' USING ERRCODE = '42501';
++END;
++$non_apply$;
++
++DO $identity$
++DECLARE
++  v_function oid := pg_catalog.to_regprocedure('private.postona_x_issued_run_evidence_read_v1(uuid,xid8)');
++BEGIN
++  IF NOT EXISTS (
++       SELECT FROM pg_catalog.pg_proc p
++       WHERE p.oid = v_function AND p.proowner = (CURRENT_USER::pg_catalog.regrole)::oid
++         AND p.prokind = 'f' AND p.prosecdef AND p.provolatile = 's' AND NOT p.proretset
++         AND p.prorettype = 'jsonb'::pg_catalog.regtype::oid
++         AND p.proconfig = ARRAY['search_path=""']::text[]
++         AND pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(p.prosrc, 'UTF8')), 'hex')
++             = '2c01b22065c08eed0369d8e9a6840d01374f12b061f5504de7f47de377d6abd5'
++     ) OR EXISTS (
++       SELECT FROM pg_catalog.pg_proc p CROSS JOIN LATERAL
++         pg_catalog.aclexplode(COALESCE(p.proacl, pg_catalog.acldefault('f', p.proowner))) a
++       WHERE p.oid = v_function AND (a.grantee <> p.proowner OR a.grantor <> p.proowner)
++     ) OR EXISTS (
++       SELECT FROM pg_catalog.pg_roles r WHERE r.rolcanlogin AND NOT r.rolsuper
++         AND pg_catalog.has_function_privilege(r.oid, v_function, 'EXECUTE')
++     )
++  THEN RAISE EXCEPTION 'POSTONA_X_ISSUANCE_RECOVERY_G3_ROLLBACK_IDENTITY_REFUSED' USING ERRCODE = '42501'; END IF;
++END;
++$identity$;
++
++DROP FUNCTION private.postona_x_issued_run_evidence_read_v1(uuid,xid8) RESTRICT;
++
++ROLLBACK;
+diff --git a/sql/x-issuance-recovery/MANIFEST.NON_APPLY.json b/sql/x-issuance-recovery/MANIFEST.NON_APPLY.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..1695f93087c62bd9811401b1e2618086f67c142a
+--- /dev/null
++++ b/sql/x-issuance-recovery/MANIFEST.NON_APPLY.json
+@@ -0,0 +1,120 @@
++{
++  "kind": "postona-x-a09-issuance-recovery-review-v1",
++  "base_head": "9e9ab26d1945cd730bdcb533138a6fb19bf67295",
++  "decision": "HOLD_NON_APPLY",
++  "physical_pg17": "NOT_RUN",
++  "allow_connection": false,
++  "allow_apply": false,
++  "allow_rollback": false,
++  "stages": {
++    "g5": {
++      "owner_lane": "g5",
++      "catalog_owner": null,
++      "effective_acl": null,
++      "signature": "private.postona_x_issued_run_recovery_v1(uuid,xid8)",
++      "candidate_prosrc_sha256": "cbcb292b4e5752fd414e681afa86d762ff68639d2adc1513ccfbcb9573b9bd91",
++      "forward": {
++        "path": "01-g5-forward.NON_APPLY.sql",
++        "sha256": "60b50be3684b3f3b4d3c304d66de215f3909cabda1c8fdc32e86d27ce76d4a4e"
++      },
++      "rollback": {
++        "path": "01-g5-rollback.NON_APPLY.sql",
++        "sha256": "11b19dfb4eb069916bbf6e0334fa8786812e61fe9c005dbf9370e43a69cf3564"
++      },
++      "approved_forward_sql_sha256": null,
++      "approved_rollback_sql_sha256": null
++    },
++    "g3": {
++      "owner_lane": "g3",
++      "catalog_owner": null,
++      "effective_acl": null,
++      "signature": "private.postona_x_issued_run_evidence_read_v1(uuid,xid8)",
++      "candidate_prosrc_sha256": "2c01b22065c08eed0369d8e9a6840d01374f12b061f5504de7f47de377d6abd5",
++      "forward": {
++        "path": "02-g3-forward.NON_APPLY.sql",
++        "sha256": "fab4ea4d9253a7e322682ede3ddc1f62f8a745bf66f82783ee92e2df99865751"
++      },
++      "rollback": {
++        "path": "02-g3-rollback.NON_APPLY.sql",
++        "sha256": "45c9a6973de4956ab957db585f4ca1b08c5892e6735642bc121018f34c2d26b9"
++      },
++      "approved_forward_sql_sha256": null,
++      "approved_rollback_sql_sha256": null
++    }
++  },
++  "sql_review_order": {
++    "forward": [
++      "g5",
++      "g3"
++    ],
++    "rollback": [
++      "g3",
++      "g5"
++    ]
++  },
++  "profiles": {
++    "B": {
++      "execution_stages": [],
++      "fixture_or_A_evidence_allowed": false,
++      "requires": [
++        "exact same-revision owner DDL and predecessor catalog",
++        "separate approved B cluster and owner admissions/closure",
++        "independent install/ACL/reverse/origin catalog observations"
++      ]
++    },
++    "A": {
++      "execution_stages": [],
++      "requires": [
++        "physical B same-revision acceptance first",
++        "exact G5 schedule binding and X binder originals, and actual G3 FORCE RLS/issuer catalog",
++        "approved single-fixture primary identity and bound claim-origin capture",
++        "distinct reader LOGIN and physical RR READ ONLY observation of both owners",
++        "A X and Threads coexistence on shared capacity"
++      ]
++    }
++  },
++  "reader_acl": {
++    "requested_login": "postona_x_issuance_recovery_reader",
++    "effective_login": null,
++    "observed_role_membership": null,
++    "effective_acl": null,
++    "granted": false,
++    "allow_only_if_adopted": [
++      "exact EXECUTE on the two named owner functions",
++      "indispensable private schema USAGE"
++    ],
++    "closed_candidate": [
++      "new function default PUBLIC EXECUTE withdrawn on creation",
++      "no LOGIN access in post-create guard",
++      "no new roles or grants"
++    ],
++    "require_denial": [
++      "reader cannot SET ROLE to an owner",
++      "no other LOGIN reaches either entry",
++      "no direct source relation access or DML",
++      "no access to legacy owner routines",
++      "no new broad catalog privileges"
++    ]
++  },
++  "source_evidence": {
++    "review_heads": [
++      {
++        "head": "72932b37b87ee86870f87771ba8c8d8161d33c79",
++        "review": "7517953205"
++      },
++      {
++        "head": "34b8a28ff0e235bf130d5e93de9b81ef38e3a0d1",
++        "review": "7531942050"
++      },
++      {
++        "head": "dccb7988b10d566f36527d55d202fa77b3ec6d21",
++        "review": "7532898207"
++      }
++    ],
++    "source_pins": "SOURCE-PINS.NON_APPLY.json",
++    "g5_schedule_owner_source_adopted": false,
++    "g5_x_binder_raw_verified": false,
++    "existing_raw_xid_columns_sufficient_for_candidate": true,
++    "new_evidence_ddl_needed": false
++  }
++}
+diff --git a/sql/x-issuance-recovery/SOURCE-PINS.NON_APPLY.json b/sql/x-issuance-recovery/SOURCE-PINS.NON_APPLY.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..819e9e4d44e151c8552c0f062de97748bc37ec78
+--- /dev/null
++++ b/sql/x-issuance-recovery/SOURCE-PINS.NON_APPLY.json
+@@ -0,0 +1,116 @@
++{
++  "34-01-g5-schedule-prefix": {
++    "pin": {
++      "blob": "fafc50916133fd696e658e2ca9277bbd6586b3a2",
++      "bytes": 14695,
++      "commit": "34b8a28ff0e235bf130d5e93de9b81ef38e3a0d1",
++      "git_mode": "100644",
++      "path": "checks/x-atomic-issue/schedule-owner/sql/01-g5-schedule-prefix.NON_APPLY.sql",
++      "projection_bytes": 14693,
++      "projection_sha256": "8f7123bb644920fa5c6c3b2730e8a9a2ddd25496be0c5b70d6a7cbb24bf030c1",
++      "redacted": true,
++      "sha256": "9ef51c86f17431cd73453f038fc828a2eecb2acfcb6994e00829adae6dbbc8d5"
++    },
++    "raw_verified": false
++  },
++  "34-08-g3-evidence": {
++    "pin": {
++      "blob": "9f9e679c494441dc294bf0672c6f4df117199b1a",
++      "bytes": 14254,
++      "commit": "34b8a28ff0e235bf130d5e93de9b81ef38e3a0d1",
++      "git_mode": "100644",
++      "path": "checks/x-atomic-issue/atomic-final/sql/08-g3-evidence.NON_APPLY.sql",
++      "projection_bytes": 14254,
++      "projection_sha256": "ef5db28c75a9444f64d8859a0aacaf26904376025506909569d344dd8c15d247",
++      "redacted": false,
++      "sha256": "ef5db28c75a9444f64d8859a0aacaf26904376025506909569d344dd8c15d247"
++    },
++    "raw_verified": true
++  },
++  "34-09-g5-binder-and-readback": {
++    "pin": {
++      "blob": "95b59c8662cdfb89e0b9f676021a5894a6a742b8",
++      "bytes": 20263,
++      "commit": "34b8a28ff0e235bf130d5e93de9b81ef38e3a0d1",
++      "git_mode": "100644",
++      "path": "checks/x-atomic-issue/atomic-final/sql/09-g5-binder-and-readback.NON_APPLY.sql",
++      "projection_bytes": 20261,
++      "projection_sha256": "4eb181a884851adacc4f0a6433e42e9864b5b3d1daf76a160b18cd40e2d06e11",
++      "redacted": true,
++      "sha256": "45637b4550d6e0fec568a935538e2ca6282d4dddc489fb410655257695019d3c"
++    },
++    "raw_verified": false
++  },
++  "34-10-g3-write": {
++    "pin": {
++      "blob": "1ba78acaf5c36139c52b8cca6a1d9a48fd7523df",
++      "bytes": 15772,
++      "commit": "34b8a28ff0e235bf130d5e93de9b81ef38e3a0d1",
++      "git_mode": "100644",
++      "path": "checks/x-atomic-issue/atomic-final/sql/10-g3-write.NON_APPLY.sql",
++      "projection_bytes": 15772,
++      "projection_sha256": "b84329fe64aa8249e5557e9ae86b471fc0519de660f08e205706d508f7bfc05c",
++      "redacted": false,
++      "sha256": "b84329fe64aa8249e5557e9ae86b471fc0519de660f08e205706d508f7bfc05c"
++    },
++    "raw_verified": true
++  },
++  "c433_link": {
++    "pin": {
++      "bytes": 13934,
++      "commit": "c433b61181e7f0714a4b550150bcf447381ff09f",
++      "oid": "79a634fef96b61d17f6eee354794985659244287",
++      "path": "checks/g5-generation-provider-link/sql/01-g5-forward.NON_APPLY.sql",
++      "sha256": "847303c5ae5cc29c14780803b367b82bac98b7115a50af07ac573531657dddb4"
++    },
++    "raw_verified": true
++  },
++  "capacity": {
++    "pin": {
++      "bytes": 16873,
++      "commit": "a63cc16472ecf5d4e2a4c9bad84b8558664154b2",
++      "oid": "cd940998c019aab401bf87775b45e0b82c9415c4",
++      "path": "checks/g5-mock-capacity/sql/01-g5-mock-capacity-forward.NON_APPLY.sql",
++      "sha256": "3c7a60a8f6bb02b5c09c131878a59375a4a8f7efe5489dbf31ef24011700df93"
++    },
++    "raw_verified": true
++  },
++  "dccb-01-g5-schedule-prefix": {
++    "pin": {
++      "blob": "a456b0e2a14b95c7daa234b2076705572f2b82ed",
++      "bytes": 14725,
++      "commit": "dccb7988b10d566f36527d55d202fa77b3ec6d21",
++      "git_mode": "100644",
++      "path": "checks/x-atomic-issue/schedule-owner/sql/01-g5-schedule-prefix.NON_APPLY.sql",
++      "projection_bytes": 14723,
++      "projection_sha256": "ef49d883095e8d6108966e6b8cc5a0ae61a618c56b0cafab6e76b73d30f9a910",
++      "redacted": true,
++      "sha256": "daf03f16909af706e6214c47dd0b5e354a4641cf301b014c8feb114310a21ee9"
++    },
++    "raw_verified": false
++  },
++  "dccb-13-g3-invoker": {
++    "pin": {
++      "blob": "0a99e23245ed81c3bf608f75d558571ae949b5bc",
++      "bytes": 5048,
++      "commit": "dccb7988b10d566f36527d55d202fa77b3ec6d21",
++      "git_mode": "100644",
++      "path": "checks/x-atomic-issue/atomic-final/sql/13-g3-invoker.NON_APPLY.sql",
++      "projection_bytes": 5048,
++      "projection_sha256": "5a34d4c2c7a092f27020c3ce7c6f1af85177b0a2d8615ea4556d87fac6a2382b",
++      "redacted": false,
++      "sha256": "5a34d4c2c7a092f27020c3ce7c6f1af85177b0a2d8615ea4556d87fac6a2382b"
++    },
++    "raw_verified": true
++  },
++  "g3_claim": {
++    "pin": {
++      "bytes": 18482,
++      "commit": "6910345f2fd1003a60da800841e5f476fb0d619c",
++      "oid": "616e81c54b098c64187487235125f3ed2be26bd1",
++      "path": "fixed/personal-daily-claim-forward.NON_APPLY.sql",
++      "sha256": "eb8c220319c94fde39df6462bf48dc8592bad7582eb918f6a759467c84e15287"
++    },
++    "raw_verified": true
++  }
++}
+diff --git a/sql/x-issuance-recovery/restore_sources.py b/sql/x-issuance-recovery/restore_sources.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..4e92b0664466f957736821e5f5c612050c456b95
+--- /dev/null
++++ b/sql/x-issuance-recovery/restore_sources.py
+@@ -0,0 +1,100 @@
++"""Restore only the fixed issuance-recovery reference files from existing local review archives."""
++import argparse
++from hashlib import sha1, sha256
++import json
++import os
++from pathlib import Path
++import subprocess
++import tarfile
++
++ROOT = Path(__file__).resolve().parent
++COLD = ("postona-72932b37-cold-review-NON_APPLY.tar.gz",
++        "9f18306d0dc2aa7005dc7e2dd6e25a58c84190c35bb7e00f9e4a5aea51ae6856")
++PATCHES = (
++    ("34", "postona-a09-34b8a28-NON_APPLY.tar.gz",
++     "6560f8859ea52f23e830f3a58830111bbf63a7d8a42ee24a1e7090ef892044aa"),
++    ("dccb", "postona-a09-dccb7988-rereview-NON_APPLY.tar.gz",
++     "994075207d4d76e7a83164de9b1a2d2898b80d66ad07b126f634e462d872250f"),
++)
++
++
++def verify(raw, pin, projection=False):
++    prefix = "projection_" if projection else ""
++    if (len(raw), sha256(raw).hexdigest()) != (pin[prefix + "bytes"], pin[prefix + "sha256"]):
++        raise SystemExit(f"reference bytes differ: {pin['path']}")
++    if not projection:
++        blob = sha1(f"blob {len(raw)}\0".encode() + raw).hexdigest()
++        if blob != pin.get("blob", pin.get("oid")):
++            raise SystemExit(f"reference Git blob differs: {pin['path']}")
++
++
++def open_fixed(directory, name, digest):
++    path = directory / name
++    if sha256(path.read_bytes()).hexdigest() != digest:
++        raise SystemExit(f"archive digest differs: {name}")
++    return tarfile.open(path, "r:gz")
++
++
++def member(archive, name):
++    info = archive.getmember(name)
++    if not info.isfile():
++        raise SystemExit(f"expected regular member: {name}")
++    return archive.extractfile(info).read()
++
++
++def restore_patch(archive, output, label, pins):
++    manifest = json.loads(member(archive, "inputs/PINS.json"))
++    patch = member(archive, "inputs/reviewed-to-target.REDACTED.patch")
++    if sha256(patch).hexdigest() != manifest["projected_patch_sha256"]:
++        raise SystemExit("review patch digest differs")
++    changes = {r["path"]: r for r in manifest["changed_paths"]}
++    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
++    env.update(GIT_ALLOW_PROTOCOL="", GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL="/dev/null")
++    for key, record in pins.items():
++        if not key.startswith(label + "-"):
++            continue
++        pin = record["pin"]
++        path = pin["path"]
++        row = changes[path]
++        if row["after"] != pin or record["raw_verified"] != (not pin["redacted"]):
++            raise SystemExit(f"review source classification differs: {key}")
++        destination = output / label / path
++        destination.parent.mkdir(parents=True, exist_ok=True)
++        if row.get("before"):
++            baseline = member(archive, "inputs/base/" + path)
++            verify(baseline, row["before"], row["before"]["redacted"])
++            destination.write_bytes(baseline)
++        subprocess.run(["git", "--no-lazy-fetch", "--no-replace-objects", "apply", "--include=" + path, "-"],
++                       input=patch, cwd=output / label, env=env, check=True)
++        data = destination.read_bytes()
++        verify(data, pin, pin["redacted"])
++        kind = "PROJECTION" if pin["redacted"] else "RAW"
++        (output / f"{key}.{kind}.sql").write_bytes(data)
++        print(key, kind, pin["projection_sha256"] if pin["redacted"] else pin["sha256"])
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--archive-dir", type=Path, required=True)
++    parser.add_argument("--output", type=Path, required=True, help="new scratch directory")
++    args = parser.parse_args()
++    pins = json.loads((ROOT / "SOURCE-PINS.NON_APPLY.json").read_bytes())
++    output = args.output.resolve()
++    output.mkdir()
++    with open_fixed(args.archive_dir, *COLD) as archive:
++        context = {r.get("key"): r for r in json.loads(member(archive, "inputs/INPUTS.json"))["context"]}
++        for key in ("g3_claim", "capacity", "c433_link"):
++            pin = pins[key]["pin"]
++            if any(context[key][field] != value for field, value in pin.items()):
++                raise SystemExit(f"cold source manifest differs: {key}")
++            raw = member(archive, "inputs/payloads/" + pin["sha256"])
++            verify(raw, pin)
++            (output / (key + ".sql")).write_bytes(raw)
++            print(key, "RAW", pin["sha256"])
++    for label, name, digest in PATCHES:
++        with open_fixed(args.archive_dir, name, digest) as archive:
++            restore_patch(archive, output, label, pins)
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/sql/x-issuance-recovery/verify.py b/sql/x-issuance-recovery/verify.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..2fb98bb39e6d47be77a8e64a7b2f7d7609d87b80
+--- /dev/null
++++ b/sql/x-issuance-recovery/verify.py
+@@ -0,0 +1,133 @@
++"""Verify closed SQL candidates and optional pinned owner-source bytes without a database."""
++import argparse
++from hashlib import sha1, sha256
++import json
++from pathlib import Path
++import re
++import subprocess
++import tempfile
++
++ROOT = Path(__file__).resolve().parent
++STATEMENT = re.compile(
++    r"^DO (?P<tag>\$[a-z_]+\$).*?^(?P=tag);"
++    r"|^CREATE FUNCTION .*?^\$recovery\$;"
++    r"|^(?:BEGIN|ROLLBACK|REVOKE |DROP FUNCTION )[^;]*;",
++    re.M | re.S,
++)
++RAW = (
++    ("capacity", "capacity.sql", ("receipt_id uuid NOT NULL UNIQUE", "issuer_xid xid8 NOT NULL")),
++    ("c433_link", "c433_link.sql", ("issued_xid xid8 NOT NULL", "UNIQUE (capacity_receipt_id,provider)")),
++    ("34-08-g3-evidence", "34-08-g3-evidence.RAW.sql",
++     ("schedule_id uuid NOT NULL UNIQUE", "writer_xid xid8 NOT NULL",
++      "JOIN postona_x_resv.ai_personal_daily_runs_v1 r ON r.run_id=e.run_id")),
++    ("34-10-g3-write", "34-10-g3-write.RAW.sql",
++     ("INSERT INTO postona_x_resv.ai_personal_daily_runs_v1",
++      "INSERT INTO postona_x_resv.ai_personal_daily_x_new_evidence_v1",
++      "PERFORM private.postona_x_bind_generation_receipt_v1")),
++)
++
++
++def require(ok, message):
++    if not ok:
++        raise SystemExit(message)
++
++
++def digest(value):
++    return sha256(value).hexdigest()
++
++
++def statements(sql):
++    matches = list(STATEMENT.finditer(sql))
++    remaining = STATEMENT.sub("", sql)
++    require(not re.sub(r"(?m)^--[^\n]*", "", remaining).strip(),
++            "unexpected outer statement")
++    return [m[0] for m in matches]
++
++
++def parse_outer(ecpg, expected, sql):
++    with tempfile.TemporaryDirectory(prefix="postona-issuance-recovery-outer-") as work:
++        source = Path(work) / "offline.pgc"
++        target = Path(work) / "offline.c"
++        source.write_text("void offline_only(void) {\n"
++                          + "\n".join("EXEC SQL " + statement for statement in sql) + "\n}\n")
++        subprocess.run([ecpg, "-o", str(target), str(source)], check=True)
++        parsed = re.findall(r'\bECPG(?:do|trans)\([^\n]*?"([a-z_ ]+)', target.read_text())
++    require([s.split()[0] for s in parsed] == expected, "outer SQL parser result differs")
++
++
++def verify_pair(lane, row, ecpg):
++    signature = row["signature"]
++    require(all(row[k] is None for k in ("catalog_owner", "effective_acl", "approved_forward_sql_sha256",
++                                            "approved_rollback_sql_sha256")), f"{lane}: unexpected adoption")
++    for direction in ("forward", "rollback"):
++        record = row[direction]
++        raw = (ROOT / record["path"]).read_bytes()
++        require(digest(raw) == record["sha256"], f"{lane} {direction}: SQL digest differs")
++        outer = statements(raw.decode())
++        hold = f"DO $non_apply$ BEGIN RAISE EXCEPTION 'POSTONA_X_ISSUANCE_RECOVERY_{lane.upper()}_"
++        hold += f"{direction.upper()}_NON_APPLY' USING ERRCODE = '42501'; END; $non_apply$;"
++        require(outer[0] == "BEGIN;" and " ".join(outer[1].split()) == hold
++                and outer[-1] == "ROLLBACK;", f"{lane}: unconditional NON_APPLY guard missing")
++        if direction == "forward":
++            require(outer[3].startswith("CREATE FUNCTION " + signature.split("(")[0] + "(")
++                    and outer[4] == f"REVOKE ALL ON FUNCTION {signature} FROM PUBLIC;",
++                    f"{lane}: owner function/closed ACL drift")
++            body = raw.split(b"$recovery$")[1]
++            require(digest(body) == row["candidate_prosrc_sha256"], f"{lane}: body pin differs")
++            require(not re.search(rb"\b(INSERT|UPDATE|DELETE|GRANT|CREATE ROLE|SET ROLE)\b", body),
++                    f"{lane}: mutation or role change in reader")
++            require(b"pg_catalog.pg_xact_status(" in body and b"pg_catalog.pg_visible_in_snapshot(" in body
++                    and b"v_reader_login CONSTANT name := NULL;" in body, f"{lane}: recovery proof drift")
++            if lane == "g5":
++                require(b"v_schedule CONSTANT jsonb := NULL;" in body, "G5 schedule proof unbound")
++            expected = ["begin", "do", "do", "create", "revoke", "do", "rollback"]
++        else:
++            require(outer[3] == f"DROP FUNCTION {signature} RESTRICT;"
++                    and f"= '{row['candidate_prosrc_sha256']}'" in outer[2],
++                    f"{lane}: withdrawal target or body guard drift")
++            expected = ["begin", "do", "do", "drop", "rollback"]
++        parse_outer(ecpg, expected, outer)
++        print(f"{record['path']}: {' '.join(expected)}; SHA-256 {record['sha256']}")
++
++
++def verify_sources(directory):
++    pins = json.loads((ROOT / "SOURCE-PINS.NON_APPLY.json").read_bytes())
++    for key, filename, anchors in RAW:
++        source = pins[key]
++        pin = source["pin"]
++        raw = (directory / filename).read_bytes()
++        blob = sha1(f"blob {len(raw)}\0".encode() + raw).hexdigest()
++        require(source["raw_verified"] is True and (len(raw), blob, digest(raw)) ==
++                (pin["bytes"], pin.get("blob", pin.get("oid")), pin["sha256"]),
++                f"owner raw source pin differs: {key}")
++        ordered = raw.decode()
++        for anchor in anchors:
++            _, found, ordered = ordered.partition(anchor)
++            require(found, f"owner raw anchor missing for {key}: {anchor}")
++        print(f"{key}: exact raw source and ordered anchors verified")
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--ecpg", default="ecpg")
++    parser.add_argument("--verified-sources", type=Path)
++    args = parser.parse_args()
++    plan = json.loads((ROOT / "MANIFEST.NON_APPLY.json").read_bytes())
++    require(plan["decision"] == "HOLD_NON_APPLY" and plan["physical_pg17"] == "NOT_RUN"
++            and all(plan[k] is False for k in ("allow_connection", "allow_apply", "allow_rollback"))
++            and all(not profile["execution_stages"] for profile in plan["profiles"].values())
++            and plan["profiles"]["B"]["fixture_or_A_evidence_allowed"] is False
++            and plan["reader_acl"]["granted"] is False and plan["reader_acl"]["effective_login"] is None
++            and plan["sql_review_order"] == {"forward": ["g5", "g3"], "rollback": ["g3", "g5"]},
++            "manifest closure or forward/rollback order differs")
++    for lane in ("g5", "g3"):
++        verify_pair(lane, plan["stages"][lane], args.ecpg)
++    if args.verified_sources is None:
++        print("Raw owner-source reproduction: NOT_RUN (no input directory)")
++    else:
++        verify_sources(args.verified_sources)
++    print("G5 schedule and 09 binder raw inputs unadopted; HOLD_NON_APPLY; live PG17 NOT_RUN.")
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/supabase/candidates/postona_ai_personal_save/personal-daily-a09-issuance-recovery.NON_APPLY.ts b/supabase/candidates/postona_ai_personal_save/personal-daily-a09-issuance-recovery.NON_APPLY.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..fa99831d5477da25442f9384552013611fd1af6a
+--- /dev/null
++++ b/supabase/candidates/postona_ai_personal_save/personal-daily-a09-issuance-recovery.NON_APPLY.ts
+@@ -0,0 +1,207 @@
++import type { PgSession } from "../../functions/_shared/postona_reservations/postgres_db.ts";
++import type { BoundA09XClaim } from "./personal-daily-a09-worker.NON_APPLY.ts";
++import { isDailyWriterXid } from "./personal-daily-receipt.NON_APPLY.ts";
++
++type ReadArgs = Parameters<NonNullable<BoundA09XClaim["readCommittedOnce"]>>;
++
++// Captured by the claim adapter from the same pending owner transaction.
++// A caller cannot supply this as a schedule or recovery argument.
++export type A09IssuanceRecoveryOrigin = Readonly<{
++  systemIdentifier: string;
++  postmasterStartedAtUs: string;
++  ownerId: string;
++  workspaceId: string;
++  accountId: string;
++  providerUserId: string;
++  connectionGeneration: string;
++  receiptId: string;
++}>;
++
++export type A09IssuanceRecoveryTransport = Readonly<{
++  mode: "offline-issuance-recovery";
++  clusterSha256: string;
++  borrow(): Promise<
++    Readonly<
++      Pick<PgSession, "client"> & {
++        readyForQuery: string;
++        discard(): Promise<void>;
++      }
++    >
++  >;
++}>;
++
++const READER_LOGIN = "postona_x_issuance_recovery_reader";
++const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/u;
++const POSITIVE_TEXT = /^[1-9][0-9]{0,19}$/u;
++const BEGIN = "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY";
++
++// Both owner functions are stable, read-only candidates. Their calls and
++// the actual session/snapshot admission all reside in this one SQL statement.
++const READ = `
++WITH peer AS MATERIALIZED (
++  SELECT SESSION_USER::text AS login, CURRENT_USER = SESSION_USER AS direct_login,
++    pg_catalog.pg_backend_pid() AS pid,
++    a.pid::text || ':' ||
++      ((EXTRACT(EPOCH FROM a.backend_start) * 1000000)::bigint)::text AS connection_id,
++    s.system_identifier::text AS system_identifier, d.oid::bigint AS database_oid,
++    ((EXTRACT(EPOCH FROM pg_catalog.pg_postmaster_start_time()) * 1000000)::bigint)::text AS started_us,
++    NOT pg_catalog.pg_is_in_recovery() AND pg_catalog.inet_server_addr() IS NULL AS local_primary,
++    pg_catalog.current_setting('transaction_isolation') AS isolation,
++    pg_catalog.current_setting('transaction_read_only') = 'on' AS read_only,
++    pg_catalog.current_setting('row_security') = 'on' AS rls_enabled,
++    pg_catalog.pg_current_xact_id_if_assigned()::text AS reader_xid,
++    pg_catalog.pg_xact_status($2::xid8) AS claim_status,
++    pg_catalog.pg_visible_in_snapshot($2::xid8, pg_catalog.pg_current_snapshot()) AS claim_visible
++  FROM pg_catalog.pg_stat_activity a
++  CROSS JOIN pg_catalog.pg_database d
++  CROSS JOIN pg_catalog.pg_control_system() s
++  WHERE a.pid = pg_catalog.pg_backend_pid() AND d.datname = pg_catalog.current_database()
++), admission AS MATERIALIZED (
++  SELECT peer.*, (
++    login = $3::text AND direct_login AND database_oid = $4::oid::bigint
++    AND pid <> $5::integer AND connection_id <> $6::text
++    AND system_identifier = $7::text AND started_us = $8::text AND local_primary
++    AND isolation = 'repeatable read' AND read_only AND rls_enabled AND reader_xid IS NULL
++    AND claim_status = 'committed' AND claim_visible
++  ) IS TRUE AS admitted
++  FROM peer
++)
++SELECT admitted, pg_catalog.to_jsonb(admission)::text,
++  CASE WHEN admitted THEN private.postona_x_issued_run_recovery_v1($1::uuid,$2::xid8)::text END,
++  CASE WHEN admitted THEN private.postona_x_issued_run_evidence_read_v1($1::uuid,$2::xid8)::text END
++FROM admission`;
++
++function objectFromText(value: unknown): Record<string, unknown> | null {
++  if (typeof value !== "string") return null;
++  const parsed: unknown = JSON.parse(value);
++  return parsed && typeof parsed === "object" && !Array.isArray(parsed)
++    ? parsed as Record<string, unknown>
++    : null;
++}
++
++/** Compare the two owner projections from one independent physical read transaction. */
++export async function matchesA09IssuanceRecoveryOnce(
++  key: ReadArgs[0],
++  writer: ReadArgs[1],
++  pending: Readonly<{ runId: string; occurrenceId: string; consentId: string }>,
++  readerLogin: string,
++  transport: A09IssuanceRecoveryTransport | null,
++): Promise<boolean> {
++  if (
++    transport?.mode !== "offline-issuance-recovery" ||
++    transport.clusterSha256 !== writer.clusterSha256 ||
++    readerLogin !== READER_LOGIN || readerLogin === writer.writerLogin ||
++    writer.backendPid > 2147483647 ||
++    !/^[1-9][0-9]{0,9}:[1-9][0-9]{0,19}$/u.test(writer.writerConnectionId) ||
++    !writer.writerConnectionId.startsWith(`${writer.backendPid}:`)
++  ) return false;
++
++  const origin = writer.issuanceRecoveryOrigin;
++  if (
++    !origin ||
++    typeof origin.systemIdentifier !== "string" ||
++    typeof origin.postmasterStartedAtUs !== "string" ||
++    !POSITIVE_TEXT.test(origin.systemIdentifier) ||
++    !POSITIVE_TEXT.test(origin.postmasterStartedAtUs) ||
++    !UUID.test(origin.ownerId) || !UUID.test(origin.receiptId) ||
++    !/^[0-9a-f]{64}$/u.test(origin.connectionGeneration) ||
++    ![origin.workspaceId, origin.accountId, origin.providerUserId].every((s) =>
++      typeof s === "string" && s.length > 0
++    )
++  ) return false;
++
++  const { systemIdentifier, postmasterStartedAtUs } = origin;
++  const bindings = [
++    key.scheduleBindingId,
++    writer.claimXid,
++    readerLogin,
++    writer.databaseOid,
++    writer.backendPid,
++    writer.writerConnectionId,
++    systemIdentifier,
++    postmasterStartedAtUs,
++  ];
++  // Capture these trusted pins before yielding to the driver.
++  const expected = {
++    scheduleBindingId: key.scheduleBindingId,
++    runId: pending.runId,
++    occurrenceId: pending.occurrenceId,
++    consentId: pending.consentId,
++    claimXid: writer.claimXid,
++    receiptId: origin.receiptId,
++    ownerId: origin.ownerId,
++    workspaceId: origin.workspaceId,
++    accountId: origin.accountId,
++    providerUserId: origin.providerUserId,
++    connectionGeneration: origin.connectionGeneration,
++  };
++  const lease = await transport.borrow();
++  try {
++    if (lease.readyForQuery !== "I") return false;
++    await lease.client.queryArray({ text: BEGIN });
++    try {
++      const { rows } = await lease.client.queryArray({
++        text: READ,
++        args: bindings,
++      });
++      if (rows.length !== 1 || rows[0].length !== 4 || rows[0][0] !== true) {
++        return false;
++      }
++      const [, peerJson, g5Json, g3Json] = rows[0];
++      const peer = objectFromText(peerJson);
++      if (
++        !peer || peer.admitted !== true || peer.login !== readerLogin ||
++        peer.direct_login !== true ||
++        peer.database_oid !== writer.databaseOid ||
++        peer.system_identifier !== systemIdentifier ||
++        peer.started_us !== postmasterStartedAtUs ||
++        peer.local_primary !== true ||
++        typeof peer.pid !== "number" || !Number.isInteger(peer.pid) ||
++        peer.pid <= 0 || peer.pid > 2147483647 ||
++        peer.pid === writer.backendPid ||
++        typeof peer.connection_id !== "string" ||
++        !/^[1-9][0-9]{0,9}:[1-9][0-9]{0,19}$/u.test(peer.connection_id) ||
++        !peer.connection_id.startsWith(`${peer.pid}:`) ||
++        peer.connection_id === writer.writerConnectionId ||
++        peer.isolation !== "repeatable read" || peer.read_only !== true ||
++        peer.rls_enabled !== true ||
++        peer.reader_xid !== null || peer.claim_status !== "committed" ||
++        peer.claim_visible !== true
++      ) return false;
++
++      const g5 = objectFromText(g5Json);
++      const g3 = objectFromText(g3Json);
++      if (
++        !g5 || !g3 || g3.writerPid !== writer.backendPid ||
++        g3.writerLogin !== writer.writerLogin ||
++        !isDailyWriterXid(g5.receiptXid) || g5.receiptXid === writer.claimXid ||
++        [g5.receiptId, g5.generationRunId, g5.generationOccurrenceId].includes(
++          pending.runId,
++        ) ||
++        ![g5.generationRunId, g5.generationOccurrenceId, g5.approvalId].every((
++          id,
++        ) => typeof id === "string" && UUID.test(id)) ||
++        typeof g5.lifecycleVersion !== "string" ||
++        !POSITIVE_TEXT.test(g5.lifecycleVersion)
++      ) return false;
++
++      const shared = {
++        ...expected,
++        receiptXid: g5.receiptXid,
++        generationRunId: g5.generationRunId,
++        generationOccurrenceId: g5.generationOccurrenceId,
++        approvalId: g5.approvalId,
++        lifecycleVersion: g5.lifecycleVersion,
++      };
++      return Object.keys(g5).length === Object.keys(shared).length &&
++        Object.keys(g3).length === Object.keys(shared).length + 2 &&
++        Object.entries(shared).every(([field, value]) =>
++          g5[field] === value && g3[field] === value
++        );
++    } finally {
++      await lease.client.queryArray({ text: "ROLLBACK" });
++    }
++  } finally {
++    await lease.discard();
++  }
++}
+diff --git a/supabase/candidates/postona_ai_personal_save/personal-daily-a09-issuance-recovery_test.ts b/supabase/candidates/postona_ai_personal_save/personal-daily-a09-issuance-recovery_test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..b41fae570aff4600c2dbe14fbaffca3ab7dc9986
+--- /dev/null
++++ b/supabase/candidates/postona_ai_personal_save/personal-daily-a09-issuance-recovery_test.ts
+@@ -0,0 +1,314 @@
++import type { PgQueryClient } from "../../functions/_shared/postona_reservations/postgres_db.ts";
++import type { A09IssuanceRecoveryTransport } from "./personal-daily-a09-issuance-recovery.NON_APPLY.ts";
++import {
++  type BoundA09XClaim,
++  runBoundA09XClaimJob,
++} from "./personal-daily-a09-worker.NON_APPLY.ts";
++
++const key = { scheduleBindingId: "11111111-1111-4111-8111-111111111111" };
++const otherId = "99999999-9999-4999-8999-999999999999";
++const row = {
++  runId: "22222222-2222-4222-8222-222222222222",
++  occurrenceId: "33333333-3333-4333-8333-333333333333",
++  consentId: "44444444-4444-4444-8444-444444444444",
++  scheduledAt: "2026-12-12T01:00:00.000Z",
++  settingsVersion: "7",
++  revocationVersion: "3",
++  budgetSlot: 2,
++};
++const origin = {
++  systemIdentifier: "987654321",
++  postmasterStartedAtUs: "6543000",
++  ownerId: "55555555-5555-4555-8555-555555555555",
++  workspaceId: "fixture_workspace",
++  accountId: "fixture_account",
++  providerUserId: "fixture_x",
++  connectionGeneration: "b".repeat(64),
++  receiptId: "66666666-6666-4666-8666-666666666666",
++};
++const writer = {
++  clusterSha256: "a".repeat(64),
++  databaseOid: 11,
++  backendPid: 10,
++  claimXid: "1234",
++  writerLogin: "fixture_claim",
++  writerConnectionId: "10:100000001",
++  issuanceRecoveryOrigin: origin,
++};
++const readerLogin = "postona_x_issuance_recovery_reader";
++const peer = {
++  admitted: true,
++  direct_login: true,
++  login: readerLogin,
++  database_oid: writer.databaseOid,
++  pid: 20,
++  connection_id: "20:100000002",
++  system_identifier: origin.systemIdentifier,
++  started_us: origin.postmasterStartedAtUs,
++  local_primary: true,
++  isolation: "repeatable read",
++  read_only: true,
++  rls_enabled: true,
++  reader_xid: null,
++  claim_status: "committed",
++  claim_visible: true,
++};
++const g5 = {
++  ...key,
++  runId: row.runId,
++  occurrenceId: row.occurrenceId,
++  consentId: row.consentId,
++  claimXid: writer.claimXid,
++  ownerId: origin.ownerId,
++  workspaceId: origin.workspaceId,
++  accountId: origin.accountId,
++  providerUserId: origin.providerUserId,
++  connectionGeneration: origin.connectionGeneration,
++  receiptId: origin.receiptId,
++  receiptXid: "1201",
++  generationRunId: "77777777-7777-4777-8777-777777777777",
++  generationOccurrenceId: "88888888-8888-4888-8888-888888888888",
++  approvalId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
++  lifecycleVersion: "4",
++};
++const g3 = {
++  ...g5,
++  writerPid: writer.backendPid,
++  writerLogin: writer.writerLogin,
++};
++const begin = "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY";
++
++function same(actual: unknown, expected: unknown) {
++  if (JSON.stringify(actual) !== JSON.stringify(expected)) {
++    throw new Error(`Unexpected test result: ${JSON.stringify(actual)}`);
++  }
++}
++
++function wire(
++  first: unknown = g5,
++  second: unknown = g3,
++  observation: unknown = peer,
++) {
++  return [[
++    true,
++    JSON.stringify(observation),
++    first === null ? null : JSON.stringify(first),
++    second === null ? null : JSON.stringify(second),
++  ]];
++}
++
++type Claim = Awaited<ReturnType<BoundA09XClaim["claimOnce"]>>;
++function capture(
++  result: unknown[][] | Error = wire(),
++  endError = false,
++  claim: Claim = {
++    kind: "inserted_pending_commit",
++    key,
++    row,
++    writer,
++    commit: { kind: "reply_unknown" },
++  },
++) {
++  const queries: Parameters<PgQueryClient["queryArray"]>[0][] = [];
++  const counts = { claim: 0, borrow: 0, release: 0, fallback: 0, effect: 0 };
++  const noEffect = () => counts.effect++;
++  const transport: A09IssuanceRecoveryTransport = {
++    mode: "offline-issuance-recovery",
++    clusterSha256: writer.clusterSha256,
++    async borrow() {
++      counts.borrow++;
++      return {
++        readyForQuery: "I",
++        async discard() {
++          counts.release++;
++        },
++        client: {
++          async queryArray(query) {
++            queries.push(query);
++            if (query.text === "ROLLBACK" && endError) {
++              throw new Error("simulated rollback failure");
++            }
++            if (query.text === begin || query.text === "ROLLBACK") {
++              return { rows: [] };
++            }
++            if (result instanceof Error) throw result;
++            return { rows: result };
++          },
++        },
++      };
++    },
++  };
++  const binding = {
++    mode: "simulated",
++    clusterSha256: writer.clusterSha256,
++    claimLogin: writer.writerLogin,
++    independentReaderLogin: readerLogin,
++    databaseOid: writer.databaseOid,
++    issuanceRecovery: transport,
++    async claimOnce() {
++      counts.claim++;
++      return claim;
++    },
++    stage09ClaimXid: {
++      mode: "offline-claim-xid",
++      async readOnce() {
++        counts.fallback++;
++        throw new Error("older reader used after a pair read");
++      },
++    },
++    issue: noEffect,
++    consume: noEffect,
++    save: noEffect,
++    send: noEffect,
++  } satisfies BoundA09XClaim & Record<string, unknown>;
++  return { binding, queries, counts };
++}
++
++function once(trace: ReturnType<typeof capture>) {
++  same(trace.counts, {
++    claim: 1,
++    borrow: 1,
++    release: 1,
++    fallback: 0,
++    effect: 0,
++  });
++  same(trace.queries.length, 3);
++  same(trace.queries[0].text, begin);
++  same(trace.queries[2].text, "ROLLBACK");
++}
++
++Deno.test("G5 and G3 run in one guarded statement for the original schedule and claim XID", async () => {
++  const trace = capture();
++  same(await runBoundA09XClaimJob(key, trace.binding), {
++    kind: "recovered_existing",
++    runId: row.runId,
++    occurrenceId: row.occurrenceId,
++  });
++  once(trace);
++  const statement = trace.queries[1];
++  same(statement.args, [
++    key.scheduleBindingId,
++    writer.claimXid,
++    readerLogin,
++    writer.databaseOid,
++    writer.backendPid,
++    writer.writerConnectionId,
++    origin.systemIdentifier,
++    origin.postmasterStartedAtUs,
++  ]);
++  for (
++    const fragment of [
++      "pg_catalog.pg_xact_status($2::xid8)",
++      "pg_catalog.pg_visible_in_snapshot($2::xid8, pg_catalog.pg_current_snapshot())",
++      "pid <> $5::integer AND connection_id <> $6::text",
++      "system_identifier = $7::text AND started_us = $8::text AND local_primary",
++      "isolation = 'repeatable read' AND read_only AND rls_enabled AND reader_xid IS NULL",
++      "CASE WHEN admitted THEN private.postona_x_issued_run_recovery_v1($1::uuid,$2::xid8)",
++      "CASE WHEN admitted THEN private.postona_x_issued_run_evidence_read_v1($1::uuid,$2::xid8)",
++    ]
++  ) {
++    same(statement.text.split(fragment).length, 2);
++  }
++});
++
++Deno.test("missing, mismatched or stale proofs stay unknown with no fallback", async () => {
++  for (
++    const result of [
++      [],
++      wire(null),
++      wire(g5, null),
++      wire({ ...g5, claimXid: "1233" }),
++      wire(g5, { ...g3, scheduleBindingId: otherId }),
++      wire(g5, { ...g3, runId: otherId }),
++      wire(g5, { ...g3, ownerId: otherId }),
++      wire(g5, { ...g3, accountId: "other_account" }),
++      wire(g5, { ...g3, receiptId: otherId }),
++      wire(g5, { ...g3, receiptXid: "1200" }),
++      wire(g5, { ...g3, connectionGeneration: "f".repeat(64) }),
++      wire(g5, { ...g3, writerPid: 99 }),
++      wire({ ...g5, claimXid: "1233" }, { ...g3, claimXid: "1233" }),
++      wire({ ...g5, ownerId: otherId }, { ...g3, ownerId: otherId }),
++    ]
++  ) {
++    const trace = capture(result);
++    same(await runBoundA09XClaimJob(key, trace.binding), { kind: "unknown" });
++    once(trace);
++  }
++});
++
++Deno.test("reader identity, server generation, commit status and visibility remain binding", async () => {
++  for (
++    const changes of [
++      { login: writer.writerLogin },
++      { pid: writer.backendPid },
++      { connection_id: writer.writerConnectionId },
++      { direct_login: false },
++      { reader_xid: writer.claimXid },
++      { database_oid: 13 },
++      { system_identifier: "789" },
++      { started_us: "1234" },
++      { local_primary: false },
++      { claim_status: "aborted" },
++      { claim_status: null },
++      { claim_visible: false },
++      { read_only: false },
++      { isolation: "read committed" },
++      { rls_enabled: false },
++    ]
++  ) {
++    const trace = capture(wire(g5, g3, { ...peer, ...changes }));
++    same(await runBoundA09XClaimJob(key, trace.binding), { kind: "unknown" });
++    once(trace);
++  }
++});
++
++Deno.test("unbound or ordinary existing claims do not borrow and transport failures do not retry", async () => {
++  const unbound = capture();
++  same(
++    await runBoundA09XClaimJob(key, {
++      ...unbound.binding,
++      issuanceRecovery: null,
++    }),
++    { kind: "unknown" },
++  );
++  same(unbound.counts, {
++    claim: 1,
++    borrow: 0,
++    release: 0,
++    fallback: 0,
++    effect: 0,
++  });
++  const originMissing = capture(wire(), false, {
++    kind: "inserted_pending_commit",
++    key,
++    row,
++    writer: { ...writer, issuanceRecoveryOrigin: undefined },
++    commit: { kind: "reply_unknown" },
++  });
++  same(await runBoundA09XClaimJob(key, originMissing.binding), {
++    kind: "unknown",
++  });
++  same(originMissing.counts, unbound.counts);
++  const existing = capture(wire(), false, { kind: "existing", key, row });
++  same(await runBoundA09XClaimJob(key, existing.binding), {
++    kind: "existing",
++    runId: row.runId,
++    occurrenceId: row.occurrenceId,
++  });
++  same(existing.counts, {
++    claim: 1,
++    borrow: 0,
++    release: 0,
++    fallback: 0,
++    effect: 0,
++  });
++  for (
++    const trace of [
++      capture(new Error("candidate not installed")),
++      capture(wire(), true),
++    ]
++  ) {
++    same(await runBoundA09XClaimJob(key, trace.binding), { kind: "unknown" });
++    once(trace);
++  }
++});
+diff --git a/supabase/candidates/postona_ai_personal_save/personal-daily-a09-worker.NON_APPLY.ts b/supabase/candidates/postona_ai_personal_save/personal-daily-a09-worker.NON_APPLY.ts
+index 2c0834718f5370f8eaeb4b51aca38d732c2979f6..c7cba20469be87f2685b3de532503dd57e6e8f4e 100644
+--- a/supabase/candidates/postona_ai_personal_save/personal-daily-a09-worker.NON_APPLY.ts
++++ b/supabase/candidates/postona_ai_personal_save/personal-daily-a09-worker.NON_APPLY.ts
+@@ -1,6 +1,11 @@
+ // Isolated A09 worker entry. No ordinary X worker, HTTP sender or status
+ // lookup can enter this path or produce a fresh start acknowledgment.
+ import { bindA09LibpqMockOnly } from "./personal-daily-a09-libpq.NON_APPLY.ts";
++import {
++  type A09IssuanceRecoveryOrigin,
++  type A09IssuanceRecoveryTransport,
++  matchesA09IssuanceRecoveryOnce,
++} from "./personal-daily-a09-issuance-recovery.NON_APPLY.ts";
+ import {
+   type A09Stage09ClaimXidReader,
+   matchesStage09ClaimXidOnce,
+@@ -78,6 +83,7 @@ type ClaimWriter = Readonly<{
+   claimXid: string;
+   writerLogin: string;
+   writerConnectionId: string;
++  issuanceRecoveryOrigin?: A09IssuanceRecoveryOrigin;
+ }>;
+ type ClaimCommitAck = Readonly<{
+   commandTag: string;
+@@ -117,6 +123,7 @@ export type BoundA09XClaim = Readonly<{
+   claimLogin: string;
+   independentReaderLogin: string;
+   claimOnce(key: ClaimKey): Promise<ClaimObservation>;
++  issuanceRecovery?: A09IssuanceRecoveryTransport | null;
+   stage09ClaimXid?: A09Stage09ClaimXidReader | null;
+   stage09Projection?: A09Stage09ProjectionTransport | null;
+   readCommittedOnce?(
+@@ -204,6 +211,17 @@ export async function runBoundA09XClaimJob(
+       return { kind: "new_claim_acknowledged", runId, occurrenceId };
+     }
+     if (result.commit.kind !== "reply_unknown") return { kind: "unknown" };
++    if (binding.issuanceRecovery !== undefined) {
++      const matched = await matchesA09IssuanceRecoveryOnce(
++        key,
++        writer,
++        row,
++        independentReaderLogin,
++        binding.issuanceRecovery,
++      );
++      if (!matched) return { kind: "unknown" };
++      return { kind: "recovered_existing", runId, occurrenceId };
++    }
+     if (binding.stage09ClaimXid !== undefined) {
+       const matched = await matchesStage09ClaimXidOnce(
+         key,

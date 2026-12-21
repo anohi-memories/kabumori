@@ -1,0 +1,10 @@
+test_even_complete_shape_is_never_permission (test_check.Gate) ... ok
+test_partial12_and_initializer_substitution (test_check.Gate) ... ok
+test_real_archived_evidence_is_hold (test_check.Gate) ... ok
+test_remove_each_dependency (test_check.Gate) ... ok
+test_unrelated_restore (test_check.Gate) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.000s
+
+OK

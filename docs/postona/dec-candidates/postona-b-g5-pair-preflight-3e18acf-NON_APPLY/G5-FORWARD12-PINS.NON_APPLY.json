@@ -1,0 +1,54 @@
+{
+  "state": "HOLD_NON_APPLY",
+  "authorizes_execution": false,
+  "execution_sql_sha256": null,
+  "physical_pg17": "NOT_RUN",
+  "review_sql": {
+    "path": "sql/12-g5-orchestrate.NON_APPLY.sql",
+    "bytes": 6115,
+    "blob": "d1bdb7da0cd91961dc2193a774765b994ac5c009",
+    "sha256": "f251dff0f3b63f2c9272cdb5eb2ddaecf157a7f06bbba62b41ed6bbfb5ead0a4"
+  },
+  "authorization_sources": [
+    {
+      "commit": "21a5cad4b71de63265db8517da93c6efc60cdde8",
+      "path": "supabase/migrations/20261012130000_common_account_core_service_fence.sql",
+      "bytes": 15177,
+      "blob": "455b9a6c13beaab8a25dc018d25d966d6e77a240",
+      "sha256": "88dd4507b9b2c2d07d9c9d03fd1853d470fcbedf2c06d778a0d94a5d2e8a40e0",
+      "function": "account_lifecycle_service_state_refusal",
+      "prosrc_sha256": "bf0f49823a1de26cad2f5fc264c3fe1ab2d6020e455f7886154bf308e3253b3a"
+    },
+    {
+      "commit": "9846c0f062626db1dd4d9e8c10d5b1573e7f4982",
+      "path": "supabase/candidates/postona_personal_mvp_auth/MVP_INSTALL.sql",
+      "bytes": 63158,
+      "blob": "eebaabf2629575901947c0664d6f0002526d3273",
+      "sha256": "e7294e84f3a62fbe17cd6d94fed989f13f03ce6b6f7fafa0fe86e9c318e277b2",
+      "function": "postona_personal_worker_verdict",
+      "prosrc_sha256": "25f2aff5e334502eeaac66c2f17c66883f1f945705a0cd4971dea73b0e6a529e"
+    },
+    {
+      "commit": "21a5cad4b71de63265db8517da93c6efc60cdde8",
+      "path": "supabase/migrations/20261001150000_common_account_lifecycle_foundation.sql",
+      "bytes": 79352,
+      "blob": "203574b8db1a454b96b694272a6e2e7efe40145e",
+      "sha256": "e632214b5602c12ee73d9a7475af36791138099a1a7fdba7e8fb521afc01cde3",
+      "function": "account_lifecycle_lock",
+      "prosrc_sha256": "fc6e8c2f083a832c3819903c7dd002deef082f2eacd689c7a0162c56350d7597"
+    }
+  ],
+  "design_review": {
+    "head": "dccb7988b10d566f36527d55d202fa77b3ec6d21",
+    "comment_id": 7532898207
+  },
+  "blocked_daily_dependencies": [
+    "fixed 07-g5-connect definition, caller and owner",
+    "immutable daily shared receipt and approvals, all relevant writers and lock order",
+    "durable consent/state source, writer coverage and ownership",
+    "verified daily binding and handoffs to Common Stop, G4 and G3",
+    "complete stage 12 postona_x_generation_context_lock_v1 expected by G3 13; 98b and X disconnect remain unconnected"
+  ],
+  "adapter_prosrc_sha256": "b1157de7d83072108f809347adcafed06fcd7bbe62b1b6d79e6a78f837e8dbfe",
+  "scope": "authorization_component_only"
+}
