@@ -230,6 +230,89 @@ $$;
 REVOKE ALL ON FUNCTION postona_ai.set_enabled_v2(text,text,boolean) FROM PUBLIC,anon,authenticated,service_role;
 ALTER FUNCTION postona_ai.set_enabled_v2(text,text,boolean) OWNER TO postona_ai_g5_owner;
 
+-- §13.5.9: the one explicitly approved WORLD_OWNER function. Only the
+-- matching row is locked, no account document or credentials are returned.
+CREATE FUNCTION postona_ai.social_account_share_lock_v2(p_brand text,p_provider text,p_social_account_id text)
+RETURNS boolean LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = '' SET lock_timeout = '3s' AS $$
+BEGIN
+  PERFORM 1 FROM public.social_accounts WHERE id=p_social_account_id AND brand_id=p_brand AND platform=p_provider FOR SHARE;
+  RETURN FOUND;
+END;
+$$;
+REVOKE ALL ON FUNCTION postona_ai.social_account_share_lock_v2(text,text,text) FROM PUBLIC,anon,authenticated,service_role,postona_resv_api,postona_resv_worker;
+
+CREATE FUNCTION postona_ai.grant_consent_v2(p_brand text,p_provider text,p_expected_settings_version bigint,p_terms_sha256 text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' SET lock_timeout = '3s' AS $$
+DECLARE
+  v_user uuid:=auth.uid();
+  v_account public.common_accounts;
+  v_settings postona_ai.settings_v2;
+  v_stop jsonb;
+  v_social text;
+  v_generation text;
+  v_next bigint;
+  v_id uuid;
+BEGIN
+  IF p_provider IS NULL OR p_provider NOT IN ('x','threads') OR p_terms_sha256 IS NULL OR p_terms_sha256 !~ '^[0-9a-f]{64}$'
+    THEN RETURN jsonb_build_object('code','INVALID_ARGUMENT'); END IF;
+  IF v_user IS NULL THEN RETURN jsonb_build_object('code','NOT_OWNER'); END IF;
+  v_account:=private.account_lifecycle_lock(v_user,false);
+  IF private.account_lifecycle_brand_owner(p_brand) IS DISTINCT FROM v_user THEN RETURN jsonb_build_object('code','NOT_OWNER'); END IF;
+  IF v_account.status IS DISTINCT FROM 'active' THEN RETURN jsonb_build_object('code','ACCOUNT_NOT_ACTIVE'); END IF;
+  PERFORM postona_ai.initialize_controls_v2(v_user,p_brand);
+  v_stop:=postona_ai.stop_lock_v2(v_user,p_brand,p_provider);
+  IF (v_stop->>'stopped')::boolean IS DISTINCT FROM false THEN RETURN jsonb_build_object('code','STOPPED'); END IF;
+  PERFORM 1 FROM postona_ai.consents_v2 WHERE user_id=v_user AND brand_id=p_brand AND provider=p_provider AND revoked_at IS NULL FOR UPDATE;
+  SELECT * INTO v_settings FROM postona_ai.settings_v2 WHERE user_id=v_user AND brand_id=p_brand AND provider=p_provider FOR SHARE;
+  IF NOT FOUND OR v_settings.settings_version IS DISTINCT FROM p_expected_settings_version THEN
+    RETURN jsonb_build_object('code','SETTINGS_VERSION_MISMATCH');
+  END IF;
+  SELECT id INTO v_social FROM public.social_accounts WHERE brand_id=p_brand AND platform=p_provider
+    AND (v_settings.social_account_id IS NULL OR id=v_settings.social_account_id);
+  IF v_social IS NULL OR NOT postona_ai.social_account_share_lock_v2(p_brand,p_provider,v_social) THEN
+    RETURN jsonb_build_object('code','ACCOUNT_NOT_CONNECTED');
+  END IF;
+  -- The generation reader is deliberately a subsequent statement.
+  IF p_provider='x' THEN
+    v_generation:=postona_x_resv.x_credential_generation(v_social);
+    IF NOT postona_x_resv.g4_x_account_verified(v_user,v_social) THEN RETURN jsonb_build_object('code','ACCOUNT_NOT_CONNECTED'); END IF;
+  ELSE
+    v_generation:=postona_threads_resv.threads_credential_generation(v_social);
+    IF NOT postona_threads_resv.g4_threads_account_verified(v_user,v_social) THEN RETURN jsonb_build_object('code','ACCOUNT_NOT_CONNECTED'); END IF;
+  END IF;
+  IF v_generation IS NULL OR v_generation !~ '^[0-9a-f]{64}$'
+    OR NOT EXISTS(SELECT 1 FROM public.social_accounts WHERE id=v_social AND connection_status='identity_verified'
+       AND verified_at IS NOT NULL AND platform_user_id IS NOT NULL AND publish_enabled AND last_connection_error_code IS NULL)
+    THEN RETURN jsonb_build_object('code','ACCOUNT_NOT_CONNECTED'); END IF;
+  SELECT coalesce(max(consent_generation),0)+1 INTO v_next FROM postona_ai.consents_v2
+    WHERE user_id=v_user AND brand_id=p_brand AND provider=p_provider;
+  UPDATE postona_ai.consents_v2 SET revoked_at=clock_timestamp(),revoke_reason='user_revoked'
+    WHERE user_id=v_user AND brand_id=p_brand AND provider=p_provider AND revoked_at IS NULL;
+  INSERT INTO postona_ai.consents_v2(user_id,brand_id,provider,consent_generation,settings_version,social_account_id,credential_generation,terms_sha256)
+  VALUES(v_user,p_brand,p_provider,v_next,v_settings.settings_version,v_social,v_generation,p_terms_sha256) RETURNING id INTO v_id;
+  RETURN jsonb_build_object('code','ok','consentId',v_id,'consentGeneration',v_next,'settingsVersion',v_settings.settings_version);
+END;
+$$;
+REVOKE ALL ON FUNCTION postona_ai.grant_consent_v2(text,text,bigint,text) FROM PUBLIC,anon,authenticated,service_role;
+ALTER FUNCTION postona_ai.grant_consent_v2(text,text,bigint,text) OWNER TO postona_ai_g5_owner;
+
+CREATE FUNCTION postona_ai.update_settings_with_consent_v2(p_brand text,p_provider text,p_settings jsonb,p_expected_settings_version bigint,p_terms_sha256 text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' SET lock_timeout = '3s' AS $$
+DECLARE v_result jsonb;
+BEGIN
+  -- A refusal of the consent must undo the settings change as well. I1
+  -- serializes both calls, whose earlier row locks are already held.
+  v_result:=postona_ai.update_settings_v2(p_brand,p_provider,p_settings,p_expected_settings_version);
+  IF v_result->>'code' IS DISTINCT FROM 'ok' THEN RAISE SQLSTATE 'P2202'; END IF;
+  v_result:=postona_ai.grant_consent_v2(p_brand,p_provider,(v_result->>'settingsVersion')::bigint,p_terms_sha256);
+  IF v_result->>'code' IS DISTINCT FROM 'ok' THEN RAISE SQLSTATE 'P2202'; END IF;
+  RETURN v_result;
+EXCEPTION WHEN SQLSTATE 'P2202' THEN RETURN v_result;
+END;
+$$;
+REVOKE ALL ON FUNCTION postona_ai.update_settings_with_consent_v2(text,text,jsonb,bigint,text) FROM PUBLIC,anon,authenticated,service_role;
+ALTER FUNCTION postona_ai.update_settings_with_consent_v2(text,text,jsonb,bigint,text) OWNER TO postona_ai_g5_owner;
+
 REVOKE CREATE ON SCHEMA postona_ai FROM postona_ai_g5_owner;
 REVOKE SET OPTION FOR postona_ai_g5_owner FROM CURRENT_USER;
 COMMIT;

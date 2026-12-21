@@ -36,4 +36,18 @@ GRANT EXECUTE ON FUNCTION postona_ai.lock_context_v2(uuid) TO postona_ai_g3_owne
 GRANT EXECUTE ON FUNCTION postona_ai.update_settings_v2(text,text,jsonb,bigint),postona_ai.set_enabled_v2(text,text,boolean) TO authenticated;
 RESET ROLE;
 REVOKE SET OPTION FOR postona_ai_g5_owner FROM CURRENT_USER;
+GRANT USAGE ON SCHEMA postona_x_resv,postona_threads_resv TO postona_ai_g5_owner,postona_ai_g4_owner;
+GRANT EXECUTE ON FUNCTION postona_x_resv.x_credential_generation(text),postona_threads_resv.threads_credential_generation(text)
+  TO postona_ai_g5_owner,postona_ai_g4_owner;
+GRANT EXECUTE ON FUNCTION postona_x_resv.g4_x_account_verified(uuid,text),postona_threads_resv.g4_threads_account_verified(uuid,text)
+  TO postona_ai_g5_owner,postona_ai_g4_owner;
+GRANT SELECT (id,brand_id,platform,connection_status,verified_at,platform_user_id,publish_enabled,last_connection_error_code)
+  ON public.social_accounts TO postona_ai_g5_owner;
+GRANT EXECUTE ON FUNCTION postona_ai.social_account_share_lock_v2(text,text,text) TO postona_ai_g5_owner,postona_ai_g4_owner;
+GRANT postona_ai_g5_owner TO CURRENT_USER WITH INHERIT FALSE, SET TRUE;
+SET LOCAL ROLE postona_ai_g5_owner;
+GRANT EXECUTE ON FUNCTION postona_ai.grant_consent_v2(text,text,bigint,text),
+  postona_ai.update_settings_with_consent_v2(text,text,jsonb,bigint,text) TO authenticated;
+RESET ROLE;
+REVOKE SET OPTION FOR postona_ai_g5_owner FROM CURRENT_USER;
 COMMIT;

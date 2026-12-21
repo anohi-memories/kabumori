@@ -13,7 +13,10 @@ END;
 $$;
 
 GRANT postona_ai_g5_owner TO CURRENT_USER WITH INHERIT FALSE, SET TRUE;
+DROP FUNCTION postona_ai.social_account_share_lock_v2(text,text,text);
 SET LOCAL ROLE postona_ai_g5_owner;
+DROP FUNCTION postona_ai.update_settings_with_consent_v2(text,text,jsonb,bigint,text);
+DROP FUNCTION postona_ai.grant_consent_v2(text,text,bigint,text);
 DROP FUNCTION postona_ai.set_enabled_v2(text,text,boolean);
 DROP FUNCTION postona_ai.update_settings_v2(text,text,jsonb,bigint);
 DROP FUNCTION postona_ai.lock_context_v2(uuid);
