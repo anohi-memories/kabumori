@@ -138,3 +138,7 @@
 | postona-personal-v2-save-observation-cd66bde2-review-7297413299/packet/DIFF.patch | b/supabase/candidates/postona_ai_autopilot_offline/automation.ts; b/supabase/candidates/postona_ai_g5_consent/qa_publish_band_settings_test.ts | `47435683ddc08620afe6c014516614770f63868fa5e85b15248dd3f94c5c52ba` |
 
 全分類と個々のパッチの原本は INVENTORY.md を参照。未確認の入れ子git statusと全アーカイブ展開は残課題。
+
+## H2との重複確認（追記指示 issuecomment-7898734653）
+
+H2 HEAD `db1475d4a595d862ac1086fadfb65e17e0b7a4f7` の基点からの差分・未コミット・未追跡と `docs/postona/dec-candidates/PROVENANCE.md` を照合。H2のapp側2パスは `apps/social-mobile/src/domain/reservation-flow.ts` と `apps/social-mobile/src/domain/schedule-planner.ts`。H5の26パスと交差0。H2の今後の変更はH1統合時に再確認する。
