@@ -50,4 +50,35 @@ GRANT EXECUTE ON FUNCTION postona_ai.grant_consent_v2(text,text,bigint,text),
   postona_ai.update_settings_with_consent_v2(text,text,jsonb,bigint,text) TO authenticated;
 RESET ROLE;
 REVOKE SET OPTION FOR postona_ai_g5_owner FROM CURRENT_USER;
+GRANT USAGE ON SCHEMA postona_x_resv,postona_threads_resv TO postona_ai_g3_owner;
+GRANT INSERT (user_id,brand_id,social_account_id,client_batch_id,revision,mode,origin,time_zone,payload_sha256), SELECT (id)
+  ON postona_x_resv.batches TO postona_ai_g3_owner;
+GRANT INSERT (id,batch_id,user_id,brand_id,social_account_id,draft_id,position,origin,mode,scheduled_at,fixed,consent_state,expires_at,bound_lifecycle_version,ai_run_id),
+  SELECT (id,user_id,brand_id,social_account_id,origin,scheduled_at,status,expires_at,lease_token,lease_expires_at,ai_run_id,provider_post_id,outcome_code),
+  UPDATE (status,lease_token,lease_expires_at,claimed_by,provider_post_id,outcome_code,updated_at)
+  ON postona_x_resv.reservations TO postona_ai_g3_owner;
+GRANT INSERT (id,user_id,brand_id,social_account_id,client_request_id,body,content_sha256,scheduled_at,bound_lifecycle_version,ai_run_id),
+  SELECT (id,user_id,brand_id,social_account_id,body,content_sha256,scheduled_at,status,lease_token,lease_expires_at,ai_run_id,provider_post_id,outcome_code),
+  UPDATE (status,lease_token,lease_expires_at,claimed_by,provider_post_id,outcome_code,updated_at,bound_generation,transport)
+  ON postona_threads_resv.reservations TO postona_ai_g3_owner;
+-- Existing reservation RLS is default-deny. The owner role's policy permits
+-- only v2 rows and does not widen access for API or worker roles.
+CREATE POLICY postona_ai_v2_x_owner ON postona_x_resv.reservations TO postona_ai_g3_owner USING (ai_run_id IS NOT NULL) WITH CHECK (ai_run_id IS NOT NULL);
+CREATE POLICY postona_ai_v2_threads_owner ON postona_threads_resv.reservations TO postona_ai_g3_owner USING (ai_run_id IS NOT NULL) WITH CHECK (ai_run_id IS NOT NULL);
+CREATE POLICY postona_ai_v2_batch_owner ON postona_x_resv.batches TO postona_ai_g3_owner USING (origin='ai_generated') WITH CHECK (origin='ai_generated');
+GRANT postona_ai_g3_owner TO CURRENT_USER WITH INHERIT FALSE, SET TRUE;
+SET LOCAL ROLE postona_ai_g3_owner;
+GRANT EXECUTE ON FUNCTION postona_ai.insert_reservation_v2(uuid,text,text,text,uuid,uuid,timestamptz,text,bigint) TO postona_ai_g5_owner;
+RESET ROLE;
+REVOKE SET OPTION FOR postona_ai_g3_owner FROM CURRENT_USER;
+-- Save's advisory count uses only non-sensitive columns. RLS is restricted to
+-- its existing own-brand identity lookup and no direct worker table access.
+GRANT SELECT (user_id,scheduled_at,status) ON postona_x_resv.reservations TO postona_ai_g5_owner;
+CREATE POLICY postona_ai_v2_x_count ON postona_x_resv.reservations FOR SELECT TO postona_ai_g5_owner USING (true);
+GRANT USAGE ON SCHEMA postona_ai TO postona_ai_daily_runner;
+GRANT postona_ai_g5_owner TO CURRENT_USER WITH INHERIT FALSE, SET TRUE;
+SET LOCAL ROLE postona_ai_g5_owner;
+GRANT EXECUTE ON FUNCTION postona_ai.generate_save_v2(uuid,text,timestamptz,jsonb),postona_ai.generate_save_retry_v2(uuid,text,timestamptz,jsonb,xid8) TO postona_ai_daily_runner;
+RESET ROLE;
+REVOKE SET OPTION FOR postona_ai_g5_owner FROM CURRENT_USER;
 COMMIT;
