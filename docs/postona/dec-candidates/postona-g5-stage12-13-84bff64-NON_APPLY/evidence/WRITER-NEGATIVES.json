@@ -1,0 +1,14 @@
+{
+  "authorizes_execution": false,
+  "negative_controls_refused": {
+    "capacity.sql missing": "missing raw input: capacity.sql",
+    "capacity.sql modified": "size, Git blob or SHA-256 mismatch: checks/g5-mock-capacity/sql/01-g5-mock-capacity-forward.NON_APPLY.sql",
+    "durable_confirm_v5.sql missing": "missing raw input: durable_confirm_v5.sql",
+    "durable_confirm_v5.sql modified": "size, Git blob or SHA-256 mismatch: consent-v5-forward.NON_APPLY.sql",
+    "durable_scope_ddl.sql missing": "missing raw input: durable_scope_ddl.sql",
+    "durable_scope_ddl.sql modified": "size, Git blob or SHA-256 mismatch: supabase/candidates/postona_ai_personal_save/durable-consent-forward.NON_APPLY.sql",
+    "fixed_observer.sql missing": "missing raw input: fixed_observer.sql",
+    "fixed_observer.sql modified": "size, Git blob or SHA-256 mismatch: v5-x-fixture-source-forward.NON_APPLY.sql",
+    "intact capacity raw, wrong prosrc pin": "pinned writer prosrc drift: private.postona_ai_mock_capacity_claim_v1"
+  }
+}

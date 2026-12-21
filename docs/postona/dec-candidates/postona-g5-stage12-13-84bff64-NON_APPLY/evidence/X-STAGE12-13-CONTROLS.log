@@ -1,0 +1,7 @@
+fixed sources and both branch traces: exit=0, HOLD_NON_APPLY
+12-projection.sql: exit=1, source SHA-256/Git blob mismatch
+missing.sql: exit=1, No such file
+same/unknown receipt transaction: static mutation refused
+existing rerouted to capacity issuer: static mutation refused
+late G5 lock: static mutation refused
+6 checks (3 CLI invocations, 3 projection controls); physical PG17 NOT_RUN
