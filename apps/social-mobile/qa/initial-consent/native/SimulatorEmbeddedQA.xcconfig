@@ -1,0 +1,10 @@
+// Assign only to a disposable PostonaQADebug application target.
+SUPPORTED_PLATFORMS = iphonesimulator
+SDKROOT = iphonesimulator
+CODE_SIGNING_ALLOWED[sdk=iphonesimulator*] = NO
+CODE_SIGNING_REQUIRED[sdk=iphonesimulator*] = NO
+SWIFT_ACTIVE_COMPILATION_CONDITIONS[sdk=iphonesimulator*] = $(inherited) POSTONA_EMBEDDED_QA
+POSTONA_QA_TARGET[sdk=iphonesimulator*] = g1-consent-history-offline
+POSTONA_QA_SOURCE_TREE[sdk=iphonesimulator*] = 2757b689132d0faacdd23e33befa32fe565d6c4f
+// Supply POSTONA_QA_JS_BUNDLE_SHA256 from the verified bundle receipt.
+POSTONA_QA_SOURCE_HEAD[sdk=iphonesimulator*] = e33f8dc736e1d52785521c647c13cef882e8f310
