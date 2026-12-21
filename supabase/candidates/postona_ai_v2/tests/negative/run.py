@@ -31,30 +31,34 @@ def main():
     parser.add_argument('mutant', choices=[k for k,v in MANIFEST.items() if v['stage']!='client_recovery'])
     parser.add_argument('--up', required=True,type=Path)
     parser.add_argument('--down', required=True,type=Path)
-    parser.add_argument('--prereq-dir', required=True,type=Path)
-    parser.add_argument('--bootstrap-sql', required=True,type=Path)
-    parser.add_argument('--prereq-role', required=True)
-    parser.add_argument('--fixture', type=Path)
+    parser.add_argument('--world-manifest', required=True,type=Path)
+    parser.add_argument('--m2e',action='store_true')
     parser.add_argument('--spec',required=True,type=Path,help='Exact file, before, after, and expected_error for this mutant')
     args=parser.parse_args()
     mutant=MANIFEST[args.mutant]
+    if args.mutant=='N7' and not args.m2e:
+        print(json.dumps({'mutant':'N7','status':'NOT_RUN','reason':'M2e manual claim_due binding pending'}))
+        return 0
     spec=json.loads(args.spec.read_text())
     # An explicit witness distinguishes a contract assertion from failure to
     # bootstrap, compile, connect, or configure the fixture.
     if not isinstance(spec.get('expected_error'),str) or not spec['expected_error']:
         parser.error('provide the independent expected assertion witness')
-    command=[str(HARNESS),str(args.up),'--down',str(args.down),'--prereq-dir',str(args.prereq_dir),
-             '--bootstrap-sql',str(args.bootstrap_sql),'--prereq-role',args.prereq_role,
-             '--expect',str(TESTS/'expected-acl.json'),'--catalog-audit',str(TESTS/'concurrency/acl.py'),'--cleanup']
+    expectation=TESTS/('expected-acl-m2e.json' if args.m2e else 'expected-acl.json')
+    command=[str(HARNESS),str(args.up),'--down',str(args.down),'--world-manifest',str(args.world_manifest),
+             '--expect',str(expectation),'--catalog-audit',str(TESTS/'concurrency/acl.py'),'--cleanup']
     if mutant['stage']=='concurrency':
-        if not args.fixture or not args.fixture.is_file():
-            parser.error('fixture binding required')
         command+=['--concurrency',str(TESTS/'concurrency/run.py'),
-                  '--concurrency-arg=--fixture',f'--concurrency-arg={args.fixture.resolve()}',
                   '--concurrency-arg=--cases',f'--concurrency-arg={mutant["case"]}']
+        if args.m2e:
+            command+=['--concurrency-arg=--m2e']
     positive_path,positive=run(command)
     if positive['state']!='PASS':
         raise RuntimeError(f'positive control failed: {positive_path}')
+    if mutant['stage']=='concurrency':
+        entries=json.loads((positive_path.parent/'logs/M2-CONCURRENCY.json').read_text())
+        if not any(e['case']==mutant['case'] and e['status']=='PASS' for e in entries):
+            raise RuntimeError(f'positive control lacks full case PASS: {positive_path}')
     path,result=run(command+['--mutation-spec',str(args.spec.resolve())])
     failed=[s['name'] for s in result['stages'] if s['status']=='FAIL']
     evidence=''

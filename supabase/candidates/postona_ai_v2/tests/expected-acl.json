@@ -1,5 +1,7 @@
 {
-  "design": "POSTONA M2 v2.1 (sections 2, 5, 10.3, 13.1-13.3)",
+  "design": "POSTONA M2 v2.2 (§13.5 overrides earlier sections)",
+  "world_owner": "kb_postona_rb41_owner",
+  "world_owner_membership": {"admin_option": true, "inherit_option": false, "set_option": false},
   "owners": ["postona_ai_g5_owner", "postona_ai_stop_owner", "postona_ai_g3_owner", "postona_ai_g4_owner"],
   "runtime_roles": ["postona_resv_worker", "postona_ai_daily_runner", "authenticated", "anon", "service_role", "authenticator", "postona_resv_api"],
   "tables": {
@@ -9,7 +11,8 @@
     "generation_receipts_v2": "postona_ai_g5_owner",
     "runs_v2": "postona_ai_g5_owner",
     "daily_starts_v2": "postona_ai_g3_owner",
-    "x_daily_quota_v2": "postona_ai_g3_owner"
+    "x_daily_quota_v2": "postona_ai_g3_owner",
+    "plans_v2": "postona_ai_g5_owner"
   },
   "functions": {
     "stop_lock_v2": {"args": "uuid, text, text", "owner": "postona_ai_stop_owner", "execute": ["postona_ai_g5_owner", "postona_ai_g3_owner", "postona_ai_g4_owner"]},
@@ -20,18 +23,23 @@
     "x_credential_for_ai_start_v2": {"args": "uuid, uuid", "owner": "postona_ai_g4_owner", "execute": ["postona_resv_worker"]},
     "threads_credential_for_ai_start_v2": {"args": "uuid, uuid", "owner": "postona_ai_g4_owner", "execute": ["postona_resv_worker"]},
     "sweep_v2": {"args": "timestamp with time zone", "owner": "postona_ai_g3_owner", "execute": ["postona_resv_worker"]},
-    "grant_consent_v2": {"args": null, "owner": "postona_ai_g5_owner", "execute": ["authenticated"]},
-    "set_enabled_v2": {"args": null, "owner": "postona_ai_g5_owner", "execute": ["authenticated"]},
-    "update_settings_v2": {"args": null, "owner": "postona_ai_g5_owner", "execute": ["authenticated"]},
-    "stop_v2": {"args": null, "owner": "postona_ai_stop_owner", "execute": ["authenticated"]},
-    "update_settings_with_consent_v2": {"args": "text, jsonb, bigint, text", "owner": "postona_ai_g5_owner", "execute": ["authenticated"]},
+    "grant_consent_v2": {"args": "text, text, bigint, text", "owner": "postona_ai_g5_owner", "execute": ["authenticated"]},
+    "set_enabled_v2": {"args": "text, text, boolean", "owner": "postona_ai_g5_owner", "execute": ["authenticated"]},
+    "update_settings_v2": {"args": "text, text, jsonb, bigint", "owner": "postona_ai_g5_owner", "execute": ["authenticated"]},
+    "stop_v2": {"args": "text, text, boolean", "owner": "postona_ai_stop_owner", "execute": ["authenticated"]},
+    "update_settings_with_consent_v2": {"args": "text, text, jsonb, bigint, text", "owner": "postona_ai_g5_owner", "execute": ["authenticated"]},
+    "generate_save_retry_v2": {"args": "uuid, text, timestamp with time zone, jsonb, xid8", "owner": "postona_ai_g5_owner", "execute": ["postona_ai_daily_runner"]},
     "x_quota_claim_v2": {"args": "uuid, uuid, text", "owner": "postona_ai_g3_owner", "execute": []}
   },
   "i1": {"signature": "private.account_lifecycle_lock(uuid,boolean,boolean)", "execute": ["postona_ai_g5_owner", "postona_ai_g3_owner", "postona_ai_stop_owner"]},
+  "credential_generations": [
+    {"signature": "postona_x_resv.x_credential_generation(text)", "execute": ["postona_ai_g5_owner", "postona_ai_g4_owner"]},
+    {"signature": "postona_threads_resv.threads_credential_generation(text)", "execute": ["postona_ai_g5_owner", "postona_ai_g4_owner"]}
+  ],
   "notes": [
     "Owner's own object privileges are implicit. All runtime/PUBLIC direct table privileges and grant options are denied.",
-    "Null argument signature means design names the RPC but does not pin argument types; require exactly one overload pending signature agreement.",
+    "WORLD_OWNER's PG16+ ADMIN-only automatic membership is allowed, without INHERIT or SET. Runtime owner membership is forbidden.",
     "Unspecified internal helper signatures/cross-owner grants are intentionally not inferred from implementation. Report additional routines for design review.",
-    "x_quota_claim is G3-internal pending M2e. No runtime EXECUTE is specified in v2.1."
+    "x_quota_claim is G3-internal pending M2e. WORLD_OWNER EXECUTE additions are separately specified in expected-acl-m2e.json."
   ]
 }

@@ -14,10 +14,13 @@ import subprocess
 import sys
 import tempfile
 import traceback
-import world
 
 
 HERE = Path(__file__).resolve().parent
+# run.sh invokes Python in isolated mode, which excludes the script directory.
+# Add only this trusted directory for the adjacent harness module.
+sys.path.insert(0,str(HERE))
+import world
 PG = Path('/opt/homebrew/opt/postgresql@17/bin')
 RUNS = Path.home() / 'Developer' / 'postona-pg17-runs'
 PORT = '5432'  # Isolated by the unique socket directory; no TCP listener.
@@ -302,6 +305,9 @@ class Run:
         if self.args.world_only:
             self.skip('audit','world-only comparison')
             self.skip('tests','world-only comparison')
+            if self.args.concurrency:
+                self.stage('world_fixture_test',lambda: self.command('world-fixture-test',
+                    [sys.executable,self.args.concurrency,self.socket,PORT,self.logs,*self.args.concurrency_arg],timeout=180))
         else:
             self.stage('audit', lambda: self.audit('audit'))
             if self.tests:
@@ -350,8 +356,12 @@ def main():
         if args.world_only or args.world_reference:
             if (args.world_only and not args.world_manifest) or (args.world_reference and (args.world_manifest or args.world_only)):
                 raise ValueError('choose world-only manifest or original reference')
-            if any((args.migrations_dir,args.down,args.tests,args.expect,args.prereq_dir,args.prereq_file,args.prereq_role,args.catalog_audit,args.concurrency,args.concurrency_arg,args.mutation_spec)):
+            if any((args.migrations_dir,args.down,args.tests,args.expect,args.prereq_dir,args.prereq_file,args.prereq_role,args.catalog_audit,args.mutation_spec)):
                 raise ValueError('world-only/reference cannot include v2 SQL or tests')
+            if args.world_reference and (args.concurrency or args.concurrency_arg):
+                raise ValueError('reference cannot include fixture tests')
+            if args.concurrency:
+                args.concurrency=args.concurrency.resolve(strict=True)
             if not args.cleanup:
                 raise ValueError('world-only/reference requires --cleanup')
             args.prereq_files=[]

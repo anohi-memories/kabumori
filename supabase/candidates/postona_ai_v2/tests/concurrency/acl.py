@@ -17,11 +17,17 @@ def query_json(db, statement):
 
 def audit(db, contract_path=CONTRACT):
     contract = json.loads(contract_path.read_text())
-    roles = contract['owners'] + contract['runtime_roles']
+    if 'extends' in contract:
+        extension=contract
+        contract=json.loads((contract_path.parent/extension['extends']).read_text())
+        for name, grants in extension['additional_execute'].items():
+            contract['functions'][name]['execute'].extend(grants)
+    world_owner=contract['world_owner']
+    roles = contract['owners'] + contract['runtime_roles'] + [world_owner]
     role_sql = ','.join(map(lit, roles))
     catalog = query_json(db, f"""SELECT jsonb_build_object(
       'roles', (SELECT coalesce(jsonb_agg(jsonb_build_object('name',rolname,'login',rolcanlogin,'super',rolsuper,'inherit',rolinherit)), '[]') FROM pg_roles WHERE rolname IN ({role_sql})),
-      'memberships', (SELECT coalesce(jsonb_agg(jsonb_build_array(r.rolname,o.rolname)), '[]') FROM pg_roles r CROSS JOIN pg_roles o WHERE (r.rolcanlogin AND r.rolname <> 'postgres' OR r.rolname IN ({','.join(map(lit, contract['runtime_roles']))})) AND o.rolname IN ({','.join(map(lit, contract['owners']))}) AND pg_has_role(r.oid,o.oid,'MEMBER')),
+      'memberships', (SELECT coalesce(jsonb_agg(jsonb_build_object('member',m.member::regrole::text,'role',m.roleid::regrole::text,'admin_option',m.admin_option,'inherit_option',m.inherit_option,'set_option',m.set_option)), '[]') FROM pg_auth_members m WHERE m.roleid::regrole::text IN ({','.join(map(lit, contract['owners']))}) OR m.member::regrole::text IN ({','.join(map(lit, contract['owners']))})),
       'tables', (SELECT coalesce(jsonb_agg(jsonb_build_object('name',c.relname,'owner',pg_get_userbyid(c.relowner),'oid',c.oid)), '[]') FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='postona_ai' AND c.relkind IN ('r','p','v','m','f')),
       'functions', (SELECT coalesce(jsonb_agg(jsonb_build_object('name',p.proname,'args',oidvectortypes(p.proargtypes),'oid',p.oid,'owner',pg_get_userbyid(p.proowner),'definer',p.prosecdef,'config',p.proconfig)), '[]') FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='postona_ai'),
       'i1', (SELECT jsonb_build_object('oid',p.oid,'owner',pg_get_userbyid(p.proowner)) FROM pg_proc p WHERE p.oid=to_regprocedure({lit(contract['i1']['signature'])}))
@@ -39,7 +45,24 @@ def audit(db, contract_path=CONTRACT):
             check(not (r['login'] or r['super'] or r['inherit']), 'owner flags '+role)
         elif role in by_role and role in ('postona_resv_worker','postona_ai_daily_runner'):
             check(not (by_role[role]['login'] or by_role[role]['super']), 'runtime role flags '+role)
-    check(not catalog['memberships'], f"runtime owner membership: {catalog['memberships']}")
+    expected_options=contract['world_owner_membership']
+    for member in catalog['memberships']:
+        check(member['member']==world_owner and member['role'] in contract['owners'] and
+              all(member[k] == v for k,v in expected_options.items()),
+              f'forbidden owner membership: {member}')
+    for owner in contract['owners']:
+        matches=[m for m in catalog['memberships'] if m['role']==owner and m['member']==world_owner]
+        check(len(matches)==1, f'{owner}: expected exactly one WORLD_OWNER ADMIN-only membership')
+        inherited=db.query(f"""SELECT pg_has_role({lit(world_owner)}, {lit(owner)}, 'USAGE') OR
+            pg_has_role({lit(world_owner)}, {lit(owner)}, 'SET');""") if owner in by_role and world_owner in by_role else 't'
+        check(inherited=='f', f'{owner}: WORLD_OWNER retains INHERIT or SET')
+    reach = query_json(db, f"""SELECT coalesce(jsonb_agg(jsonb_build_array(r.rolname,o.rolname)), '[]')
+      FROM pg_roles r CROSS JOIN pg_roles o
+      WHERE (r.rolcanlogin AND r.rolname NOT IN ('postgres',{lit(world_owner)}) OR
+        r.rolname IN ({','.join(map(lit,contract['runtime_roles']))}))
+      AND o.rolname IN ({','.join(map(lit,contract['owners']))})
+      AND pg_has_role(r.oid,o.oid,'MEMBER');""")
+    check(not reach, f'runtime owner reachability: {reach}')
     existing = {t['name']: t for t in catalog['tables']}
     check(set(existing) == set(contract['tables']), 'v2 relation inventory differs')
     # All explicit table grants for runtime/PUBLIC, plus effective via roles.
@@ -60,12 +83,16 @@ def audit(db, contract_path=CONTRACT):
         check(column == '0', f'{name}: runtime/PUBLIC column ACL')
 
     def function_acl(oid, name, owner, granted, existing=False):
+        # WORLD_OWNER also inherits the pre-existing API/worker roles in IR12.
+        # Its direct grant is audited below, separately from runtime effective
+        # access inherited through those roles.
         acl = query_json(db, f"""SELECT jsonb_build_object('execute', coalesce((SELECT jsonb_agg(rolname ORDER BY rolname) FROM pg_roles WHERE rolname IN ({role_sql}) AND has_function_privilege(oid,{oid}::oid,'EXECUTE')), '[]'),
           'grant_option',coalesce((SELECT jsonb_agg(rolname) FROM pg_roles WHERE rolname IN ({role_sql}) AND rolname <> {lit(owner)} AND has_function_privilege(oid,{oid}::oid,'EXECUTE WITH GRANT OPTION')), '[]'),
           'public', (SELECT EXISTS (SELECT 1 FROM pg_proc p CROSS JOIN LATERAL aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a WHERE p.oid={oid} AND a.grantee=0)));""")
-        expected = set(granted) | ({owner} if owner in roles else set())
-        check(set(acl['execute']) == expected, f'{name}: execute expected={sorted(expected)} actual={acl["execute"]}')
-        check(not acl['public'] and not acl['grant_option'], f'{name}: PUBLIC or grant option')
+        expected = (set(granted) | ({owner} if owner in roles else set()))-{world_owner}
+        actual = set(acl['execute'])-{world_owner}
+        check(actual == expected, f'{name}: execute expected={sorted(expected)} actual={sorted(actual)}')
+        check(not acl['public'] and not set(acl['grant_option'])-{world_owner}, f'{name}: PUBLIC or grant option')
         if not existing:
             direct = query_json(db, f"""SELECT coalesce(jsonb_agg(jsonb_build_array(pg_get_userbyid(a.grantee),a.is_grantable)), '[]')
               FROM pg_proc p CROSS JOIN LATERAL aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a
@@ -96,6 +123,13 @@ def audit(db, contract_path=CONTRACT):
         errors.append('I1 missing')
     else:
         function_acl(catalog['i1']['oid'], 'I1', catalog['i1']['owner'], contract['i1']['execute'], existing=True)
+    for spec in contract['credential_generations']:
+        fn=query_json(db,f"""SELECT coalesce((SELECT jsonb_build_object('oid',p.oid,'owner',pg_get_userbyid(p.proowner))
+          FROM pg_proc p WHERE p.oid=to_regprocedure({lit(spec['signature'])})), 'null'::jsonb);""")
+        check(fn is not None, 'missing '+spec['signature'])
+        if fn:
+            check(fn['owner']==world_owner,'credential owner changed '+spec['signature'])
+            function_acl(fn['oid'],spec['signature'],fn['owner'],spec['execute'])
     return {'ok': not errors, 'contract_complete': not unresolved, 'errors': errors, 'unresolved': unresolved, 'catalog': catalog}
 
 

@@ -1,6 +1,6 @@
 # M2 negative controls
 
-`manifest.json` pins the intended fault and failing independent test. H2's exact SQL did not exist when this draft was written. Bind each SQL case to a single unique source replacement only after inspecting the actual core HEAD. Keep originals unchanged.
+`manifest.json` pins the intended fault and failing independent test. Once the exact H2 SQL exists, bind each SQL case to one unique source replacement in a separate owned run. Example spec:
 
 ```json
 {
@@ -11,6 +11,6 @@
 }
 ```
 
-`run.py N1 --up ... --down ... --prereq-dir ... --bootstrap-sql ... --prereq-role ... --fixture ... --spec ...` runs the positive control first, then a separate disposable cluster with the single mutated copy. It requires a contract-level failure in the specified case or audit, with the specified witness. A syntax/fixture/apply failure or unrelated case does not count as detection. N2 may require a specifically orchestrated interleaving to expose the inverted lock order. N3 and N7 may be masked by independent serialization/uniqueness and must be reported as surviving mutants if so.
+`run.py N1 --up ... --down ... --world-manifest ... --spec ...` runs a positive control on W-IR12, then a separate disposable cluster with one mutated copy. An unrelated failure, missing fixture, or SQL compilation failure does not count as detection. N7 is NOT_RUN until M2e (`--m2e`). N2 may require a specifically orchestrated interleaving. N3 and N7 might be masked by a different guard and must be reported accurately. A partial C10 is not a full positive control.
 
-N4 targets the client recovery branch in §7. The product SQL's absence of a visible row cannot decide whether a client sends another request. `python3 test_recovery.py` demonstrates that the test-side oracle rejects the prescribed bad decision. It does not establish an actual product mutation or app recovery integration.
+N4 targets the client recovery branch in §7, and C8 also tests the explicit server retry refusing an in-progress transaction. `python3 test_recovery.py` demonstrates the test-side oracle rejects the bad client decision; actual product mutation remains pending.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""M2 v2.1 test driver. SQL fixtures must be synthetic and independent.
+"""M2 v2.2 test driver. SQL fixtures must be synthetic and independent.
 
 Run inside the M3 harness using a new socket, no network or provider SDK.
 The fixture adapter supplies only setup/unspecified signatures; assertions live here.
@@ -22,9 +22,8 @@ sys.path.insert(0, str(ROOT/'tools/postona-pg17/concurrency'))
 from session import Session, wait_for_lock
 from acl import audit, lit
 from recovery import SaveRecovery
+import fixture as world_fixture
 
-USER = '00000000-0000-4000-8000-000000000103'
-BRAND = 'm2_h3_fixture'
 BODY = 'synthetic M2 test'
 DEADLOCKS = "SELECT deadlocks FROM pg_stat_database WHERE datname=current_database();"
 TABLES = {'x': 'postona_x_resv.reservations', 'threads': 'postona_threads_resv.reservations'}
@@ -53,8 +52,8 @@ def uid():
 
 
 class Tests:
-    def __init__(self, socket, port, logs, fixture):
-        self.socket, self.port, self.logs, self.fixture = socket, port, logs, fixture
+    def __init__(self, socket, port, logs, m2e=False):
+        self.socket, self.port, self.logs, self.m2e = socket, port, logs, m2e
         self.sent = []
         self.counter = itertools.count()
         self.results = []
@@ -63,35 +62,49 @@ class Tests:
     def connection(self, role):
         name = f'm2-{next(self.counter):04d}-{role}'
         with Session(self.socket, self.port, role, self.logs/(name+'.log')) as db:
+            if role in (world_fixture.PERSON,world_fixture.API) and hasattr(self,'user'):
+                db.query(world_fixture.claims(self.user,self.session_id))
             yield db
 
     def setup(self, observer, scenario):
         # Each scenario resets a synthetic user/brand and grants valid consent.
         # The fixture must not implement any postona_ai business function.
-        observer.query(self.fixture['reset_sql'])
-        observer.query(self.fixture['seed_sql'])
         self.sent = []
-        self.user = self.fixture.get('user', USER)
-        self.brand = self.fixture.get('brand', BRAND)
-        self.slot = scalar(observer, "SELECT clock_timestamp()::text")
+        self.user = uid()
+        self.session_id = uid()
+        with self.connection(world_fixture.WORLD_OWNER) as owner:
+            self.brand,self.x_account,self.threads_account=world_fixture.seed_identity(owner,self.user,self.session_id)
+        with self.connection(world_fixture.PERSON) as person:
+            eq(person.query("SELECT public.start_x_autopost_service()->>'status';"),'active','G5 enroll')
+        with self.connection(world_fixture.WORLD_OWNER) as owner:
+            generation=world_fixture.seed_providers(owner,self.user,self.brand,self.x_account,self.threads_account)
+            eq(generation['x_verified'],True,'X verified')
+            eq(generation['threads_verified'],True,'Threads verified')
+        observer.query(f"INSERT INTO postona_ai.plans_v2(user_id,x_allowed,threads_allowed,daily_generation_quota) VALUES ({lit(self.user)}::uuid,true,true,20);")
+        self.slot = scalar(observer, "SELECT date_trunc('minute',clock_timestamp())::text")
         self.items = [{'provider': p, 'runId': uid(), 'reservationId': uid(), 'body': BODY,
                        'intentSha256': hashlib.sha256((BODY+p).encode()).hexdigest()} for p in ('x','threads')]
         self.attempt = {p: uid() for p in TABLES}
-        self.writer_role = self.fixture['worker_login']
-        self.daily_role = self.fixture['daily_login']
-        self.observer_role = self.fixture['recovery_login']
+        self.writer_role = world_fixture.WORKER
+        self.daily_role = world_fixture.DAILY
+        self.observer_role = world_fixture.RECOVERY
         # Disallow setup credentials for actual RPC invocations.
         roles = [self.writer_role, self.daily_role, self.observer_role]
         if len(set(roles)) != 3 or 'postgres' in roles:
             raise ValueError('distinct synthetic worker/daily/recovery LOGINs required')
-        for table in ('generation_receipts_v2','runs_v2','daily_starts_v2'):
-            eq(scalar(observer, f'SELECT count(*) FROM postona_ai.{table}'), '0', scenario+' clean '+table)
+        for provider in TABLES:
+            with self.connection(world_fixture.PERSON) as p:
+                # Settings initialization through the public, versioned API.
+                current=observer.query(f"SELECT coalesce((SELECT settings_version FROM postona_ai.settings_v2 WHERE user_id={lit(self.user)}::uuid AND brand_id={lit(self.brand)} AND provider={lit(provider)}),0);")
+                response=p.query(rpc('update_settings_with_consent_v2',lit(self.brand),lit(provider),lit(world_fixture.SETTINGS)+'::jsonb',current+'::bigint',lit(world_fixture.TERMS)))
+                eq(code(response),'ok','settings + consent '+provider)
+                eq(code(p.query(rpc('set_enabled_v2',lit(self.brand),lit(provider),'true'))),'ok','enable '+provider)
 
     def item(self, provider):
         return next(x for x in self.items if x['provider']==provider)
 
-    def save_sql(self):
-        return rpc('generate_save_v2', lit(self.user)+'::uuid', lit(self.brand), lit(self.slot)+'::timestamptz', lit(json.dumps(self.items))+'::jsonb')
+    def save_sql(self,slot=None,items=None):
+        return rpc('generate_save_v2', lit(self.user)+'::uuid', lit(self.brand), lit(slot or self.slot)+'::timestamptz', lit(json.dumps(items or self.items))+'::jsonb')
 
     def start_sql(self, provider='x', token=None):
         return rpc('start_v2', lit(self.item(provider)['runId'])+'::uuid', lit(token or self.attempt[provider])+'::uuid')
@@ -101,7 +114,15 @@ class Tests:
         return f"SELECT code FROM postona_ai.{provider}_credential_for_ai_start_v2({lit(self.item(provider)['reservationId'])}::uuid,{lit(self.attempt[provider])}::uuid);"
 
     def count(self, observer, table):
-        return int(scalar(observer, f'SELECT count(*) FROM postona_ai.{table}'))
+        if table=='generation_receipts_v2':
+            condition=f'user_id={lit(self.user)}::uuid AND slot_at={lit(self.slot)}::timestamptz'
+        elif table=='runs_v2':
+            condition='id IN ('+','.join(lit(i['runId'])+'::uuid' for i in self.items)+')'
+        elif table=='daily_starts_v2':
+            condition='reservation_id IN ('+','.join(lit(i['reservationId'])+'::uuid' for i in self.items)+')'
+        else:
+            raise ValueError('no scoped counter for '+table)
+        return int(scalar(observer, f'SELECT count(*) FROM postona_ai.{table} WHERE {condition}'))
 
     def saved(self, observer):
         eq(self.count(observer,'generation_receipts_v2'),1,'one receipt')
@@ -123,8 +144,38 @@ class Tests:
             self.sent.append((provider,self.item(provider)['reservationId']))
 
     def actor(self, operation, observer, provider='x', **extra):
-        # SQL templates for signatures not fixed by design (§5.7 and prior writer contracts).
+        # Bind each operation to the independent v2.2 contract and IR12 entry.
+        person=world_fixture.PERSON
+        brand,p=lit(self.brand),lit(provider)
+        if operation in ('stop','off','on'):
+            if operation=='stop':
+                return person,rpc('stop_v2',brand,p,'true')
+            return person,rpc('set_enabled_v2',brand,p,'true' if operation=='on' else 'false')
+        if operation in ('consent','settings'):
+            version=observer.query(f"SELECT settings_version FROM postona_ai.settings_v2 WHERE user_id={lit(self.user)}::uuid AND brand_id={brand} AND provider={p};")
+            if operation=='consent':
+                return person,rpc('grant_consent_v2',brand,p,version+'::bigint',lit(world_fixture.TERMS))
+            return person,rpc('update_settings_v2',brand,p,lit(json.dumps({'theme':'changed synthetic theme','tone':'plain'}))+'::jsonb',version+'::bigint')
+        if operation=='retry_save':
+            return self.daily_role,rpc('generate_save_retry_v2',lit(self.user)+'::uuid',brand,lit(self.slot)+'::timestamptz',
+                                       lit(json.dumps(self.items))+'::jsonb',lit(extra['retry_of_xid'])+'::xid8')
+        if operation=='reconnect':
+            return world_fixture.WORLD_OWNER,world_fixture.reconnect_sql(self.x_account)
+        if operation=='cancel':
+            reservation=self.item(provider)['reservationId']
+            revision=observer.query(f"SELECT revision FROM {TABLES[provider]} WHERE id={lit(reservation)}::uuid;")
+            return world_fixture.API,world_fixture.cancel_sql(self.user,self.session_id,reservation,revision)
+        if operation=='manual_start':
+            return self.writer_role,world_fixture.claim_due_sql(self.manual_id)
+        if operation=='deletion':
+            # The owned finish entry exists, but IR12 lacks real G4 provider
+            # cleanup. Do not fabricate cleanup/revocation or an ended state.
+            raise NotImplementedError('IR12 has finish_owned_service_deletion, but no approved provider cleanup for live X/Threads fixture')
         if operation == 'generate':
+            if getattr(self,'c10_generate_extra',False):
+                items=[dict(item,runId=uid(),reservationId=uid()) for item in self.items]
+                slot=observer.query(f"SELECT ({lit(self.slot)}::timestamptz+interval '1 minute')::text;")
+                return self.daily_role,self.save_sql(slot,items)
             return self.daily_role, self.save_sql()
         if operation == 'start':
             return self.writer_role, self.start_sql(provider)
@@ -135,15 +186,7 @@ class Tests:
                                          lit(self.attempt[provider])+'::uuid', "'uncertain'", 'NULL', "'PROVIDER_UNKNOWN'")
         if operation == 'sweep':
             return self.writer_role, rpc('sweep_v2', "(clock_timestamp()+interval '1 day')")
-        spec = self.fixture['operations'][operation]
-        params = {'user': self.user, 'brand': self.brand, 'provider': provider,
-                  'run_id': self.item(provider)['runId'], 'reservation_id': self.item(provider)['reservationId'],
-                  'attempt': self.attempt[provider], 'slot': self.slot,
-                  'items': json.dumps(self.items), **extra}
-        role = spec['role']
-        if role == 'postgres':
-            raise ValueError('actor cannot use setup superuser')
-        return role, spec['sql'].format(**{k:lit(v) for k,v in params.items()})
+        raise ValueError('no bound actor for '+operation)
 
     def stop_sql(self, observer, provider='x'):
         return self.actor('stop',observer,provider)
@@ -252,7 +295,7 @@ class Tests:
             eq(recovery.decide(status,False,retry),'retried','one retry')
             eq(recovery.decide('aborted',False,retry),'manual','second abort no retry'); eq(len(calls),1,'retry count')
             self.saved(o)
-            eq(scalar(o,'SELECT retry_of_xid::text FROM postona_ai.generation_receipts_v2'),xid,'retry provenance')
+            eq(scalar(o,f"SELECT retry_of_xid::text FROM postona_ai.generation_receipts_v2 WHERE user_id={lit(self.user)}::uuid AND slot_at={lit(self.slot)}::timestamptz"),xid,'retry provenance')
         # A separate original transaction and its one retry both really abort.
         self.setup(o,'C7 second abort')
         with self.connection(self.daily_role) as a, self.connection(self.observer_role) as b:
@@ -283,6 +326,9 @@ class Tests:
             status=scalar(b,f"SELECT pg_xact_status({lit(xid)}::xid8)"); eq(status,'in progress','still running')
             calls=[]; recovery=SaveRecovery(xid,self.save_sql())
             eq(recovery.decide(status,False,lambda *args:calls.append(args)),'wait','no retry while unknown'); eq(len(calls),0,'retry count')
+            # The separately authorized server retry must also refuse while
+            # the original xid is still in progress.
+            eq(code(self.call_actor('retry_save',o,retry_of_xid=xid)),'RETRY_NOT_ABORTED','server retry while in progress')
             a.query('COMMIT;'); self.saved(o)
 
     def C9(self,o):
@@ -302,7 +348,11 @@ class Tests:
         # All unordered writer pairs including same-writer pairs. Explicit fixture
         # operations provide valid setup for each pair, never replacement functions.
         pairs=list(itertools.combinations_with_replacement(WRITERS,2)); checked=0
+        pair_results=[]
         for first,second in pairs:
+            if 'deletion' in (first,second):
+                pair_results.append({'pair':[first,second],'status':'NOT_RUN','reason':'owned G5 finish requires actual provider cleanup; IR12 lacks G4 cleanup'})
+                continue
             self.setup(o,f'C10 {first}/{second}')
             self.fixture_pair(o,first,second)
             role1,sql1=self.actor(first,o); role2,sql2=self.actor(second,o)
@@ -320,18 +370,37 @@ class Tests:
                     for future in futures:
                         future.result(timeout=45)
             checked+=1
-        eq(checked,91,'writer pair coverage')
+            pair_results.append({'pair':[first,second],'status':'PASS'})
+            (self.logs/'C10-pairs.json').write_text(json.dumps(pair_results,indent=2))
+        eq(checked,78,'non-deletion pair coverage')
+        eq(len(pair_results),91,'writer pair inventory')
+        return 'PARTIAL_NOT_RUN'
 
     def fixture_pair(self,o,first,second):
-        pair_sql=self.fixture['pair_setup_sql'].get(first+'/'+second)
-        if not pair_sql: raise ValueError(f'fixture missing C10 setup {first}/{second}')
-        o.query(pair_sql.format(user=lit(self.user),brand=lit(self.brand),run_id=lit(self.item('x')['runId']),reservation_id=lit(self.item('x')['reservationId']),attempt=lit(self.attempt['x']),slot=lit(self.slot)))
+        # Only create state through actual save/start RPCs. A pair involving
+        # generation can contend with an existing run; use a separate slot.
+        if any(name in (first,second) for name in ('start','credential','complete','cancel','sweep')):
+            self.save(o)
+            self.c10_generate_extra=True
+        else:
+            self.c10_generate_extra=False
+        if any(name in (first,second) for name in ('credential','complete','sweep')):
+            with self.connection(self.writer_role) as worker:
+                eq(code(worker.query(self.start_sql())),'ok','C10 prepare start')
 
     def check_writer_response(self,operation,result):
-        # Exact accepted business outcomes are provided alongside the unresolved
-        # writer signature. SQL errors/timeouts always fail, irrespective of code.
+        # Concurrent losing transactions can return only documented business
+        # codes. SQL errors, deadlocks and timeouts are never accepted.
+        allowed={
+            'stop':{'ok'},'consent':{'ok','STOPPED','SETTINGS_VERSION_MISMATCH','ACCOUNT_NOT_CONNECTED'},
+            'off':{'ok'},'on':{'ok'},'settings':{'ok','SETTINGS_VERSION_MISMATCH'},
+            'reconnect':{'ok'},'generate':{'ok','SLOT_ALREADY_SAVED','STOPPED','CONSENT_MISSING','CONSENT_REVOKED','CONSENT_GENERATION_MISMATCH','SETTINGS_VERSION_MISMATCH','ACCOUNT_NOT_CONNECTED'},
+            'start':{'ok','STOPPED','CONSENT_MISSING','CONSENT_REVOKED','CONSENT_GENERATION_MISMATCH','SETTINGS_VERSION_MISMATCH','ALREADY_STARTED','RESERVATION_NOT_PLANNED'},
+            'credential':{'ok','STOPPED_AFTER_START','CREDENTIAL_GENERATION_CHANGED','ALREADY_COMPLETED','RESERVATION_NOT_PLANNED'},
+            'complete':{'ok','CONFLICT'},'cancel':{'ok','POSTONA_RESV_CANCEL_TOO_LATE','POSTONA_RESV_STALE_REVISION','POSTONA_RESV_ALREADY_FINAL'},'sweep':{'ok'}
+        }
         actual=code(result)
-        if actual not in self.fixture['writer_codes'][operation]:
+        if actual not in allowed[operation]:
             raise AssertionError(f'{operation} unexpected code {actual}')
 
     def C11(self,o):
@@ -343,43 +412,114 @@ class Tests:
 
     def C12(self,o):
         # Requires M2e real manual entry; never replace it with a test quota implementation.
-        self.save(o); self.call_actor('four_quota_claims',o)
+        self.save(o)
+        self.prepare_quota(o)
+        self.prepare_manual(o)
         role,sql=self.actor('manual_start',o)
         a,b=self.race(o,role,sql,self.writer_role,self.start_sql())
         eq(sorted([code(a),code(b)]),['PLAN_X_DAILY_LIMIT','ok'],'fifth slot')
-        eq(scalar(o,"SELECT count(*) FROM postona_ai.x_daily_quota_v2 WHERE released_at IS NULL"),'5','quota')
+        eq(self.quota_count(o),'5','quota')
+        manual_status=scalar(o,f"SELECT status||':'||coalesce(outcome_code,'') FROM {TABLES['x']} WHERE id={lit(self.manual_id)}::uuid")
+        if code(a)=='ok':
+            eq(manual_status.split(':')[0],'claimed','manual persistence')
+        else:
+            eq(manual_status,'failed:PLAN_X_DAILY_LIMIT','manual quota refusal persistence')
+
+    def quota_count(self,o):
+        return scalar(o,f"SELECT count(*) FROM postona_ai.x_daily_quota_v2 WHERE user_id={lit(self.user)}::uuid AND jst_date=(now() AT TIME ZONE 'Asia/Tokyo')::date AND released_at IS NULL")
+
+    def prepare_quota(self,o):
+        # Four distinct AI receipts and starts. Preserve the primary scenario
+        # IDs and minute slot; no quota ledger rows are inserted by the fixture.
+        items,attempt,slot=self.items,self.attempt,self.slot
+        try:
+            for minutes in range(1,5):
+                self.slot=scalar(o,f"SELECT ({lit(slot)}::timestamptz-interval '{minutes} minutes')::text")
+                self.items=[{'provider':'x','runId':uid(),'reservationId':uid(),'body':BODY,
+                             'intentSha256':hashlib.sha256((BODY+str(minutes)).encode()).hexdigest()}]
+                self.attempt={'x':uid()}
+                with self.connection(self.daily_role) as d:
+                    eq(code(d.query(self.save_sql())),'ok','quota preparatory save')
+                with self.connection(self.writer_role) as worker:
+                    eq(code(worker.query(self.start_sql())),'ok','quota preparatory start')
+        finally:
+            self.items,self.attempt,self.slot=items,attempt,slot
+        eq(self.quota_count(o),'4','four prior claims')
+
+    def prepare_manual(self,o):
+        body='synthetic manual C12'
+        sha=hashlib.sha256(body.encode()).hexdigest()
+        scheduled=scalar(o,"SELECT (date_trunc('minute',clock_timestamp())+interval '2 hours')::text")
+        payload=json.dumps([{'draft_id':'h3-'+uid(),'scheduled_at':scheduled,'body':body,
+                             'consent':{'confirmed':True,'content_sha256':sha}}])
+        with self.connection(world_fixture.API) as api:
+            self.manual_id=api.query(f"SELECT reservation_id FROM postona_x_resv.create_batch({lit(self.x_account)},{lit(uid())}::uuid,1,'manual_exact',NULL,{lit(payload)}::jsonb);")
+        uuid.UUID(self.manual_id)
+        # Same fixture clock adjustment as personal_mvp/helpers.sql. Keep the
+        # consent time in sync; exercise the real claim_due rather than insert
+        # directly into the quota ledger.
+        with self.connection(world_fixture.WORLD_OWNER) as owner:
+            owner.query(f"""UPDATE {TABLES['x']}
+                      SET scheduled_at=now()-interval '30 seconds',consent_scheduled_at=now()-interval '30 seconds',
+                          expires_at=now()+interval '1 hour'
+                      WHERE id={lit(self.manual_id)}::uuid;""")
 
     def C13(self,o):
-        self.save(o); self.call_actor('four_quota_claims',o)
+        self.save(o)
+        # Save sixth candidate before the quota is exhausted, so the actual
+        # start guard, rather than save's pre-check, is exercised.
+        first_items,first_attempt,first_slot=self.items,self.attempt,self.slot
+        self.slot=scalar(o,f"SELECT ({lit(first_slot)}::timestamptz-interval '5 minutes')::text")
+        self.items=[{'provider':'x','runId':uid(),'reservationId':uid(),'body':BODY,
+                     'intentSha256':hashlib.sha256((BODY+'sixth').encode()).hexdigest()}]
+        self.attempt={'x':uid()}
+        with self.connection(self.daily_role) as d:
+            eq(code(d.query(self.save_sql())),'ok','pre-save sixth')
+        sixth=self.start_sql()
+        self.items,self.attempt,self.slot=first_items,first_attempt,first_slot
+        self.prepare_quota(o)
         with self.connection(self.writer_role) as w:
             eq(code(w.query(self.start_sql())),'ok','fifth claim')
             eq(code(w.query(rpc('complete_v2',lit(self.item('x')['reservationId'])+'::uuid',lit(self.attempt['x'])+'::uuid',"'uncertain'",'NULL',"'PROVIDER_UNKNOWN'"))),'ok','unknown')
-        eq(scalar(o,"SELECT count(*) FROM postona_ai.x_daily_quota_v2 WHERE released_at IS NULL"),'5','unknown retains quota')
-        eq(code(self.call_actor('sixth_start',o)),'PLAN_X_DAILY_LIMIT','sixth refused')
+            eq(code(w.query(sixth)),'PLAN_X_DAILY_LIMIT','sixth refused')
+        eq(self.quota_count(o),'5','unknown retains quota')
 
     def reconnect(self,o):
         self.save(o)
         with self.connection(self.writer_role) as w:
-            eq(code(w.query(self.start_sql())),'ok','start'); self.call_actor('reconnect',o)
+            eq(code(w.query(self.start_sql())),'ok','start')
+            old=scalar(o,f"SELECT postona_x_resv.x_credential_generation({lit(self.x_account)})")
+            eq(code(self.call_actor('reconnect',o)),'ok','reconnect')
+            new=scalar(o,f"SELECT postona_x_resv.x_credential_generation({lit(self.x_account)})")
+            if old==new or len(old)!=64 or len(new)!=64:
+                raise AssertionError('synthetic reconnect failed to change actual generation')
             c=w.query(self.credential_sql()); eq(c,'CREDENTIAL_GENERATION_CHANGED','credential'); self.fake_send('x',c)
         eq(len(self.sent),0,'no send')
 
     def run(self, cases):
         with self.connection('postgres') as o:
-            audit_result=audit(o); (self.logs/'m2-acl.json').write_text(json.dumps(audit_result,indent=2))
+            expectation=HERE.parent/('expected-acl-m2e.json' if self.m2e else 'expected-acl.json')
+            audit_result=audit(o,expectation); (self.logs/'m2-acl.json').write_text(json.dumps(audit_result,indent=2))
             if not audit_result['ok']: raise AssertionError('design ACL audit failed')
+            world_fixture.install_actors(o)
             before=int(scalar(o,DEADLOCKS))
             for name in cases:
                 entry={'case':name,'status':'RUNNING'}; self.results.append(entry)
                 try:
-                    self.setup(o,name); getattr(self,name)(o)
+                    if name=='C12' and not self.m2e:
+                        entry.update(status='NOT_RUN',reason='M2e manual claim_due quota binding pending')
+                        continue
+                    self.c10_generate_extra=False
+                    self.setup(o,name)
+                    result=getattr(self,name)(o)
                     eq(int(scalar(o,DEADLOCKS)),before,'deadlock_detected delta')
-                    entry.update(status='PASS',sends=len(self.sent))
+                    entry.update(status=result or 'PASS',sends=len(self.sent))
                 except Exception as exc:
                     entry.update(status='FAIL',error=str(exc),error_type=type(exc).__name__)
                     raise
                 finally:
                     (self.logs/'M2-CONCURRENCY.json').write_text(json.dumps(self.results,indent=2)+'\n')
+            world_fixture.cleanup_actors(o)
 
 
 if __name__=='__main__':
@@ -387,11 +527,10 @@ if __name__=='__main__':
     parser.add_argument('socket')
     parser.add_argument('port')
     parser.add_argument('logs',type=Path)
-    parser.add_argument('--fixture',type=Path,default=HERE/'fixture.json')
+    parser.add_argument('--m2e',action='store_true',help='M2e installed and manual path authorized in design')
     cases = [f'C{i}' for i in range(1,14)]+['reconnect']
     parser.add_argument('--cases',nargs='+',choices=cases,default=cases)
     args = parser.parse_args()
-    if not args.fixture.is_file():
-        parser.error('M2 synthetic fixture binding is required; no product execution has been verified')
-    fixture=json.loads(args.fixture.read_text())
-    Tests(args.socket,args.port,args.logs,fixture).run(args.cases)
+    if args.m2e and 'C12' in args.cases and args.cases != ['C12']:
+        parser.error('run C12 alone in a fresh M2e world: claim_due scans all users')
+    Tests(args.socket,args.port,args.logs,args.m2e).run(args.cases)
