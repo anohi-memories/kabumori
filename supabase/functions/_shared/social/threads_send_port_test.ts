@@ -266,7 +266,7 @@ test("rows that are not provably this account's current credential are refused",
   assert.deepEqual(s.calls, []);
 });
 
-test("isolation: the module imports only the existing transport; only its test and the G4-03 binding verdict import it", async () => {
+test("isolation: the module imports only the existing transport; only the approved consumers and local test harness import it", async () => {
   const source = await Deno.readTextFile(new URL("./threads_send_port.ts", import.meta.url));
   assert.deepEqual([...source.matchAll(/from "([^"]+)"/gu)].map((m) => m[1]), ["./threads_publish_contract.ts"]);
   assert.equal(/\b(Deno\.|console\.)/u.test(source.replace(/^\s*\/\/.*$/gmu, "")), false);
@@ -285,6 +285,8 @@ test("isolation: the module imports only the existing transport; only its test a
   await walk(new URL("apps/", root), "apps/");
   // G4-03 reuses the service-key rule (read-only; it takes no credential and sends nothing).
   assert.deepEqual(importers.sort(), [
+    // G3 local-only twin imports a blob-pinned copy and injects a fake Threads API.
+    "supabase/candidates/postona_reservations_rollout/local_stack/postona-threads-reservation-worker-e2etest/index.ts",
     "supabase/functions/_shared/social/threads_account_binding.ts",
     "supabase/functions/_shared/social/threads_connect_to_send.ts", // G4-04 composes the same ports
     "supabase/functions/_shared/social/threads_send_port_test.ts",
