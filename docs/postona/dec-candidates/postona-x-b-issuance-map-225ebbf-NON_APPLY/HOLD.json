@@ -1,0 +1,35 @@
+{
+  "authorizes_execution": false,
+  "execution_stages": [],
+  "physical_pg17": "NOT_RUN",
+  "decision": "HOLD_NON_APPLY",
+  "candidate_files_verified": [
+    "sql/x-issuance-recovery/01-g5-forward.NON_APPLY.sql",
+    "sql/x-issuance-recovery/01-g5-rollback.NON_APPLY.sql",
+    "sql/x-issuance-recovery/02-g3-forward.NON_APPLY.sql",
+    "sql/x-issuance-recovery/02-g3-rollback.NON_APPLY.sql",
+    "sql/x-pending-scope/01-g3-forward.NON_APPLY.sql",
+    "sql/x-pending-scope/02-g5-forward.NON_APPLY.sql"
+  ],
+  "scope_delta_verified": true,
+  "raw_fingerprints_verified_not_adopted": [],
+  "raw_inputs_missing": [
+    "schedule01",
+    "stage07",
+    "stage09",
+    "stage12",
+    "stage98a",
+    "stage98b"
+  ],
+  "execution_evidence_missing": [
+    "actual_claim_and_independent_reader_login",
+    "actual_claim_writer_scope_source_and_native_physical_session",
+    "actual_g5_g3_owner_and_effective_acl",
+    "approved_B_identity_running_generation_and_admission_reseal",
+    "independent_B_snapshot_catalog_prerequisite_and_original_catalog",
+    "pending_scope_reverses",
+    "raw_g5_schedule_binding_and_x_binder",
+    "same_revision_B_success_receipt_before_A"
+  ],
+  "scope_rollbacks_available": false
+}

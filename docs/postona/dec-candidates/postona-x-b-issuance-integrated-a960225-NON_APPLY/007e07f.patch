@@ -1,0 +1,525 @@
+diff --git a/X-STAGE13-PENDING-SCOPE.NON_APPLY.md b/X-STAGE13-PENDING-SCOPE.NON_APPLY.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..34ffc000519771c5184a632b3eb82b789f4339a9
+--- /dev/null
++++ b/X-STAGE13-PENDING-SCOPE.NON_APPLY.md
+@@ -0,0 +1,19 @@
++# X stage 13 の未COMMIT scope照合
++
++**HOLD / NON_APPLY**。基点 `2b1766ac4514a1908f21d4145a6a1b6dd9d95208`。stage 13の返却型・既存関数本体・G5→G3ロック順を維持。新規結果の後、同じ貸出接続で別の1文を実行するオフライン候補を追加した。COMMITの送信口は持たない。
++
++- G3の `private.postona_x_pending_claim_g3_scope_v1(uuid,uuid,xid8)` は、raw 08の新規証拠・raw 10の元runを、保存schedule/run/XID/PID/LOGINで照合。証拠JSONと元runの本人・workspace・Xアカウント・接続世代・同意・定刻を比較し、G3が受け取って保存した共有受領を返す。
++- G5の `private.postona_x_pending_claim_g5_scope_v1(uuid,xid8)` は、raw c433のprovider linkと容量受領から元run、今回の発行XID、対応するscopeを返す。G5リンク自体に定刻バインド列の根拠はないため、定刻IDはG3の保存証拠で照合する。共有受領の発行は別XIDの確定・可視の行。Xの新規linkとG3 rowは、今回の未COMMIT・現トップXIDの行。
++- 両入口は自ownerの表だけをSELECTし、既存のCOMMIT専用readerや追加の行ロックを使わない。新設関数のPUBLIC既定EXECUTEだけを閉じ、既存ロール・GRANTを変更しない。ファイル先頭の拒否と関数内の未採択LOGINで閉鎖を維持。
++- stage 13の直後のSQL文でPID・物理接続・トップXIDを再照合し、2つのscope、元run/定刻と共有受領・scope各項目が揃った場合だけ合成scopeを受領する。既存runにscope読取は発生しない。元run・定刻・XIDやscopeの欠落／不一致はunknown。正常な合成受領でもROLLBACKと破棄を行い、WorkerにCOMMIT確定や独立reader起動を返さない。
++
++原典の固定ピンは基点に含まれる `sql/x-issuance-recovery/SOURCE-PINS.NON_APPLY.json`。raw stage 08/10、c433 link、capacity DDL、stage 13を照合した。stage 09のX binderについてはレビュー投影のため未採択。正式接続には、raw X binderが現トップXIDの同じlinkを確定すること、G3のFORCE RLS下の可視性、正式owner/claim LOGINと2入口への限定EXECUTE、同一物理接続を保持するネイティブポートの観測証跡が必要。
++
++```sh
++d=supabase/candidates/postona_ai_personal_save
++deno test --no-config --no-remote --cached-only \
++  "$d/personal-daily-a09-stage13-claim-capture_test.ts" \
++  "$d/personal-daily-a09-issuance-recovery_test.ts"
++```
++
++新規2件と既存7件。ecpg 17.11は候補SQL2本の外側文だけを検査。PL/pgSQL実行、DB接続、SQL適用、実効ACL・GRANT、本番・外部送信はNOT_RUN。
+diff --git a/evidence/SCOPE-SQL.log b/evidence/SCOPE-SQL.log
+new file mode 100644
+index 0000000000000000000000000000000000000000..9fcefbdb4cf98ab3bd53cd4c198dac17529d5d09
+--- /dev/null
++++ b/evidence/SCOPE-SQL.log
+@@ -0,0 +1,3 @@
++01-g3-forward.NON_APPLY.sql outer ecpg 17.11 begin,do,do,create,revoke,do,rollback SHA-256 0f31e26b4f2cd99292bafbb4246cf9c45fa68413021ede347dd8bb608fcadab6
++02-g5-forward.NON_APPLY.sql outer ecpg 17.11 begin,do,do,create,revoke,do,rollback SHA-256 079c9d753a6797796807b08aa50a93cca7f6a349075f5d715f106a8bb3d1c1df
++Owner-only relation scope and current-XID predicates checked statically. Physical PG17 NOT_RUN.
+diff --git a/evidence/SCOPE-TESTS.log b/evidence/SCOPE-TESTS.log
+new file mode 100644
+index 0000000000000000000000000000000000000000..bdc95eb651decf60530a143f8b0da0da1f7b29f6
+--- /dev/null
++++ b/evidence/SCOPE-TESTS.log
+@@ -0,0 +1,15 @@
++Check supabase/candidates/postona_ai_personal_save/personal-daily-a09-stage13-claim-capture_test.ts
++Check supabase/candidates/postona_ai_personal_save/personal-daily-a09-issuance-recovery_test.ts
++running 5 tests from ./supabase/candidates/postona_ai_personal_save/personal-daily-a09-stage13-claim-capture_test.ts
++same lease captures only server pins and the fixed stage 13 result ... ok (1ms)
++same lease reads and matches both owner scopes after a new claim before rollback ... ok (1ms)
++old run, wrong transaction, mismatched owner scope and missing proof are unknown ... ok (1ms)
++Worker accepts an existing run but closes a new claim with missing owner scope ... ok (452µs)
++unobserved writer or identity changes never yield recovery evidence ... ok (822µs)
++running 4 tests from ./supabase/candidates/postona_ai_personal_save/personal-daily-a09-issuance-recovery_test.ts
++G5 and G3 run in one guarded statement for the original schedule and claim XID ... ok (1ms)
++missing, mismatched or stale proofs stay unknown with no fallback ... ok (777µs)
++reader identity, server generation, commit status and visibility remain binding ... ok (520µs)
++unbound or ordinary existing claims do not borrow and transport failures do not retry ... ok (656µs)
++
++ok | 9 passed | 0 failed (422ms)
+diff --git a/sql/x-pending-scope/01-g3-forward.NON_APPLY.sql b/sql/x-pending-scope/01-g3-forward.NON_APPLY.sql
+new file mode 100644
+index 0000000000000000000000000000000000000000..e2bbb67e4bc1e109b15054434d8e2ae0b6a6da4e
+--- /dev/null
++++ b/sql/x-pending-scope/01-g3-forward.NON_APPLY.sql
+@@ -0,0 +1,88 @@
++BEGIN;
++
++DO $hold$ BEGIN
++  RAISE EXCEPTION 'POSTONA_X_PENDING_SCOPE_G3_NON_APPLY' USING ERRCODE = '42501';
++END $hold$;
++
++DO $owner$ BEGIN
++  IF NOT EXISTS (SELECT FROM pg_catalog.pg_roles r WHERE r.rolname = CURRENT_USER
++                 AND NOT (r.rolcanlogin OR r.rolsuper OR r.rolbypassrls OR r.rolcreaterole))
++     OR NOT EXISTS (
++       SELECT FROM pg_catalog.pg_class c
++       WHERE c.oid = pg_catalog.to_regclass('postona_x_resv.ai_personal_daily_runs_v1')
++         AND c.relowner = (CURRENT_USER::pg_catalog.regrole)::oid
++         AND c.relrowsecurity AND c.relforcerowsecurity)
++     OR NOT EXISTS (
++       SELECT FROM pg_catalog.pg_class c
++       WHERE c.oid = pg_catalog.to_regclass('postona_x_resv.ai_personal_daily_x_new_evidence_v1')
++         AND c.relowner = (CURRENT_USER::pg_catalog.regrole)::oid AND c.relrowsecurity)
++  THEN RAISE EXCEPTION 'POSTONA_X_PENDING_SCOPE_G3_OWNER_UNBOUND' USING ERRCODE = '42501'; END IF;
++END $owner$;
++
++CREATE FUNCTION private.postona_x_pending_claim_g3_scope_v1(
++  p_schedule uuid, p_run uuid, p_xid xid8
++) RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = '' AS $scope$
++DECLARE
++  v_writer_login CONSTANT name := NULL;
++  v_scope jsonb;
++BEGIN
++  IF v_writer_login IS NULL OR SESSION_USER IS DISTINCT FROM v_writer_login
++     OR pg_catalog.pg_has_role(SESSION_USER, CURRENT_USER, 'MEMBER')
++     OR p_schedule IS NULL OR p_run IS NULL OR p_xid IS NULL
++     OR pg_catalog.pg_current_xact_id_if_assigned() IS DISTINCT FROM p_xid
++     OR pg_catalog.pg_is_in_recovery() OR pg_catalog.inet_server_addr() IS NOT NULL
++     OR pg_catalog.current_setting('transaction_isolation') <> 'read committed'
++     OR pg_catalog.current_setting('transaction_read_only') <> 'off'
++     OR pg_catalog.current_setting('row_security') <> 'on'
++  THEN RETURN NULL; END IF;
++
++  SELECT pg_catalog.jsonb_build_object(
++    'scheduleBindingId', e.schedule_id, 'runId', r.run_id, 'occurrenceId', r.occurrence_id,
++    'claimXid', e.writer_xid::text, 'ownerId', r.owner_user_id, 'workspaceId', r.workspace_id,
++    'accountId', r.social_account_id, 'providerUserId', r.platform_user_id,
++    'connectionGeneration', r.credential_generation, 'consentId', r.consent_id,
++    'receiptId', (e.prelock_proof->>'receipt_id')::uuid,
++    'receiptXid', ((e.prelock_proof->>'receipt_xid')::xid8)::text,
++    'approvalId', (e.prelock_proof->>'approval_id')::uuid
++  ) INTO STRICT v_scope
++  FROM postona_x_resv.ai_personal_daily_x_new_evidence_v1 e
++  JOIN postona_x_resv.ai_personal_daily_runs_v1 r ON r.run_id = e.run_id
++  WHERE e.schedule_id = p_schedule AND e.run_id = p_run AND e.writer_xid = p_xid
++    AND e.writer_pid = pg_catalog.pg_backend_pid() AND e.writer_login = SESSION_USER
++    AND r.provider = 'x' AND r.save_state = 'claimed' AND r.reservation_id IS NULL
++    AND r.budget_slot = e.budget_slot AND e.prelock_proof->>'provider' = 'x'
++    AND (e.schedule_id, e.intent_id, e.writer_xid, e.writer_pid, e.writer_login)
++        = ((e.prelock_proof->>'schedule_id')::uuid, (e.prelock_proof->>'intent_id')::uuid,
++           (e.prelock_proof->>'writer_xid')::xid8, (e.prelock_proof->>'writer_pid')::integer,
++           (e.prelock_proof->>'writer_login')::name)
++    AND (r.run_id, r.occurrence_id, r.owner_user_id, r.workspace_id, r.social_account_id,
++         r.platform_user_id, r.credential_generation, r.consent_id, r.scheduled_at)
++        = ((e.prelock_proof->>'requested_run_id')::uuid, (e.prelock_proof->>'occurrence_id')::uuid,
++           (e.prelock_proof->>'owner_id')::uuid, e.prelock_proof->>'workspace_id',
++           e.prelock_proof->>'account_id', e.prelock_proof->>'provider_user_id',
++           e.prelock_proof->>'credential_generation', (e.prelock_proof->>'consent_id')::uuid,
++           (e.prelock_proof->>'scheduled_at')::timestamptz)
++    AND (e.prelock_proof->>'upper_proof_sha256' ~ '^[0-9a-f]{64}$') IS TRUE
++    AND (e.prelock_proof->>'receipt_id')::uuid IS NOT NULL
++    AND (e.prelock_proof->>'approval_id')::uuid IS NOT NULL
++    AND (e.prelock_proof->>'receipt_xid')::xid8 <> e.writer_xid;
++  RETURN v_scope;
++EXCEPTION
++  WHEN NO_DATA_FOUND OR TOO_MANY_ROWS THEN RETURN NULL;
++END $scope$;
++
++REVOKE ALL ON FUNCTION private.postona_x_pending_claim_g3_scope_v1(uuid,uuid,xid8) FROM PUBLIC;
++DO $acl$
++DECLARE
++  v_fn oid := pg_catalog.to_regprocedure('private.postona_x_pending_claim_g3_scope_v1(uuid,uuid,xid8)');
++BEGIN
++  IF EXISTS (
++    SELECT FROM pg_catalog.pg_proc p CROSS JOIN LATERAL
++      pg_catalog.aclexplode(COALESCE(p.proacl, pg_catalog.acldefault('f', p.proowner))) a
++    WHERE p.oid = v_fn AND (a.grantee <> p.proowner OR a.grantor <> p.proowner)
++  ) OR EXISTS (
++    SELECT FROM pg_catalog.pg_roles r WHERE r.rolcanlogin AND NOT r.rolsuper
++      AND pg_catalog.has_function_privilege(r.oid, v_fn, 'EXECUTE')
++  ) THEN RAISE EXCEPTION 'POSTONA_X_PENDING_SCOPE_CLOSED_ACL_REQUIRED' USING ERRCODE = '42501'; END IF;
++END $acl$;
++ROLLBACK;
+diff --git a/sql/x-pending-scope/02-g5-forward.NON_APPLY.sql b/sql/x-pending-scope/02-g5-forward.NON_APPLY.sql
+new file mode 100644
+index 0000000000000000000000000000000000000000..dbac810909bd31d5d3ce63ef9a54da29cef55922
+--- /dev/null
++++ b/sql/x-pending-scope/02-g5-forward.NON_APPLY.sql
+@@ -0,0 +1,69 @@
++BEGIN;
++
++DO $hold$ BEGIN
++  RAISE EXCEPTION 'POSTONA_X_PENDING_SCOPE_G5_NON_APPLY' USING ERRCODE = '42501';
++END $hold$;
++
++DO $owner$ BEGIN
++  IF NOT EXISTS (SELECT FROM pg_catalog.pg_roles r WHERE r.rolname = CURRENT_USER
++                 AND NOT (r.rolcanlogin OR r.rolsuper OR r.rolbypassrls OR r.rolcreaterole))
++     OR (SELECT count(*) FROM pg_catalog.pg_class c
++         WHERE c.oid IN (pg_catalog.to_regclass('private.postona_ai_generation_provider_links_v1'),
++                         pg_catalog.to_regclass('private.postona_ai_mock_capacity_receipt_v1'))
++           AND c.relowner = (CURRENT_USER::pg_catalog.regrole)::oid AND c.relrowsecurity) <> 2
++  THEN RAISE EXCEPTION 'POSTONA_X_PENDING_SCOPE_G5_OWNER_UNBOUND' USING ERRCODE = '42501'; END IF;
++END $owner$;
++
++-- This ledger has no independently verified schedule key. Stage13's
++-- G3-owned schedule evidence must be matched to the persisted X link.
++CREATE FUNCTION private.postona_x_pending_claim_g5_scope_v1(
++  p_run uuid, p_xid xid8
++) RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = '' AS $scope$
++DECLARE
++  v_writer_login CONSTANT name := NULL;
++  v_scope jsonb;
++BEGIN
++  IF v_writer_login IS NULL OR SESSION_USER IS DISTINCT FROM v_writer_login
++     OR pg_catalog.pg_has_role(SESSION_USER, CURRENT_USER, 'MEMBER')
++     OR p_run IS NULL OR p_xid IS NULL
++     OR pg_catalog.pg_current_xact_id_if_assigned() IS DISTINCT FROM p_xid
++     OR pg_catalog.pg_is_in_recovery() OR pg_catalog.inet_server_addr() IS NOT NULL
++     OR pg_catalog.current_setting('transaction_isolation') <> 'read committed'
++     OR pg_catalog.current_setting('transaction_read_only') <> 'off'
++     OR pg_catalog.current_setting('row_security') <> 'on'
++  THEN RETURN NULL; END IF;
++
++  SELECT pg_catalog.jsonb_build_object(
++    'runId', l.provider_run_id, 'occurrenceId', l.provider_occurrence_id,
++    'claimXid', l.issued_xid::text, 'ownerId', c.owner_id, 'workspaceId', c.workspace_id,
++    'accountId', c.x_anchor_account_id, 'providerUserId', c.x_anchor_user_id,
++    'connectionGeneration', c.credential_generation, 'consentId', c.consent_id,
++    'receiptId', c.receipt_id, 'receiptXid', c.issuer_xid::text, 'approvalId', l.approval_id
++  ) INTO STRICT v_scope
++  FROM private.postona_ai_generation_provider_links_v1 l
++  JOIN private.postona_ai_mock_capacity_receipt_v1 c ON c.receipt_id = l.capacity_receipt_id
++  WHERE l.provider = 'x' AND l.provider_run_id = p_run AND l.issued_xid = p_xid
++    AND c.singleton AND l.provider_user_id = c.x_anchor_user_id
++    AND l.issued_xid <> c.issuer_xid
++    AND pg_catalog.pg_xact_status(c.issuer_xid) = 'committed'
++    AND pg_catalog.pg_visible_in_snapshot(c.issuer_xid, pg_catalog.pg_current_snapshot()) IS TRUE;
++  RETURN v_scope;
++EXCEPTION
++  WHEN NO_DATA_FOUND OR TOO_MANY_ROWS THEN RETURN NULL;
++END $scope$;
++
++REVOKE ALL ON FUNCTION private.postona_x_pending_claim_g5_scope_v1(uuid,xid8) FROM PUBLIC;
++DO $acl$
++DECLARE
++  v_fn oid := pg_catalog.to_regprocedure('private.postona_x_pending_claim_g5_scope_v1(uuid,xid8)');
++BEGIN
++  IF EXISTS (
++    SELECT FROM pg_catalog.pg_proc p CROSS JOIN LATERAL
++      pg_catalog.aclexplode(COALESCE(p.proacl, pg_catalog.acldefault('f', p.proowner))) a
++    WHERE p.oid = v_fn AND (a.grantee <> p.proowner OR a.grantor <> p.proowner)
++  ) OR EXISTS (
++    SELECT FROM pg_catalog.pg_roles r WHERE r.rolcanlogin AND NOT r.rolsuper
++      AND pg_catalog.has_function_privilege(r.oid, v_fn, 'EXECUTE')
++  ) THEN RAISE EXCEPTION 'POSTONA_X_PENDING_SCOPE_CLOSED_ACL_REQUIRED' USING ERRCODE = '42501'; END IF;
++END $acl$;
++ROLLBACK;
+diff --git a/supabase/candidates/postona_ai_personal_save/personal-daily-a09-stage13-claim-capture.NON_APPLY.ts b/supabase/candidates/postona_ai_personal_save/personal-daily-a09-stage13-claim-capture.NON_APPLY.ts
+index 75cc4245003a6f0c6dc3353217e471ad299ebc2b..95a923dab8357ed13c1b5db123fa28b4ba275fd0 100644
+--- a/supabase/candidates/postona_ai_personal_save/personal-daily-a09-stage13-claim-capture.NON_APPLY.ts
++++ b/supabase/candidates/postona_ai_personal_save/personal-daily-a09-stage13-claim-capture.NON_APPLY.ts
+@@ -13,7 +13,7 @@ type Target = Readonly<{
+ }>;
+ 
+ export type A09Stage13CaptureTransport = Readonly<{
+-  mode: "offline-stage13-capture";
++  mode: "offline-stage13-capture" | "offline-stage13-scope";
+   target: Target;
+   borrow(): Promise<
+     Readonly<
+@@ -93,6 +93,91 @@ SELECT w.login, w.db_oid, w.system_id, w.started_us, w.pid, w.connection_id, w.t
+ FROM same_writer w
+ CROSS JOIN LATERAL private.postona_ai_personal_daily_claim_v1(w.requested_schedule) c`;
+ 
++// A separate statement sees the claim's completed writes in this transaction.
++// Ledger privileges stay inside each owner. Neither function is a recovery reader.
++const SCOPE = PEER + `
++, same_writer AS MATERIALIZED (
++  SELECT peer.*, pg_catalog.pg_current_xact_id_if_assigned()::text AS top_xid
++  FROM peer
++  WHERE login = $1::text AND db_oid = $2::oid::bigint
++    AND system_id = $3::text AND started_us = $4::text
++    AND pid = $5::integer AND connection_id = $6::text
++    AND pg_catalog.pg_current_xact_id_if_assigned() = $7::xid8
++)
++SELECT w.login, w.db_oid, w.system_id, w.started_us, w.pid, w.connection_id, w.top_xid,
++       private.postona_x_pending_claim_g3_scope_v1($8::uuid,$9::uuid,w.top_xid::xid8)::text,
++       private.postona_x_pending_claim_g5_scope_v1($9::uuid,w.top_xid::xid8)::text
++FROM same_writer w`;
++
++function objectFromText(value: unknown): Record<string, unknown> | null {
++  if (typeof value !== "string") return null;
++  const parsed: unknown = JSON.parse(value);
++  return parsed && typeof parsed === "object" && !Array.isArray(parsed)
++    ? parsed as Record<string, unknown>
++    : null;
++}
++
++function matchScope(
++  g3Text: unknown,
++  g5Text: unknown,
++  expected: Readonly<{
++    scheduleBindingId: string;
++    runId: string;
++    occurrenceId: string;
++    consentId: string;
++    claimXid: string;
++  }>,
++) {
++  const g3 = objectFromText(g3Text);
++  const g5 = objectFromText(g5Text);
++  if (!g3 || !g5 || g3.scheduleBindingId !== expected.scheduleBindingId) {
++    return null;
++  }
++  const { scheduleBindingId, ...identity } = expected;
++  const {
++    ownerId,
++    workspaceId,
++    accountId,
++    providerUserId,
++    connectionGeneration,
++    receiptId,
++    receiptXid,
++    approvalId,
++  } = g3;
++  if (
++    typeof ownerId !== "string" || !UUID.test(ownerId) ||
++    typeof receiptId !== "string" || !UUID.test(receiptId) ||
++    typeof approvalId !== "string" || !UUID.test(approvalId) ||
++    ![workspaceId, accountId, providerUserId].every((value) =>
++      typeof value === "string" && value.trim().length !== 0
++    ) ||
++    typeof connectionGeneration !== "string" ||
++    !/^[0-9a-f]{64}$/u.test(connectionGeneration) ||
++    !isDailyWriterXid(receiptXid) || receiptXid === identity.claimXid
++  ) return null;
++  const agreed = {
++    ...identity,
++    ownerId,
++    workspaceId,
++    accountId,
++    providerUserId,
++    connectionGeneration,
++    receiptId,
++    receiptXid,
++    approvalId,
++  };
++  if (
++    Object.keys(g5).length !== Object.keys(agreed).length ||
++    Object.keys(g3).length !== Object.keys(agreed).length + 1 ||
++    !Object.entries(agreed).every(([field, value]) =>
++      g3[field] === value && g5[field] === value
++    )
++  ) {
++    return null;
++  }
++  return Object.freeze({ scheduleBindingId, ...agreed });
++}
++
+ function transaction(
+   columns: unknown[],
+   target: Target,
+@@ -137,7 +222,8 @@ export async function captureA09Stage13Claim(
+   transport: A09Stage13CaptureTransport | null,
+ ) {
+   if (
+-    transport?.mode !== "offline-stage13-capture" ||
++    (transport?.mode !== "offline-stage13-capture" &&
++      transport?.mode !== "offline-stage13-scope") ||
+     typeof key.scheduleBindingId !== "string" ||
+     !UUID.test(key.scheduleBindingId)
+   ) return null;
+@@ -216,10 +302,47 @@ export async function captureA09Stage13Claim(
+           typeof budgetSlot === "number" && Number.isInteger(budgetSlot) &&
+           budgetSlot >= 1 && budgetSlot <= 2147483647)
+       ) throw new Error("A09_STAGE13_ROW_INVALID");
++      let pendingScope = null;
++      if (
++        outcome === "inserted_pending_commit" &&
++        transport.mode === "offline-stage13-scope"
++      ) {
++        const scope = await lease.client.queryArray({
++          text: SCOPE,
++          args: [
++            ...admission,
++            observed.backendPid,
++            observed.connectionId,
++            observed.topXid,
++            requestedKey.scheduleBindingId,
++            runId,
++          ],
++        });
++        if (scope.rows.length !== 1 || scope.rows[0].length !== 9) {
++          throw new Error("A09_STAGE13_SCOPE_UNBOUND");
++        }
++        const scopeWriter = transaction(scope.rows[0], target);
++        if (
++          !scopeWriter || scopeWriter.backendPid !== observed.backendPid ||
++          scopeWriter.connectionId !== observed.connectionId ||
++          scopeWriter.topXid !== observed.topXid
++        ) {
++          throw new Error("A09_STAGE13_SCOPE_TRANSACTION_CHANGED");
++        }
++        pendingScope = matchScope(scope.rows[0][7], scope.rows[0][8], {
++          scheduleBindingId: requestedKey.scheduleBindingId,
++          runId,
++          occurrenceId,
++          consentId,
++          claimXid: observed.topXid,
++        });
++        if (!pendingScope) throw new Error("A09_STAGE13_SCOPE_MISMATCH");
++      }
+       return {
+         outcome,
+         requestedKey,
+         observed,
++        pendingScope,
+         row: Object.freeze({
+           runId,
+           occurrenceId,
+@@ -247,8 +370,12 @@ export function bindA09Stage13ClaimCapture(
+     if (capture.outcome === "existing") {
+       return { kind: "existing", key: capture.requestedKey, row: capture.row };
+     }
+-    // The fixed ABI exposes no owner scope/receipt association. Capture has
+-    // requested rollback and discarded the lease. No recovery origin is issued.
+-    throw new Error("A09_STAGE13_SCOPE_SOURCE_UNBOUND");
++    // The capture lease is rollback-only, even with matching pending scope.
++    // There is no COMMIT or recovery observation at this boundary.
++    throw new Error(
++      capture.pendingScope
++        ? "A09_STAGE13_CAPTURE_ROLLBACK_ONLY"
++        : "A09_STAGE13_SCOPE_SOURCE_UNBOUND",
++    );
+   };
+ }
+diff --git a/supabase/candidates/postona_ai_personal_save/personal-daily-a09-stage13-claim-capture_test.ts b/supabase/candidates/postona_ai_personal_save/personal-daily-a09-stage13-claim-capture_test.ts
+index d1279e2446ea479d1f91fadafe6746ed37f69373..7ca126d69f2c82147015df54a01140469a94af7a 100644
+--- a/supabase/candidates/postona_ai_personal_save/personal-daily-a09-stage13-claim-capture_test.ts
++++ b/supabase/candidates/postona_ai_personal_save/personal-daily-a09-stage13-claim-capture_test.ts
+@@ -44,11 +44,12 @@ function capture(
+   probe: unknown[][] = [writer],
+   claim: unknown[][] = [[...writer, ...row]],
+   failRollback = false,
++  scope?: unknown[][],
+ ) {
+   const sent: Parameters<PgQueryClient["queryArray"]>[0][] = [];
+   const count = { borrow: 0, discard: 0, read: 0 };
+   const transport: A09Stage13CaptureTransport = {
+-    mode: "offline-stage13-capture",
++    mode: scope ? "offline-stage13-scope" : "offline-stage13-capture",
+     target,
+     async borrow() {
+       count.borrow++;
+@@ -67,7 +68,11 @@ function capture(
+               return { rows: [] };
+             }
+             return {
+-              rows: query.text.includes("FROM same_writer") ? claim : probe,
++              rows: query.text.includes("postona_x_pending_claim_g3_scope_v1")
++                ? scope ?? []
++                : query.text.includes("FROM same_writer")
++                ? claim
++                : probe,
+             };
+           },
+         },
+@@ -123,6 +128,90 @@ Deno.test("same lease captures only server pins and the fixed stage 13 result",
+   same(fixture.count, { borrow: 1, discard: 1, read: 0 });
+ });
+ 
++const sharedScope = {
++  runId: row[1],
++  occurrenceId: row[2],
++  consentId: row[4],
++  claimXid: writer[6],
++  ownerId: "55555555-5555-4555-8555-555555555555",
++  workspaceId: "fixture_workspace",
++  accountId: "fixture_account",
++  providerUserId: "fixture_x",
++  connectionGeneration: "b".repeat(64),
++  receiptId: "66666666-6666-4666-8666-666666666666",
++  receiptXid: "1201",
++  approvalId: "77777777-7777-4777-8777-777777777777",
++};
++const g3Scope = { scheduleBindingId: key.scheduleBindingId, ...sharedScope };
++const pending = [[...writer, "inserted_pending_commit", ...row.slice(1)]];
++const scopeRows = (
++  g3: unknown = g3Scope,
++  g5: unknown = sharedScope,
++  peer = writer,
++) => [[...peer, JSON.stringify(g3), JSON.stringify(g5)]];
++
++Deno.test("same lease reads and matches both owner scopes after a new claim before rollback", async () => {
++  const c = capture([writer], pending, false, scopeRows());
++  const result = await captureA09Stage13Claim(key, c.transport);
++  same(
++    Object.keys(result?.pendingScope ?? {}).sort(),
++    Object.keys(g3Scope).sort(),
++  );
++  for (const [field, value] of Object.entries(g3Scope)) {
++    same(
++      Object.entries(result?.pendingScope ?? {}).find(([k]) => k === field)
++        ?.[1],
++      value,
++    );
++  }
++  same(c.sent.length, 5);
++  same(c.sent[3].args, [...writer, key.scheduleBindingId, row[1]]);
++  for (
++    const anchor of [
++      "pg_current_xact_id_if_assigned() = $7::xid8",
++      "postona_x_pending_claim_g3_scope_v1($8::uuid,$9::uuid,w.top_xid::xid8)",
++      "postona_x_pending_claim_g5_scope_v1($9::uuid,w.top_xid::xid8)",
++    ]
++  ) same(c.sent[3].text.includes(anchor), true);
++  same(c.sent[4].text, "ROLLBACK");
++  same(c.count, { borrow: 1, discard: 1, read: 0 });
++  const worker = capture([writer], pending, false, scopeRows());
++  same(await worker.job(), { kind: "unknown" });
++  same(worker.count, { borrow: 1, discard: 1, read: 0 });
++  same(worker.sent.map(({ text }) => text).includes("COMMIT"), false);
++});
++
++Deno.test("old run, wrong transaction, mismatched owner scope and missing proof are unknown", async () => {
++  for (
++    const rows of [
++      scopeRows({ ...g3Scope, runId: "99999999-9999-4999-8999-999999999999" }),
++      scopeRows({ ...g3Scope, claimXid: "1233" }, {
++        ...sharedScope,
++        claimXid: "1233",
++      }),
++      scopeRows(g3Scope, sharedScope, [...writer.slice(0, 6), "1235"]),
++      scopeRows(g3Scope, { ...sharedScope, accountId: "other_account" }),
++      scopeRows({ ...g3Scope, ownerId: undefined }, sharedScope),
++      scopeRows(g3Scope, null),
++      [],
++    ]
++  ) {
++    const c = capture([writer], pending, false, rows);
++    same(await c.job(), { kind: "unknown" });
++    same(c.count, { borrow: 1, discard: 1, read: 0 });
++    same(c.sent.length, 5);
++    same(c.sent[4].text, "ROLLBACK");
++  }
++  const existing = capture([writer], [[...writer, ...row]], false, scopeRows());
++  same(await existing.job(), {
++    kind: "existing",
++    runId: row[1],
++    occurrenceId: row[2],
++  });
++  same(existing.sent.length, 4);
++  same(existing.count, { borrow: 1, discard: 1, read: 0 });
++});
++
+ Deno.test("Worker accepts an existing run but closes a new claim with missing owner scope", async () => {
+   const existing = capture();
+   same(await existing.job(), {

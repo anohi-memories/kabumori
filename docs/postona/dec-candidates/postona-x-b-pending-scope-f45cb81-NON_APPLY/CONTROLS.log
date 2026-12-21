@@ -1,0 +1,11 @@
+fixed reverse pair: HOLD_NON_APPLY (exit 0)
+G3 ahead of G5: REFUSED (exit 1)
+forward body changed: REFUSED (exit 1)
+wrong DROP signature: REFUSED (exit 1)
+direct EXECUTE added: REFUSED (exit 1)
+direct grants overlooked: REFUSED (exit 1)
+inherited EXECUTE overlooked: REFUSED (exit 1)
+dependent objects ignored: REFUSED (exit 1)
+reader closure omitted: REFUSED (exit 1)
+unadopted owner populated: REFUSED (exit 1)
+10 offline controls passed; live PostgreSQL ACL and PL/pgSQL behavior NOT_RUN

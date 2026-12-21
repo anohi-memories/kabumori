@@ -1,0 +1,55 @@
+{
+  "B_readiness": "HOLD",
+  "owner_route_candidate": "NONE",
+  "authorizes_execution": false,
+  "execution_stages": [],
+  "physical_pg17": "NOT_RUN",
+  "decision": "HOLD_NON_APPLY",
+  "missing": [
+    "actual_LOGIN_SESSION_USER_CURRENT_USER_and_effective_ACL",
+    "existing_approved_owner_route_and_stage09_original",
+    "independent_observer_transaction_and_catalog",
+    "same_B_management_handoff_and_exclusive_admission",
+    "worker_reader_closure_and_added_privileges_removed"
+  ],
+  "fixed_basis": {
+    "basis": "a96022521d1a644eb5609b15bcd2ae523ecc4c67",
+    "stage08_and_10": {
+      "classification": "RAW",
+      "deny_non_super_login_SET_reach": true
+    },
+    "stage09": {
+      "classification": "PROJECTION_ONLY",
+      "raw_adopted": false
+    },
+    "recovery": "forward requires NOLOGIN current owner; rollback matches current_user to existing owner",
+    "B_connection_contract": {
+      "transport": "existing sealed isolated B/maintenance database gated handoff only",
+      "profile": "B",
+      "physical_identity": null,
+      "session_roles": null,
+      "requirements": [
+        "separate_cluster_and_database_from_A",
+        "datallowconn_false_at_stage",
+        "exclusive_approved_SQL_ready_backend",
+        "no_prepared_no_foreign_session_or_worker",
+        "independent_catalog_and_continuous_connection_logs",
+        "no_A_fixture_or_credentials"
+      ]
+    },
+    "closure_order": [
+      "section6/B-all-entrypoints-closure-proof",
+      "x/90-close-entrypoints",
+      "x/91-confirm-quiescence",
+      "section6/B-extended-withdrawal-gate",
+      "section6/x-atomic/B/reverse/closure-and-handoff"
+    ],
+    "required_approval_evidence": {
+      "existing_approved_owner_route_and_stage09_original": null,
+      "same_B_management_handoff_and_exclusive_admission": null,
+      "actual_LOGIN_SESSION_USER_CURRENT_USER_and_effective_ACL": null,
+      "independent_observer_transaction_and_catalog": null,
+      "worker_reader_closure_and_added_privileges_removed": null
+    }
+  }
+}

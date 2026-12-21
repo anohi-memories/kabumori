@@ -1,0 +1,625 @@
+diff --git a/sql/x-pending-scope-withdrawal/01-g5-rollback.NON_APPLY.sql b/sql/x-pending-scope-withdrawal/01-g5-rollback.NON_APPLY.sql
+new file mode 100644
+index 0000000000000000000000000000000000000000..f5d19e73326ca305340e8a16e59736b3abbe74a0
+--- /dev/null
++++ b/sql/x-pending-scope-withdrawal/01-g5-rollback.NON_APPLY.sql
+@@ -0,0 +1,124 @@
++-- B-only review candidate. Values held NULL require an adopted source.
++BEGIN;
++
++DO $hold$ BEGIN
++  RAISE EXCEPTION 'POSTONA_B_PENDING_G5_ROLLBACK_NON_APPLY' USING ERRCODE = '42501';
++END $hold$;
++
++DO $guard$
++DECLARE
++  v_owner CONSTANT oid := NULL;
++  v_peer_owner CONSTANT oid := NULL;
++  v_operator CONSTANT oid := NULL;
++  v_auditor CONSTANT oid := NULL;
++  v_receipt CONSTANT jsonb := NULL;
++  v_receipt_sha256 CONSTANT text := NULL;
++  v_predecessor_sha256 CONSTANT text := NULL;
++  v_outgoing_sha256 CONSTANT text := NULL;
++  v_fn oid := pg_catalog.to_regprocedure('private.postona_x_pending_claim_g5_scope_v1(pg_catalog.uuid,pg_catalog.xid8)');
++  v_actual_outgoing text;
++BEGIN
++  IF v_owner IS NULL OR v_peer_owner IS NULL OR v_operator IS NULL OR v_auditor IS NULL
++     OR v_receipt IS NULL OR v_receipt_sha256 IS NULL OR v_predecessor_sha256 IS NULL
++     OR v_outgoing_sha256 IS NULL OR v_fn IS NULL
++  THEN RAISE EXCEPTION 'POSTONA_B_SCOPE_WITHDRAWAL_INPUT_UNBOUND' USING ERRCODE = '42501'; END IF;
++
++  IF v_receipt_sha256 IS DISTINCT FROM
++       pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(v_receipt::text, 'UTF8')), 'hex')
++     OR v_receipt->>'profile' IS DISTINCT FROM 'B'
++     OR v_receipt->>'stage' IS DISTINCT FROM 'pending_g5'
++     OR v_receipt->>'forwardSha256' IS DISTINCT FROM '079c9d753a6797796807b08aa50a93cca7f6a349075f5d715f106a8bb3d1c1df'
++     OR v_receipt->>'predecessorKind' IS DISTINCT FROM 'b-scope-closure'
++     OR v_receipt->>'predecessorSha256' IS DISTINCT FROM v_predecessor_sha256
++     OR v_receipt->>'observerOid' IS DISTINCT FROM v_auditor::text
++     OR v_receipt->>'targetOid' IS DISTINCT FROM v_fn::text
++     OR v_receipt->'exclusiveBAdmission' IS DISTINCT FROM 'true'::jsonb
++     OR v_receipt->'workerClosed' IS DISTINCT FROM 'true'::jsonb
++     OR v_receipt->'readerClosed' IS DISTINCT FROM 'true'::jsonb
++     OR v_receipt->'addedExecuteRemoved' IS DISTINCT FROM 'true'::jsonb
++     OR v_receipt->'addedUsageRemoved' IS DISTINCT FROM 'true'::jsonb
++     OR v_receipt->>'databaseOid' IS DISTINCT FROM (
++       SELECT d.oid::text FROM pg_catalog.pg_database d WHERE d.datname = pg_catalog.current_database()
++     )
++     OR v_receipt->>'systemIdentifier' IS DISTINCT FROM (
++       SELECT s.system_identifier::text FROM pg_catalog.pg_control_system() s
++     )
++     OR v_receipt->>'postmasterStartedUs' IS DISTINCT FROM
++        ((EXTRACT(EPOCH FROM pg_catalog.pg_postmaster_start_time()) * 1000000)::bigint)::text
++     OR pg_catalog.pg_is_in_recovery()
++     OR pg_catalog.current_setting('server_version_num')::integer / 10000 <> 17
++  THEN RAISE EXCEPTION 'POSTONA_B_SCOPE_WITHDRAWAL_CLOSURE_REFUSED' USING ERRCODE = '42501'; END IF;
++
++  IF CURRENT_USER::pg_catalog.regrole::oid IS DISTINCT FROM v_owner
++     OR SESSION_USER::pg_catalog.regrole::oid IS DISTINCT FROM v_operator
++     OR v_owner = v_peer_owner OR v_operator = v_auditor
++     OR (SELECT count(*) FROM pg_catalog.pg_roles r WHERE r.oid IN (v_owner, v_peer_owner)
++         AND NOT (r.rolcanlogin OR r.rolsuper OR r.rolbypassrls OR r.rolcreaterole)) <> 2
++     OR (SELECT count(*) FROM pg_catalog.pg_roles r WHERE r.oid IN (v_operator, v_auditor)
++         AND r.rolcanlogin AND NOT (r.rolsuper OR r.rolbypassrls OR r.rolcreaterole)) <> 2
++     OR pg_catalog.pg_has_role(v_auditor, v_owner, 'MEMBER')
++     OR pg_catalog.pg_has_role(v_auditor, v_peer_owner, 'MEMBER')
++     OR pg_catalog.pg_has_role(v_owner, v_peer_owner, 'MEMBER')
++     OR pg_catalog.pg_has_role(v_peer_owner, v_owner, 'MEMBER')
++     OR NOT EXISTS (
++       SELECT FROM pg_catalog.pg_proc p
++         JOIN pg_catalog.pg_language l ON l.oid = p.prolang
++       WHERE p.oid = v_fn AND p.proowner = v_owner AND l.lanname = 'plpgsql'
++         AND p.prokind = 'f' AND p.prosecdef AND p.provolatile = 's'
++         AND NOT (p.proretset OR p.proisstrict OR p.proleakproof) AND p.proparallel = 'u'
++         AND p.prorettype = 'pg_catalog.jsonb'::pg_catalog.regtype::oid
++         AND p.proconfig = ARRAY['search_path=""']::text[]
++         AND pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(p.prosrc, 'UTF8')), 'hex')
++             = '8c0846935a9b49f22d9bd2049eaf73f50c29dbfc504708e209d65e0b77015a1c'
++     ) OR EXISTS (
++       SELECT FROM pg_catalog.pg_proc p
++         JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
++       WHERE n.nspname = 'private' AND p.proname = 'postona_x_pending_claim_g5_scope_v1' AND p.oid <> v_fn
++     ) OR (SELECT count(*) FROM pg_catalog.pg_class c
++         WHERE c.oid IN (pg_catalog.to_regclass('private.postona_ai_generation_provider_links_v1'),
++          pg_catalog.to_regclass('private.postona_ai_mock_capacity_receipt_v1'))
++           AND c.relowner = v_owner AND c.relrowsecurity ) <> 2
++  THEN RAISE EXCEPTION 'POSTONA_B_SCOPE_WITHDRAWAL_IDENTITY_REFUSED' USING ERRCODE = '42501'; END IF;
++
++  IF EXISTS (
++    SELECT FROM pg_catalog.pg_proc p CROSS JOIN LATERAL
++      pg_catalog.aclexplode(COALESCE(p.proacl, pg_catalog.acldefault('f', p.proowner))) a
++    WHERE p.oid = v_fn AND (a.grantee <> v_owner OR a.grantor <> v_owner OR a.privilege_type <> 'EXECUTE')
++  ) OR EXISTS (
++    SELECT FROM pg_catalog.pg_roles r WHERE r.rolcanlogin AND NOT r.rolsuper
++      AND (pg_catalog.has_function_privilege(r.oid, v_fn, 'EXECUTE')
++           OR (r.oid <> v_operator AND pg_catalog.pg_has_role(r.oid, v_owner, 'SET')))
++  ) THEN RAISE EXCEPTION 'POSTONA_B_SCOPE_WITHDRAWAL_ACL_REFUSED' USING ERRCODE = '42501'; END IF;
++
++  IF EXISTS (
++    SELECT FROM pg_catalog.pg_depend d
++    WHERE (d.refclassid = 'pg_catalog.pg_proc'::pg_catalog.regclass AND d.refobjid = v_fn)
++       OR (d.classid = 'pg_catalog.pg_proc'::pg_catalog.regclass AND d.objid = v_fn
++           AND d.deptype IN ('e', 'x', 'i', 'P', 'S'))
++  ) THEN RAISE EXCEPTION 'POSTONA_B_SCOPE_WITHDRAWAL_DEPENDENT'; END IF;
++
++  SELECT pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(COALESCE(
++    pg_catalog.string_agg(d.objsubid::text || ':' || d.refclassid::text || ':' || d.refobjid::text
++      || ':' || d.refobjsubid::text || ':' || d.deptype::text, E'\n'
++      ORDER BY d.objsubid, d.refclassid, d.refobjid, d.refobjsubid, d.deptype), ''), 'UTF8')), 'hex')
++    INTO v_actual_outgoing
++    FROM pg_catalog.pg_depend d
++    WHERE d.classid = 'pg_catalog.pg_proc'::pg_catalog.regclass AND d.objid = v_fn;
++  IF v_actual_outgoing IS DISTINCT FROM v_outgoing_sha256
++     OR v_receipt->>'outgoingSha256' IS DISTINCT FROM v_outgoing_sha256
++  THEN RAISE EXCEPTION 'POSTONA_B_SCOPE_WITHDRAWAL_DEPENDENCIES_REFUSED'; END IF;
++
++  -- G5 goes first while the exact G3 definition is still present.
++  IF NOT EXISTS (
++    SELECT FROM pg_catalog.pg_proc p
++      WHERE p.oid = pg_catalog.to_regprocedure('private.postona_x_pending_claim_g3_scope_v1(pg_catalog.uuid,pg_catalog.uuid,pg_catalog.xid8)')
++        AND p.proowner = v_peer_owner
++        AND pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(p.prosrc, 'UTF8')), 'hex')
++            = '7f2af81c23f7ba5222d1561149738ae6f8fefa28f3542cf546de9d1615b19515'
++  ) THEN RAISE EXCEPTION 'POSTONA_B_SCOPE_G5_BEFORE_G3'; END IF;
++END;
++$guard$;
++
++DROP FUNCTION private.postona_x_pending_claim_g5_scope_v1(pg_catalog.uuid,pg_catalog.xid8) RESTRICT;
++
++ROLLBACK;
+diff --git a/sql/x-pending-scope-withdrawal/02-g3-rollback.NON_APPLY.sql b/sql/x-pending-scope-withdrawal/02-g3-rollback.NON_APPLY.sql
+new file mode 100644
+index 0000000000000000000000000000000000000000..4a83c44a1014d71b68a334c44aeaf52e0a5f00ca
+--- /dev/null
++++ b/sql/x-pending-scope-withdrawal/02-g3-rollback.NON_APPLY.sql
+@@ -0,0 +1,122 @@
++-- B-only review candidate. Values held NULL require an adopted source.
++BEGIN;
++
++DO $hold$ BEGIN
++  RAISE EXCEPTION 'POSTONA_B_PENDING_G3_ROLLBACK_NON_APPLY' USING ERRCODE = '42501';
++END $hold$;
++
++DO $guard$
++DECLARE
++  v_owner CONSTANT oid := NULL;
++  v_peer_owner CONSTANT oid := NULL;
++  v_operator CONSTANT oid := NULL;
++  v_auditor CONSTANT oid := NULL;
++  v_receipt CONSTANT jsonb := NULL;
++  v_receipt_sha256 CONSTANT text := NULL;
++  v_predecessor_sha256 CONSTANT text := NULL;
++  v_outgoing_sha256 CONSTANT text := NULL;
++  v_fn oid := pg_catalog.to_regprocedure('private.postona_x_pending_claim_g3_scope_v1(pg_catalog.uuid,pg_catalog.uuid,pg_catalog.xid8)');
++  v_actual_outgoing text;
++BEGIN
++  IF v_owner IS NULL OR v_peer_owner IS NULL OR v_operator IS NULL OR v_auditor IS NULL
++     OR v_receipt IS NULL OR v_receipt_sha256 IS NULL OR v_predecessor_sha256 IS NULL
++     OR v_outgoing_sha256 IS NULL OR v_fn IS NULL
++  THEN RAISE EXCEPTION 'POSTONA_B_SCOPE_WITHDRAWAL_INPUT_UNBOUND' USING ERRCODE = '42501'; END IF;
++
++  IF v_receipt_sha256 IS DISTINCT FROM
++       pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(v_receipt::text, 'UTF8')), 'hex')
++     OR v_receipt->>'profile' IS DISTINCT FROM 'B'
++     OR v_receipt->>'stage' IS DISTINCT FROM 'pending_g3'
++     OR v_receipt->>'forwardSha256' IS DISTINCT FROM '0f31e26b4f2cd99292bafbb4246cf9c45fa68413021ede347dd8bb608fcadab6'
++     OR v_receipt->>'predecessorKind' IS DISTINCT FROM 'pending_g5_committed_and_absent'
++     OR v_receipt->>'predecessorSha256' IS DISTINCT FROM v_predecessor_sha256
++     OR v_receipt->>'observerOid' IS DISTINCT FROM v_auditor::text
++     OR v_receipt->>'targetOid' IS DISTINCT FROM v_fn::text
++     OR v_receipt->'exclusiveBAdmission' IS DISTINCT FROM 'true'::jsonb
++     OR v_receipt->'workerClosed' IS DISTINCT FROM 'true'::jsonb
++     OR v_receipt->'readerClosed' IS DISTINCT FROM 'true'::jsonb
++     OR v_receipt->'addedExecuteRemoved' IS DISTINCT FROM 'true'::jsonb
++     OR v_receipt->'addedUsageRemoved' IS DISTINCT FROM 'true'::jsonb
++     OR v_receipt->>'databaseOid' IS DISTINCT FROM (
++       SELECT d.oid::text FROM pg_catalog.pg_database d WHERE d.datname = pg_catalog.current_database()
++     )
++     OR v_receipt->>'systemIdentifier' IS DISTINCT FROM (
++       SELECT s.system_identifier::text FROM pg_catalog.pg_control_system() s
++     )
++     OR v_receipt->>'postmasterStartedUs' IS DISTINCT FROM
++        ((EXTRACT(EPOCH FROM pg_catalog.pg_postmaster_start_time()) * 1000000)::bigint)::text
++     OR pg_catalog.pg_is_in_recovery()
++     OR pg_catalog.current_setting('server_version_num')::integer / 10000 <> 17
++  THEN RAISE EXCEPTION 'POSTONA_B_SCOPE_WITHDRAWAL_CLOSURE_REFUSED' USING ERRCODE = '42501'; END IF;
++
++  IF CURRENT_USER::pg_catalog.regrole::oid IS DISTINCT FROM v_owner
++     OR SESSION_USER::pg_catalog.regrole::oid IS DISTINCT FROM v_operator
++     OR v_owner = v_peer_owner OR v_operator = v_auditor
++     OR (SELECT count(*) FROM pg_catalog.pg_roles r WHERE r.oid IN (v_owner, v_peer_owner)
++         AND NOT (r.rolcanlogin OR r.rolsuper OR r.rolbypassrls OR r.rolcreaterole)) <> 2
++     OR (SELECT count(*) FROM pg_catalog.pg_roles r WHERE r.oid IN (v_operator, v_auditor)
++         AND r.rolcanlogin AND NOT (r.rolsuper OR r.rolbypassrls OR r.rolcreaterole)) <> 2
++     OR pg_catalog.pg_has_role(v_auditor, v_owner, 'MEMBER')
++     OR pg_catalog.pg_has_role(v_auditor, v_peer_owner, 'MEMBER')
++     OR pg_catalog.pg_has_role(v_owner, v_peer_owner, 'MEMBER')
++     OR pg_catalog.pg_has_role(v_peer_owner, v_owner, 'MEMBER')
++     OR NOT EXISTS (
++       SELECT FROM pg_catalog.pg_proc p
++         JOIN pg_catalog.pg_language l ON l.oid = p.prolang
++       WHERE p.oid = v_fn AND p.proowner = v_owner AND l.lanname = 'plpgsql'
++         AND p.prokind = 'f' AND p.prosecdef AND p.provolatile = 's'
++         AND NOT (p.proretset OR p.proisstrict OR p.proleakproof) AND p.proparallel = 'u'
++         AND p.prorettype = 'pg_catalog.jsonb'::pg_catalog.regtype::oid
++         AND p.proconfig = ARRAY['search_path=""']::text[]
++         AND pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(p.prosrc, 'UTF8')), 'hex')
++             = '7f2af81c23f7ba5222d1561149738ae6f8fefa28f3542cf546de9d1615b19515'
++     ) OR EXISTS (
++       SELECT FROM pg_catalog.pg_proc p
++         JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
++       WHERE n.nspname = 'private' AND p.proname = 'postona_x_pending_claim_g3_scope_v1' AND p.oid <> v_fn
++     ) OR (SELECT count(*) FROM pg_catalog.pg_class c
++         WHERE c.oid IN (pg_catalog.to_regclass('postona_x_resv.ai_personal_daily_x_new_evidence_v1'),
++          pg_catalog.to_regclass('postona_x_resv.ai_personal_daily_runs_v1'))
++           AND c.relowner = v_owner AND c.relrowsecurity AND (c.oid <> pg_catalog.to_regclass('postona_x_resv.ai_personal_daily_runs_v1')
++             OR c.relforcerowsecurity)) <> 2
++  THEN RAISE EXCEPTION 'POSTONA_B_SCOPE_WITHDRAWAL_IDENTITY_REFUSED' USING ERRCODE = '42501'; END IF;
++
++  IF EXISTS (
++    SELECT FROM pg_catalog.pg_proc p CROSS JOIN LATERAL
++      pg_catalog.aclexplode(COALESCE(p.proacl, pg_catalog.acldefault('f', p.proowner))) a
++    WHERE p.oid = v_fn AND (a.grantee <> v_owner OR a.grantor <> v_owner OR a.privilege_type <> 'EXECUTE')
++  ) OR EXISTS (
++    SELECT FROM pg_catalog.pg_roles r WHERE r.rolcanlogin AND NOT r.rolsuper
++      AND (pg_catalog.has_function_privilege(r.oid, v_fn, 'EXECUTE')
++           OR (r.oid <> v_operator AND pg_catalog.pg_has_role(r.oid, v_owner, 'SET')))
++  ) THEN RAISE EXCEPTION 'POSTONA_B_SCOPE_WITHDRAWAL_ACL_REFUSED' USING ERRCODE = '42501'; END IF;
++
++  IF EXISTS (
++    SELECT FROM pg_catalog.pg_depend d
++    WHERE (d.refclassid = 'pg_catalog.pg_proc'::pg_catalog.regclass AND d.refobjid = v_fn)
++       OR (d.classid = 'pg_catalog.pg_proc'::pg_catalog.regclass AND d.objid = v_fn
++           AND d.deptype IN ('e', 'x', 'i', 'P', 'S'))
++  ) THEN RAISE EXCEPTION 'POSTONA_B_SCOPE_WITHDRAWAL_DEPENDENT'; END IF;
++
++  SELECT pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(COALESCE(
++    pg_catalog.string_agg(d.objsubid::text || ':' || d.refclassid::text || ':' || d.refobjid::text
++      || ':' || d.refobjsubid::text || ':' || d.deptype::text, E'\n'
++      ORDER BY d.objsubid, d.refclassid, d.refobjid, d.refobjsubid, d.deptype), ''), 'UTF8')), 'hex')
++    INTO v_actual_outgoing
++    FROM pg_catalog.pg_depend d
++    WHERE d.classid = 'pg_catalog.pg_proc'::pg_catalog.regclass AND d.objid = v_fn;
++  IF v_actual_outgoing IS DISTINCT FROM v_outgoing_sha256
++     OR v_receipt->>'outgoingSha256' IS DISTINCT FROM v_outgoing_sha256
++  THEN RAISE EXCEPTION 'POSTONA_B_SCOPE_WITHDRAWAL_DEPENDENCIES_REFUSED'; END IF;
++
++  -- Absence complements the independently attested G5 COMMIT.
++  IF EXISTS (
++    SELECT FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
++      WHERE n.nspname = 'private' AND p.proname = 'postona_x_pending_claim_g5_scope_v1'
++  ) THEN RAISE EXCEPTION 'POSTONA_B_SCOPE_G3_REQUIRES_G5_ABSENT'; END IF;
++END;
++$guard$;
++
++DROP FUNCTION private.postona_x_pending_claim_g3_scope_v1(pg_catalog.uuid,pg_catalog.uuid,pg_catalog.xid8) RESTRICT;
++
++ROLLBACK;
+diff --git a/sql/x-pending-scope-withdrawal/MANIFEST.NON_APPLY.json b/sql/x-pending-scope-withdrawal/MANIFEST.NON_APPLY.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..57a127c859c24f476a33f5740467235baf784bb0
+--- /dev/null
++++ b/sql/x-pending-scope-withdrawal/MANIFEST.NON_APPLY.json
+@@ -0,0 +1,69 @@
++{
++  "kind": "postona-b-only-pending-scope-withdrawal-v1",
++  "base": "225ebbf6f2cf0b26d9f29176c960de241cb88dad",
++  "forward_source": "007e07fd0b2606ca156d9c58f17c7f3588d2fec2",
++  "placement": "section6/x-atomic/B/reverse/closure-and-handoff",
++  "before": "section6/x-atomic/B/reverse/atomic-final/98a-g3-invoker-restore",
++  "review_order": [
++    "pending_g5",
++    "pending_g3"
++  ],
++  "execution_stages": [],
++  "decision": "HOLD_NON_APPLY",
++  "physical_pg17": "NOT_RUN",
++  "authorizes_execution": false,
++  "approved_inputs": {
++    "B_identity_and_exclusive_owner_admission": null,
++    "owner_and_operator_oids": null,
++    "independent_auditor_and_catalog_snapshot": null,
++    "closure_and_added_acl_revocation": null,
++    "G5_commit_and_independent_absence_for_G3": null,
++    "outgoing_dependency_fingerprints": null
++  },
++  "stages": {
++    "pending_g5": {
++      "function": "private.postona_x_pending_claim_g5_scope_v1(uuid,xid8)",
++      "qualified_signature": "private.postona_x_pending_claim_g5_scope_v1(pg_catalog.uuid,pg_catalog.xid8)",
++      "owner_lane": "g5",
++      "forward": {
++        "path": "sql/x-pending-scope/02-g5-forward.NON_APPLY.sql",
++        "sha256": "079c9d753a6797796807b08aa50a93cca7f6a349075f5d715f106a8bb3d1c1df",
++        "bytes": 3542,
++        "blob": "dbac810909bd31d5d3ce63ef9a54da29cef55922"
++      },
++      "prosrc_sha256": "8c0846935a9b49f22d9bd2049eaf73f50c29dbfc504708e209d65e0b77015a1c",
++      "requires_predecessor": "b-scope-closure",
++      "source_relations": [
++        "private.postona_ai_generation_provider_links_v1",
++        "private.postona_ai_mock_capacity_receipt_v1"
++      ],
++      "rollback": {
++        "path": "01-g5-rollback.NON_APPLY.sql",
++        "sha256": "c43731836f13bcd2c193e9a6c4f725ff11552c43758c781bf2bdc0637ae0033b"
++      },
++      "approved_execution_sha256": null
++    },
++    "pending_g3": {
++      "function": "private.postona_x_pending_claim_g3_scope_v1(uuid,uuid,xid8)",
++      "qualified_signature": "private.postona_x_pending_claim_g3_scope_v1(pg_catalog.uuid,pg_catalog.uuid,pg_catalog.xid8)",
++      "owner_lane": "g3",
++      "forward": {
++        "path": "sql/x-pending-scope/01-g3-forward.NON_APPLY.sql",
++        "sha256": "0f31e26b4f2cd99292bafbb4246cf9c45fa68413021ede347dd8bb608fcadab6",
++        "bytes": 4877,
++        "blob": "e2bbb67e4bc1e109b15054434d8e2ae0b6a6da4e"
++      },
++      "prosrc_sha256": "7f2af81c23f7ba5222d1561149738ae6f8fefa28f3542cf546de9d1615b19515",
++      "requires_predecessor": "pending_g5_committed_and_absent",
++      "source_relations": [
++        "postona_x_resv.ai_personal_daily_x_new_evidence_v1",
++        "postona_x_resv.ai_personal_daily_runs_v1"
++      ],
++      "rollback": {
++        "path": "02-g3-rollback.NON_APPLY.sql",
++        "sha256": "25e349095658e77b16671f1ffe792dc3e1693e6b3bc0d0787e71c1e2930db9bf"
++      },
++      "approved_execution_sha256": null
++    }
++  }
++}
+diff --git a/sql/x-pending-scope-withdrawal/README.NON_APPLY.md b/sql/x-pending-scope-withdrawal/README.NON_APPLY.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..b721f5d2212788fc77a87ec945e599520f1205d7
+--- /dev/null
++++ b/sql/x-pending-scope-withdrawal/README.NON_APPLY.md
+@@ -0,0 +1,29 @@
++# 隔離 B の X 発行時 scope 撤回候補
++
++**HOLD / NON_APPLY**。基点 225ebbf6f2cf0b26d9f29176c960de241cb88dad。
++対象は 007e07fd0b2606ca156d9c58f17c7f3588d2fec2 に固定済みの scope 2関数。
++B の closure-and-handoff 内で G5 → G3。既存の後続段と証跡は固定のまま。
++
++| 順 | 所有者レーン | 撤回対象 | 前段の証拠 |
++| --- | --- | --- | --- |
++| 1 | G5 | private.postona_x_pending_claim_g5_scope_v1(uuid,xid8) | Worker / reader と当該追加権限の閉鎖、G3 の固定定義が現存 |
++| 2 | G3 | private.postona_x_pending_claim_g3_scope_v1(uuid,uuid,xid8) | 同じ B・同じ版で G5 の確定と独立不在観測を受領、G5 側の同名定義なし |
++
++両ファイルは開始直後に無条件拒否し、末尾は ROLLBACK。変更候補はその段で指定する署名の
++DROP FUNCTION ... RESTRICT 1文。関数の owner、署名・属性、本文指紋、元テーブルの owner と
++RLS、直接 ACL・実効 EXECUTE・別 LOGIN の SET 到達、被参照依存、事前観測と一致する
++出方向の pg_depend 指紋を照合する。PL/pgSQL 内の呼出元をカタログ依存だけで証明できないため、
++Worker と reader の停止・追加 EXECUTE/USAGE の撤去・B の排他的な段階入場を別主体の証拠で要求する。
++
++証跡の正式な取得元と検証者、実 owner / operator、独立監査 LOGIN、同じ B の DB と稼働世代、
++実カタログの出方向指紋、G5 の確定と不在を束縛する受領は未採択。SQL 中の入力は NULL で固定し、
++自己申告・GUC・作業用 fixture を認可に使用しない。将来の受領は固定版・対象 OID・独立主体・
++稼働世代と結び付いたものが必要。受領 SHA は PostgreSQL の UTF-8 jsonb::text を基準とする候補で、
++実値・真正性・同時変更がないことは未観測。追加分の USAGE だけが対象で、既存権限には触れない。
++この候補の検査結果を既存の後続段の証跡へ流用しない。
++
++    python3 -B sql/x-pending-scope-withdrawal/verify.py
++    python3 -B sql/x-pending-scope-withdrawal/verify_test.py
++
++Python は原本2本・撤回2本・固定 B 照合 map の入力と拒否条件を検査する。
++ecpg は外側5文を前処理する。内部 PL/pgSQL の評価・実効権限・依存・実DBの結果は NOT_RUN。
+diff --git a/sql/x-pending-scope-withdrawal/verify.py b/sql/x-pending-scope-withdrawal/verify.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..9f4c8dcb5f5cdf1792de992957a760f45c224705
+--- /dev/null
++++ b/sql/x-pending-scope-withdrawal/verify.py
+@@ -0,0 +1,168 @@
++"""Verify the closed B withdrawal review inputs without a PostgreSQL connection."""
++import argparse
++from hashlib import sha1, sha256
++import json
++from pathlib import Path
++import re
++import subprocess
++import tempfile
++
++HERE = Path(__file__).resolve().parent
++PLAN_SHA = "b869e1ba21a327926703c846bc374efe322a7a84ba737ec0ec7d0f806de2c186"
++BASE_MAP_SHA = "9d1e7b7d55c67f090e7575df7193ef35f0203464823563a23e58f9d06677bd7f"
++ORDER = ("pending_g5", "pending_g3")
++OUTER = re.compile(
++    r"^(?:BEGIN|ROLLBACK|DROP FUNCTION [^;\n]+);"
++    r"|^DO (?P<tag>\$[a-z]+\$).*?(?P=tag);",
++    re.M | re.S,
++)
++SOURCE = re.compile(
++    r"CREATE FUNCTION ([\w.]+)\(\s*(.*?)\s*\) RETURNS jsonb "
++    r"LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = '' AS \$scope\$",
++    re.S,
++)
++
++
++def need(condition, reason):
++    if not condition:
++        raise ValueError(reason)
++
++
++def read_pinned(path, digest):
++    raw = path.read_bytes()
++    need(sha256(raw).hexdigest() == digest, f"{path.name}: SHA-256 mismatch")
++    return raw
++
++
++def inspect_forward(raw, stage):
++    text = raw.decode()
++    definition = SOURCE.search(text)
++    need(definition is not None, "original forward declaration missing")
++    name, args = definition.groups()
++    types = ",".join("pg_catalog." + arg.split()[1] for arg in args.split(","))
++    signature = f"{name}({types})"
++    need(signature == stage["qualified_signature"], "original forward signature mismatch")
++    need(sha256(raw.split(b"$scope$")[1]).hexdigest() == stage["prosrc_sha256"],
++         "original forward body mismatch")
++    need(len(raw) == stage["forward"]["bytes"]
++         and sha1(f"blob {len(raw)}\0".encode() + raw).hexdigest() == stage["forward"]["blob"],
++         "original forward Git blob mismatch")
++    return signature
++
++
++def parse_outer(ecpg, statements):
++    with tempfile.TemporaryDirectory(prefix="postona-b-scope-ecpg-") as tmp:
++        source = Path(tmp) / "outer.pgc"
++        target = Path(tmp) / "outer.c"
++        source.write_text("void offline_only(void) {\n" + "\n".join(
++            "EXEC SQL " + sql for sql in statements
++        ) + "\n}\n")
++        subprocess.run([ecpg, "-o", str(target), str(source)], check=True, capture_output=True)
++        commands = re.findall(r'\bECPG(?:do|trans)\([^\n]*?"([a-z_ ]+)', target.read_text())
++    need([command.split()[0] for command in commands] == ["begin", "do", "do", "drop", "rollback"],
++         "unexpected ecpg statement sequence")
++
++
++def inspect_sql(text, key, stage, peer, ecpg):
++    statements = [match[0] for match in OUTER.finditer(text)]
++    remaining = re.sub(r"(?m)^--[^\n]*", "", OUTER.sub("", text))
++    need(not remaining.strip(), "unexpected outer SQL (including direct GRANT)")
++    signature = stage["qualified_signature"]
++    hold = (
++        f"DO $hold$ BEGIN RAISE EXCEPTION 'POSTONA_B_{key.upper()}_ROLLBACK_NON_APPLY' "
++        "USING ERRCODE = '42501'; END $hold$;"
++    )
++    need(len(statements) == 5 and statements[0] == "BEGIN;"
++         and " ".join(statements[1].split()) == hold
++         and statements[2].startswith("DO $guard$") and statements[4] == "ROLLBACK;",
++         "unconditional NON_APPLY transaction boundary differs")
++    need(statements[3] == f"DROP FUNCTION {signature} RESTRICT;", "withdrawal signature or RESTRICT differs")
++    guard = statements[2]
++    need(not re.search(r"\b(?:GRANT|REVOKE|DROP|ALTER|CREATE|COMMIT|INSERT|UPDATE|DELETE|TRUNCATE)\b",
++                       re.sub(r"(?m)^\s*--[^\n]*", "", guard)),
++         "guard must only observe")
++    for var, type_ in (
++        ("owner", "oid"), ("peer_owner", "oid"), ("operator", "oid"), ("auditor", "oid"),
++        ("receipt", "jsonb"), ("receipt_sha256", "text"), ("predecessor_sha256", "text"),
++        ("outgoing_sha256", "text"),
++    ):
++        need(f"v_{var} CONSTANT {type_} := NULL;" in guard and f"v_{var} IS NULL" in guard,
++             f"unadopted {var} is not closed")
++    need(all(fragment in guard for fragment in (
++        f"to_regprocedure('{signature}')",
++        stage["prosrc_sha256"], stage["forward"]["sha256"], "p.proowner = v_owner",
++        "r.rolcanlogin OR r.rolsuper OR r.rolbypassrls OR r.rolcreaterole",
++        "v_operator = v_auditor", "targetOid", "systemIdentifier", "databaseOid",
++        "postmasterStartedUs",
++    )), "identity, owner or catalog proof guard differs")
++    need(all(f"v_receipt->'{item}' IS DISTINCT FROM 'true'::jsonb" in guard for item in (
++        "exclusiveBAdmission", "workerClosed", "readerClosed", "addedExecuteRemoved", "addedUsageRemoved",
++    )), "worker/reader closure or added privilege proof differs")
++    need(all(fragment in guard for fragment in (
++        "a.grantee <> v_owner OR a.grantor <> v_owner OR a.privilege_type <> 'EXECUTE'",
++        "pg_catalog.has_function_privilege(r.oid, v_fn, 'EXECUTE')",
++        "pg_catalog.pg_has_role(r.oid, v_owner, 'SET')",
++    )), "direct or effective EXECUTE guard differs")
++    need(all(fragment in guard for fragment in (
++        "d.refobjid = v_fn", "d.deptype IN ('e', 'x', 'i', 'P', 'S')",
++        "v_actual_outgoing IS DISTINCT FROM v_outgoing_sha256",
++        *stage["source_relations"],
++    )), "dependency guard differs")
++    need(f"v_receipt->>'predecessorKind' IS DISTINCT FROM '{stage['requires_predecessor']}'" in guard
++         and "v_receipt->>'predecessorSha256' IS DISTINCT FROM v_predecessor_sha256" in guard,
++         "predecessor receipt guard differs")
++    if key == ORDER[0]:
++        need(peer["qualified_signature"] in guard and peer["prosrc_sha256"] in guard
++             and "POSTONA_B_SCOPE_G5_BEFORE_G3" in guard, "G3 must remain present during G5")
++    else:
++        need("p.proname = 'postona_x_pending_claim_g5_scope_v1'" in guard
++             and "POSTONA_B_SCOPE_G3_REQUIRES_G5_ABSENT" in guard, "G5 must be absent after its confirmed step")
++    parse_outer(ecpg, statements)
++
++
++def verify(root, order, ecpg):
++    plan = json.loads(read_pinned(HERE / "MANIFEST.NON_APPLY.json", PLAN_SHA))
++    existing = json.loads(read_pinned(
++        root / "sql/x-b-issuance-review/MANIFEST.NON_APPLY.json", BASE_MAP_SHA
++    ))
++    slot = existing["review_slots"]["rollback"]
++    need(tuple(order) == tuple(plan["review_order"]) == ORDER == tuple(slot["order"][:2])
++         and plan["placement"] == slot["after"] and plan["before"] == slot["before"],
++         "scope withdrawal order differs from fixed B slot")
++    need(plan["authorizes_execution"] is False and plan["execution_stages"] == []
++         and all(pin is None for pin in plan["approved_inputs"].values()),
++         "unadopted input or execution stage enabled")
++    verified = []
++    for key, peer_key in (ORDER, ORDER[::-1]):
++        stage = plan["stages"][key]
++        previous = existing["stages"][key]
++        need(stage["approved_execution_sha256"] is None
++             and all(stage[k] == previous[k] for k in ("forward", "prosrc_sha256", "owner_lane"))
++             and stage["function"] == previous["signature"], "forward and withdrawal pins do not correspond")
++        forward = read_pinned(root / stage["forward"]["path"], stage["forward"]["sha256"])
++        inspect_forward(forward, stage)
++        path = root / "sql/x-pending-scope-withdrawal" / stage["rollback"]["path"]
++        inspect_sql(path.read_text(), key, stage, plan["stages"][peer_key], ecpg)
++        read_pinned(path, stage["rollback"]["sha256"])
++        verified.append({"stage": key, "signature": stage["function"], "sha256": stage["rollback"]["sha256"]})
++    return verified
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--candidate-root", type=Path, default=HERE.parents[1])
++    parser.add_argument("--ecpg", default="ecpg")
++    parser.add_argument("--order", nargs=2, default=ORDER)
++    args = parser.parse_args()
++    evidence = {"authorizes_execution": False, "execution_stages": [], "physical_pg17": "NOT_RUN"}
++    try:
++        records = verify(args.candidate_root, args.order, args.ecpg)
++    except (OSError, ValueError, KeyError, IndexError, subprocess.CalledProcessError) as error:
++        print(json.dumps({**evidence, "decision": "REFUSED", "reason": str(error)}))
++        return 1
++    print(json.dumps({**evidence, "decision": "HOLD_NON_APPLY", "verified": records}, indent=2))
++    return 0
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/sql/x-pending-scope-withdrawal/verify_test.py b/sql/x-pending-scope-withdrawal/verify_test.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..35bd6c0a3fe384bd8a3f6ee93400e0689314ffb6
+--- /dev/null
++++ b/sql/x-pending-scope-withdrawal/verify_test.py
+@@ -0,0 +1,77 @@
++"""Drive verify.py with fixed review inputs and isolated negative controls."""
++import json
++from pathlib import Path
++import shutil
++import subprocess
++import sys
++import tempfile
++
++HERE = Path(__file__).resolve().parent
++ROOT = HERE.parents[1]
++PLAN = json.loads((HERE / "MANIFEST.NON_APPLY.json").read_bytes())
++
++
++def check(label, args, decision, reason=None):
++    result = subprocess.run(
++        [sys.executable, "-B", str(HERE / "verify.py"), *args],
++        capture_output=True, text=True, check=False,
++    )
++    report = json.loads(result.stdout)
++    assert report["decision"] == decision, (label, report)
++    assert result.returncode == (decision == "REFUSED"), (label, result.returncode)
++    assert report["authorizes_execution"] is False and report["execution_stages"] == [], label
++    assert report["physical_pg17"] == "NOT_RUN", label
++    if reason:
++        assert reason in report["reason"], (label, report)
++    print(f"{label}: {decision} (exit {result.returncode})")
++
++
++def main():
++    check("fixed reverse pair", [], "HOLD_NON_APPLY")
++    check("G3 ahead of G5", ["--order", "pending_g3", "pending_g5"],
++          "REFUSED", "withdrawal order differs")
++    with tempfile.TemporaryDirectory(prefix="postona-scope-withdrawal-controls-") as tmp:
++        scratch = Path(tmp)
++        files = ["sql/x-b-issuance-review/MANIFEST.NON_APPLY.json"]
++        for stage in PLAN["stages"].values():
++            files.extend((stage["forward"]["path"], f"sql/x-pending-scope-withdrawal/{stage['rollback']['path']}"))
++        for name in files:
++            destination = scratch / name
++            destination.parent.mkdir(parents=True, exist_ok=True)
++            shutil.copyfile(ROOT / name, destination)
++        g5 = PLAN["stages"]["pending_g5"]
++        forward = scratch / g5["forward"]["path"]
++        original_forward = forward.read_bytes()
++        options = ["--candidate-root", tmp]
++        forward.write_bytes(original_forward.replace(b"RETURN v_scope;", b"RETURN NULL;", 1))
++        check("forward body changed", options, "REFUSED", "SHA-256 mismatch")
++        forward.write_bytes(original_forward)
++
++        reverse = scratch / "sql/x-pending-scope-withdrawal" / g5["rollback"]["path"]
++        original = reverse.read_text()
++        signature = g5["qualified_signature"]
++        drop = f"DROP FUNCTION {signature} RESTRICT;"
++        denied = (
++            ("wrong DROP signature", drop, drop.replace("pg_catalog.xid8", "pg_catalog.text"),
++             "withdrawal signature"),
++            ("direct EXECUTE added", drop, f"GRANT EXECUTE ON FUNCTION {signature} TO PUBLIC;\n{drop}",
++             "unexpected outer SQL"),
++            ("direct grants overlooked", "a.grantee <> v_owner", "FALSE",
++             "direct or effective EXECUTE guard differs"),
++            ("inherited EXECUTE overlooked", "pg_catalog.has_function_privilege(r.oid, v_fn, 'EXECUTE')",
++             "FALSE", "direct or effective EXECUTE guard differs"),
++            ("dependent objects ignored", "d.refobjid = v_fn", "FALSE", "dependency guard differs"),
++            ("reader closure omitted", "v_receipt->'readerClosed'", "v_receipt->'otherField'",
++             "worker/reader closure"),
++            ("unadopted owner populated", "v_owner CONSTANT oid := NULL;", "v_owner CONSTANT oid := 123;",
++             "unadopted owner is not closed"),
++        )
++        for label, before, after, expected in denied:
++            assert before in original, label
++            reverse.write_text(original.replace(before, after, 1))
++            check(label, options, "REFUSED", expected)
++    print("10 offline controls passed; live PostgreSQL ACL and PL/pgSQL behavior NOT_RUN")
++
++
++if __name__ == "__main__":
++    main()

@@ -1,0 +1,6 @@
+A	sql/x-pending-scope-withdrawal/01-g5-rollback.NON_APPLY.sql
+A	sql/x-pending-scope-withdrawal/02-g3-rollback.NON_APPLY.sql
+A	sql/x-pending-scope-withdrawal/MANIFEST.NON_APPLY.json
+A	sql/x-pending-scope-withdrawal/README.NON_APPLY.md
+A	sql/x-pending-scope-withdrawal/verify.py
+A	sql/x-pending-scope-withdrawal/verify_test.py

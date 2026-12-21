@@ -1,0 +1,6 @@
+fixed review set with missing originals: exit=0; HOLD_NON_APPLY
+projection in a raw slot: exit=1; stage09: review projection cannot satisfy a raw input
+G3 definition in the G5 slot: exit=1; recovery_g5/forward: SHA-256 mismatch
+changed pending scope delta: exit=1; 007e07f delta: SHA-256 mismatch
+B execution list injection: exit=1; fixed B overlay: SHA-256 mismatch
+5 CLI controls passed; physical PG17 NOT_RUN

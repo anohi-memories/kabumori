@@ -1,0 +1,282 @@
+{
+  "authorizes_execution": false,
+  "execution_stages": [],
+  "physical_pg17": "NOT_RUN",
+  "decision": "HOLD_NON_APPLY",
+  "scope_rollbacks_available": true,
+  "resolved_candidate_gap": "pending_scope_reverses",
+  "verified_candidate_SQL_count": 8,
+  "review_slots": {
+    "forward": {
+      "after": "section6/x-atomic/B/forward/atomic-final/13-g3-invoker",
+      "before": "threads/acl-observe",
+      "order": [
+        "recovery_g5",
+        "recovery_g3",
+        "pending_g3",
+        "pending_g5"
+      ]
+    },
+    "rollback": {
+      "after": "section6/x-atomic/B/reverse/closure-and-handoff",
+      "before": "section6/x-atomic/B/reverse/atomic-final/98a-g3-invoker-restore",
+      "order": [
+        "pending_g5",
+        "pending_g3",
+        "recovery_g3",
+        "recovery_g5"
+      ],
+      "handoff": "review-only substeps inside the closure boundary; require a fresh independently verified closure for this exact revision before 98a; do not reuse prior closure"
+    }
+  },
+  "candidate_pairs": {
+    "recovery_g5": {
+      "signature": "private.postona_x_issued_run_recovery_v1(uuid,xid8)",
+      "owner_lane": "g5",
+      "prosrc_sha256": "cbcb292b4e5752fd414e681afa86d762ff68639d2adc1513ccfbcb9573b9bd91",
+      "forward": {
+        "path": "sql/x-issuance-recovery/01-g5-forward.NON_APPLY.sql",
+        "sha256": "60b50be3684b3f3b4d3c304d66de215f3909cabda1c8fdc32e86d27ce76d4a4e",
+        "bytes": 6703,
+        "blob": "62475f097dfd04a89c5d353c7a6d06ef6fcc2c5f"
+      },
+      "rollback": {
+        "path": "sql/x-issuance-recovery/01-g5-rollback.NON_APPLY.sql",
+        "sha256": "11b19dfb4eb069916bbf6e0334fa8786812e61fe9c005dbf9370e43a69cf3564",
+        "bytes": 1545,
+        "blob": "ce62a68be29e8f985c38ffd7b6058b8e91819989"
+      },
+      "requires_forward": [
+        "g5-mock-capacity/01-g5-mock-capacity-forward",
+        "forward/shared-provider-link",
+        "forward/atomic-final/09-g5-binder-and-readback",
+        "forward/schedule-owner/01-g5-schedule-prefix"
+      ],
+      "before_withdrawal": [
+        "reverse/shared-provider-link",
+        "g5-mock-capacity/reverse-01-g5-mock-capacity",
+        "reverse/schedule-owner/92-g5-schedule-prefix-reverse",
+        "reverse/atomic-final/98e-g5-bind-reverse"
+      ],
+      "rollback_predecessor": null,
+      "forward_source": "e7f7c10bc2b25832add115f16b5f243a61c6e769",
+      "rollback_source": "e7f7c10bc2b25832add115f16b5f243a61c6e769"
+    },
+    "recovery_g3": {
+      "signature": "private.postona_x_issued_run_evidence_read_v1(uuid,xid8)",
+      "owner_lane": "g3",
+      "prosrc_sha256": "2c01b22065c08eed0369d8e9a6840d01374f12b061f5504de7f47de377d6abd5",
+      "forward": {
+        "path": "sql/x-issuance-recovery/02-g3-forward.NON_APPLY.sql",
+        "sha256": "fab4ea4d9253a7e322682ede3ddc1f62f8a745bf66f82783ee92e2df99865751",
+        "bytes": 6728,
+        "blob": "4ecb9d1e1375a47f400c106b3e069f94be49acb6"
+      },
+      "rollback": {
+        "path": "sql/x-issuance-recovery/02-g3-rollback.NON_APPLY.sql",
+        "sha256": "45c9a6973de4956ab957db585f4ca1b08c5892e6735642bc121018f34c2d26b9",
+        "bytes": 1555,
+        "blob": "b43a74cac2e6cc81696cb84759cd580bce7b6b3d"
+      },
+      "requires_forward": [
+        "x/20-g3-forward",
+        "forward/atomic-final/08-g3-evidence",
+        "forward/atomic-final/10-g3-write"
+      ],
+      "before_withdrawal": [
+        "reverse/atomic-final/98f-g3-evidence-reverse",
+        "x/96-g3-reverse",
+        "reverse/atomic-final/98d-g3-write-reverse"
+      ],
+      "rollback_predecessor": null,
+      "forward_source": "e7f7c10bc2b25832add115f16b5f243a61c6e769",
+      "rollback_source": "e7f7c10bc2b25832add115f16b5f243a61c6e769"
+    },
+    "pending_g3": {
+      "signature": "private.postona_x_pending_claim_g3_scope_v1(uuid,uuid,xid8)",
+      "owner_lane": "g3",
+      "prosrc_sha256": "7f2af81c23f7ba5222d1561149738ae6f8fefa28f3542cf546de9d1615b19515",
+      "forward": {
+        "path": "sql/x-pending-scope/01-g3-forward.NON_APPLY.sql",
+        "sha256": "0f31e26b4f2cd99292bafbb4246cf9c45fa68413021ede347dd8bb608fcadab6",
+        "bytes": 4877,
+        "blob": "e2bbb67e4bc1e109b15054434d8e2ae0b6a6da4e"
+      },
+      "rollback": {
+        "path": "sql/x-pending-scope-withdrawal/02-g3-rollback.NON_APPLY.sql",
+        "sha256": "25e349095658e77b16671f1ffe792dc3e1693e6b3bc0d0787e71c1e2930db9bf"
+      },
+      "requires_forward": [
+        "x/20-g3-forward",
+        "forward/atomic-final/08-g3-evidence",
+        "forward/atomic-final/10-g3-write"
+      ],
+      "before_withdrawal": [
+        "reverse/atomic-final/98f-g3-evidence-reverse",
+        "x/96-g3-reverse",
+        "reverse/atomic-final/98d-g3-write-reverse"
+      ],
+      "rollback_predecessor": "pending_g5_committed_and_absent",
+      "forward_source": "007e07fd0b2606ca156d9c58f17c7f3588d2fec2",
+      "rollback_source": "f45cb81a83518bb5cadbb9f45a4946bb132b2e0d"
+    },
+    "pending_g5": {
+      "signature": "private.postona_x_pending_claim_g5_scope_v1(uuid,xid8)",
+      "owner_lane": "g5",
+      "prosrc_sha256": "8c0846935a9b49f22d9bd2049eaf73f50c29dbfc504708e209d65e0b77015a1c",
+      "forward": {
+        "path": "sql/x-pending-scope/02-g5-forward.NON_APPLY.sql",
+        "sha256": "079c9d753a6797796807b08aa50a93cca7f6a349075f5d715f106a8bb3d1c1df",
+        "bytes": 3542,
+        "blob": "dbac810909bd31d5d3ce63ef9a54da29cef55922"
+      },
+      "rollback": {
+        "path": "sql/x-pending-scope-withdrawal/01-g5-rollback.NON_APPLY.sql",
+        "sha256": "c43731836f13bcd2c193e9a6c4f725ff11552c43758c781bf2bdc0637ae0033b"
+      },
+      "requires_forward": [
+        "g5-mock-capacity/01-g5-mock-capacity-forward",
+        "forward/shared-provider-link",
+        "forward/atomic-final/09-g5-binder-and-readback",
+        "forward/schedule-owner/01-g5-schedule-prefix"
+      ],
+      "before_withdrawal": [
+        "reverse/shared-provider-link",
+        "g5-mock-capacity/reverse-01-g5-mock-capacity",
+        "reverse/schedule-owner/92-g5-schedule-prefix-reverse",
+        "reverse/atomic-final/98e-g5-bind-reverse"
+      ],
+      "rollback_predecessor": "b-scope-closure",
+      "forward_source": "007e07fd0b2606ca156d9c58f17c7f3588d2fec2",
+      "rollback_source": "f45cb81a83518bb5cadbb9f45a4946bb132b2e0d"
+    }
+  },
+  "sources": {
+    "B_map": {
+      "head": "225ebbf6f2cf0b26d9f29176c960de241cb88dad",
+      "path": "sql/x-b-issuance-review/MANIFEST.NON_APPLY.json",
+      "sha256": "9d1e7b7d55c67f090e7575df7193ef35f0203464823563a23e58f9d06677bd7f"
+    },
+    "B_guard": {
+      "head": "225ebbf6f2cf0b26d9f29176c960de241cb88dad",
+      "path": "sql/x-b-issuance-review/guard.py",
+      "sha256": "c8955e83c16ebfa91614717ca5fe10633bd6ff199a5f21a603552c488dadc281"
+    },
+    "scope_rollback_map": {
+      "head": "f45cb81a83518bb5cadbb9f45a4946bb132b2e0d",
+      "path": "sql/x-pending-scope-withdrawal/MANIFEST.NON_APPLY.json",
+      "sha256": "b869e1ba21a327926703c846bc374efe322a7a84ba737ec0ec7d0f806de2c186"
+    },
+    "scope_rollback_guard": {
+      "head": "f45cb81a83518bb5cadbb9f45a4946bb132b2e0d",
+      "path": "sql/x-pending-scope-withdrawal/verify.py",
+      "sha256": "8c8841bb7d389fc8fcf1c68604a0b4fc3bbf99d359334821738fabab2cb32fb1"
+    },
+    "recovery_review": {
+      "head": "e7f7c10bc2b25832add115f16b5f243a61c6e769",
+      "path": "sql/x-b-issuance-integrated/e7f7c10-RECOVERY.REFERENCE.json",
+      "sha256": "253b93cc7fd2b0a27924ef0d1f1d52470df9ca14621070856d17a9c005427c6f"
+    }
+  },
+  "recovery_review_status": "UNDER_REVIEW_NON_APPLY",
+  "raw_inputs_missing": {
+    "schedule01": {
+      "head": "8dfc228c62e9f00fdb51469f6e14b05c15a48ff7",
+      "path": "checks/x-atomic-issue/schedule-owner/sql/01-g5-schedule-prefix.NON_APPLY.sql",
+      "blob": "a456b0e2a14b95c7daa234b2076705572f2b82ed",
+      "sha256": "daf03f16909af706e6214c47dd0b5e354a4641cf301b014c8feb114310a21ee9",
+      "reviewed_predecessor": {
+        "head": "34b8a28ff0e235bf130d5e93de9b81ef38e3a0d1",
+        "path": "checks/x-atomic-issue/schedule-owner/sql/01-g5-schedule-prefix.NON_APPLY.sql",
+        "blob": "fafc50916133fd696e658e2ca9277bbd6586b3a2",
+        "sha256": "9ef51c86f17431cd73453f038fc828a2eecb2acfcb6994e00829adae6dbbc8d5"
+      }
+    },
+    "stage07": {
+      "head": "8dfc228c62e9f00fdb51469f6e14b05c15a48ff7",
+      "path": "checks/x-atomic-issue/owner-handoff/sql/07-g5-connect.NON_APPLY.sql",
+      "blob": "c3faad57fa91da3811a1a089f0335d30803b9a45",
+      "sha256": "219cd457bb0837b201a2ecd28ad5983bf65a9941f0191dd297dadf2ca5bc1688",
+      "reviewed_predecessor": {
+        "head": "34b8a28ff0e235bf130d5e93de9b81ef38e3a0d1",
+        "path": "checks/x-atomic-issue/owner-handoff/sql/07-g5-connect.NON_APPLY.sql",
+        "blob": "0dde6bae2803fea819775cf1f1f18a4da9636dfe",
+        "sha256": "44c86bc93e13b501e60f45047fe9863c6ad46faec123d703cab47fde4a5c51d1"
+      }
+    },
+    "stage09": {
+      "head": "dda191f120ee0f3dda1543e6be57b4d5281f0b08",
+      "path": "checks/x-atomic-issue/atomic-final/sql/09-g5-binder-and-readback.NON_APPLY.sql",
+      "blob": "95b59c8662cdfb89e0b9f676021a5894a6a742b8",
+      "sha256": "45637b4550d6e0fec568a935538e2ca6282d4dddc489fb410655257695019d3c"
+    },
+    "stage12": {
+      "head": "8dfc228c62e9f00fdb51469f6e14b05c15a48ff7",
+      "path": "checks/x-atomic-issue/atomic-final/sql/12-g5-orchestrate.NON_APPLY.sql",
+      "blob": "f2a6374c504822c790406c2e01e557eefc36dff9",
+      "sha256": "ff89cbdacb118e256d4f06a4b23f5d8fbb1596186e9d9c3419b36e1bf49449c6",
+      "reviewed_predecessor": {
+        "head": "34b8a28ff0e235bf130d5e93de9b81ef38e3a0d1",
+        "path": "checks/x-atomic-issue/atomic-final/sql/12-g5-orchestrate.NON_APPLY.sql",
+        "blob": "76e0000207fdd56bad93fbf93d5d8775978bc010",
+        "sha256": "de387e22858df6de901881757171f9adc1b2247b6bc7a55d3bb3b76837d19fb1"
+      }
+    },
+    "stage98a": {
+      "path": "checks/joint-ab/section6/x-atomic-candidate/b-reverse/98a-g3-invoker-restore.NON_APPLY.sql",
+      "sha256": "4af9f6665a01803037d842f83bde89a435e9757338c84911ebadd34ffee913ad",
+      "from_head": "fa95d5dc14913e2846f734eea143824cd286bd16",
+      "predecessor": "section6/x-atomic/B/reverse/closure-and-handoff",
+      "approved": false,
+      "predecessor_review_sha256": null
+    },
+    "stage98b": {
+      "path": "checks/joint-ab/section6/x-atomic-candidate/b-reverse/98b-g5-orchestration-restore.NON_APPLY.sql",
+      "sha256": "183ba80fc0986972a10d3b23b1ae14508a838eac57fd79dada038e048fd403ac",
+      "from_head": "fa95d5dc14913e2846f734eea143824cd286bd16",
+      "predecessor": "section6/x-atomic/B/reverse/atomic-final/98a-g3-invoker-restore",
+      "approved": false,
+      "template_head": "8dfc228c62e9f00fdb51469f6e14b05c15a48ff7",
+      "predecessor_review_sha256": "4af9f6665a01803037d842f83bde89a435e9757338c84911ebadd34ffee913ad"
+    }
+  },
+  "raw_fingerprints_verified_not_adopted": [],
+  "remaining_B_approval_deliverables": {
+    "same_revision_raw_SQL": {
+      "stage_ids": [
+        "schedule01",
+        "stage07",
+        "stage09",
+        "stage12",
+        "stage98a",
+        "stage98b"
+      ],
+      "deliverable": "Unredacted original bytes with source path, full commit and SHA-256; if replaced, new fixed reviewed source and dependencies.",
+      "approved": null
+    },
+    "real_B_owner_LOGIN_ACL": {
+      "deliverable": "B-specific owner/LOGIN and effective ACL matrix pinned to approved B identity and exact routine signatures.",
+      "required_rows": [
+        "G5 lifecycle owner and G3 reservation owner: actual NOLOGIN role/OID and owned relations.",
+        "Per-stage operator LOGIN and independent auditor LOGIN: actual role/OID, physical separation and allowed B admission.",
+        "Claim and issuance recovery reader identities used in the ACL checks: actual LOGIN/OID and disabled entry during B.",
+        "PUBLIC and each named LOGIN: explicit/default/effective EXECUTE and schema USAGE, INHERIT and SET reach, precise grants to remove and closure checks."
+      ],
+      "approved": null
+    }
+  },
+  "separate_physical_evidence": {
+    "B_generation_and_exclusive_admission_reseal": "NOT_RUN",
+    "B_independent_baseline_catalog_and_dependency_observations": "NOT_RUN",
+    "B_worker_reader_closure_and_added_grants_removed": "NOT_RUN",
+    "B_G5_commit_and_independent_absence_before_G3": "NOT_RUN",
+    "B_fresh_independent_closure_before_98a_and_same_revision_B_receipt": "NOT_RUN",
+    "A_after_B_physical_acceptance": "NOT_RUN"
+  },
+  "A_reference": {
+    "head": "8b39ab7c0eaf729d5996fd3d82b8053d44cd386c",
+    "archive_sha256": "12538801b9f92f94a78720c74a0d0d8fb135d52bcdb40926158d3d449659c0d0",
+    "use": "SYNTHETIC_A_ONLY",
+    "counts_as_B_evidence": false
+  }
+}

@@ -1,0 +1,69 @@
+{
+  "kind": "postona-b-only-pending-scope-withdrawal-v1",
+  "base": "225ebbf6f2cf0b26d9f29176c960de241cb88dad",
+  "forward_source": "007e07fd0b2606ca156d9c58f17c7f3588d2fec2",
+  "placement": "section6/x-atomic/B/reverse/closure-and-handoff",
+  "before": "section6/x-atomic/B/reverse/atomic-final/98a-g3-invoker-restore",
+  "review_order": [
+    "pending_g5",
+    "pending_g3"
+  ],
+  "execution_stages": [],
+  "decision": "HOLD_NON_APPLY",
+  "physical_pg17": "NOT_RUN",
+  "authorizes_execution": false,
+  "approved_inputs": {
+    "B_identity_and_exclusive_owner_admission": null,
+    "owner_and_operator_oids": null,
+    "independent_auditor_and_catalog_snapshot": null,
+    "closure_and_added_acl_revocation": null,
+    "G5_commit_and_independent_absence_for_G3": null,
+    "outgoing_dependency_fingerprints": null
+  },
+  "stages": {
+    "pending_g5": {
+      "function": "private.postona_x_pending_claim_g5_scope_v1(uuid,xid8)",
+      "qualified_signature": "private.postona_x_pending_claim_g5_scope_v1(pg_catalog.uuid,pg_catalog.xid8)",
+      "owner_lane": "g5",
+      "forward": {
+        "path": "sql/x-pending-scope/02-g5-forward.NON_APPLY.sql",
+        "sha256": "079c9d753a6797796807b08aa50a93cca7f6a349075f5d715f106a8bb3d1c1df",
+        "bytes": 3542,
+        "blob": "dbac810909bd31d5d3ce63ef9a54da29cef55922"
+      },
+      "prosrc_sha256": "8c0846935a9b49f22d9bd2049eaf73f50c29dbfc504708e209d65e0b77015a1c",
+      "requires_predecessor": "b-scope-closure",
+      "source_relations": [
+        "private.postona_ai_generation_provider_links_v1",
+        "private.postona_ai_mock_capacity_receipt_v1"
+      ],
+      "rollback": {
+        "path": "01-g5-rollback.NON_APPLY.sql",
+        "sha256": "c43731836f13bcd2c193e9a6c4f725ff11552c43758c781bf2bdc0637ae0033b"
+      },
+      "approved_execution_sha256": null
+    },
+    "pending_g3": {
+      "function": "private.postona_x_pending_claim_g3_scope_v1(uuid,uuid,xid8)",
+      "qualified_signature": "private.postona_x_pending_claim_g3_scope_v1(pg_catalog.uuid,pg_catalog.uuid,pg_catalog.xid8)",
+      "owner_lane": "g3",
+      "forward": {
+        "path": "sql/x-pending-scope/01-g3-forward.NON_APPLY.sql",
+        "sha256": "0f31e26b4f2cd99292bafbb4246cf9c45fa68413021ede347dd8bb608fcadab6",
+        "bytes": 4877,
+        "blob": "e2bbb67e4bc1e109b15054434d8e2ae0b6a6da4e"
+      },
+      "prosrc_sha256": "7f2af81c23f7ba5222d1561149738ae6f8fefa28f3542cf546de9d1615b19515",
+      "requires_predecessor": "pending_g5_committed_and_absent",
+      "source_relations": [
+        "postona_x_resv.ai_personal_daily_x_new_evidence_v1",
+        "postona_x_resv.ai_personal_daily_runs_v1"
+      ],
+      "rollback": {
+        "path": "02-g3-rollback.NON_APPLY.sql",
+        "sha256": "25e349095658e77b16671f1ffe792dc3e1693e6b3bc0d0787e71c1e2930db9bf"
+      },
+      "approved_execution_sha256": null
+    }
+  }
+}

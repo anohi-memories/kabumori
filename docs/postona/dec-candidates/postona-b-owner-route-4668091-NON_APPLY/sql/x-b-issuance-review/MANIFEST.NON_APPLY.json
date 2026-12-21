@@ -1,0 +1,587 @@
+{
+  "kind": "postona-b-x-issuance-scope-review-plan-v1",
+  "decision": "HOLD_NON_APPLY",
+  "physical_pg17": "NOT_RUN",
+  "authorizes_execution": false,
+  "execution_stages": [],
+  "fixed_plan": {
+    "sha256": "8171ce7a1a39711db16ba6444fecc9110ac9da98b3a6e66fdf23637766ec3139",
+    "review_archive_head": "dccb7988b10d566f36527d55d202fa77b3ec6d21",
+    "overlay_source_head": "dda191f120ee0f3dda1543e6be57b4d5281f0b08"
+  },
+  "candidate_heads": {
+    "recovery": "31bcd7df404d7bbcea56e74b8c43905daf08b060",
+    "pending_scope": "007e07fd0b2606ca156d9c58f17c7f3588d2fec2"
+  },
+  "scope_delta": {
+    "base": "2b1766ac4514a1908f21d4145a6a1b6dd9d95208",
+    "basename": "007e07f.patch",
+    "sha256": "ca9267334a4f660cf6fd9aee5178726482cf2bc9c0debf2b5af9233b582e9d87"
+  },
+  "review_slots": {
+    "forward": {
+      "after": "section6/x-atomic/B/forward/atomic-final/13-g3-invoker",
+      "before": "threads/acl-observe",
+      "order": [
+        "recovery_g5",
+        "recovery_g3",
+        "pending_g3",
+        "pending_g5"
+      ]
+    },
+    "rollback": {
+      "after": "section6/x-atomic/B/reverse/closure-and-handoff",
+      "before": "section6/x-atomic/B/reverse/atomic-final/98a-g3-invoker-restore",
+      "order": [
+        "pending_g5",
+        "pending_g3",
+        "recovery_g3",
+        "recovery_g5"
+      ],
+      "handoff": "review-only substeps inside the closure boundary; require a fresh independently verified closure for this exact revision before 98a; do not reuse prior closure"
+    }
+  },
+  "stages": {
+    "recovery_g5": {
+      "owner_lane": "g5",
+      "signature": "private.postona_x_issued_run_recovery_v1(uuid,xid8)",
+      "forward": {
+        "path": "sql/x-issuance-recovery/01-g5-forward.NON_APPLY.sql",
+        "sha256": "60b50be3684b3f3b4d3c304d66de215f3909cabda1c8fdc32e86d27ce76d4a4e",
+        "bytes": 6703,
+        "blob": "62475f097dfd04a89c5d353c7a6d06ef6fcc2c5f"
+      },
+      "rollback": {
+        "path": "sql/x-issuance-recovery/01-g5-rollback.NON_APPLY.sql",
+        "sha256": "11b19dfb4eb069916bbf6e0334fa8786812e61fe9c005dbf9370e43a69cf3564",
+        "bytes": 1545,
+        "blob": "ce62a68be29e8f985c38ffd7b6058b8e91819989"
+      },
+      "prosrc_sha256": "cbcb292b4e5752fd414e681afa86d762ff68639d2adc1513ccfbcb9573b9bd91",
+      "future_exact_caller": "postona_x_issuance_recovery_reader",
+      "mode": "independent RR READ ONLY",
+      "relations": [
+        "private.postona_ai_generation_provider_links_v1",
+        "private.postona_ai_mock_capacity_receipt_v1"
+      ],
+      "requires_forward": [
+        "g5-mock-capacity/01-g5-mock-capacity-forward",
+        "forward/shared-provider-link",
+        "forward/atomic-final/09-g5-binder-and-readback",
+        "forward/schedule-owner/01-g5-schedule-prefix"
+      ],
+      "relation_withdrawal": [
+        "reverse/shared-provider-link",
+        "g5-mock-capacity/reverse-01-g5-mock-capacity",
+        "reverse/schedule-owner/92-g5-schedule-prefix-reverse"
+      ],
+      "before_writer_withdrawal": [
+        "reverse/atomic-final/98e-g5-bind-reverse"
+      ],
+      "rls": [
+        "both existing G5 source relations RLS enabled; existing policies preserved"
+      ],
+      "catalog_expected": {
+        "before": "exact new signature absent",
+        "after_forward": "same owner NOLOGIN; plpgsql STABLE SECURITY DEFINER returns jsonb, empty search_path; exact candidate prosrc; required dependency/RLS fingerprint",
+        "after_rollback": "exact signature absent and independent original catalog comparison",
+        "observed": null,
+        "pg_proc": {
+          "prokind": "f",
+          "language": "plpgsql",
+          "provolatile": "s",
+          "prosecdef": true,
+          "proretset": false,
+          "prorettype": "pg_catalog.jsonb",
+          "search_path": "",
+          "prosrc_sha256": "cbcb292b4e5752fd414e681afa86d762ff68639d2adc1513ccfbcb9573b9bd91"
+        }
+      },
+      "acl_expected": {
+        "candidate": "owner-only; PUBLIC and unrelated LOGIN effective EXECUTE denied",
+        "future": "only approved separate principal via exact EXECUTE and indispensable schema USAGE, with no SET ROLE to owners or direct ledger access",
+        "observed": null
+      },
+      "execution": "HOLD",
+      "dependency_note": "Provider links and capacity receipt are direct reads. Schedule-owner 01 is a functional prerequisite for the still-unwired v_schedule source, not a resolved SQL dependency."
+    },
+    "recovery_g3": {
+      "owner_lane": "g3",
+      "signature": "private.postona_x_issued_run_evidence_read_v1(uuid,xid8)",
+      "forward": {
+        "path": "sql/x-issuance-recovery/02-g3-forward.NON_APPLY.sql",
+        "sha256": "fab4ea4d9253a7e322682ede3ddc1f62f8a745bf66f82783ee92e2df99865751",
+        "bytes": 6728,
+        "blob": "4ecb9d1e1375a47f400c106b3e069f94be49acb6"
+      },
+      "rollback": {
+        "path": "sql/x-issuance-recovery/02-g3-rollback.NON_APPLY.sql",
+        "sha256": "45c9a6973de4956ab957db585f4ca1b08c5892e6735642bc121018f34c2d26b9",
+        "bytes": 1555,
+        "blob": "b43a74cac2e6cc81696cb84759cd580bce7b6b3d"
+      },
+      "prosrc_sha256": "2c01b22065c08eed0369d8e9a6840d01374f12b061f5504de7f47de377d6abd5",
+      "future_exact_caller": "postona_x_issuance_recovery_reader",
+      "mode": "independent RR READ ONLY",
+      "relations": [
+        "postona_x_resv.ai_personal_daily_x_new_evidence_v1",
+        "postona_x_resv.ai_personal_daily_runs_v1"
+      ],
+      "requires_forward": [
+        "x/20-g3-forward",
+        "forward/atomic-final/08-g3-evidence",
+        "forward/atomic-final/10-g3-write"
+      ],
+      "relation_withdrawal": [
+        "reverse/atomic-final/98f-g3-evidence-reverse",
+        "x/96-g3-reverse"
+      ],
+      "before_writer_withdrawal": [
+        "reverse/atomic-final/98d-g3-write-reverse"
+      ],
+      "rls": [
+        "runs RLS enabled and FORCE; existing evidence RLS enabled; existing policies preserved"
+      ],
+      "catalog_expected": {
+        "before": "exact new signature absent",
+        "after_forward": "same owner NOLOGIN; plpgsql STABLE SECURITY DEFINER returns jsonb, empty search_path; exact candidate prosrc; required dependency/RLS fingerprint",
+        "after_rollback": "exact signature absent and independent original catalog comparison",
+        "observed": null,
+        "pg_proc": {
+          "prokind": "f",
+          "language": "plpgsql",
+          "provolatile": "s",
+          "prosecdef": true,
+          "proretset": false,
+          "prorettype": "pg_catalog.jsonb",
+          "search_path": "",
+          "prosrc_sha256": "2c01b22065c08eed0369d8e9a6840d01374f12b061f5504de7f47de377d6abd5"
+        }
+      },
+      "acl_expected": {
+        "candidate": "owner-only; PUBLIC and unrelated LOGIN effective EXECUTE denied",
+        "future": "only approved separate principal via exact EXECUTE and indispensable schema USAGE, with no SET ROLE to owners or direct ledger access",
+        "observed": null
+      },
+      "execution": "HOLD"
+    },
+    "pending_g3": {
+      "owner_lane": "g3",
+      "signature": "private.postona_x_pending_claim_g3_scope_v1(uuid,uuid,xid8)",
+      "forward": {
+        "path": "sql/x-pending-scope/01-g3-forward.NON_APPLY.sql",
+        "sha256": "0f31e26b4f2cd99292bafbb4246cf9c45fa68413021ede347dd8bb608fcadab6",
+        "bytes": 4877,
+        "blob": "e2bbb67e4bc1e109b15054434d8e2ae0b6a6da4e"
+      },
+      "rollback": null,
+      "rollback_required": "exact owner/prosrc/closed ACL guard and this signature only, DROP RESTRICT",
+      "prosrc_sha256": "7f2af81c23f7ba5222d1561149738ae6f8fefa28f3542cf546de9d1615b19515",
+      "future_exact_caller": null,
+      "proposed_caller_lane": "claim_LOGIN",
+      "mode": "same writer lease, RC RW, original top-level XID",
+      "relations": [
+        "postona_x_resv.ai_personal_daily_x_new_evidence_v1",
+        "postona_x_resv.ai_personal_daily_runs_v1"
+      ],
+      "requires_forward": [
+        "x/20-g3-forward",
+        "forward/atomic-final/08-g3-evidence",
+        "forward/atomic-final/10-g3-write"
+      ],
+      "relation_withdrawal": [
+        "reverse/atomic-final/98f-g3-evidence-reverse",
+        "x/96-g3-reverse"
+      ],
+      "before_writer_withdrawal": [
+        "reverse/atomic-final/98d-g3-write-reverse"
+      ],
+      "rls": [
+        "runs RLS enabled and FORCE; existing evidence RLS enabled; existing policies preserved"
+      ],
+      "catalog_expected": {
+        "before": "exact new signature absent",
+        "after_forward": "same owner NOLOGIN; plpgsql STABLE SECURITY DEFINER returns jsonb, empty search_path; exact candidate prosrc; required dependency/RLS fingerprint",
+        "after_rollback": "exact signature absent and independent original catalog comparison",
+        "observed": null,
+        "pg_proc": {
+          "prokind": "f",
+          "language": "plpgsql",
+          "provolatile": "s",
+          "prosecdef": true,
+          "proretset": false,
+          "prorettype": "pg_catalog.jsonb",
+          "search_path": "",
+          "prosrc_sha256": "7f2af81c23f7ba5222d1561149738ae6f8fefa28f3542cf546de9d1615b19515"
+        }
+      },
+      "acl_expected": {
+        "candidate": "owner-only; PUBLIC and unrelated LOGIN effective EXECUTE denied",
+        "future": "only approved separate principal via exact EXECUTE and indispensable schema USAGE, with no SET ROLE to owners or direct ledger access",
+        "observed": null
+      },
+      "execution": "HOLD"
+    },
+    "pending_g5": {
+      "owner_lane": "g5",
+      "signature": "private.postona_x_pending_claim_g5_scope_v1(uuid,xid8)",
+      "forward": {
+        "path": "sql/x-pending-scope/02-g5-forward.NON_APPLY.sql",
+        "sha256": "079c9d753a6797796807b08aa50a93cca7f6a349075f5d715f106a8bb3d1c1df",
+        "bytes": 3542,
+        "blob": "dbac810909bd31d5d3ce63ef9a54da29cef55922"
+      },
+      "rollback": null,
+      "rollback_required": "exact owner/prosrc/closed ACL guard and this signature only, DROP RESTRICT",
+      "prosrc_sha256": "8c0846935a9b49f22d9bd2049eaf73f50c29dbfc504708e209d65e0b77015a1c",
+      "future_exact_caller": null,
+      "proposed_caller_lane": "claim_LOGIN",
+      "mode": "same writer lease, RC RW, original top-level XID",
+      "relations": [
+        "private.postona_ai_generation_provider_links_v1",
+        "private.postona_ai_mock_capacity_receipt_v1"
+      ],
+      "requires_forward": [
+        "g5-mock-capacity/01-g5-mock-capacity-forward",
+        "forward/shared-provider-link",
+        "forward/atomic-final/09-g5-binder-and-readback",
+        "forward/schedule-owner/01-g5-schedule-prefix"
+      ],
+      "relation_withdrawal": [
+        "reverse/shared-provider-link",
+        "g5-mock-capacity/reverse-01-g5-mock-capacity",
+        "reverse/schedule-owner/92-g5-schedule-prefix-reverse"
+      ],
+      "before_writer_withdrawal": [
+        "reverse/atomic-final/98e-g5-bind-reverse"
+      ],
+      "rls": [
+        "both existing G5 source relations RLS enabled; existing policies preserved"
+      ],
+      "catalog_expected": {
+        "before": "exact new signature absent",
+        "after_forward": "same owner NOLOGIN; plpgsql STABLE SECURITY DEFINER returns jsonb, empty search_path; exact candidate prosrc; required dependency/RLS fingerprint",
+        "after_rollback": "exact signature absent and independent original catalog comparison",
+        "observed": null,
+        "pg_proc": {
+          "prokind": "f",
+          "language": "plpgsql",
+          "provolatile": "s",
+          "prosecdef": true,
+          "proretset": false,
+          "prorettype": "pg_catalog.jsonb",
+          "search_path": "",
+          "prosrc_sha256": "8c0846935a9b49f22d9bd2049eaf73f50c29dbfc504708e209d65e0b77015a1c"
+        }
+      },
+      "acl_expected": {
+        "candidate": "owner-only; PUBLIC and unrelated LOGIN effective EXECUTE denied",
+        "future": "only approved separate principal via exact EXECUTE and indispensable schema USAGE, with no SET ROLE to owners or direct ledger access",
+        "observed": null
+      },
+      "execution": "HOLD",
+      "dependency_note": "Provider links and capacity receipt are direct reads. Schedule-owner 01 is an upstream issuance requirement; this function does not read a schedule relation."
+    }
+  },
+  "pinned_stage_rows": {
+    "forward/atomic-final/08-g3-evidence": {
+      "owner_lane": "g3",
+      "review_source": {
+        "head": "dda191f120ee0f3dda1543e6be57b4d5281f0b08",
+        "path": "checks/x-atomic-issue/atomic-final/sql/08-g3-evidence.NON_APPLY.sql",
+        "blob": "9f9e679c494441dc294bf0672c6f4df117199b1a",
+        "sha256": "ef5db28c75a9444f64d8859a0aacaf26904376025506909569d344dd8c15d247"
+      }
+    },
+    "forward/atomic-final/09-g5-binder-and-readback": {
+      "owner_lane": "g5",
+      "review_source": {
+        "head": "dda191f120ee0f3dda1543e6be57b4d5281f0b08",
+        "path": "checks/x-atomic-issue/atomic-final/sql/09-g5-binder-and-readback.NON_APPLY.sql",
+        "blob": "95b59c8662cdfb89e0b9f676021a5894a6a742b8",
+        "sha256": "45637b4550d6e0fec568a935538e2ca6282d4dddc489fb410655257695019d3c"
+      }
+    },
+    "forward/atomic-final/10-g3-write": {
+      "owner_lane": "g3",
+      "review_source": {
+        "head": "dda191f120ee0f3dda1543e6be57b4d5281f0b08",
+        "path": "checks/x-atomic-issue/atomic-final/sql/10-g3-write.NON_APPLY.sql",
+        "blob": "1ba78acaf5c36139c52b8cca6a1d9a48fd7523df",
+        "sha256": "b84329fe64aa8249e5557e9ae86b471fc0519de660f08e205706d508f7bfc05c"
+      }
+    },
+    "forward/atomic-final/12-g5-orchestrate": {
+      "owner_lane": "g5",
+      "review_source": {
+        "head": "8dfc228c62e9f00fdb51469f6e14b05c15a48ff7",
+        "path": "checks/x-atomic-issue/atomic-final/sql/12-g5-orchestrate.NON_APPLY.sql",
+        "blob": "f2a6374c504822c790406c2e01e557eefc36dff9",
+        "sha256": "ff89cbdacb118e256d4f06a4b23f5d8fbb1596186e9d9c3419b36e1bf49449c6",
+        "reviewed_predecessor": {
+          "head": "34b8a28ff0e235bf130d5e93de9b81ef38e3a0d1",
+          "path": "checks/x-atomic-issue/atomic-final/sql/12-g5-orchestrate.NON_APPLY.sql",
+          "blob": "76e0000207fdd56bad93fbf93d5d8775978bc010",
+          "sha256": "de387e22858df6de901881757171f9adc1b2247b6bc7a55d3bb3b76837d19fb1"
+        }
+      }
+    },
+    "forward/atomic-final/13-g3-invoker": {
+      "owner_lane": "g3",
+      "review_source": {
+        "head": "8dfc228c62e9f00fdb51469f6e14b05c15a48ff7",
+        "path": "checks/x-atomic-issue/atomic-final/sql/13-g3-invoker.NON_APPLY.sql",
+        "blob": "0a99e23245ed81c3bf608f75d558571ae949b5bc",
+        "sha256": "5a34d4c2c7a092f27020c3ce7c6f1af85177b0a2d8615ea4556d87fac6a2382b",
+        "reviewed_predecessor": {
+          "head": "34b8a28ff0e235bf130d5e93de9b81ef38e3a0d1",
+          "path": "checks/x-atomic-issue/atomic-final/sql/13-g3-invoker.NON_APPLY.sql",
+          "blob": "bcbc754002e57d8a27782f9863ff61b0bd39de66",
+          "sha256": "1f101ac73db73814e9215f14f81e8bed742dc24e4eefaa67042a05acf14eaeab"
+        }
+      }
+    },
+    "forward/owner-handoff/07-g5-connect": {
+      "owner_lane": "g5",
+      "review_source": {
+        "head": "8dfc228c62e9f00fdb51469f6e14b05c15a48ff7",
+        "path": "checks/x-atomic-issue/owner-handoff/sql/07-g5-connect.NON_APPLY.sql",
+        "blob": "c3faad57fa91da3811a1a089f0335d30803b9a45",
+        "sha256": "219cd457bb0837b201a2ecd28ad5983bf65a9941f0191dd297dadf2ca5bc1688",
+        "reviewed_predecessor": {
+          "head": "34b8a28ff0e235bf130d5e93de9b81ef38e3a0d1",
+          "path": "checks/x-atomic-issue/owner-handoff/sql/07-g5-connect.NON_APPLY.sql",
+          "blob": "0dde6bae2803fea819775cf1f1f18a4da9636dfe",
+          "sha256": "44c86bc93e13b501e60f45047fe9863c6ad46faec123d703cab47fde4a5c51d1"
+        }
+      }
+    },
+    "forward/schedule-owner/01-g5-schedule-prefix": {
+      "owner_lane": "g5",
+      "review_source": {
+        "head": "8dfc228c62e9f00fdb51469f6e14b05c15a48ff7",
+        "path": "checks/x-atomic-issue/schedule-owner/sql/01-g5-schedule-prefix.NON_APPLY.sql",
+        "blob": "a456b0e2a14b95c7daa234b2076705572f2b82ed",
+        "sha256": "daf03f16909af706e6214c47dd0b5e354a4641cf301b014c8feb114310a21ee9",
+        "reviewed_predecessor": {
+          "head": "34b8a28ff0e235bf130d5e93de9b81ef38e3a0d1",
+          "path": "checks/x-atomic-issue/schedule-owner/sql/01-g5-schedule-prefix.NON_APPLY.sql",
+          "blob": "fafc50916133fd696e658e2ca9277bbd6586b3a2",
+          "sha256": "9ef51c86f17431cd73453f038fc828a2eecb2acfcb6994e00829adae6dbbc8d5"
+        }
+      }
+    },
+    "forward/shared-provider-link": {
+      "owner_lane": "g5",
+      "review_source": {
+        "head": "c433b61181e7f0714a4b550150bcf447381ff09f",
+        "path": "checks/g5-generation-provider-link/sql/01-g5-forward.NON_APPLY.sql",
+        "blob": "79a634fef96b61d17f6eee354794985659244287",
+        "sha256": "847303c5ae5cc29c14780803b367b82bac98b7115a50af07ac573531657dddb4"
+      }
+    },
+    "reverse/atomic-final/98a-g3-invoker-restore": {
+      "owner_lane": "g3",
+      "review_source": {
+        "path": "checks/joint-ab/section6/x-atomic-candidate/b-reverse/98a-g3-invoker-restore.NON_APPLY.sql",
+        "sha256": "4af9f6665a01803037d842f83bde89a435e9757338c84911ebadd34ffee913ad",
+        "from_head": "fa95d5dc14913e2846f734eea143824cd286bd16",
+        "predecessor": "section6/x-atomic/B/reverse/closure-and-handoff",
+        "approved": false,
+        "predecessor_review_sha256": null
+      }
+    },
+    "reverse/atomic-final/98b-g5-orchestration-restore": {
+      "owner_lane": "g5",
+      "review_source": {
+        "path": "checks/joint-ab/section6/x-atomic-candidate/b-reverse/98b-g5-orchestration-restore.NON_APPLY.sql",
+        "sha256": "183ba80fc0986972a10d3b23b1ae14508a838eac57fd79dada038e048fd403ac",
+        "from_head": "fa95d5dc14913e2846f734eea143824cd286bd16",
+        "predecessor": "section6/x-atomic/B/reverse/atomic-final/98a-g3-invoker-restore",
+        "approved": false,
+        "template_head": "8dfc228c62e9f00fdb51469f6e14b05c15a48ff7",
+        "predecessor_review_sha256": "4af9f6665a01803037d842f83bde89a435e9757338c84911ebadd34ffee913ad"
+      }
+    },
+    "reverse/atomic-final/98d-g3-write-reverse": {
+      "owner_lane": "g3",
+      "review_source": {
+        "path": "checks/joint-ab/section6/x-atomic-candidate/b-reverse/98d-g3-write-reverse.NON_APPLY.sql",
+        "sha256": "97e9dc1aeebecd9db80df79954c2955fdf3ce995ba395fe9c8850955a051fe61",
+        "from_head": "fa95d5dc14913e2846f734eea143824cd286bd16",
+        "predecessor": "section6/x-atomic/B/reverse/atomic-final/98c-common-restore",
+        "approved": false,
+        "predecessor_review_sha256": "48d7fb31cc900a39102d8c8639ca6e1c2ed7d4f4b485a8aa80563d5eacd846ba"
+      }
+    },
+    "reverse/atomic-final/98e-g5-bind-reverse": {
+      "owner_lane": "g5",
+      "review_source": {
+        "path": "checks/joint-ab/section6/x-atomic-candidate/b-reverse/98e-g5-bind-reverse.NON_APPLY.sql",
+        "sha256": "f4e8cfbec7779ddb17cf25d8f8d268ee0a6a9a1ae5b011685e10a8608374b4a4",
+        "from_head": "fa95d5dc14913e2846f734eea143824cd286bd16",
+        "predecessor": "section6/x-atomic/B/reverse/schedule-owner/91-g3-claim-original",
+        "approved": false,
+        "template_head": "8dfc228c62e9f00fdb51469f6e14b05c15a48ff7",
+        "predecessor_review_sha256": "7a45f22052b7c104abb0fb622d6c7c0e4ca6250571890cc593d380a33ad0f6e8"
+      }
+    },
+    "reverse/atomic-final/98f-g3-evidence-reverse": {
+      "owner_lane": "g3",
+      "review_source": {
+        "path": "checks/joint-ab/section6/x-atomic-candidate/b-reverse/98f-g3-evidence-reverse.NON_APPLY.sql",
+        "sha256": "97fd59b1ad52952067095c575e44add2c0154cd5f6ccf113efe762578c08c5ce",
+        "from_head": "fa95d5dc14913e2846f734eea143824cd286bd16",
+        "predecessor": "section6/x-atomic/B/reverse/schedule-owner/92-g5-schedule-prefix-reverse",
+        "approved": false,
+        "predecessor_review_sha256": "84312c0f5864c41e91397f14be554e2f06ce0ec98b6d9be6983edc8658ee30ad"
+      }
+    },
+    "reverse/closure-and-handoff": {
+      "owner_lane": "B_manager",
+      "review_source": null
+    },
+    "reverse/schedule-owner/92-g5-schedule-prefix-reverse": {
+      "owner_lane": "g5",
+      "review_source": {
+        "path": "checks/joint-ab/section6/x-atomic-candidate/b-reverse/92-g5-schedule-prefix-reverse.NON_APPLY.sql",
+        "sha256": "84312c0f5864c41e91397f14be554e2f06ce0ec98b6d9be6983edc8658ee30ad",
+        "from_head": "fa95d5dc14913e2846f734eea143824cd286bd16",
+        "predecessor": "section6/x-atomic/B/reverse/owner-handoff/97-g5-witness-reverse",
+        "approved": false,
+        "template_head": "8dfc228c62e9f00fdb51469f6e14b05c15a48ff7",
+        "predecessor_review_sha256": "d8cabd29711fd7474445cdf4c626a918617509d0a6e9632254c056145cbe185a"
+      }
+    },
+    "reverse/shared-provider-link": {
+      "owner_lane": "g5",
+      "review_source": {
+        "head": "c433b61181e7f0714a4b550150bcf447381ff09f",
+        "path": "checks/g5-generation-provider-link/sql/91-g5-reverse.NON_APPLY.sql",
+        "blob": "c3d554991d7c1af33c3644fc722cf711d9b1f3d1",
+        "sha256": "8750a8a05fefebcedc651ef999611aec7942656d0a999d825f005a685c896462"
+      }
+    }
+  },
+  "blocked_raw_inputs": {
+    "schedule01": {
+      "stage": "forward/schedule-owner/01-g5-schedule-prefix",
+      "owner_lane": "g5",
+      "expected_raw": {
+        "head": "8dfc228c62e9f00fdb51469f6e14b05c15a48ff7",
+        "path": "checks/x-atomic-issue/schedule-owner/sql/01-g5-schedule-prefix.NON_APPLY.sql",
+        "blob": "a456b0e2a14b95c7daa234b2076705572f2b82ed",
+        "sha256": "daf03f16909af706e6214c47dd0b5e354a4641cf301b014c8feb114310a21ee9",
+        "reviewed_predecessor": {
+          "head": "34b8a28ff0e235bf130d5e93de9b81ef38e3a0d1",
+          "path": "checks/x-atomic-issue/schedule-owner/sql/01-g5-schedule-prefix.NON_APPLY.sql",
+          "blob": "fafc50916133fd696e658e2ca9277bbd6586b3a2",
+          "sha256": "9ef51c86f17431cd73453f038fc828a2eecb2acfcb6994e00829adae6dbbc8d5"
+        }
+      },
+      "bytes": 14725,
+      "projection_sha256": "ef49d883095e8d6108966e6b8cc5a0ae61a618c56b0cafab6e76b73d30f9a910",
+      "adopted_execution_sha256": null,
+      "state": "RAW_UNAVAILABLE_IN_FIXED_INPUTS"
+    },
+    "stage07": {
+      "stage": "forward/owner-handoff/07-g5-connect",
+      "owner_lane": "g5",
+      "expected_raw": {
+        "head": "8dfc228c62e9f00fdb51469f6e14b05c15a48ff7",
+        "path": "checks/x-atomic-issue/owner-handoff/sql/07-g5-connect.NON_APPLY.sql",
+        "blob": "c3faad57fa91da3811a1a089f0335d30803b9a45",
+        "sha256": "219cd457bb0837b201a2ecd28ad5983bf65a9941f0191dd297dadf2ca5bc1688",
+        "reviewed_predecessor": {
+          "head": "34b8a28ff0e235bf130d5e93de9b81ef38e3a0d1",
+          "path": "checks/x-atomic-issue/owner-handoff/sql/07-g5-connect.NON_APPLY.sql",
+          "blob": "0dde6bae2803fea819775cf1f1f18a4da9636dfe",
+          "sha256": "44c86bc93e13b501e60f45047fe9863c6ad46faec123d703cab47fde4a5c51d1"
+        }
+      },
+      "bytes": 19084,
+      "projection_sha256": "cee9afa32de475e5a4257ca8626d794910956316fff63cca08fcd0e349298887",
+      "adopted_execution_sha256": null,
+      "state": "RAW_UNAVAILABLE_IN_FIXED_INPUTS"
+    },
+    "stage09": {
+      "stage": "forward/atomic-final/09-g5-binder-and-readback",
+      "owner_lane": "g5",
+      "expected_raw": {
+        "head": "dda191f120ee0f3dda1543e6be57b4d5281f0b08",
+        "path": "checks/x-atomic-issue/atomic-final/sql/09-g5-binder-and-readback.NON_APPLY.sql",
+        "blob": "95b59c8662cdfb89e0b9f676021a5894a6a742b8",
+        "sha256": "45637b4550d6e0fec568a935538e2ca6282d4dddc489fb410655257695019d3c"
+      },
+      "bytes": 20263,
+      "projection_sha256": "4eb181a884851adacc4f0a6433e42e9864b5b3d1daf76a160b18cd40e2d06e11",
+      "adopted_execution_sha256": null,
+      "state": "RAW_UNAVAILABLE_IN_FIXED_INPUTS"
+    },
+    "stage12": {
+      "stage": "forward/atomic-final/12-g5-orchestrate",
+      "owner_lane": "g5",
+      "expected_raw": {
+        "head": "8dfc228c62e9f00fdb51469f6e14b05c15a48ff7",
+        "path": "checks/x-atomic-issue/atomic-final/sql/12-g5-orchestrate.NON_APPLY.sql",
+        "blob": "f2a6374c504822c790406c2e01e557eefc36dff9",
+        "sha256": "ff89cbdacb118e256d4f06a4b23f5d8fbb1596186e9d9c3419b36e1bf49449c6",
+        "reviewed_predecessor": {
+          "head": "34b8a28ff0e235bf130d5e93de9b81ef38e3a0d1",
+          "path": "checks/x-atomic-issue/atomic-final/sql/12-g5-orchestrate.NON_APPLY.sql",
+          "blob": "76e0000207fdd56bad93fbf93d5d8775978bc010",
+          "sha256": "de387e22858df6de901881757171f9adc1b2247b6bc7a55d3bb3b76837d19fb1"
+        }
+      },
+      "bytes": 20190,
+      "projection_sha256": "9eb03f5e917bf7ff8f2dede7f4dce8cfbf341dea3b86b148552afc4b701fa84f",
+      "adopted_execution_sha256": null,
+      "state": "RAW_UNAVAILABLE_IN_FIXED_INPUTS"
+    },
+    "stage98a": {
+      "stage": "reverse/atomic-final/98a-g3-invoker-restore",
+      "owner_lane": "g3",
+      "expected_raw": {
+        "path": "checks/joint-ab/section6/x-atomic-candidate/b-reverse/98a-g3-invoker-restore.NON_APPLY.sql",
+        "sha256": "4af9f6665a01803037d842f83bde89a435e9757338c84911ebadd34ffee913ad",
+        "from_head": "fa95d5dc14913e2846f734eea143824cd286bd16",
+        "predecessor": "section6/x-atomic/B/reverse/closure-and-handoff",
+        "approved": false,
+        "predecessor_review_sha256": null
+      },
+      "bytes": 25593,
+      "projection_sha256": "00073b0f48f5b360319af83afe86589b66c145f41d402c6616c5903f91900692",
+      "adopted_execution_sha256": null,
+      "state": "RAW_UNAVAILABLE_IN_FIXED_INPUTS"
+    },
+    "stage98b": {
+      "stage": "reverse/atomic-final/98b-g5-orchestration-restore",
+      "owner_lane": "g5",
+      "expected_raw": {
+        "path": "checks/joint-ab/section6/x-atomic-candidate/b-reverse/98b-g5-orchestration-restore.NON_APPLY.sql",
+        "sha256": "183ba80fc0986972a10d3b23b1ae14508a838eac57fd79dada038e048fd403ac",
+        "from_head": "fa95d5dc14913e2846f734eea143824cd286bd16",
+        "predecessor": "section6/x-atomic/B/reverse/atomic-final/98a-g3-invoker-restore",
+        "approved": false,
+        "template_head": "8dfc228c62e9f00fdb51469f6e14b05c15a48ff7",
+        "predecessor_review_sha256": "4af9f6665a01803037d842f83bde89a435e9757338c84911ebadd34ffee913ad"
+      },
+      "bytes": 38600,
+      "projection_sha256": "fb95e4344ac33def4827157e6b84fee8989cae52e6093f66bc84c45264fc9f85",
+      "adopted_execution_sha256": null,
+      "state": "RAW_UNAVAILABLE_IN_FIXED_INPUTS"
+    }
+  },
+  "missing_execution_evidence": {
+    "pending_scope_reverses": null,
+    "raw_g5_schedule_binding_and_x_binder": null,
+    "actual_g5_g3_owner_and_effective_acl": null,
+    "actual_claim_and_independent_reader_login": null,
+    "approved_B_identity_running_generation_and_admission_reseal": null,
+    "independent_B_snapshot_catalog_prerequisite_and_original_catalog": null,
+    "actual_claim_writer_scope_source_and_native_physical_session": null,
+    "same_revision_B_success_receipt_before_A": null
+  },
+  "B_data_policy": "empty structure only; no A fixture, role handout, or evidence",
+  "B_runtime_policy": "Closed structure only if independently authorized in the future. A-specific recovery identity and caller constants remain unset; pending claim LOGIN remains unset. No B caller grants or runtime release."
+}
