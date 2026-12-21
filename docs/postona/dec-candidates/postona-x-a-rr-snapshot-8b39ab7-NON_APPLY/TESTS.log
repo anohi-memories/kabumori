@@ -1,0 +1,15 @@
+Check supabase/candidates/postona_ai_personal_save/personal-daily-a09-rr-snapshot.NON_APPLY_test.ts
+running 6 tests from ./supabase/candidates/postona_ai_personal_save/personal-daily-a09-rr-snapshot.NON_APPLY_test.ts
+A09 fixed RR snapshot excludes a subsequently committed issuance ...
+------- output -------
+A negative trace: claim_once > writer_staged > writer_completion_queued > worker_reply_unknown > borrow_reader > reader_begin > reader_select_snapshot > observer_snapshot_confirmed > writer_commit > observer_commit_ack > reader_recovery_select > reader_rollback > discard_reader {"snapshot":"1100:1101:1100","xid":"1100","status":"committed","visible":false,"admitted":false}
+----- output end -----
+A09 fixed RR snapshot excludes a subsequently committed issuance ... ok (881µs)
+A09 post-COMMIT snapshot recovers only the original run ... ok (225µs)
+A09 distinguishes rollback from committed but invisible ... ok (102µs)
+A09 refuses a committed visible run from a different postmaster generation ... ok (112µs)
+A09 cannot release writer COMMIT on reader BEGIN alone ... ok (121µs)
+A09 cannot pin or commit through a reused writer connection ... ok (206µs)
+
+ok | 6 passed | 0 failed (2ms)
+

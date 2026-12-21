@@ -1,0 +1,140 @@
+{
+  "34-01-g5-schedule-prefix": {
+    "pin": {
+      "blob": "fafc50916133fd696e658e2ca9277bbd6586b3a2",
+      "bytes": 14695,
+      "commit": "34b8a28ff0e235bf130d5e93de9b81ef38e3a0d1",
+      "git_mode": "100644",
+      "path": "checks/x-atomic-issue/schedule-owner/sql/01-g5-schedule-prefix.NON_APPLY.sql",
+      "projection_bytes": 14693,
+      "projection_sha256": "8f7123bb644920fa5c6c3b2730e8a9a2ddd25496be0c5b70d6a7cbb24bf030c1",
+      "redacted": true,
+      "sha256": "9ef51c86f17431cd73453f038fc828a2eecb2acfcb6994e00829adae6dbbc8d5"
+    },
+    "raw_verified": false
+  },
+  "34-02-g3-claim-gate": {
+    "pin": {
+      "blob": "57aad0b818369ba5d399272135c67f87eebc1c93",
+      "bytes": 4111,
+      "commit": "34b8a28ff0e235bf130d5e93de9b81ef38e3a0d1",
+      "git_mode": "100644",
+      "path": "checks/x-atomic-issue/schedule-owner/sql/02-g3-claim-gate.NON_APPLY.sql",
+      "projection_bytes": 4111,
+      "projection_sha256": "c26222cbe35520db627b68c9261261e4f0ce6ff244d0bd0136c34631a5c858e0",
+      "redacted": false,
+      "sha256": "c26222cbe35520db627b68c9261261e4f0ce6ff244d0bd0136c34631a5c858e0"
+    },
+    "raw_verified": true
+  },
+  "34-08-g3-evidence": {
+    "pin": {
+      "blob": "9f9e679c494441dc294bf0672c6f4df117199b1a",
+      "bytes": 14254,
+      "commit": "34b8a28ff0e235bf130d5e93de9b81ef38e3a0d1",
+      "git_mode": "100644",
+      "path": "checks/x-atomic-issue/atomic-final/sql/08-g3-evidence.NON_APPLY.sql",
+      "projection_bytes": 14254,
+      "projection_sha256": "ef5db28c75a9444f64d8859a0aacaf26904376025506909569d344dd8c15d247",
+      "redacted": false,
+      "sha256": "ef5db28c75a9444f64d8859a0aacaf26904376025506909569d344dd8c15d247"
+    },
+    "raw_verified": true
+  },
+  "34-09-g5-binder-and-readback": {
+    "pin": {
+      "blob": "95b59c8662cdfb89e0b9f676021a5894a6a742b8",
+      "bytes": 20263,
+      "commit": "34b8a28ff0e235bf130d5e93de9b81ef38e3a0d1",
+      "git_mode": "100644",
+      "path": "checks/x-atomic-issue/atomic-final/sql/09-g5-binder-and-readback.NON_APPLY.sql",
+      "projection_bytes": 20261,
+      "projection_sha256": "4eb181a884851adacc4f0a6433e42e9864b5b3d1daf76a160b18cd40e2d06e11",
+      "redacted": true,
+      "sha256": "45637b4550d6e0fec568a935538e2ca6282d4dddc489fb410655257695019d3c"
+    },
+    "raw_verified": false
+  },
+  "34-10-g3-write": {
+    "pin": {
+      "blob": "1ba78acaf5c36139c52b8cca6a1d9a48fd7523df",
+      "bytes": 15772,
+      "commit": "34b8a28ff0e235bf130d5e93de9b81ef38e3a0d1",
+      "git_mode": "100644",
+      "path": "checks/x-atomic-issue/atomic-final/sql/10-g3-write.NON_APPLY.sql",
+      "projection_bytes": 15772,
+      "projection_sha256": "b84329fe64aa8249e5557e9ae86b471fc0519de660f08e205706d508f7bfc05c",
+      "redacted": false,
+      "sha256": "b84329fe64aa8249e5557e9ae86b471fc0519de660f08e205706d508f7bfc05c"
+    },
+    "raw_verified": true
+  },
+  "c433_link": {
+    "pin": {
+      "bytes": 13934,
+      "commit": "c433b61181e7f0714a4b550150bcf447381ff09f",
+      "oid": "79a634fef96b61d17f6eee354794985659244287",
+      "path": "checks/g5-generation-provider-link/sql/01-g5-forward.NON_APPLY.sql",
+      "sha256": "847303c5ae5cc29c14780803b367b82bac98b7115a50af07ac573531657dddb4"
+    },
+    "raw_verified": true
+  },
+  "capacity": {
+    "pin": {
+      "bytes": 16873,
+      "commit": "a63cc16472ecf5d4e2a4c9bad84b8558664154b2",
+      "oid": "cd940998c019aab401bf87775b45e0b82c9415c4",
+      "path": "checks/g5-mock-capacity/sql/01-g5-mock-capacity-forward.NON_APPLY.sql",
+      "sha256": "3c7a60a8f6bb02b5c09c131878a59375a4a8f7efe5489dbf31ef24011700df93"
+    },
+    "raw_verified": true
+  },
+  "dccb-01-g5-schedule-prefix": {
+    "pin": {
+      "blob": "a456b0e2a14b95c7daa234b2076705572f2b82ed",
+      "bytes": 14725,
+      "commit": "dccb7988b10d566f36527d55d202fa77b3ec6d21",
+      "git_mode": "100644",
+      "path": "checks/x-atomic-issue/schedule-owner/sql/01-g5-schedule-prefix.NON_APPLY.sql",
+      "projection_bytes": 14723,
+      "projection_sha256": "ef49d883095e8d6108966e6b8cc5a0ae61a618c56b0cafab6e76b73d30f9a910",
+      "redacted": true,
+      "sha256": "daf03f16909af706e6214c47dd0b5e354a4641cf301b014c8feb114310a21ee9"
+    },
+    "raw_verified": false
+  },
+  "dccb-13-g3-invoker": {
+    "pin": {
+      "blob": "0a99e23245ed81c3bf608f75d558571ae949b5bc",
+      "bytes": 5048,
+      "commit": "dccb7988b10d566f36527d55d202fa77b3ec6d21",
+      "git_mode": "100644",
+      "path": "checks/x-atomic-issue/atomic-final/sql/13-g3-invoker.NON_APPLY.sql",
+      "projection_bytes": 5048,
+      "projection_sha256": "5a34d4c2c7a092f27020c3ce7c6f1af85177b0a2d8615ea4556d87fac6a2382b",
+      "redacted": false,
+      "sha256": "5a34d4c2c7a092f27020c3ce7c6f1af85177b0a2d8615ea4556d87fac6a2382b"
+    },
+    "raw_verified": true
+  },
+  "g3_claim": {
+    "pin": {
+      "bytes": 18482,
+      "commit": "6910345f2fd1003a60da800841e5f476fb0d619c",
+      "oid": "616e81c54b098c64187487235125f3ed2be26bd1",
+      "path": "fixed/personal-daily-claim-forward.NON_APPLY.sql",
+      "sha256": "eb8c220319c94fde39df6462bf48dc8592bad7582eb918f6a759467c84e15287"
+    },
+    "raw_verified": true
+  },
+  "g3_week": {
+    "pin": {
+      "bytes": 8561,
+      "commit": "6910345f2fd1003a60da800841e5f476fb0d619c",
+      "oid": "a6e5757dc5c2e3faccf1429559c4e0862bd13ba0",
+      "path": "fixed/personal-daily-week-ledger.NON_APPLY.sql",
+      "sha256": "fc8a55e07a1c081b8c30796acd00d810459e05b970c3c603233a0fef8fe9e8f9"
+    },
+    "raw_verified": true
+  }
+}
