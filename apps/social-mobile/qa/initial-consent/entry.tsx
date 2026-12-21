@@ -212,7 +212,7 @@ export function InitialConsentQaRoot({ session, scope, threadsPort, localThreads
 
 export function launchInitialConsentQa(buildTarget: unknown) {
   if (buildTarget !== 'g1-consent-history-offline') throw new Error('Dedicated offline POSTONA QA target required');
-  registerRootComponent(function InitialConsentSimulatorRoot(props: InitialConsentQaProps = {}) {
+  registerRootComponent<InitialConsentQaProps & { shell?: boolean }>(function InitialConsentSimulatorRoot(props: InitialConsentQaProps = {}) {
     const [localThreads] = useState(() => !props.session && !props.threadsPort ? createSimulatorThreadsPort() : undefined);
     return (
       <InitialConsentQaRoot
