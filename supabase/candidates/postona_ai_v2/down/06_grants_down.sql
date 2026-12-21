@@ -12,19 +12,19 @@ BEGIN
 END;
 $$;
 
-GRANT postona_ai_g5_owner TO CURRENT_USER WITH INHERIT FALSE, SET TRUE;
+GRANT postona_ai_g5_owner TO CURRENT_USER WITH INHERIT FALSE, SET TRUE GRANTED BY CURRENT_USER;
 SET LOCAL ROLE postona_ai_g5_owner;
 REVOKE EXECUTE ON FUNCTION postona_ai.generate_save_v2(uuid,text,timestamptz,jsonb),postona_ai.generate_save_retry_v2(uuid,text,timestamptz,jsonb,xid8) FROM postona_ai_daily_runner;
 RESET ROLE;
-REVOKE SET OPTION FOR postona_ai_g5_owner FROM CURRENT_USER;
+REVOKE postona_ai_g5_owner FROM CURRENT_USER GRANTED BY CURRENT_USER;
 REVOKE USAGE ON SCHEMA postona_ai FROM postona_ai_daily_runner;
 DROP POLICY postona_ai_v2_x_count ON postona_x_resv.reservations;
 REVOKE SELECT (user_id,scheduled_at,status) ON postona_x_resv.reservations FROM postona_ai_g5_owner;
-GRANT postona_ai_g3_owner TO CURRENT_USER WITH INHERIT FALSE, SET TRUE;
+GRANT postona_ai_g3_owner TO CURRENT_USER WITH INHERIT FALSE, SET TRUE GRANTED BY CURRENT_USER;
 SET LOCAL ROLE postona_ai_g3_owner;
 REVOKE EXECUTE ON FUNCTION postona_ai.insert_reservation_v2(uuid,text,text,text,uuid,uuid,timestamptz,text,bigint) FROM postona_ai_g5_owner;
 RESET ROLE;
-REVOKE SET OPTION FOR postona_ai_g3_owner FROM CURRENT_USER;
+REVOKE postona_ai_g3_owner FROM CURRENT_USER GRANTED BY CURRENT_USER;
 DROP POLICY postona_ai_v2_batch_owner ON postona_x_resv.batches;
 DROP POLICY postona_ai_v2_threads_owner ON postona_threads_resv.reservations;
 DROP POLICY postona_ai_v2_x_owner ON postona_x_resv.reservations;
@@ -48,25 +48,25 @@ REVOKE EXECUTE ON FUNCTION postona_x_resv.g4_x_account_verified(uuid,text),posto
 REVOKE EXECUTE ON FUNCTION postona_x_resv.x_credential_generation(text),postona_threads_resv.threads_credential_generation(text)
   FROM postona_ai_g5_owner,postona_ai_g4_owner;
 REVOKE USAGE ON SCHEMA postona_x_resv,postona_threads_resv FROM postona_ai_g5_owner,postona_ai_g4_owner;
-GRANT postona_ai_g5_owner TO CURRENT_USER WITH INHERIT FALSE, SET TRUE;
+GRANT postona_ai_g5_owner TO CURRENT_USER WITH INHERIT FALSE, SET TRUE GRANTED BY CURRENT_USER;
 SET LOCAL ROLE postona_ai_g5_owner;
 REVOKE EXECUTE ON FUNCTION postona_ai.grant_consent_v2(text,text,bigint,text),
   postona_ai.update_settings_with_consent_v2(text,text,jsonb,bigint,text) FROM authenticated;
 REVOKE EXECUTE ON FUNCTION postona_ai.lock_context_v2(uuid) FROM postona_ai_g3_owner;
 REVOKE EXECUTE ON FUNCTION postona_ai.update_settings_v2(text,text,jsonb,bigint),postona_ai.set_enabled_v2(text,text,boolean) FROM authenticated;
 RESET ROLE;
-REVOKE SET OPTION FOR postona_ai_g5_owner FROM CURRENT_USER;
+REVOKE postona_ai_g5_owner FROM CURRENT_USER GRANTED BY CURRENT_USER;
 REVOKE EXECUTE ON FUNCTION auth.uid(),private.account_lifecycle_brand_owner(text) FROM postona_ai_g5_owner;
 REVOKE USAGE ON SCHEMA auth FROM postona_ai_g5_owner;
 
-GRANT postona_ai_stop_owner TO CURRENT_USER WITH INHERIT FALSE, SET TRUE;
+GRANT postona_ai_stop_owner TO CURRENT_USER WITH INHERIT FALSE, SET TRUE GRANTED BY CURRENT_USER;
 SET LOCAL ROLE postona_ai_stop_owner;
 REVOKE EXECUTE ON FUNCTION postona_ai.stop_v2(text,text,boolean) FROM authenticated;
 REVOKE EXECUTE ON FUNCTION postona_ai.stop_lock_v2(uuid,text,text) FROM postona_ai_g5_owner,postona_ai_g3_owner,postona_ai_g4_owner;
 REVOKE EXECUTE ON FUNCTION postona_ai.lock_controls_v2(uuid,text,text,boolean) FROM postona_ai_g5_owner;
 REVOKE EXECUTE ON FUNCTION postona_ai.initialize_controls_v2(uuid,text) FROM postona_ai_g5_owner;
 RESET ROLE;
-REVOKE SET OPTION FOR postona_ai_stop_owner FROM CURRENT_USER;
+REVOKE postona_ai_stop_owner FROM CURRENT_USER GRANTED BY CURRENT_USER;
 REVOKE USAGE ON SCHEMA postona_ai FROM authenticated;
 REVOKE EXECUTE ON FUNCTION private.account_lifecycle_brand_owner(text) FROM postona_ai_stop_owner;
 REVOKE EXECUTE ON FUNCTION auth.uid() FROM postona_ai_stop_owner;

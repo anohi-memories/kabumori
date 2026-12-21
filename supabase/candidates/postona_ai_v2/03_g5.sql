@@ -12,7 +12,7 @@ BEGIN
 END;
 $$;
 
-GRANT postona_ai_g5_owner TO CURRENT_USER WITH INHERIT FALSE, SET TRUE;
+GRANT postona_ai_g5_owner TO CURRENT_USER WITH INHERIT FALSE, SET TRUE GRANTED BY CURRENT_USER;
 GRANT CREATE ON SCHEMA postona_ai TO postona_ai_g5_owner;
 
 CREATE TABLE postona_ai.settings_v2 (
@@ -461,5 +461,5 @@ REVOKE ALL ON FUNCTION postona_ai.generate_save_retry_v2(uuid,text,timestamptz,j
 ALTER FUNCTION postona_ai.generate_save_retry_v2(uuid,text,timestamptz,jsonb,xid8) OWNER TO postona_ai_g5_owner;
 
 REVOKE CREATE ON SCHEMA postona_ai FROM postona_ai_g5_owner;
-REVOKE SET OPTION FOR postona_ai_g5_owner FROM CURRENT_USER;
+REVOKE postona_ai_g5_owner FROM CURRENT_USER GRANTED BY CURRENT_USER;
 COMMIT;

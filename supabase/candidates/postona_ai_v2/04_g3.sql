@@ -12,7 +12,7 @@ BEGIN
 END;
 $$;
 
-GRANT postona_ai_g3_owner TO CURRENT_USER WITH INHERIT FALSE, SET TRUE;
+GRANT postona_ai_g3_owner TO CURRENT_USER WITH INHERIT FALSE, SET TRUE GRANTED BY CURRENT_USER;
 GRANT CREATE ON SCHEMA postona_ai TO postona_ai_g3_owner;
 
 ALTER TABLE postona_x_resv.reservations ADD COLUMN ai_run_id uuid UNIQUE,
@@ -322,5 +322,5 @@ REVOKE ALL ON FUNCTION postona_ai.sweep_v2(timestamptz) FROM PUBLIC,anon,authent
 ALTER FUNCTION postona_ai.sweep_v2(timestamptz) OWNER TO postona_ai_g3_owner;
 
 REVOKE CREATE ON SCHEMA postona_ai FROM postona_ai_g3_owner;
-REVOKE SET OPTION FOR postona_ai_g3_owner FROM CURRENT_USER;
+REVOKE postona_ai_g3_owner FROM CURRENT_USER GRANTED BY CURRENT_USER;
 COMMIT;

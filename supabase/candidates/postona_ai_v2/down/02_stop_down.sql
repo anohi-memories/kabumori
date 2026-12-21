@@ -12,7 +12,7 @@ BEGIN
 END;
 $$;
 
-GRANT postona_ai_stop_owner TO CURRENT_USER WITH INHERIT FALSE, SET TRUE;
+GRANT postona_ai_stop_owner TO CURRENT_USER WITH INHERIT FALSE, SET TRUE GRANTED BY CURRENT_USER;
 SET LOCAL ROLE postona_ai_stop_owner;
 DROP FUNCTION postona_ai.stop_v2(text,text,boolean);
 DROP FUNCTION postona_ai.stop_lock_v2(uuid,text,text);
@@ -20,5 +20,5 @@ DROP FUNCTION postona_ai.lock_controls_v2(uuid,text,text,boolean);
 DROP FUNCTION postona_ai.initialize_controls_v2(uuid,text);
 DROP TABLE postona_ai.controls_v2;
 RESET ROLE;
-REVOKE SET OPTION FOR postona_ai_stop_owner FROM CURRENT_USER;
+REVOKE postona_ai_stop_owner FROM CURRENT_USER GRANTED BY CURRENT_USER;
 COMMIT;

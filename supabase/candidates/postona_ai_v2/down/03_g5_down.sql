@@ -12,7 +12,7 @@ BEGIN
 END;
 $$;
 
-GRANT postona_ai_g5_owner TO CURRENT_USER WITH INHERIT FALSE, SET TRUE;
+GRANT postona_ai_g5_owner TO CURRENT_USER WITH INHERIT FALSE, SET TRUE GRANTED BY CURRENT_USER;
 DROP FUNCTION postona_ai.social_account_share_lock_v2(text,text,text);
 SET LOCAL ROLE postona_ai_g5_owner;
 DROP FUNCTION postona_ai.generate_save_retry_v2(uuid,text,timestamptz,jsonb,xid8);
@@ -29,5 +29,5 @@ DROP TABLE postona_ai.plans_v2;
 DROP TABLE postona_ai.consents_v2;
 DROP TABLE postona_ai.settings_v2;
 RESET ROLE;
-REVOKE SET OPTION FOR postona_ai_g5_owner FROM CURRENT_USER;
+REVOKE postona_ai_g5_owner FROM CURRENT_USER GRANTED BY CURRENT_USER;
 COMMIT;

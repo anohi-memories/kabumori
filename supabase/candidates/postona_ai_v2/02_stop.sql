@@ -12,7 +12,7 @@ BEGIN
 END;
 $$;
 
-GRANT postona_ai_stop_owner TO CURRENT_USER WITH INHERIT FALSE, SET TRUE;
+GRANT postona_ai_stop_owner TO CURRENT_USER WITH INHERIT FALSE, SET TRUE GRANTED BY CURRENT_USER;
 GRANT CREATE ON SCHEMA postona_ai TO postona_ai_stop_owner;
 
 CREATE TABLE postona_ai.controls_v2 (
@@ -107,5 +107,5 @@ REVOKE ALL ON FUNCTION postona_ai.stop_v2(text,text,boolean) FROM PUBLIC, anon, 
 ALTER FUNCTION postona_ai.stop_v2(text,text,boolean) OWNER TO postona_ai_stop_owner;
 
 REVOKE CREATE ON SCHEMA postona_ai FROM postona_ai_stop_owner;
-REVOKE SET OPTION FOR postona_ai_stop_owner FROM CURRENT_USER;
+REVOKE postona_ai_stop_owner FROM CURRENT_USER GRANTED BY CURRENT_USER;
 COMMIT;
