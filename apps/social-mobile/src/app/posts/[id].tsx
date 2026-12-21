@@ -19,6 +19,8 @@ import {
 } from '@/domain/post-interaction';
 import type { PostStatus } from '@/domain/types';
 import { useActiveAccount } from '@/providers/active-account-provider';
+import { useAuth } from '@/providers/auth-provider';
+import { getQaResult, qaHistoryScope, type QaG3ResultReader } from '../../../qa/g3-history/results.ts';
 import { useDataStatus } from '@/providers/data-provider';
 
 const statusLabels: Record<PostStatus, { label: string; tone: 'neutral' | 'success' | 'warning' | 'danger' }> = {
@@ -45,10 +47,11 @@ function UnavailableAction({ label, reason }: { label: string; reason: string })
   );
 }
 
-export default function PostDetailScreen() {
+export default function PostDetailScreen({ qaG3Reader }: { qaG3Reader?: QaG3ResultReader } = {}) {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { status, snapshot } = useDataStatus();
   const { accounts, activeAccount } = useActiveAccount();
+  const { session } = useAuth();
 
   const brandId = snapshot?.workspace?.id;
   const repository = useMemo(() => (supabase ? new SupabaseContentSettingsRepository(supabase) : null), []);
@@ -80,6 +83,25 @@ export default function PostDetailScreen() {
   // supabase-repository.ts and mock-repository.ts.
   const source = status === 'ready' && snapshot ? snapshot.history : status === 'mock_preview' ? mockRepository.getHistory() : null;
   const post = source?.find((item) => item.id === id) ?? null;
+
+  const sessionUser = session?.user;
+  const scope = qaHistoryScope(status === 'ready' && sessionUser?.is_anonymous !== true,
+    sessionUser?.id, brandId, activeAccount);
+  const daily = !post || post.origin === 'ai_generated' ? getQaResult(qaG3Reader, scope, id) : null;
+  if (daily) {
+    return (
+      <Screen>
+        <ScrollView contentContainerStyle={{ gap: 16 }}>
+          <SectionTitle detail={new Date(daily.scheduledAt).toLocaleString('ja-JP')}>投稿詳細</SectionTitle>
+          <Card>
+            <Pill tone={daily.view.tone}>{daily.view.label}</Pill>
+            <Text selectable style={{ color: colors.ink }}>{daily.text || '（本文はまだ取得できません）'}</Text>
+            {daily.view.note ? <Text style={styles.muted}>{daily.view.note}</Text> : null}
+          </Card>
+        </ScrollView>
+      </Screen>
+    );
+  }
 
   if (!post) {
     return (
