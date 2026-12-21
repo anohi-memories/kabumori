@@ -13,6 +13,7 @@ import vm from 'node:vm';
 import ts from 'typescript';
 
 import * as enrollmentModule from '../src/domain/service-enrollment.ts';
+import * as xSignal from '../src/features/reservations/x-reconnect-signal.ts';
 
 const {
   createEnrollmentGate, createSessionBoundTransport, EnrollmentCancelledError, EnrollmentUnavailableError,
@@ -129,7 +130,7 @@ function depsEqual(a, b) {
   return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((value, i) => Object.is(value, b[i]));
 }
 
-async function gateHarness(server) {
+async function gateHarness(server, options = {}) {
   const slots = [];
   let cursor = 0;
   let pending = [];
@@ -162,11 +163,19 @@ async function gateHarness(server) {
     react,
     'react/jsx-runtime': { jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({ type, props }), Fragment: 'Fragment' },
     'react-native': { ActivityIndicator: 'ActivityIndicator', Pressable: 'Pressable', ScrollView: 'ScrollView', Text: 'Text', View: 'View' },
+    // G1 TASK 50: the gate keeps its own screens below the status bar (a test sets the insets; default none).
+    'react-native-safe-area-context': { useSafeAreaInsets: () => options.insets ?? { top: 0, bottom: 0, left: 0, right: 0 } },
     '@/constants/theme': { colors: {}, typography: {} },
     '@/components/ui': { ActionButton: 'ActionButton', Card: 'Card', Pill: 'Pill', Screen: 'Screen', SectionTitle: 'SectionTitle', styles: {} },
     '@/components/sign-out-button': { SignOutButton: 'SignOutButton' },
     '@/data/repository-selection': { selectDataSource: () => ({ kind: 'supabase' }) },
     '@/domain/service-enrollment': enrollmentModule,
+    '@/features/reservations/x-reconnect-signal': xSignal,
+    // G1 TASK 46: the approval UI gate (off unless a test says otherwise) and the read-only history, as an element only.
+    '@/features/approvals/approval-gate': { get POSTONA_APPROVAL_UI_ENABLED() { return options.approvalUi === true; } },
+    '@/features/approvals/ended-history': { EndedHistory: 'EndedHistory' },
+    // G1 TASK 47: the context the gate gives the app, as an element whose value the tests call.
+    '@/features/service-enrollment/service-lifecycle': { ServiceLifecycleContext: { Provider: 'LifecycleProvider' } },
     '@/lib/supabase': { getSupabaseConfig: () => ({ ok: true, config: { url: 'https://fixture.supabase.co', publishableKey: 'sb_publishable_fixture' } }) },
     '@/providers/auth-provider': { useAuth: () => ({ session }) },
     '@/app/account-deletion': { __esModule: true, default: 'AccountDeletionScreen' },
@@ -174,7 +183,7 @@ async function gateHarness(server) {
   const source = await read('src/features/service-enrollment/service-enrollment-gate.tsx');
   const js = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText;
   const module = { exports: {} };
-  vm.runInNewContext(js, { module, exports: module.exports, require: (name) => { assert.ok(Object.hasOwn(modules, name), `unexpected import ${name}`); return modules[name]; } });
+  vm.runInNewContext(js, { module, exports: module.exports, AbortController, require: (name) => { assert.ok(Object.hasOwn(modules, name), `unexpected import ${name}`); return modules[name]; } });
   const originalFetch = globalThis.fetch;
   globalThis.fetch = server.fetchImpl;
   const CHILDREN = { type: 'APP' };
@@ -210,6 +219,9 @@ async function gateHarness(server) {
     isApp: () => tree === CHILDREN || find(tree, (n) => n === CHILDREN) !== null || tree?.props?.children === CHILDREN,
     button: (label) => find(tree, (n) => n.type === 'ActionButton' && n.props.label === label),
     hasSignOut: () => find(tree, (n) => n.type === 'SignOutButton') !== null,
+    lifecycle: () => find(tree, (n) => n.type === 'LifecycleProvider')?.props.value ?? null,
+    history: () => find(tree, (n) => n.type === 'EndedHistory'),
+    back: () => find(tree, (n) => n.type === 'Pressable' && JSON.stringify(n.props.children ?? '').includes('戻る')),
     unmount() { for (const slot of slots) if (slot && typeof slot.cleanup === 'function') slot.cleanup(); },
     /** After unmount(): the next render mounts a fresh gate (the module's shared gate survives, as in the app). */
     clear() { slots.length = 0; tree = null; },
@@ -264,6 +276,46 @@ test('R2: a click restarts exactly the clicking person, once, and opens the app 
     assert.deepEqual(server.requests.map((r) => [r.fn, r.token]), [['start_x_autopost_service', tokenOf('A')], ['reactivate_x_autopost_service', tokenOf('A')]]);
     assert.equal(h.isApp(), true);
   } finally { h.unmount(); h.restore(); }
+});
+
+test('G1 T33: only a restart the server accepted records the X signal, for the person who clicked', async () => {
+  const ACTIVE_ANSWER = { body: { status: 'active', service: 'x_autopost', started: true, shared_account: false } };
+  for (const [answer, recorded] of [
+    [ACTIVE_ANSWER, true],
+    [{ body: { status: 'active', service: 'x_autopost', started: false, shared_account: false } }, true], // already restarted elsewhere: the generation moved too
+    [{ body: { status: 'lifecycle_changed', service: 'x_autopost', lifecycle_version: 6 } }, false],
+    [{ body: { status: 'blocked', reason: 'ACCOUNT_LOCKED' } }, false],
+    [{ body: { status: 'active', service: 'kabumori', started: true, shared_account: false } }, false],
+    [{ error: { message: 'boom' } }, false],
+  ]) {
+    xSignal.clearXServiceRestarted('user-A');
+    const server = fakeServer((entry) => (entry.fn === 'reactivate_x_autopost_service' ? answer : ENDED(5)));
+    const h = await gateHarness(server);
+    try {
+      h.setSession(sessionOf('A'));
+      await h.settle();
+      assert.equal(xSignal.isXServiceRestarted('user-A'), false, 'being ended, without the click, records nothing');
+      h.button('利用登録する').props.onPress();
+      await h.settle();
+      assert.equal(xSignal.isXServiceRestarted('user-A'), recorded, JSON.stringify(answer));
+      assert.equal(xSignal.isXServiceRestarted('user-B'), false);
+    } finally { h.unmount(); h.restore(); }
+  }
+  xSignal.clearXServiceRestarted('user-A');
+});
+
+test('G1 T33: A clicks, the session moves to B before the answer: B is never recorded', async () => {
+  const server = fakeServer((entry) => (entry.fn === 'reactivate_x_autopost_service' ? 'hold' : (entry.token === tokenOf('B') ? { body: { status: 'active', service: 'x_autopost', started: false, shared_account: false } } : ENDED(5))));
+  const h = await gateHarness(server);
+  try {
+    h.setSession(sessionOf('A'));
+    await h.settle();
+    h.button('利用登録する').props.onPress();
+    await h.settle();
+    h.setSession(sessionOf('B'));
+    await h.settle();
+    assert.equal(xSignal.isXServiceRestarted('user-B'), false);
+  } finally { h.unmount(); h.restore(); xSignal.clearXServiceRestarted('user-A'); }
 });
 
 test('R4: delayed A start -> switch to B -> release A: no request with B\'s token for A, A cannot open the app for B', async () => {
@@ -560,4 +612,297 @@ test('routing: auth, then service enrollment, then data and onboarding; mock pre
   assert.match(gate, /<SignOutButton \/>/u);
   assert.match(gate, /<AccountDeletionScreen \/>/u);
   assert.match(gate, /useEffect\(\(\) => \(\) => enrollment\.reset\(\), \[\]\)/u, 'leaving the signed-in tree cancels and forgets');
+});
+
+// ---- G1 TASK 46 (G2 #10): an ended service may still read its history, and nothing else -------------------------------------------
+const HISTORY = 'これまでの承認とお知らせを見る（閲覧のみ）';
+
+test('T46 ended + approval UI off (the shipped constant): no way into the history; the restart screen as before', async () => {
+  const server = fakeServer(() => ENDED(3));
+  const h = await gateHarness(server);
+  try {
+    h.setSession(sessionOf('A'));
+    await h.settle();
+    assert.ok(h.button('利用登録する'));
+    assert.equal(h.button(HISTORY), null);
+    assert.equal(h.history(), null);
+  } finally { h.unmount(); h.restore(); }
+});
+
+test('T46 ended + approval UI on: the history opens read-only for this person; back returns; another person never inherits it', async () => {
+  const server = fakeServer(() => ENDED(3));
+  const h = await gateHarness(server, { approvalUi: true });
+  try {
+    h.setSession(sessionOf('A'));
+    await h.settle();
+    h.button(HISTORY).props.onPress();
+    h.render();
+    assert.equal(h.history()?.props.userId, 'user-A');
+    assert.ok(h.button('利用登録する'), 'the history offers the person\'s own restart (G1 TASK 50: a way out); showing it sends nothing');
+    assert.equal(server.requests.filter((r) => r.fn === 'reactivate_x_autopost_service').length, 0, 'the history view itself restarts nothing');
+    assert.equal(h.isApp(), false);
+    h.back().props.onPress();
+    h.render();
+    assert.equal(h.history(), null);
+    h.button(HISTORY).props.onPress();
+    h.render();
+    h.setSession(sessionOf('B'));
+    await h.settle();
+    assert.equal(h.history(), null, 'B does not see A\'s history open');
+    assert.ok(h.button('利用登録する'));
+    h.setSession(sessionOf('A', 2));
+    await h.settle();
+    assert.equal(h.history(), null, 'a new login of A starts closed');
+    assert.equal(server.requests.filter((r) => r.fn === 'reactivate_x_autopost_service').length, 0, 'reading the history restarts nothing');
+  } finally { h.unmount(); h.restore(); }
+});
+
+test('T46 active service + approval UI on: the app opens, no history entry exists', async () => {
+  const server = fakeServer(() => ({ body: ACTIVE }));
+  const h = await gateHarness(server, { approvalUi: true });
+  try {
+    h.setSession(sessionOf('A'));
+    await h.settle();
+    assert.ok(h.isApp());
+    assert.equal(h.history(), null);
+  } finally { h.unmount(); h.restore(); }
+});
+
+// ---- G1 TASK 47 (G2 #11 P3): a fresh check of the service, asked by a screen before it writes -------------------------------------
+const ACTIVE_AGAIN = { status: 'active', service: 'x_autopost', started: false, shared_account: false };
+const starts = (server) => server.requests.filter((r) => r.fn === 'start_x_autopost_service');
+
+test('T47 check, service still active: \'active\', one start RPC with this login\'s own token, the app stays open; nothing restarts', async () => {
+  const server = fakeServer(() => ({ body: ACTIVE_AGAIN }));
+  const h = await gateHarness(server, { approvalUi: true });
+  try {
+    h.setSession(sessionOf('A'));
+    await h.settle();
+    assert.ok(h.isApp());
+    assert.equal(h.lifecycle().userId, 'user-A');
+    const before = starts(server).length;
+    assert.equal(await h.lifecycle().confirmActive(), 'active');
+    await h.settle();
+    assert.equal(starts(server).length, before + 1);
+    assert.equal(starts(server).at(-1).token, tokenOf('A'));
+    assert.ok(h.isApp());
+    assert.equal(server.requests.filter((r) => r.fn === 'reactivate_x_autopost_service').length, 0);
+  } finally { h.unmount(); h.restore(); }
+});
+
+test('T47 check, service ended while the app was open: \'ended\'; the app closes to the restart screen with the read-only history; the person\'s restart opens it again', async () => {
+  let ended = false;
+  const server = fakeServer((entry) => (entry.fn === 'reactivate_x_autopost_service' ? { body: ACTIVE } : ended ? ENDED(4) : { body: ACTIVE_AGAIN }));
+  const h = await gateHarness(server, { approvalUi: true });
+  try {
+    h.setSession(sessionOf('A'));
+    await h.settle();
+    assert.ok(h.isApp());
+    ended = true;   // another device / tab ended it: the gate decided 'ready' at sign-in and has not asked since
+    assert.equal(await h.lifecycle().confirmActive(), 'ended');
+    await h.settle();
+    assert.equal(h.isApp(), false, 'the app (with its notification screen) is closed');
+    assert.ok(h.button('利用登録する'));
+    assert.ok(h.button(HISTORY), 'the read-only history is the way in');
+    h.button(HISTORY).props.onPress();
+    h.render();
+    assert.equal(h.history()?.props.userId, 'user-A');
+    assert.equal(server.requests.filter((r) => r.fn === 'reactivate_x_autopost_service').length, 0, 'nothing restarted');
+    h.back().props.onPress();
+    h.render();
+    h.button('利用登録する').props.onPress();
+    await h.settle();
+    const restart = server.requests.filter((r) => r.fn === 'reactivate_x_autopost_service');
+    assert.equal(restart.length, 1);
+    assert.deepEqual(restart[0].body, { p_expected_lifecycle_version: 4 }, 'at the version the check reported');
+    assert.ok(h.isApp() || h.button('はじめる'), 'the restarted service opens the app again');
+  } finally { h.unmount(); h.restore(); }
+});
+
+test('T47 check without an answer (5xx, expired token, an answer not understood, offline): \'unknown\', the app stays as it was', async () => {
+  let reply = { body: ACTIVE_AGAIN };
+  const server = fakeServer(() => reply);
+  const h = await gateHarness(server, { approvalUi: true });
+  try {
+    h.setSession(sessionOf('A'));
+    await h.settle();
+    reply = { ok: false, status: 500, body: { message: 'boom' } };
+    assert.equal(await h.lifecycle().confirmActive(), 'unknown');
+    reply = { ok: false, status: 401, body: { code: 'PGRST301', message: 'JWT expired' } };
+    assert.equal(await h.lifecycle().confirmActive(), 'unknown');
+    reply = { body: { status: 'something_else' } };
+    assert.equal(await h.lifecycle().confirmActive(), 'unknown');
+    globalThis.fetch = () => Promise.reject(new TypeError('Network request failed'));
+    assert.equal(await h.lifecycle().confirmActive(), 'unknown');
+    globalThis.fetch = server.fetchImpl;
+    await h.settle();
+    assert.ok(h.isApp(), 'no answer closes nothing and confirms nothing');
+  } finally { globalThis.fetch = server.fetchImpl; h.unmount(); h.restore(); }
+});
+
+test('T47 check of A still out when B signs in: cancelled, \'unknown\'; B\'s gate is not changed by it', { timeout: 10000 }, async () => {
+  let holdA = false;
+  const server = fakeServer((entry) => (holdA && entry.token === tokenOf('A') ? 'hold' : { body: ACTIVE_AGAIN }));
+  const h = await gateHarness(server, { approvalUi: true });
+  try {
+    h.setSession(sessionOf('A'));
+    await h.settle();
+    holdA = true;
+    const pending = h.lifecycle().confirmActive();
+    await flush();
+    await flush();
+    assert.equal(server.held.length, 1, 'A\'s check is out');
+    h.setSession(sessionOf('B'));
+    await h.settle();
+    assert.equal(await pending, 'unknown');
+    assert.ok(server.held[0].entry.signal.aborted, 'the switch cancelled A\'s check');
+    server.held[0].release(ENDED(9));
+    await h.settle();
+    assert.ok(h.isApp(), 'B\'s app is open');
+    assert.equal(h.lifecycle().userId, 'user-B');
+  } finally { h.unmount(); h.restore(); }
+});
+
+test('T47 A\'s check answered \'ended\' at the moment B signs in: A\'s answer is \'unknown\' and changes nothing of B (B\'s own start still opens B\'s app)', { timeout: 10000 }, async () => {
+  let holdA = false;
+  const server = fakeServer((entry) => (holdA && entry.token === tokenOf('A') ? 'hold' : { body: ACTIVE_AGAIN }));
+  const h = await gateHarness(server, { approvalUi: true });
+  try {
+    h.setSession(sessionOf('A'));
+    await h.settle();
+    holdA = true;
+    const pending = h.lifecycle().confirmActive();
+    await flush();
+    await flush();
+    assert.equal(server.held.length, 1);
+    server.held[0].release(ENDED(9));   // the answer is on its way back ...
+    h.setSession(sessionOf('B'));       // ... as B signs in, before the app has read it
+    h.render();
+    assert.equal(await pending, 'unknown');
+    await h.settle();
+    assert.ok(h.isApp(), 'B\'s app is open: A\'s ended answer was not applied to the gate');
+    assert.equal(h.button('利用登録する'), null);
+  } finally { h.unmount(); h.restore(); }
+});
+
+test('T47 check, a definite refusal (account locked): the app closes to that refusal; the check is not \'active\'', async () => {
+  let locked = false;
+  const server = fakeServer(() => (locked ? { body: { status: 'blocked', reason: 'ACCOUNT_LOCKED' } } : { body: ACTIVE_AGAIN }));
+  const h = await gateHarness(server, { approvalUi: true });
+  try {
+    h.setSession(sessionOf('A'));
+    await h.settle();
+    locked = true;
+    assert.equal(await h.lifecycle().confirmActive(), 'unknown');
+    await h.settle();
+    assert.equal(h.isApp(), false);
+    assert.equal(h.history(), null);
+  } finally { h.unmount(); h.restore(); }
+});
+
+// ---- G1 TASK 50 (G2 #12 P3): the read-only history of an ended service always has a way out ------------------------------------------
+const hasText = (node, text) => JSON.stringify(node ?? null).includes(text);
+const all = (tree, predicate, out = []) => {
+  if (Array.isArray(tree)) { tree.forEach((c) => all(c, predicate, out)); return out; }
+  if (!tree || typeof tree !== 'object') return out;
+  if (predicate(tree)) out.push(tree);
+  all(tree.props?.children, predicate, out);
+  return out;
+};
+
+test('T50 history: back (top and bottom), the person\'s own restart and sign-out are all on the read-only view; the top is kept clear of the status bar', async () => {
+  const server = fakeServer((entry) => (entry.fn === 'reactivate_x_autopost_service' ? { body: ACTIVE } : ENDED(7)));
+  const h = await gateHarness(server, { approvalUi: true, insets: { top: 59, bottom: 34, left: 0, right: 0 } });
+  try {
+    h.setSession(sessionOf('A'));
+    await h.settle();
+    h.button(HISTORY).props.onPress();
+    const tree = h.render();
+    assert.equal(h.history()?.props.userId, 'user-A');
+    const scroll = all(tree, (n) => n.type === 'ScrollView')[0];
+    assert.equal(scroll.props.contentContainerStyle.paddingBottom >= 34, true, 'bottom inset kept');
+    const frame = all(tree, (n) => n.type === 'View' && n.props.style?.paddingTop === 59);
+    assert.equal(frame.length, 1, 'the whole history view sits below the status bar (top inset 59)');
+    const tops = all(tree, (n) => n.type === 'Pressable' && hasText(n.props.children, '‹ 戻る'));
+    assert.equal(tops.length, 1);
+    assert.ok(tops[0].props.accessibilityLabel && tops[0].props.hitSlop > 0, 'the top back is labelled and easy to hit');
+    assert.ok(h.button('戻る'), 'a back button at the bottom too');
+    assert.ok(h.button('利用登録する'), 'the person\'s own restart is reachable from here');
+    assert.ok(h.hasSignOut(), 'sign-out is reachable from here');
+    assert.equal(server.requests.filter((r) => r.fn === 'reactivate_x_autopost_service').length, 0, 'showing the exits restarts nothing');
+  } finally { h.unmount(); h.restore(); }
+});
+
+test('T50 history: both back buttons return; sign-out stays; the bottom restart sends one restart at the reported version, closes the history, and a later end shows the restart screen first', async () => {
+  let ended = true;
+  const server = fakeServer((entry) => (entry.fn === 'reactivate_x_autopost_service' ? { body: ACTIVE } : ended ? ENDED(7) : { body: ACTIVE }));
+  const h = await gateHarness(server, { approvalUi: true });
+  try {
+    h.setSession(sessionOf('A'));
+    await h.settle();
+    h.button(HISTORY).props.onPress();
+    h.render();
+    h.button('戻る').props.onPress();   // the bottom one
+    h.render();
+    assert.equal(h.history(), null);
+    assert.ok(h.button('利用登録する') && h.button(HISTORY), 'back at the restart screen');
+    h.button(HISTORY).props.onPress();
+    h.render();
+    h.back().props.onPress();   // the top one
+    h.render();
+    assert.equal(h.history(), null);
+    h.button(HISTORY).props.onPress();
+    h.render();
+    h.button('利用登録する').props.onPress();   // the restart from the history
+    await h.settle();
+    const restart = server.requests.filter((r) => r.fn === 'reactivate_x_autopost_service');
+    assert.equal(restart.length, 1, 'exactly one restart');
+    assert.deepEqual(restart[0].body, { p_expected_lifecycle_version: 7 });
+    assert.equal(restart[0].token, tokenOf('A'), 'with this login\'s own token');
+    assert.ok(h.isApp(), 'the restarted service opens the app');
+    // ended again later, in the same login: the restart screen is shown first, not the old history
+    server.requests.length = 0;
+    ended = true;
+    assert.equal(await h.lifecycle().confirmActive(), 'ended');
+    await h.settle();
+    assert.equal(h.isApp(), false);
+    assert.equal(h.history(), null, 'the history is not reopened by itself');
+    assert.ok(h.button(HISTORY));
+  } finally { h.unmount(); h.restore(); }
+});
+
+test('T50 history: another person (or a new login) never inherits the open history or its restart; without the approval UI there is no history and no way into it', async () => {
+  const server = fakeServer(() => ENDED(7));
+  const h = await gateHarness(server, { approvalUi: true });
+  try {
+    h.setSession(sessionOf('A'));
+    await h.settle();
+    h.button(HISTORY).props.onPress();
+    h.render();
+    h.setSession(sessionOf('B'));
+    await h.settle();
+    assert.equal(h.history(), null);
+    h.button('利用登録する').props.onPress();
+    await h.settle();
+    const restarts = server.requests.filter((r) => r.fn === 'reactivate_x_autopost_service');
+    assert.deepEqual(restarts.map((r) => r.token), [tokenOf('B')], 'B\'s own click, B\'s own token');
+  } finally { h.unmount(); h.restore(); }
+  const off = await gateHarness(fakeServer(() => ENDED(7)));
+  try {
+    off.setSession(sessionOf('A'));
+    await off.settle();
+    assert.equal(off.button(HISTORY), null);
+    assert.equal(off.history(), null);
+  } finally { off.unmount(); off.restore(); }
+});
+
+test('T50 the gate\'s own screens leave room for the status bar (insets.top), on every screen outside the app', async () => {
+  const server = fakeServer(() => ENDED(7));
+  const h = await gateHarness(server, { approvalUi: true, insets: { top: 59, bottom: 34, left: 0, right: 0 } });
+  try {
+    h.setSession(sessionOf('A'));
+    await h.settle();
+    const scroll = all(h.render(), (n) => n.type === 'ScrollView')[0];
+    assert.equal(scroll.props.contentContainerStyle.paddingTop, 59);
+  } finally { h.unmount(); h.restore(); }
 });
