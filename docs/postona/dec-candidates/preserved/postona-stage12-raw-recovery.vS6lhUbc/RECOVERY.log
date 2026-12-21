@@ -1,0 +1,60 @@
+CHECK_ORDER	dccb7988b10d566f36527d55d202fa77b3ec6d21	8dfc228c62e9f00fdb51469f6e14b05c15a48ff7	dccb7988b10d566f36527d55d202fa77b3ec6d21:checks/x-atomic-issue/atomic-final/sql/12-g5-orchestrate.NON_APPLY.sql	f2a6374c504822c790406c2e01e557eefc36dff9
+STORE_INVENTORY	/private/tmp/postona-x-b-cold.WtrmjTgq/git-receiver/.git	loose=0	packs=0
+UNAVAILABLE_OBJECT_DIRECTORY	/private/tmp/postona-x-b-cold.zsZ7J3MA/git-receiver/.git
+STORE_INVENTORY	/private/tmp/postona-x-b-integrated-readback.fEqgFSd3/receiver/.git	loose=0	packs=0
+STORE_INVENTORY	/private/tmp/postona-b-scope-integrated-NON_APPLY.hYXPnNlG/candidate/.git	loose=0	packs=0
+STORE_INVENTORY	/private/tmp/postona-x-issuance-recovery-NON_APPLY.8nAyK6EO/candidate/.git	loose=0	packs=0
+STORE_INVENTORY	/private/tmp/postona-x-issuance-recovery-NON_APPLY.8nAyK6EO/receiver/.git	loose=0	packs=0
+STORE_INVENTORY	/private/tmp/postona-g5-stage12-13-NON_APPLY.4yCxGv7L/receiver/.git	loose=0	packs=0
+STORE_INVENTORY	/Users/yuya/Developer/postona-a09-p3-integrated-20261213.moX7QdJY/work/.git	loose=21	packs=0
+STORE	/private/tmp/postona-x-b-cold.WtrmjTgq/git-receiver/.git/objects
+OBJECT/TYPE	missing	missing	missing	missing
+STORE	/private/tmp/postona-x-b-integrated-readback.fEqgFSd3/receiver/.git/objects
+OBJECT/TYPE	missing	missing	missing	missing
+STORE	/private/tmp/postona-b-scope-integrated-NON_APPLY.hYXPnNlG/candidate/.git/objects
+OBJECT/TYPE	missing	missing	missing	missing
+STORE	/private/tmp/postona-x-issuance-recovery-NON_APPLY.8nAyK6EO/candidate/.git/objects
+OBJECT/TYPE	missing	missing	missing	missing
+STORE	/private/tmp/postona-x-issuance-recovery-NON_APPLY.8nAyK6EO/receiver/.git/objects
+OBJECT/TYPE	missing	missing	missing	missing
+STORE	/private/tmp/postona-g5-stage12-13-NON_APPLY.4yCxGv7L/receiver/.git/objects
+OBJECT/TYPE	missing	missing	missing	missing
+STORE	/Users/yuya/Developer/postona-a09-p3-integrated-20261213.moX7QdJY/work/.git/objects
+OBJECT/TYPE	missing	missing	missing	missing
+ARCHIVE_GIT_MEMBERS	/Users/Shared/autoreview/inbox/postona-72932b37-cold-review-NON_APPLY.tar.gz	0
+ARCHIVE_GIT_MEMBERS	/Users/Shared/autoreview/inbox/postona-section6-a63cc16-NON_APPLY.tar.gz	0
+ARCHIVE_GIT_MEMBERS	/Users/Shared/autoreview/inbox/postona-a09-a7e1758-deadline-b-NON_APPLY.tar.gz	0
+ARCHIVE_GIT_MEMBERS	/Users/Shared/autoreview/inbox/postona-a09-60661b2-rereview-NON_APPLY.tar.gz	0
+ARCHIVE_GIT_MEMBERS	/Users/Shared/autoreview/inbox/postona-a09-three-designs-a3458d5-NON_APPLY.tar.gz	0
+ARCHIVE_GIT_MEMBERS	/Users/Shared/autoreview/inbox/postona-a09-90661cc-review-7575637640-NON_APPLY.tar.gz	0
+ARCHIVE_GIT_MEMBERS	/Users/Shared/autoreview/inbox/postona-a09-p3-b432278-integrated-NON_APPLY.tar.gz	0
+ARCHIVE_GIT_MEMBERS	/Users/Shared/autoreview/inbox/postona-x-issuance-recovery-31bcd7d-diff-NON_APPLY.tar.gz	0
+ARCHIVE_GIT_MEMBERS	/Users/Shared/autoreview/inbox/postona-x-issuance-recovery-e7f7c10-p2-NON_APPLY.tar.gz	1
+ARCHIVE_GIT_MEMBERS	/Users/Shared/autoreview/inbox/postona-x-issuance-recovery-1144bf5-followup-NON_APPLY.tar.gz	1
+ARCHIVE_GIT_MEMBERS	/Users/Shared/autoreview/inbox/postona-x-issuance-recovery-f4da0cc-SQL-evidence-NON_APPLY.tar.gz	12
+ARCHIVE_GIT_MEMBERS	/Users/yuya/Developer/postona-b-owner-route-4668091-NON_APPLY/postona-b-owner-route-4668091-NON_APPLY.tar.gz	1
+ARCHIVE_GIT_MEMBERS	/Users/yuya/Developer/postona-x-b-issuance-integrated-a960225-NON_APPLY/postona-x-b-issuance-integrated-a960225-NON_APPLY.tar.gz	1
+ARCHIVE_GIT_MEMBERS	/Users/yuya/Developer/postona-x-b-issuance-map-225ebbf-NON_APPLY/postona-x-b-issuance-map-225ebbf-NON_APPLY.tar.gz	1
+ARCHIVE_GIT_MEMBERS	/Users/yuya/Developer/postona-x-issuance-recovery-829ae3f-SQL-inventory-NON_APPLY/postona-x-issuance-recovery-829ae3f-SQL-inventory-NON_APPLY.tar.gz	1
+ARCHIVE_GIT_MEMBERS	/Users/yuya/Developer/postona-x-issuance-recovery-f4da0cc-sql-anchor-NON_APPLY/postona-x-issuance-recovery-f4da0cc-sql-anchor-NON_APPLY.tar.gz	1
+PACK_INDEXED	748ceb32755a778e5e886a4cd0266d5914aabf76c7600c440c522a52a2b0b970	/Users/yuya/Developer/postona-g5-stage12-13-84bff64-NON_APPLY.bundle
+PACK_INDEXED	b8939a6067435d132626e919e54c5f0c80e4f219231485ca3a14186b08dd0070	/Users/yuya/Developer/postona-g5-forward12-p2-cd37565-NON_APPLY.bundle
+PACK_INDEXED	fad96fee887d5a45e327594aeb48fa2df86a51ec91d754ff193ef071705a5197	/Users/yuya/Developer/postona-x-stage09-claim-xid-9e9ab26-NON_APPLY.bundle
+PACK_INDEXED	52e92cbb61385b17e7ac12eb9ec169b4b1deaac72709819ec3cea8e346a39116	/Users/yuya/Developer/postona-x-stage09-reader-ee61611-NON_APPLY.bundle
+PACK_INDEXED	132947a2dd8cac3c5423db6fa833f89ca7565761377bcc29580ec0cd1e87d3e3	/Users/yuya/Developer/postona-x-claim-ack-recovery-2fcb211-NON_APPLY.bundle
+PACK_INDEXED	ebeefd1047696d9a7e96928a59d638db57470d07f9c5c6055bfa8871d4aa95b8	/Users/yuya/Developer/postona-b-g5-pair-preflight-3e18acf-NON_APPLY.bundle
+PACK_INDEXED	98fb6bfacd6a9203576fc718973abae6ed071a1bf3e04ca57cf892370ab8ce43	/Users/yuya/Developer/postona-x-stage13-capture-2b1766a-NON_APPLY/candidate.bundle
+PACK_INDEXED	4ce20b2be23d38357e4b992d67cf12bb91b6e6640a14916fa7bba46ca68b291f	/Users/yuya/Developer/postona-x-stage13-pending-scope-007e07f-NON_APPLY/candidate.bundle
+PACK_INDEXED	26ec063c6830f2e3cd0fbb3f822a369b7f9fae26bcc271bdb1fa6d0d1b5b1b49	/Users/Shared/autoreview/inbox/postona-x-issuance-recovery-e7f7c10-p2-NON_APPLY.tar.gz:postona-x-issuance-recovery-e7f7c10-p2-NON_APPLY/candidate-increment.bundle
+PACK_INDEXED	cf4b3434a56288c4f97184277b6049df0e3cd3e9ada59396390c2a0225fb995a	/Users/Shared/autoreview/inbox/postona-x-issuance-recovery-1144bf5-followup-NON_APPLY.tar.gz:postona-x-issuance-recovery-1144bf5-followup-NON_APPLY/candidate-increment.bundle
+PACK_INDEXED	2339f4ab8153b969140b1c5fb15c40e733c10b65a10336415db875c19f427e77	/Users/yuya/Developer/postona-b-owner-route-4668091-NON_APPLY/postona-b-owner-route-4668091-NON_APPLY.tar.gz:postona-b-owner-route-4668091-NON_APPLY/candidate-increment.bundle
+PACK_INDEXED	e05e9a8184005776e686f830d32f14ca17cf692042a5932b7c50f450de380bdd	/Users/yuya/Developer/postona-x-b-issuance-integrated-a960225-NON_APPLY/postona-x-b-issuance-integrated-a960225-NON_APPLY.tar.gz:postona-x-b-issuance-integrated-a960225-NON_APPLY/candidate-increment.bundle
+PACK_INDEXED	b2f965a496d764cfde7efe2f61017294bd3f16d00f17d71ab7e46b93b165c48a	/Users/yuya/Developer/postona-x-b-issuance-map-225ebbf-NON_APPLY/postona-x-b-issuance-map-225ebbf-NON_APPLY.tar.gz:postona-x-b-issuance-map-225ebbf-NON_APPLY/candidate-increment.bundle
+PACK_INDEXED	23f511adad6568e1343c3162797233c427ee48b3e50f3af11ebe01d99d138c11	/Users/yuya/Developer/postona-x-issuance-recovery-829ae3f-SQL-inventory-NON_APPLY/postona-x-issuance-recovery-829ae3f-SQL-inventory-NON_APPLY.tar.gz:postona-x-issuance-recovery-829ae3f-SQL-inventory-NON_APPLY/candidate-increment.bundle
+PACK_INDEXED	e8c65f48ceb76416c3b3afaefde9408cba9b301b221873f04ece7d6ab927e99d	/Users/yuya/Developer/postona-x-issuance-recovery-f4da0cc-sql-anchor-NON_APPLY/postona-x-issuance-recovery-f4da0cc-sql-anchor-NON_APPLY.tar.gz:postona-x-issuance-recovery-f4da0cc-sql-anchor-NON_APPLY/candidate-increment.bundle
+STORE	isolated local object receiver
+OBJECT/TYPE	missing	missing	missing	missing
+POSITIVE_CONTROL	84bff64e28a989fc63b1632164947cfb8cd57ffd commit 257
+POSITIVE_CONTROL	e7f7c10bc2b25832add115f16b5f243a61c6e769 commit 258
+POSITIVE_CONTROL	d1bdb7da0cd91961dc2193a774765b994ac5c009 blob 6115
+RESULT	RAW_NOT_RECOVERED_IN_CHECKED_SCOPE
