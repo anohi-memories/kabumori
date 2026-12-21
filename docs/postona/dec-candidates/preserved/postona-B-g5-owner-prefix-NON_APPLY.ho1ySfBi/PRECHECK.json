@@ -1,0 +1,84 @@
+{
+  "authorizes_execution": false,
+  "blockers": [
+    "stage12_raw_unverified",
+    "adopted_owner_writer_coverage_and_common_prefix_unverified"
+  ],
+  "catalog_comparison": "NOT_RUN",
+  "decision": "HOLD_NON_APPLY",
+  "fixed_writer_prefix_and_signatures": "PASS",
+  "physical_pg17": "NOT_RUN",
+  "raw_pins_correlated_with": [
+    "34b8a28",
+    "dccb7988"
+  ],
+  "source_lock_order": {
+    "capacity_issuer": [
+      "G5 account/entitlement",
+      "A observer: controls and G4",
+      "state UPDATE",
+      "consent SHARE",
+      "receipt UPDATE"
+    ],
+    "stage12_review_projection": [
+      "G5 account/entitlement",
+      "receipt NO KEY UPDATE",
+      "Common Stop and G4",
+      "state SHARE",
+      "consent SHARE",
+      "G3 write"
+    ]
+  },
+  "stage12_raw_pin": {
+    "blob": "f2a6374c504822c790406c2e01e557eefc36dff9",
+    "bytes": 20190,
+    "commit": "dccb7988b10d566f36527d55d202fa77b3ec6d21",
+    "path": "checks/x-atomic-issue/atomic-final/sql/12-g5-orchestrate.NON_APPLY.sql",
+    "sha256": "ff89cbdacb118e256d4f06a4b23f5d8fbb1596186e9d9c3419b36e1bf49449c6"
+  },
+  "stage12_review_projection_only": {
+    "body_sha256": "f88aba1c6cf108a866eda3b91f0cc33460b55565f0db17945e38831095ae7f69",
+    "receipt_then_state_and_consent": true,
+    "writer_coverage_unbound": true
+  },
+  "stage13_required_body_sha256": "73c82aace742cadb189fd6f25e38a5e2b5aa90e24948e19a381093c502326630",
+  "stage13_required_signature": "private.postona_x_generation_context_lock_v1(uuid)",
+  "verified_source_pins": {
+    "a_fixture": {
+      "blob": "a7755418748934f5aec37bd80b3d4a592b238173",
+      "commit": "e5550f8cab2ea3868acdf2019b77939e8068c61e",
+      "path": "v5-x-fixture-source-forward.NON_APPLY.sql",
+      "sha256": "2bb72294ce009568c29ae09db7abd5fd0040fa6b509f5a2c83fff93cb9c0e6b7"
+    },
+    "c433_link": {
+      "blob": "79a634fef96b61d17f6eee354794985659244287",
+      "commit": "c433b61181e7f0714a4b550150bcf447381ff09f",
+      "path": "checks/g5-generation-provider-link/sql/01-g5-forward.NON_APPLY.sql",
+      "sha256": "847303c5ae5cc29c14780803b367b82bac98b7115a50af07ac573531657dddb4"
+    },
+    "capacity": {
+      "blob": "cd940998c019aab401bf87775b45e0b82c9415c4",
+      "commit": "a63cc16472ecf5d4e2a4c9bad84b8558664154b2",
+      "path": "checks/g5-mock-capacity/sql/01-g5-mock-capacity-forward.NON_APPLY.sql",
+      "sha256": "3c7a60a8f6bb02b5c09c131878a59375a4a8f7efe5489dbf31ef24011700df93"
+    },
+    "durable_confirm_v5": {
+      "blob": "6b4307c3b3f7f04d174ac5bc5fc2c51f57b5c725",
+      "commit": "e5550f8cab2ea3868acdf2019b77939e8068c61e",
+      "path": "consent-v5-forward.NON_APPLY.sql",
+      "sha256": "65f7ccfa86bac3f10c5b887b7a0e4ab54e68a91b0977b0a30b4b0fc4a2826aff"
+    },
+    "durable_scope_ddl": {
+      "blob": "3db0ac57201580e8863852b8e982426bfad90c5c",
+      "commit": "e5550f8cab2ea3868acdf2019b77939e8068c61e",
+      "path": "supabase/candidates/postona_ai_personal_save/durable-consent-forward.NON_APPLY.sql",
+      "sha256": "0c5e90daffedf1216e8eca800791674bdcb7986cddf9b9778e21a3a638f818e3"
+    },
+    "stage13": {
+      "blob": "0a99e23245ed81c3bf608f75d558571ae949b5bc",
+      "commit": "dccb7988b10d566f36527d55d202fa77b3ec6d21",
+      "path": "checks/x-atomic-issue/atomic-final/sql/13-g3-invoker.NON_APPLY.sql",
+      "sha256": "5a34d4c2c7a092f27020c3ce7c6f1af85177b0a2d8615ea4556d87fac6a2382b"
+    }
+  }
+}
