@@ -26,7 +26,7 @@ const env = (k: string) => {
   return v;
 };
 const host = env("FLOW_PGHOST"), port = Number(env("FLOW_PGPORT")), user = env("FLOW_PGUSER"), database = env("FLOW_DB");
-if (!/^\/(private\/)?tmp\//.test(host) || !/^kb_tb_owner_\d+$/.test(user) || !/^kabumori_tb_\d+_app(mvp|mut)?$/.test(database)) {
+if (!/^\/(private\/)?tmp\//.test(host) || !/^kb_tb_owner_\d+$/.test(user) || !/^kabumori_tb_\d+_app(mvp|mut[123]?|mg[0-9]{1,5}|sf[0-9]{1,5})?$/.test(database)) {
   throw new Error("LOCAL_FIXTURE_REQUIRED");
 }
 const jwk = JSON.parse(env("FLOW_JWK")) as JsonWebKey & { kid: string };
@@ -112,6 +112,12 @@ const fakeFetch: typeof fetch = (input, init) => {
   if (url.href.startsWith("https://graph.threads.net/v1.0/me")) {
     const puid = (url.searchParams.get("access_token") ?? "").replace(/^long|abcdefghijklmnop$/g, "");
     return json({ id: puid, username: `flow_${puid.slice(-4)}` });
+  }
+  // G4-02 #15: the owner bridge's read-before-rebind recovery reads (containers / posts) go to the e2e's fake Threads publish
+  // API over loopback, GET only (the e2e counts anything else); without FLOW_GRAPH they stay unanswered (404)
+  const graph = Deno.env.get("FLOW_GRAPH");
+  if (graph && url.origin === "https://graph.threads.net" && url.pathname.startsWith("/v1.0/") && (init?.method ?? "GET") === "GET") {
+    return fetch(`${graph}${url.pathname}${url.search}`, { method: "GET", signal: init?.signal ?? undefined });
   }
   return json({}, 404);
 };

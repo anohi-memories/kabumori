@@ -26,6 +26,18 @@
 // the 10 s request bound) a lifecycle change cannot stop a request already released. Every LATER write
 // needs a new release.
 //
+// The send onset (G4-02 #13, H1 #41 P2) is the publish release's COMMIT. From then the database refuses a
+// reconnect / re-bind of the account (candidate postona_g4_threads_manual_publish_verdict/002's send fence) while
+// the attempt is `publishing` or `uncertain`, so the one publish request is ordered before any new connection.
+// G4-02 #14 (H1 #42 P2): no clock ends that lease. It ends only when this server records its answer for the
+// request (publish_returned / failed), or when the read-only reconcile records the provider's own final container
+// status (PUBLISHED -> published*, ERROR / EXPIRED -> failed). The database turning an abandoned `publishing` into
+// `uncertain` (THREADS_STALE_IN_FLIGHT_SECONDS) keeps it. This server also starts that request within
+// THREADS_PUBLISH_SEND_START_WINDOW_MS of asking for the release (or records that nothing was sent), and the
+// request is bounded at 10 s: that keeps a send from going out stale and the lease short, and is checked on this
+// server's own clocks only; the fence does not rely on it. A disconnect / stop / G5 end is not fenced: it never
+// resumes a send, and a send already leased is ordered before it.
+//
 // Statuses (THREADS_ATTEMPT_STATUSES): reserved -> creating_container -> container_created -> publishing
 // -> publish_returned -> published, plus failed / uncertain / published_unidentified. Only `published`
 // (read back with a permalink, same id, same owner) and `published_unidentified` (the provider's own
@@ -39,7 +51,6 @@ import {
   checkThreadsText,
   createThreadsTextContainer,
   type FetchLike,
-  listRecentThreadsPosts,
   publishThreadsContainer,
   readThreadsContainerStatus,
   readThreadsPublishedPost,
@@ -97,6 +108,16 @@ export const THREADS_PERMISSION_STEPS: ReadonlySet<ThreadsClaimStep> = new Set([
  * normal read-only reconciliation.
  */
 export const THREADS_STALE_IN_FLIGHT_SECONDS = 120;
+
+/**
+ * G4-02 #13: the publish request must start within this long of asking for its release, measured on both the
+ * monotonic clock and `deps.now()` (a clock that moved backwards also refuses). Otherwise nothing is sent and
+ * the attempt is recorded `failed` STEP_INTERRUPTED (no post can exist: the container was never published).
+ * G4-02 #14: both are this server's own clocks, compared only with themselves. The database's send lease is not a
+ * duration (see the header), so no comparison with the database's clock is needed or made.
+ */
+export const THREADS_PUBLISH_SEND_START_WINDOW_MS = 30_000;
+export const THREADS_PUBLISH_REQUEST_BOUND_MS = 10_000;
 export const THREADS_ATTEMPT_MAX_AGE_SECONDS = 15 * 60;
 
 /**
@@ -186,8 +207,8 @@ export const THREADS_ATTEMPT_ERROR_CODES = [
   "PUBLISHED_POST_AMBIGUOUS",
   "PUBLISHED_POST_NOT_FOUND",
   "ATTEMPT_EXPIRED", // set by the database: too old to continue, nothing was published
-  "STEP_INTERRUPTED", // set by the database: an in-flight step was abandoned (see the SQL candidate)
-  "AUTHORIZATION_CHANGED", // PR #140's superseded redeem path only; the release candidate never sets it
+  "STEP_INTERRUPTED", // set by the database: an in-flight step was abandoned (see the SQL candidate); or by the server: the publish request was not started inside its window, nothing was sent (G4-02 #13)
+  "AUTHORIZATION_CHANGED", // set by the database: the connection changed after begin (G4-02 #12 candidate 002); nothing more was sent
 ] as const;
 export type ThreadsAttemptErrorCode = (typeof THREADS_ATTEMPT_ERROR_CODES)[number];
 
@@ -289,9 +310,27 @@ export async function resumeThreadsAttempt(deps: ThreadsManualPublishDeps, calle
 }
 
 /**
- * Resolve an uncertain publish read-only: the container's own status decides. PUBLISHED -> find the post
- * (exactly one post with the exact text since the attempt began) or record that it exists unidentified;
- * ERROR / EXPIRED -> provably never published; anything else stays uncertain. Never publishes.
+ * G4-02 #16 (H1 #44 P2-1): what a container's own status proves, and nothing more. PUBLISHED proves a post exists from that
+ * container; it does NOT say which post (the container answer carries no post id, and a listing matched by text, time or
+ * "the only one" can pick another post of the same account -- measured by H1 #44). So an attempt whose publish answer never
+ * arrived is settled `published_unidentified` (PUBLISHED_POST_NOT_FOUND: no post was attributed) and never gets a post id
+ * or a permalink here; a post id is only ever stored from the provider's own publish answer (publish_returned -> confirm).
+ * ERROR / EXPIRED prove it can never be published. Anything else (FINISHED, IN_PROGRESS) proves nothing: null.
+ */
+export function containerStatusEvidence(status: ThreadsContainerStatus):
+  | Readonly<{ to: "published_unidentified"; errorCode: "PUBLISHED_POST_NOT_FOUND" }>
+  | Readonly<{ to: "failed"; errorCode: "CONTAINER_ERROR" | "CONTAINER_EXPIRED" }>
+  | null {
+  if (status === "published") return { to: "published_unidentified", errorCode: "PUBLISHED_POST_NOT_FOUND" };
+  if (status === "error") return { to: "failed", errorCode: "CONTAINER_ERROR" };
+  if (status === "expired") return { to: "failed", errorCode: "CONTAINER_EXPIRED" };
+  return null;
+}
+
+/**
+ * Resolve an uncertain publish read-only: the container's own status decides (containerStatusEvidence). PUBLISHED ->
+ * `published_unidentified` (a post exists; which one is not provable); ERROR / EXPIRED -> provably never published;
+ * anything else stays uncertain. Never publishes, never lists posts to guess an id.
  */
 export async function reconcileThreadsAttempt(deps: ThreadsManualPublishDeps, caller: VerifiedCaller, attemptId: string): Promise<ThreadsAttempt> {
   const attempt = await deps.store.read(caller, attemptId);
@@ -312,24 +351,7 @@ export async function reconcileThreadsAttempt(deps: ThreadsManualPublishDeps, ca
   } catch (error) {
     return await record({ to: "uncertain", errorCode: providerCode(error) });
   }
-  if (status === "error" || status === "expired") return await record({ to: "failed", errorCode: status === "error" ? "CONTAINER_ERROR" : "CONTAINER_EXPIRED" });
-  if (status !== "published") return await record({ to: "uncertain", errorCode: "PUBLISH_OUTCOME_UNKNOWN" });
-  const since = Math.floor(Date.parse(redeemed.attemptCreatedAt) / 1000) - 60;
-  let matches: string[] = [];
-  let permalink: string | null = null;
-  try {
-    const posts = await listRecentThreadsPosts(deps.fetch, redeemed.credential, since);
-    const exact = posts.filter((post) => redeemed.text !== null && post.text === redeemed.text);
-    matches = exact.map((post) => post.mediaId);
-    if (exact.length === 1) {
-      const confirmed = await readThreadsPublishedPost(deps.fetch, redeemed.credential, exact[0].mediaId);
-      permalink = confirmed.permalink;
-    }
-  } catch {
-    matches = [];
-  }
-  if (matches.length === 1 && permalink !== null) return await record({ to: "published", providerPostId: matches[0], permalink });
-  return await record({ to: "published_unidentified", errorCode: matches.length > 1 ? "PUBLISHED_POST_AMBIGUOUS" : "PUBLISHED_POST_NOT_FOUND" });
+  return await record(containerStatusEvidence(status) ?? { to: "uncertain", errorCode: "PUBLISH_OUTCOME_UNKNOWN" });
 }
 
 // --- Internals -------------------------------------------------------------------------------------------
@@ -389,10 +411,17 @@ async function publishWhenReady(deps: ThreadsManualPublishDeps, caller: Verified
 }
 
 async function publishStep(deps: ThreadsManualPublishDeps, caller: VerifiedCaller, attempt: ThreadsAttempt): Promise<ThreadsAttempt> {
+  const askedAt = { wall: deps.now().getTime(), mono: performance.now() };
   const redeemed = await deps.store.release(caller, { attemptId: attempt.attemptId, step: "publish" });
   const record = (result: ThreadsStepResult) =>
     deps.store.record(caller, { attemptId: attempt.attemptId, step: "publish", grant: redeemed.grant, result });
   if (redeemed.containerId === null) return await record({ to: "uncertain", errorCode: "STORED_CONTAINER_MISSING" });
+  // G4-02 #13: only inside the send lease (see THREADS_PUBLISH_SEND_START_WINDOW_MS); checked last, right before the request
+  const wall = deps.now().getTime() - askedAt.wall;
+  const mono = performance.now() - askedAt.mono;
+  if (!(wall >= 0 && wall <= THREADS_PUBLISH_SEND_START_WINDOW_MS && mono <= THREADS_PUBLISH_SEND_START_WINDOW_MS)) {
+    return await record({ to: "failed", errorCode: "STEP_INTERRUPTED" });
+  }
   try {
     const { mediaId } = await publishThreadsContainer(deps.fetch, redeemed.credential, redeemed.containerId);
     return await record({ to: "publish_returned", providerPostId: mediaId });
