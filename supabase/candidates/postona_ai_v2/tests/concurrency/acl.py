@@ -1,0 +1,108 @@
+"""Independent design ACL oracle. Does not derive approvals from actual grants."""
+import json
+from pathlib import Path
+import sys
+
+CONTRACT = Path(__file__).resolve().parents[1]/'expected-acl.json'
+TABLE_PRIVS = ('SELECT', 'INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES', 'TRIGGER', 'MAINTAIN')
+
+
+def lit(value):
+    return "'" + str(value).replace("'", "''") + "'"
+
+
+def query_json(db, statement):
+    return json.loads(db.query(statement))
+
+
+def audit(db, contract_path=CONTRACT):
+    contract = json.loads(contract_path.read_text())
+    roles = contract['owners'] + contract['runtime_roles']
+    role_sql = ','.join(map(lit, roles))
+    catalog = query_json(db, f"""SELECT jsonb_build_object(
+      'roles', (SELECT coalesce(jsonb_agg(jsonb_build_object('name',rolname,'login',rolcanlogin,'super',rolsuper,'inherit',rolinherit)), '[]') FROM pg_roles WHERE rolname IN ({role_sql})),
+      'memberships', (SELECT coalesce(jsonb_agg(jsonb_build_array(r.rolname,o.rolname)), '[]') FROM pg_roles r CROSS JOIN pg_roles o WHERE (r.rolcanlogin AND r.rolname <> 'postgres' OR r.rolname IN ({','.join(map(lit, contract['runtime_roles']))})) AND o.rolname IN ({','.join(map(lit, contract['owners']))}) AND pg_has_role(r.oid,o.oid,'MEMBER')),
+      'tables', (SELECT coalesce(jsonb_agg(jsonb_build_object('name',c.relname,'owner',pg_get_userbyid(c.relowner),'oid',c.oid)), '[]') FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='postona_ai' AND c.relkind IN ('r','p','v','m','f')),
+      'functions', (SELECT coalesce(jsonb_agg(jsonb_build_object('name',p.proname,'args',oidvectortypes(p.proargtypes),'oid',p.oid,'owner',pg_get_userbyid(p.proowner),'definer',p.prosecdef,'config',p.proconfig)), '[]') FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='postona_ai'),
+      'i1', (SELECT jsonb_build_object('oid',p.oid,'owner',pg_get_userbyid(p.proowner)) FROM pg_proc p WHERE p.oid=to_regprocedure({lit(contract['i1']['signature'])}))
+    );""")
+    errors = []
+    unresolved = []
+    def check(condition, message):
+        if not condition:
+            errors.append(message)
+    by_role = {r['name']: r for r in catalog['roles']}
+    for role in roles:
+        check(role in by_role, 'missing role '+role)
+        if role in by_role and role in contract['owners']:
+            r = by_role[role]
+            check(not (r['login'] or r['super'] or r['inherit']), 'owner flags '+role)
+        elif role in by_role and role in ('postona_resv_worker','postona_ai_daily_runner'):
+            check(not (by_role[role]['login'] or by_role[role]['super']), 'runtime role flags '+role)
+    check(not catalog['memberships'], f"runtime owner membership: {catalog['memberships']}")
+    existing = {t['name']: t for t in catalog['tables']}
+    check(set(existing) == set(contract['tables']), 'v2 relation inventory differs')
+    # All explicit table grants for runtime/PUBLIC, plus effective via roles.
+    runtime_roles = contract['runtime_roles']
+    for name, t in existing.items():
+        check(t['owner'] == contract['tables'].get(name), 'owner of '+name)
+        privileges = query_json(db, f"""SELECT coalesce(jsonb_agg(jsonb_build_array(r.rolname, p)), '[]')
+          FROM pg_roles r CROSS JOIN unnest(ARRAY[{','.join(map(lit,TABLE_PRIVS))}]) p
+          WHERE r.rolname IN ({','.join(map(lit,runtime_roles))}) AND has_table_privilege(r.oid,{t['oid']}::oid,p);""")
+        check(not privileges, f'{name}: runtime table privileges {privileges}')
+        login_grants = query_json(db, f"""SELECT coalesce(jsonb_agg(jsonb_build_array(r.rolname,p)), '[]')
+          FROM pg_roles r CROSS JOIN unnest(ARRAY[{','.join(map(lit,TABLE_PRIVS))}]) p
+          WHERE r.rolcanlogin AND NOT r.rolsuper AND has_table_privilege(r.oid,{t['oid']}::oid,p);""")
+        check(not login_grants, f'{name}: LOGIN table privileges {login_grants}')
+        public = db.query(f"SELECT count(*) FROM pg_class c CROSS JOIN LATERAL aclexplode(coalesce(c.relacl,acldefault('r',c.relowner))) a WHERE c.oid={t['oid']} AND a.grantee=0;")
+        check(public == '0', f'{name}: PUBLIC table ACL')
+        column = db.query(f"SELECT count(*) FROM pg_attribute a CROSS JOIN LATERAL aclexplode(a.attacl) e WHERE a.attrelid={t['oid']} AND (e.grantee=0 OR EXISTS (SELECT 1 FROM pg_roles r WHERE r.rolname IN ({','.join(map(lit,runtime_roles))}) AND pg_has_role(r.oid,e.grantee,'MEMBER')));")
+        check(column == '0', f'{name}: runtime/PUBLIC column ACL')
+
+    def function_acl(oid, name, owner, granted, existing=False):
+        acl = query_json(db, f"""SELECT jsonb_build_object('execute', coalesce((SELECT jsonb_agg(rolname ORDER BY rolname) FROM pg_roles WHERE rolname IN ({role_sql}) AND has_function_privilege(oid,{oid}::oid,'EXECUTE')), '[]'),
+          'grant_option',coalesce((SELECT jsonb_agg(rolname) FROM pg_roles WHERE rolname IN ({role_sql}) AND rolname <> {lit(owner)} AND has_function_privilege(oid,{oid}::oid,'EXECUTE WITH GRANT OPTION')), '[]'),
+          'public', (SELECT EXISTS (SELECT 1 FROM pg_proc p CROSS JOIN LATERAL aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a WHERE p.oid={oid} AND a.grantee=0)));""")
+        expected = set(granted) | ({owner} if owner in roles else set())
+        check(set(acl['execute']) == expected, f'{name}: execute expected={sorted(expected)} actual={acl["execute"]}')
+        check(not acl['public'] and not acl['grant_option'], f'{name}: PUBLIC or grant option')
+        if not existing:
+            direct = query_json(db, f"""SELECT coalesce(jsonb_agg(jsonb_build_array(pg_get_userbyid(a.grantee),a.is_grantable)), '[]')
+              FROM pg_proc p CROSS JOIN LATERAL aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a
+              WHERE p.oid={oid} AND a.grantee<>0 AND a.grantee<>p.proowner;""")
+            check(set(x[0] for x in direct) == set(granted) and not any(x[1] for x in direct), f'{name}: direct EXECUTE grants {direct}')
+
+    for name, spec in contract['functions'].items():
+        matches = [f for f in catalog['functions'] if f['name'] == name]
+        check(len(matches) == 1, f'{name}: missing or ambiguous overload')
+        if len(matches) != 1:
+            continue
+        f = matches[0]
+        if spec['args'] is not None:
+            check(f['args'] == spec['args'], f'{name}: signature differs: {f["args"]}')
+        else:
+            unresolved.append(f'{name}: design has no exact signature')
+        check(f['owner'] == spec['owner'], f'{name}: wrong owner')
+        check(f['definer'] and 'search_path=""' in (f['config'] or []) and 'lock_timeout=3s' in (f['config'] or []), f'{name}: definer/search_path/lock_timeout')
+        function_acl(f['oid'], name, spec['owner'], spec['execute'])
+    for f in catalog['functions']:
+        if f['name'] in contract['functions']:
+            continue
+        # Helpers have no independent approved cross-owner permission list yet.
+        function_acl(f['oid'], f['name'], f['owner'], [])
+        check(f['definer'] and 'search_path=""' in (f['config'] or []), f'{f["name"]}: helper security config')
+        unresolved.append('additional routine requires design inventory: '+f['name'])
+    if catalog['i1'] is None:
+        errors.append('I1 missing')
+    else:
+        function_acl(catalog['i1']['oid'], 'I1', catalog['i1']['owner'], contract['i1']['execute'], existing=True)
+    return {'ok': not errors, 'contract_complete': not unresolved, 'errors': errors, 'unresolved': unresolved, 'catalog': catalog}
+
+
+if __name__ == '__main__':
+    socket, port, logs, expectations = sys.argv[1:]
+    root = Path(__file__).resolve().parent.parents[4]
+    sys.path.insert(0, str(root/'tools/postona-pg17/concurrency'))
+    from session import Session
+    with Session(socket, port, 'postgres', Path(logs)/'m2-acl-session.log') as db:
+        print(json.dumps(audit(db, Path(expectations))))

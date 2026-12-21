@@ -1,0 +1,37 @@
+{
+  "design": "POSTONA M2 v2.1 (sections 2, 5, 10.3, 13.1-13.3)",
+  "owners": ["postona_ai_g5_owner", "postona_ai_stop_owner", "postona_ai_g3_owner", "postona_ai_g4_owner"],
+  "runtime_roles": ["postona_resv_worker", "postona_ai_daily_runner", "authenticated", "anon", "service_role", "authenticator", "postona_resv_api"],
+  "tables": {
+    "controls_v2": "postona_ai_stop_owner",
+    "settings_v2": "postona_ai_g5_owner",
+    "consents_v2": "postona_ai_g5_owner",
+    "generation_receipts_v2": "postona_ai_g5_owner",
+    "runs_v2": "postona_ai_g5_owner",
+    "daily_starts_v2": "postona_ai_g3_owner",
+    "x_daily_quota_v2": "postona_ai_g3_owner"
+  },
+  "functions": {
+    "stop_lock_v2": {"args": "uuid, text, text", "owner": "postona_ai_stop_owner", "execute": ["postona_ai_g5_owner", "postona_ai_g3_owner", "postona_ai_g4_owner"]},
+    "lock_context_v2": {"args": "uuid", "owner": "postona_ai_g5_owner", "execute": ["postona_ai_g3_owner"]},
+    "generate_save_v2": {"args": "uuid, text, timestamp with time zone, jsonb", "owner": "postona_ai_g5_owner", "execute": ["postona_ai_daily_runner"]},
+    "start_v2": {"args": "uuid, uuid", "owner": "postona_ai_g3_owner", "execute": ["postona_resv_worker"]},
+    "complete_v2": {"args": "uuid, uuid, text, text, text", "owner": "postona_ai_g3_owner", "execute": ["postona_resv_worker"]},
+    "x_credential_for_ai_start_v2": {"args": "uuid, uuid", "owner": "postona_ai_g4_owner", "execute": ["postona_resv_worker"]},
+    "threads_credential_for_ai_start_v2": {"args": "uuid, uuid", "owner": "postona_ai_g4_owner", "execute": ["postona_resv_worker"]},
+    "sweep_v2": {"args": "timestamp with time zone", "owner": "postona_ai_g3_owner", "execute": ["postona_resv_worker"]},
+    "grant_consent_v2": {"args": null, "owner": "postona_ai_g5_owner", "execute": ["authenticated"]},
+    "set_enabled_v2": {"args": null, "owner": "postona_ai_g5_owner", "execute": ["authenticated"]},
+    "update_settings_v2": {"args": null, "owner": "postona_ai_g5_owner", "execute": ["authenticated"]},
+    "stop_v2": {"args": null, "owner": "postona_ai_stop_owner", "execute": ["authenticated"]},
+    "update_settings_with_consent_v2": {"args": "text, jsonb, bigint, text", "owner": "postona_ai_g5_owner", "execute": ["authenticated"]},
+    "x_quota_claim_v2": {"args": "uuid, uuid, text", "owner": "postona_ai_g3_owner", "execute": []}
+  },
+  "i1": {"signature": "private.account_lifecycle_lock(uuid,boolean,boolean)", "execute": ["postona_ai_g5_owner", "postona_ai_g3_owner", "postona_ai_stop_owner"]},
+  "notes": [
+    "Owner's own object privileges are implicit. All runtime/PUBLIC direct table privileges and grant options are denied.",
+    "Null argument signature means design names the RPC but does not pin argument types; require exactly one overload pending signature agreement.",
+    "Unspecified internal helper signatures/cross-owner grants are intentionally not inferred from implementation. Report additional routines for design review.",
+    "x_quota_claim is G3-internal pending M2e. No runtime EXECUTE is specified in v2.1."
+  ]
+}
