@@ -1,0 +1,17 @@
+-- POSTONA M2 v2.2 SOURCE CANDIDATE ONLY. Disposable PG17 only.
+BEGIN;
+SET LOCAL search_path = '';
+SET LOCAL lock_timeout = '3s';
+DO $$
+BEGIN
+  IF (SELECT rolsuper FROM pg_catalog.pg_roles WHERE rolname = current_user) IS DISTINCT FROM false
+     OR (SELECT relowner FROM pg_catalog.pg_class WHERE oid = 'postona_x_resv.reservations'::regclass)
+        IS DISTINCT FROM current_user::regrole::oid THEN
+    RAISE EXCEPTION 'POSTONA_AI_V2_WORLD_OWNER_REQUIRED';
+  END IF;
+END;
+$$;
+
+DROP SCHEMA postona_ai;
+DROP ROLE postona_ai_daily_runner,postona_ai_g4_owner,postona_ai_g3_owner,postona_ai_stop_owner,postona_ai_g5_owner;
+COMMIT;
