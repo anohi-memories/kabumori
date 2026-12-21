@@ -135,7 +135,7 @@ BEGIN
     'provider',v_run.provider,'userId',v_run.user_id,'brandId',v_run.brand_id,'socialAccountId',v_run.social_account_id,
     'consentId',v_consent.id,'consentGeneration',v_consent.consent_generation,'settingsVersion',v_settings.settings_version,
     'credentialGeneration',v_run.credential_generation,'epochAll',v_stop->'epochAll','epochProvider',v_stop->'epochProvider',
-    'intentSha256',v_run.intent_sha256,'bodySha256',v_run.body_sha256);
+    'intentSha256',v_run.intent_sha256,'bodySha256',v_run.body_sha256,'body',v_run.body);
 END;
 $$;
 REVOKE ALL ON FUNCTION postona_ai.lock_context_v2(uuid) FROM PUBLIC,anon,authenticated,service_role;

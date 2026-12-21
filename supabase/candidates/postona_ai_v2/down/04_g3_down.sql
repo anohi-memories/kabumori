@@ -14,6 +14,9 @@ $$;
 
 GRANT postona_ai_g3_owner TO CURRENT_USER WITH INHERIT FALSE, SET TRUE;
 SET LOCAL ROLE postona_ai_g3_owner;
+DROP FUNCTION postona_ai.sweep_v2(timestamptz);
+DROP FUNCTION postona_ai.complete_v2(uuid,uuid,text,text,text);
+DROP FUNCTION postona_ai.start_v2(uuid,uuid);
 DROP FUNCTION postona_ai.insert_reservation_v2(uuid,text,text,text,uuid,uuid,timestamptz,text,bigint);
 DROP TABLE postona_ai.x_daily_quota_v2;
 DROP TABLE postona_ai.daily_starts_v2;

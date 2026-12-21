@@ -188,6 +188,139 @@ $$;
 REVOKE ALL ON FUNCTION postona_ai.insert_reservation_v2(uuid,text,text,text,uuid,uuid,timestamptz,text,bigint) FROM PUBLIC,anon,authenticated,service_role;
 ALTER FUNCTION postona_ai.insert_reservation_v2(uuid,text,text,text,uuid,uuid,timestamptz,text,bigint) OWNER TO postona_ai_g3_owner;
 
+-- Read-only, G5-owned run body is accessed via the context contract rather
+-- than granting G3 table access. The return is bound to the original run.
+CREATE FUNCTION postona_ai.start_v2(p_run_id uuid,p_attempt_token uuid)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' SET lock_timeout = '3s' AS $$
+DECLARE
+  v_context jsonb;
+  v_id uuid;
+  v_user uuid;
+  v_provider text;
+  v_brand text;
+  v_social text;
+  v_status text;
+  v_slot timestamptz;
+  v_expires timestamptz;
+  v_row_run uuid;
+  v_existing postona_ai.daily_starts_v2;
+  v_now timestamptz;
+  v_xid xid8;
+  v_quota jsonb;
+BEGIN
+  IF p_run_id IS NULL OR p_attempt_token IS NULL THEN RETURN jsonb_build_object('code','INVALID_ARGUMENT'); END IF;
+  v_context:=postona_ai.lock_context_v2(p_run_id);
+  IF v_context->>'code' IS DISTINCT FROM 'ok' THEN RETURN v_context; END IF;
+  v_id:=(v_context->>'reservationId')::uuid; v_user:=(v_context->>'userId')::uuid;
+  v_provider:=v_context->>'provider'; v_brand:=v_context->>'brandId'; v_social:=v_context->>'socialAccountId';
+  IF v_provider='x' THEN
+    SELECT status,scheduled_at,expires_at,ai_run_id INTO v_status,v_slot,v_expires,v_row_run FROM postona_x_resv.reservations
+      WHERE id=v_id AND user_id=v_user AND brand_id=v_brand AND social_account_id=v_social AND origin='ai_generated' FOR UPDATE;
+  ELSE
+    SELECT status,scheduled_at,scheduled_at+interval '6 hours',ai_run_id INTO v_status,v_slot,v_expires,v_row_run FROM postona_threads_resv.reservations
+      WHERE id=v_id AND user_id=v_user AND brand_id=v_brand AND social_account_id=v_social FOR UPDATE;
+  END IF;
+  IF v_row_run IS DISTINCT FROM p_run_id THEN RETURN jsonb_build_object('code','RESERVATION_NOT_PLANNED'); END IF;
+  SELECT * INTO v_existing FROM postona_ai.daily_starts_v2 WHERE reservation_id=v_id;
+  IF FOUND THEN RETURN jsonb_build_object('code','ALREADY_STARTED'); END IF;
+  IF v_status IS DISTINCT FROM 'planned' THEN RETURN jsonb_build_object('code','RESERVATION_NOT_PLANNED'); END IF;
+  v_now:=clock_timestamp();
+  IF v_now<v_slot OR v_now>=v_expires THEN RETURN jsonb_build_object('code','OUTSIDE_WINDOW'); END IF;
+  v_xid:=pg_current_xact_id();
+  INSERT INTO postona_ai.daily_starts_v2(reservation_id,provider,ai_run_id,user_id,brand_id,social_account_id,attempt_token,
+    stop_epoch_all,stop_epoch_provider,consent_id,consent_generation,credential_generation,started_xid,started_at,lease_expires_at,outcome)
+    VALUES(v_id,v_provider,p_run_id,v_user,v_brand,v_social,p_attempt_token,(v_context->>'epochAll')::bigint,(v_context->>'epochProvider')::bigint,
+      (v_context->>'consentId')::uuid,(v_context->>'consentGeneration')::bigint,v_context->>'credentialGeneration',v_xid,v_now,v_now+interval '120 seconds','started');
+  IF v_provider='x' THEN
+    v_quota:=postona_ai.x_quota_claim_v2(v_user,v_id,'ai_generated');
+    IF v_quota->>'code' IS DISTINCT FROM 'ok' THEN RAISE SQLSTATE 'P2204'; END IF;
+    UPDATE postona_x_resv.reservations SET status='claimed',lease_token=p_attempt_token,lease_expires_at=v_now+interval '120 seconds',
+      claimed_by='postona_ai_v2',updated_at=v_now WHERE id=v_id;
+  ELSE
+    UPDATE postona_threads_resv.reservations SET status='claimed',lease_token=p_attempt_token,lease_expires_at=v_now+interval '120 seconds',
+      claimed_by='postona_ai_v2',bound_generation=v_context->>'credentialGeneration',updated_at=v_now WHERE id=v_id;
+  END IF;
+  RETURN jsonb_build_object('code','ok','reservationId',v_id,'startedXid',v_xid::text,'epochAll',v_context->'epochAll',
+    'epochProvider',v_context->'epochProvider','body',v_context->'body','bodySha256',v_context->'bodySha256');
+EXCEPTION WHEN SQLSTATE 'P2204' THEN RETURN v_quota;
+END;
+$$;
+REVOKE ALL ON FUNCTION postona_ai.start_v2(uuid,uuid) FROM PUBLIC,anon,authenticated,service_role;
+ALTER FUNCTION postona_ai.start_v2(uuid,uuid) OWNER TO postona_ai_g3_owner;
+
+CREATE FUNCTION postona_ai.complete_v2(p_reservation_id uuid,p_attempt_token uuid,p_outcome text,p_provider_post_id text,p_outcome_code text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' SET lock_timeout = '3s' AS $$
+DECLARE v_start postona_ai.daily_starts_v2; v_status text; v_lease uuid; v_expiry timestamptz;
+  v_state text; v_code text;
+BEGIN
+  IF p_reservation_id IS NULL OR p_attempt_token IS NULL OR p_outcome IS NULL OR p_outcome NOT IN ('published','failed','uncertain')
+     OR (p_outcome='published') IS DISTINCT FROM (p_provider_post_id IS NOT NULL)
+     OR (p_provider_post_id IS NOT NULL AND p_provider_post_id !~ '^[1-9][0-9]{0,29}$')
+     OR (p_outcome_code IS NOT NULL AND p_outcome_code !~ '^[A-Z][A-Z0-9_]{1,63}$')
+     THEN RETURN jsonb_build_object('code','INVALID_ARGUMENT'); END IF;
+  SELECT * INTO v_start FROM postona_ai.daily_starts_v2 WHERE reservation_id=p_reservation_id;
+  IF NOT FOUND OR v_start.attempt_token IS DISTINCT FROM p_attempt_token THEN RETURN jsonb_build_object('code','CONFLICT'); END IF;
+  IF v_start.provider='x' THEN
+    SELECT status,lease_token,lease_expires_at INTO v_status,v_lease,v_expiry FROM postona_x_resv.reservations
+      WHERE id=p_reservation_id AND ai_run_id=v_start.ai_run_id FOR UPDATE;
+  ELSE
+    SELECT status,lease_token,lease_expires_at INTO v_status,v_lease,v_expiry FROM postona_threads_resv.reservations
+      WHERE id=p_reservation_id AND ai_run_id=v_start.ai_run_id FOR UPDATE;
+  END IF;
+  IF NOT FOUND THEN RETURN jsonb_build_object('code','CONFLICT'); END IF;
+  SELECT * INTO v_start FROM postona_ai.daily_starts_v2 WHERE reservation_id=p_reservation_id FOR UPDATE;
+  IF v_start.attempt_token IS DISTINCT FROM p_attempt_token THEN RETURN jsonb_build_object('code','CONFLICT'); END IF;
+  v_state:=CASE p_outcome WHEN 'published' THEN 'sent_confirmed' WHEN 'failed' THEN 'send_failed' ELSE 'unknown' END;
+  v_code:=coalesce(p_outcome_code,upper(p_outcome));
+  IF v_start.outcome<>'started' THEN
+    IF v_status=p_outcome AND v_start.outcome=v_state AND v_start.provider_post_id IS NOT DISTINCT FROM p_provider_post_id
+      AND v_start.outcome_code IS NOT DISTINCT FROM v_code THEN RETURN jsonb_build_object('code','ok'); END IF;
+    RETURN jsonb_build_object('code','CONFLICT');
+  END IF;
+  IF v_status IS DISTINCT FROM 'claimed' OR v_lease IS DISTINCT FROM p_attempt_token OR v_expiry<=clock_timestamp() THEN
+    RETURN jsonb_build_object('code','CONFLICT'); END IF;
+  IF v_start.provider='x' THEN
+    UPDATE postona_x_resv.reservations SET status=p_outcome,provider_post_id=p_provider_post_id,outcome_code=v_code,
+      updated_at=clock_timestamp() WHERE id=p_reservation_id;
+  ELSE
+    UPDATE postona_threads_resv.reservations SET status=p_outcome,provider_post_id=p_provider_post_id,outcome_code=v_code,
+       lease_token=NULL,lease_expires_at=NULL,transport='simulated',updated_at=clock_timestamp() WHERE id=p_reservation_id;
+  END IF;
+  UPDATE postona_ai.daily_starts_v2 SET outcome=v_state,provider_post_id=p_provider_post_id,outcome_code=v_code,completed_at=clock_timestamp()
+    WHERE reservation_id=p_reservation_id;
+  RETURN jsonb_build_object('code','ok');
+END;
+$$;
+REVOKE ALL ON FUNCTION postona_ai.complete_v2(uuid,uuid,text,text,text) FROM PUBLIC,anon,authenticated,service_role;
+ALTER FUNCTION postona_ai.complete_v2(uuid,uuid,text,text,text) OWNER TO postona_ai_g3_owner;
+
+CREATE FUNCTION postona_ai.sweep_v2(p_now timestamptz)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' SET lock_timeout = '3s' AS $$
+DECLARE v_ids uuid[]:='{}'; v_id uuid; v_count integer;
+BEGIN
+  IF p_now IS NULL OR NOT isfinite(p_now) THEN RETURN jsonb_build_object('code','INVALID_ARGUMENT'); END IF;
+  -- Lock all X rows before Threads rows, then all ledger rows. A legacy
+  -- sweep may already have set uncertain; reconcile those too, never resend.
+  FOR v_id IN SELECT r.id FROM postona_x_resv.reservations r WHERE r.ai_run_id IS NOT NULL AND
+     (r.status='uncertain' OR (r.status='claimed' AND r.lease_expires_at<=p_now)) ORDER BY r.id FOR UPDATE LOOP
+    UPDATE postona_x_resv.reservations SET status='uncertain',outcome_code='LEASE_EXPIRED',updated_at=clock_timestamp()
+      WHERE id=v_id AND status='claimed'; v_ids:=array_append(v_ids,v_id);
+  END LOOP;
+  FOR v_id IN SELECT r.id FROM postona_threads_resv.reservations r WHERE r.ai_run_id IS NOT NULL AND
+     (r.status='uncertain' OR (r.status='claimed' AND r.lease_expires_at<=p_now)) ORDER BY r.id FOR UPDATE LOOP
+    UPDATE postona_threads_resv.reservations SET status='uncertain',outcome_code='LEASE_EXPIRED',lease_token=NULL,lease_expires_at=NULL,
+      updated_at=clock_timestamp() WHERE id=v_id AND status='claimed'; v_ids:=array_append(v_ids,v_id);
+  END LOOP;
+  PERFORM 1 FROM postona_ai.daily_starts_v2 WHERE reservation_id=ANY(v_ids) ORDER BY reservation_id FOR UPDATE;
+  UPDATE postona_ai.daily_starts_v2 SET outcome='unknown',outcome_code='LEASE_EXPIRED',completed_at=clock_timestamp()
+    WHERE reservation_id=ANY(v_ids) AND outcome='started';
+  GET DIAGNOSTICS v_count=ROW_COUNT;
+  RETURN jsonb_build_object('code','ok','processed',v_count);
+END;
+$$;
+REVOKE ALL ON FUNCTION postona_ai.sweep_v2(timestamptz) FROM PUBLIC,anon,authenticated,service_role;
+ALTER FUNCTION postona_ai.sweep_v2(timestamptz) OWNER TO postona_ai_g3_owner;
+
 REVOKE CREATE ON SCHEMA postona_ai FROM postona_ai_g3_owner;
 REVOKE SET OPTION FOR postona_ai_g3_owner FROM CURRENT_USER;
 COMMIT;
