@@ -1,5 +1,9 @@
--- G3 SOURCE CANDIDATE (2026-11-05, Issue #589 G3-02 #16; G3-02 #17: H1 #37 P2-1 / P2-2 fixed; G3-02 #18: H1 #38 P2 race fixed): post
--- approval + the person's notification events. NOT applied anywhere.
+-- G3 SOURCE CANDIDATE (2026-11-05, Issue #589 G3-02 #16; G3-02 #17: H1 #37 P2-1 / P2-2 fixed; G3-02 #18: H1 #38 P2 race fixed; G3-02 #19:
+-- the derived sync skips states already written; G3-02 #20: markRead needs the service; G3-02 #21: H1 #46 P2 / P3 -- a reservation change
+-- only RECORDS its event in a G3 table (no G5 lock, so the worker's result is never held up or rolled back by a notification), and every
+-- recorded revision becomes one notification later; G3-02 #22: H1 #47 P3 -- every notification reachable through a stable cursor, and the
+-- list's drain bounded in time so a held lock never makes the list itself fail): post approval + the person's notification events. NOT
+-- applied anywhere.
 -- Applied last, after 001-006, 008, 010, 012, 014, 015 and 017; rolled back FIRST with 018_..._rollback.sql.
 --
 -- A post candidate is NOT a reservation. The person submits it (pending_approval), may revise it, then approves or rejects it. Only an
@@ -117,9 +121,12 @@ create table postona_x_resv.notifications (
   scheduled_at timestamptz,
   created_at timestamptz not null default now(),
   read_at timestamptz,
-  unique (user_id, event_key)
+  -- G3-02 #22: the stable order and the cursor (unique, increasing; never reused)
+  seq bigint generated always as identity,
+  unique (user_id, event_key),
+  unique (seq)
 );
-create index notifications_user_created on postona_x_resv.notifications (user_id, created_at desc, id);
+create index notifications_user_seq on postona_x_resv.notifications (user_id, seq desc);
 
 /** The outbox a later, separately reviewed push worker reads. Nothing in this candidate reads, claims or sends it. */
 create table postona_x_resv.push_outbox (
@@ -129,7 +136,26 @@ create table postona_x_resv.push_outbox (
   created_at timestamptz not null default now()
 );
 
-revoke all on table postona_x_resv.approval_candidates, postona_x_resv.notifications, postona_x_resv.push_outbox from public;
+/**
+ * G3-02 #21 (H1 #46): one row per (reservation, revision, status) change of an approved candidate's reservation, written by the change's own
+ * transaction. Only G3 rows are touched: the FK is to the reservation the change already holds, so writing it never waits on G5 / brand
+ * locks. Turned into a notification (and deleted) by drain_reservation_events. Ids, states and times only: no post text.
+ */
+create table postona_x_resv.reservation_events (
+  id bigint generated always as identity primary key,
+  reservation_id uuid not null references postona_x_resv.reservations (id) on delete cascade,
+  revision integer not null check (revision >= 1),
+  status text not null check (status ~ '^[a-z_]{1,32}$'),
+  user_id uuid not null,
+  brand_id text not null,
+  candidate_id uuid not null,
+  scheduled_at timestamptz,
+  created_at timestamptz not null default now(),
+  unique (reservation_id, revision, status)
+);
+create index reservation_events_user on postona_x_resv.reservation_events (user_id, id);
+
+revoke all on table postona_x_resv.approval_candidates, postona_x_resv.notifications, postona_x_resv.push_outbox, postona_x_resv.reservation_events from public;
 
 create type postona_x_resv.approval_view as (
   candidate_id uuid, social_account_id text, body text, content_sha256 text, scheduled_at timestamptz, state text, revision integer,
@@ -137,7 +163,7 @@ create type postona_x_resv.approval_view as (
 );
 create type postona_x_resv.notification_view as (
   notification_id uuid, kind text, candidate_id uuid, reservation_id uuid, subject_revision integer, state text,
-  scheduled_at timestamptz, created_at timestamptz, read_at timestamptz
+  scheduled_at timestamptz, created_at timestamptz, read_at timestamptz, cursor bigint
 );
 revoke all on type postona_x_resv.approval_view, postona_x_resv.notification_view from public;
 
@@ -195,21 +221,48 @@ begin
   end if;
 end $$;
 
-/** reservation_changed for the caller's approved candidates whose reservation moved past what it was at approval. Internal. */
+/**
+ * G3-02 #21: turns the person's recorded reservation events into reservation_changed notifications, oldest first, each once (the event key
+ * per revision, so version 2 and version 3 each become one notification even when one was recorded while notifications could not be
+ * written). An event becomes a notification only while the workspace is the person's own personal one (notify()'s rules and locks). An
+ * event whose notification now exists is deleted, so the table holds only pending events. Internal: not a definer, granted to nobody.
+ * G3-02 #22 (H1 #47 P3): bounded. notify()'s locks get 250 ms each; the first lock that does not come stops the whole drain (every event
+ * of the person needs the same account row), and the drain also stops after 2 s in all. What is left stays recorded for the next drain,
+ * so a held lock costs the list at most about 2.5 s, never its 15 s statement timeout. The caller's lock_timeout is restored afterwards.
+ */
+create function postona_x_resv.drain_reservation_events(p_user_id uuid, p_limit integer) returns integer
+language plpgsql volatile set search_path = '' as $$
+-- G3_APPROVALS (G3-02 #21 / #22)
+declare v record; v_key text; v_done integer := 0; v_start timestamptz := pg_catalog.clock_timestamp();
+        v_saved text := pg_catalog.current_setting('lock_timeout');
+begin
+  perform pg_catalog.set_config('lock_timeout', '250ms', true);
+  for v in select e.* from postona_x_resv.reservation_events e where e.user_id = p_user_id order by e.id limit p_limit loop
+    exit when pg_catalog.clock_timestamp() - v_start > interval '2 seconds';
+    v_key := 'reservation:' || v.reservation_id || ':r' || v.revision || ':' || v.status;
+    begin
+      perform postona_x_resv.notify(v.user_id, v.brand_id, v_key, 'reservation_changed', v.candidate_id, v.reservation_id, v.revision,
+                                    v.status, v.scheduled_at);
+      if exists (select 1 from postona_x_resv.notifications n where n.user_id = v.user_id and n.event_key = v_key) then
+        delete from postona_x_resv.reservation_events e where e.id = v.id;
+        v_done := v_done + 1;
+      end if;
+    exception
+      when lock_not_available then
+        exit;   -- the person's rows are held (a G5 lifecycle step): stop; everything left stays recorded for the next drain
+      when others then
+        null;   -- kept: the next drain tries again
+    end;
+  end loop;
+  perform pg_catalog.set_config('lock_timeout', v_saved, true);
+  return v_done;
+end $$;
+
+/** The caller's pending reservation events -> notifications (the list's call). Internal. */
 create function postona_x_resv.sync_reservation_notifications(p_user_id uuid) returns void
 language plpgsql volatile set search_path = '' as $$
-declare v record;
 begin
-  for v in
-    select c.id as candidate_id, c.brand_id, r.id as reservation_id, r.revision, r.status, r.scheduled_at
-    from postona_x_resv.approval_candidates c
-    join postona_x_resv.reservations r on r.id = c.reservation_id and r.user_id = c.user_id
-    where c.user_id = p_user_id and c.state = 'approved' and (r.revision > 1 or r.status <> 'planned')
-      and postona_x_resv.approval_workspace_live(p_user_id, c.brand_id)
-  loop
-    perform postona_x_resv.notify(p_user_id, v.brand_id, 'reservation:' || v.reservation_id || ':r' || v.revision || ':' || v.status,
-                                  'reservation_changed', v.candidate_id, v.reservation_id, v.revision, v.status, v.scheduled_at);
-  end loop;
+  perform postona_x_resv.drain_reservation_events(p_user_id, 200);
 end $$;
 
 /** The caller still owns the candidate's workspace (G5's personal workspace, as built by W0). */
@@ -396,18 +449,23 @@ begin
   return query select * from postona_x_resv.approval_row(v.id);
 end $$;
 
-/** The caller's notifications (newest first, at most p_limit, 1-100), after writing any reservation_changed still missing. */
-create function postona_x_resv.list_notifications(p_limit integer) returns setof postona_x_resv.notification_view
+/**
+ * The caller's notifications, newest first, at most p_limit (1-100), after writing any pending reservation_changed (bounded, see the drain).
+ * G3-02 #22 (H1 #47 P3): a stable order (seq, unique and increasing) and a cursor: each row carries `cursor`; pass the last row's cursor as
+ * p_before to get the next (older) page, until a page comes back shorter than p_limit. Every notification of the person is reachable. The
+ * Edge's call without p_before gets the first page, as before. Another person's rows never appear, whatever cursor is passed.
+ */
+create function postona_x_resv.list_notifications(p_limit integer, p_before bigint default null) returns setof postona_x_resv.notification_view
 language plpgsql volatile security definer set search_path = '' as $$
--- G3_APPROVALS (G3-02 #16)
+-- G3_APPROVALS (G3-02 #16 / #22)
 declare v_user uuid := postona_x_resv.caller();
 begin
-  if p_limit is null or p_limit < 1 or p_limit > 100 then raise exception 'POSTONA_RESV_REQUEST_INVALID' using errcode = 'P0001'; end if;
+  if p_limit is null or p_limit < 1 or p_limit > 100 or p_before < 1 then raise exception 'POSTONA_RESV_REQUEST_INVALID' using errcode = 'P0001'; end if;
   perform postona_x_resv.sync_reservation_notifications(v_user);
-  return query select n.id, n.kind, n.candidate_id, n.reservation_id, n.subject_revision, n.state, n.scheduled_at, n.created_at, n.read_at
+  return query select n.id, n.kind, n.candidate_id, n.reservation_id, n.subject_revision, n.state, n.scheduled_at, n.created_at, n.read_at, n.seq
                from postona_x_resv.notifications n
-               where n.user_id = v_user and postona_x_resv.approval_owned(v_user, n.brand_id)
-               order by n.created_at desc, n.id
+               where n.user_id = v_user and postona_x_resv.approval_owned(v_user, n.brand_id) and (p_before is null or n.seq < p_before)
+               order by n.seq desc
                limit p_limit;
 end $$;
 
@@ -417,16 +475,48 @@ language plpgsql volatile security definer set search_path = '' as $$
 -- G3_APPROVALS (G3-02 #16)
 declare v_user uuid := postona_x_resv.caller(); v postona_x_resv.notifications%rowtype;
 begin
+  -- G3-02 #20 (G2 #11): marking read is a write: the X service must be active (the same G5 writer gate as every write, taken first, in
+  -- G5's lock order; a service end committing meanwhile is waited for and then refuses). Reading (list / get) stays allowed.
+  if postona_x_resv.g5_x_autopost_allowed(v_user) is not true then
+    raise exception 'POSTONA_RESV_SERVICE_NOT_ACTIVE' using errcode = 'P0001';
+  end if;
   select * into v from postona_x_resv.notifications n where n.id = p_notification_id for update;
-  if not found or v.user_id is distinct from v_user or not postona_x_resv.approval_owned(v_user, v.brand_id) then
+  if not found or v.user_id is distinct from v_user or not postona_x_resv.approval_workspace_live(v_user, v.brand_id) then
     raise exception 'POSTONA_RESV_NOT_FOUND' using errcode = 'P0001';
   end if;
   update postona_x_resv.notifications n set read_at = coalesce(n.read_at, pg_catalog.now()) where n.id = v.id;
-  return query select n.id, n.kind, n.candidate_id, n.reservation_id, n.subject_revision, n.state, n.scheduled_at, n.created_at, n.read_at
+  return query select n.id, n.kind, n.candidate_id, n.reservation_id, n.subject_revision, n.state, n.scheduled_at, n.created_at, n.read_at, n.seq
                from postona_x_resv.notifications n where n.id = v.id;
 end $$;
 
+/**
+ * G3-02 #21 (H1 #46 P2 / P3): an approved candidate's reservation changed (the worker's finish, the claim's close, the person's reschedule /
+ * reconfirm / cancel). The change's own transaction only RECORDS the event (reservation_events, a G3 table; the FK is to the reservation
+ * row the change already holds): no notify(), no G5 / brand lock, so a G5 holder can never hold up, time out or roll back the worker's
+ * result. 'claimed' (a send in progress) is not an event. The notification comes from drain_reservation_events (the person's list).
+ * Internal: not a definer, granted to nobody.
+ */
+create function postona_x_resv.record_reservation_event() returns trigger
+language plpgsql volatile set search_path = '' as $$
+-- G3_APPROVALS (G3-02 #21)
+begin
+  if new.status = 'claimed' or (new.status = 'planned' and new.revision = 1) then
+    return null;
+  end if;
+  insert into postona_x_resv.reservation_events (reservation_id, revision, status, user_id, brand_id, candidate_id, scheduled_at)
+  select new.id, new.revision, new.status, new.user_id, c.brand_id, c.id, new.scheduled_at
+    from postona_x_resv.approval_candidates c
+   where c.reservation_id = new.id and c.user_id = new.user_id and c.state = 'approved'
+  on conflict (reservation_id, revision, status) do nothing;
+  return null;
+end $$;
+create trigger reservations_record_event after update of status, revision on postona_x_resv.reservations
+  for each row when (old.status is distinct from new.status or old.revision is distinct from new.revision)
+  execute function postona_x_resv.record_reservation_event();
+
 revoke all on function
+  postona_x_resv.record_reservation_event(),
+  postona_x_resv.drain_reservation_events(uuid, integer),
   postona_x_resv.approval_generation_active(uuid, text, bigint),
   postona_x_resv.approval_workspace_live(uuid, text),
   postona_x_resv.approval_credential_generation(text),
@@ -442,7 +532,7 @@ revoke all on function
   postona_x_resv.reject_candidate(uuid, integer),
   postona_x_resv.list_approvals(text),
   postona_x_resv.get_approval(uuid),
-  postona_x_resv.list_notifications(integer),
+  postona_x_resv.list_notifications(integer, bigint),
   postona_x_resv.mark_notification_read(uuid)
 from public;
 grant execute on function
@@ -452,7 +542,7 @@ grant execute on function
   postona_x_resv.reject_candidate(uuid, integer),
   postona_x_resv.list_approvals(text),
   postona_x_resv.get_approval(uuid),
-  postona_x_resv.list_notifications(integer),
+  postona_x_resv.list_notifications(integer, bigint),
   postona_x_resv.mark_notification_read(uuid)
 to postona_resv_api;
 
@@ -464,8 +554,8 @@ begin
    where n.nspname = 'postona_x_resv' and pg_catalog.has_function_privilege('postona_resv_api', p.oid, 'EXECUTE')
      and p.proname in ('submit_approval', 'revise_approval', 'approve_candidate', 'reject_candidate', 'list_approvals', 'get_approval',
                        'list_notifications', 'mark_notification_read', 'approval_generation_active', 'approval_workspace_live', 'approval_credential_generation', 'notify', 'sync_reservation_notifications',
-                       'approval_owned', 'approval_check_input', 'lock_own_candidate', 'approval_row');
-  if v_api is distinct from 'postona_x_resv.approve_candidate(uuid,integer,text),postona_x_resv.get_approval(uuid),postona_x_resv.list_approvals(text),postona_x_resv.list_notifications(integer),postona_x_resv.mark_notification_read(uuid),postona_x_resv.reject_candidate(uuid,integer),postona_x_resv.revise_approval(uuid,integer,text,timestamp with time zone),postona_x_resv.submit_approval(text,uuid,text,timestamp with time zone)' then
+                       'approval_owned', 'approval_check_input', 'lock_own_candidate', 'approval_row', 'record_reservation_event', 'drain_reservation_events');
+  if v_api is distinct from 'postona_x_resv.approve_candidate(uuid,integer,text),postona_x_resv.get_approval(uuid),postona_x_resv.list_approvals(text),postona_x_resv.list_notifications(integer,bigint),postona_x_resv.mark_notification_read(uuid),postona_x_resv.reject_candidate(uuid,integer),postona_x_resv.revise_approval(uuid,integer,text,timestamp with time zone),postona_x_resv.submit_approval(text,uuid,text,timestamp with time zone)' then
     raise exception 'G3_APPROVALS_POSTCONDITION: the API role reaches %', v_api;
   end if;
   select count(*) into v_other
@@ -474,10 +564,11 @@ begin
    where n.nspname = 'postona_x_resv' and pg_catalog.has_function_privilege(x.rolname, p.oid, 'EXECUTE')
      and p.proname in ('submit_approval', 'revise_approval', 'approve_candidate', 'reject_candidate', 'list_approvals', 'get_approval',
                        'list_notifications', 'mark_notification_read', 'approval_generation_active', 'approval_workspace_live', 'approval_credential_generation', 'notify', 'sync_reservation_notifications',
-                       'approval_owned', 'approval_check_input', 'lock_own_candidate', 'approval_row');
+                       'approval_owned', 'approval_check_input', 'lock_own_candidate', 'approval_row', 'record_reservation_event', 'drain_reservation_events');
   if v_other <> 0 then raise exception 'G3_APPROVALS_POSTCONDITION: another role reaches a new function'; end if;
   if exists (select 1 from pg_catalog.pg_class c where c.oid in ('postona_x_resv.approval_candidates'::pg_catalog.regclass,
-               'postona_x_resv.notifications'::pg_catalog.regclass, 'postona_x_resv.push_outbox'::pg_catalog.regclass)
+               'postona_x_resv.notifications'::pg_catalog.regclass, 'postona_x_resv.push_outbox'::pg_catalog.regclass,
+               'postona_x_resv.reservation_events'::pg_catalog.regclass)
              and c.relacl is not null and pg_catalog.array_length(c.relacl, 1) > 1) then
     raise exception 'G3_APPROVALS_POSTCONDITION: a new table is granted';
   end if;

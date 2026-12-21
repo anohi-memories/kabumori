@@ -16,6 +16,9 @@
 #   test    local_test.ts (phases L0-L12, real HTTP; G3-02 #2: create / reschedule / reconfirm decided in the database).
 #   e2e     G3-02 #9: a TEST ONLY worker twin (postona-x-reservation-worker-e2etest) with a FAKE credential snapshot and a fake X in a
 #           g3ls_test schema (a throw-away login reaches only that schema; both dropped before RB); L19-L24.
+#   threads G3-02 #27: threads_worker_local_test.ts (L47-L58): the Threads reservation ledger (007) and its delivery worker as one flow: the
+#           person's real JWT -> Kong -> the Threads reservations twin -> PG; the TEST ONLY worker twin (postona-threads-reservation-worker-
+#           e2etest: G3's createThreadsWorkerHandler + G4's REAL two-step send port, G4 PR #701 blob-pinned) -> a fake Threads Graph API.
 #   g1      G3-02 #13: g1_screen_integration.test.mjs: G1's real screen (PR #606, pinned, read only) over G3's real stores on this runtime.
 #   tick    G3-02 #10 / #11: 016 (worker tick: a signed one-use ticket, the target pinned to a project ref) + pg_net / pg_cron on this
 #           stack only, a TEST ONLY target (g3ls_test.tick_target: this stack's kong entries) and Vault key; L25-L31, then the real
@@ -86,10 +89,11 @@ for sec in ["realtime", "studio", "local_smtp", "analytics"]:
 s, n = re.subn(r"(\[db\.seed\]\n(?:#.*\n)*)enabled = true", r"\1enabled = false", s, count=1); assert n == 1
 s, n = re.subn(r"enable_anonymous_sign_ins = false", "enable_anonymous_sign_ins = true", s, count=1); assert n == 1
 assert 'project_id = "g3ls"' in s
-for fn in ["postona-x-reservations-localtest", "postona-threads-reservations-localtest", "postona-x-reservation-worker-localtest", "postona-x-approvals-localtest"]:
+for fn in ["postona-x-reservations-localtest", "postona-threads-reservations-localtest", "postona-x-reservation-worker-localtest", "postona-x-approvals-localtest", "postona-x-single-post-e2etest"]:
     s += f'\n[functions.{fn}]\nverify_jwt = true\n'
 # G3-02 #10: the worker entries are called by the scheduler (pg_net, no user JWT; the worker checks its own secret), as a deploy needs them
-for fn in ["postona-x-reservation-worker", "postona-x-reservation-worker-e2etest"]:
+# G3-02 #27: the Threads worker twin too (the scheduler's secret, no user JWT)
+for fn in ["postona-x-reservation-worker", "postona-x-reservation-worker-e2etest", "postona-threads-reservation-worker-e2etest"]:
     s += f'\n[functions.{fn}]\nverify_jwt = false\n'
 open(p, "w").write(s)
 PY
@@ -97,7 +101,14 @@ fns="$WORK/p/supabase/functions"
 mkdir -p "$fns/_shared" "$fns/_shared_g3ls"
 for d in postona-x-reservations postona-threads-reservations postona-x-reservation-worker postona-x-single-post postona-x-approvals; do cp -R "$REPO/supabase/functions/$d" "$fns/"; done
 cp -R "$REPO/supabase/functions/_shared/postona_reservations" "$REPO/supabase/functions/_shared/postona_approvals" "$fns/_shared/"
-cp "$here/local_transport.ts" "$fns/_shared_g3ls/"
+cp "$here/local_transport.ts" "$here/fake_x.ts" "$here/fake_threads.ts" "$fns/_shared_g3ls/"
+# G3-02 #27: G4's two-step Threads send port (G4 PR #701 HEAD, blob-pinned, read only) for the Threads worker twin; G4's tree is not changed
+G4TH=1c2b239e86c5b7b56991bdb26105409b317291d2
+mkdir -p "$fns/_shared_g4pin"
+for pin in threads_send_port.ts:783cd431371b39a4790438cac3d2abade3990cfd threads_publish_contract.ts:7c9e7109fdc97fb1a2ea863a499db6c0e1dccc8d; do
+  [ "$(git -C "$REPO" rev-parse "$G4TH:supabase/functions/_shared/social/${pin%%:*}" 2>/dev/null)" = "${pin#*:}" ] || fail "G4 pin ${pin%%:*} moved or missing (git fetch origin claude/g4-gen2-18-threads-launch-preflight-20261117)"
+  git -C "$REPO" show "$G4TH:supabase/functions/_shared/social/${pin%%:*}" > "$fns/_shared_g4pin/${pin%%:*}"
+done
 # Mutation runs only (G3LS_MUTANT): one exact replacement in a COPY that runs (the bundle copy's manifest paths still resolve to
 # this checkout); the checkout is never changed. Without a mutant the bundle's own rollout.sh runs.
 mkdir -p "$WORK/bundle"; cp "$bundle/rollout.sh" "$bundle/preflight.sql" "$bundle/MANIFEST.tsv" "$WORK/bundle/"
@@ -120,12 +131,13 @@ case "${G3LS_MUTANT:-}" in
   tick_key_in_header) mutate16 "    headers := pg_catalog.jsonb_build_object('Content-Type', 'application/json'," "    headers := pg_catalog.jsonb_build_object('Content-Type', 'application/json', 'x-postona-worker-secret', v_key," ;;
   no_017) grep -v -E '^(install|rollback)\tx01[78]\t' "$bundle/MANIFEST.tsv" > "$WORK/bundle/MANIFEST.tsv" ;;   # the state before G3-02 #15 (018 needs 017)
   no_018) grep -v -E '^(install|rollback)\tx018\t' "$bundle/MANIFEST.tsv" > "$WORK/bundle/MANIFEST.tsv" ;;   # the state before G3-02 #16
+  no_g5_lock) ;;   # G3-02 #19: G5 PR #645's ownership-lock trigger is not applied (the state before)
   g1_writes_stay_on|g1_write_resent) ;;   # applied below, to the extracted G1 copy
   *) fail "unknown G3LS_MUTANT" ;;
 esac
 STEPS=17; case "${G3LS_MUTANT:-}" in no_017) STEPS=15 ;; no_018) STEPS=16 ;; esac
 RO_SH="$bundle/rollout.sh"; case "${G3LS_MUTANT:-}" in host_any|no_017|no_018) RO_SH="$WORK/bundle/rollout.sh" ;; esac
-for d in postona-x-reservations-localtest postona-threads-reservations-localtest postona-x-reservation-worker-localtest postona-x-reservation-worker-e2etest postona-x-approvals-localtest; do
+for d in postona-x-reservations-localtest postona-threads-reservations-localtest postona-x-reservation-worker-localtest postona-x-reservation-worker-e2etest postona-x-approvals-localtest postona-x-single-post-e2etest postona-threads-reservation-worker-e2etest; do
   mkdir -p "$fns/$d"; cp "$here/$d/index.ts" "$fns/$d/"
   (cd "$WORK/p" && deno check --no-config --cached-only "supabase/functions/$d/index.ts" >/dev/null 2>&1) || fail "deno check $d"
 done
@@ -229,6 +241,18 @@ echo "OK 016 worker tick installed (pg_net + Vault + pgcrypto; re-apply refused;
 mode=install; o="$(ro 2>&1)" && fail "a second install succeeded"; grep -q G3_ROLLOUT_PREFLIGHT_REFUSED <<<"$o" || fail "second install: $o"
 echo "OK G3 rollout.sh preflight + install ($STEPS steps + postcheck) on the real local stack (attested; another attestation refused); a second install refused"
 
+# G3-02 #19: G5 PR #645's workspace-ownership lock trigger (G5's source, pinned and read only; applied to this throw-away stack only)
+G5WO_HEAD=a4d6c0eb56441abaf00717128720e5bf6209a329; G5WO_DIR=supabase/candidates/postona_workspace_ownership_lock
+git -C "$REPO" cat-file -e "${G5WO_HEAD}^{commit}" 2>/dev/null || fail "G5 head $G5WO_HEAD missing (git fetch origin $G5WO_HEAD)"
+[ "$(git -C "$REPO" rev-parse "${G5WO_HEAD}:${G5WO_DIR}/001_workspace_ownership_lock.sql")" = f434be5a1ca0663fe5b6efe5666cebc9f25e885c ] || fail "G5 001 is not the pinned blob"
+[ "$(git -C "$REPO" rev-parse "${G5WO_HEAD}:${G5WO_DIR}/001_workspace_ownership_lock_rollback.sql")" = 3a8d741d9a3aebab85e158eb2da1007c4d926679 ] || fail "G5 001 rollback is not the pinned blob"
+git -C "$REPO" show "${G5WO_HEAD}:${G5WO_DIR}/001_workspace_ownership_lock.sql" > "$WORK/g5wo.sql"
+git -C "$REPO" show "${G5WO_HEAD}:${G5WO_DIR}/001_workspace_ownership_lock_rollback.sql" > "$WORK/g5wo_rb.sql"
+if [ "${G3LS_MUTANT:-}" != no_g5_lock ]; then
+  own -f "$WORK/g5wo.sql" >/dev/null || fail "G5 001 apply"
+  echo "OK G5 PR #645 ownership-lock trigger applied (pinned a4d6c0eb; this stack only)"
+fi
+
 # the test's LOGIN members (stand-ins for the separately approved rollout step): random passwords, never printed, 0600 file only
 API_PW="$(openssl rand -hex 24)"; WORKER_PW="$(openssl rand -hex 24)"; WORKER_SECRET="$(openssl rand -hex 24)"; TEST_PW="$(openssl rand -hex 24)"
 own -v a="$API_PW" -v k="$WORKER_PW" >/dev/null <<'SQL'
@@ -243,13 +267,22 @@ own -v t="$TEST_PW" >/dev/null <<'SQL'
 create schema g3ls_test;
 create table g3ls_test.x_token_snapshot (social_account_id text primary key, token text not null, generation text not null);
 create table g3ls_test.x_calls (id bigint generated always as identity primary key, bearer_sha256 text not null, text text not null, at timestamptz not null default now());
-create table g3ls_test.x_mode (one boolean primary key default true check (one), mode text not null check (mode in ('ok', 'reject_401', 'unknown')));
+create table g3ls_test.x_mode (one boolean primary key default true check (one), mode text not null check (mode in ('ok', 'reject_400', 'reject_401', 'reject_403', 'reject_429', 'http_500', 'unknown')));
 insert into g3ls_test.x_mode (mode) values ('ok');
 create table g3ls_test.tick_target (one boolean primary key default true check (one), url text not null);
 create role g3ls_test_login login noinherit password :'t';
 grant usage on schema g3ls_test to g3ls_test_login;
 grant select on g3ls_test.x_token_snapshot, g3ls_test.x_mode to g3ls_test_login;
 grant select, insert on g3ls_test.x_calls to g3ls_test_login;
+-- G3-02 #27: the Threads worker twin's fake snapshot and fake Graph API record
+create table g3ls_test.threads_token_snapshot (social_account_id text primary key, threads_user_id text not null, token text not null, generation text not null);
+create table g3ls_test.threads_calls (id bigint generated always as identity primary key, step text not null check (step in ('container', 'status', 'publish', 'readback')),
+  bearer_sha256 text not null, text text, at timestamptz not null default now());
+create table g3ls_test.threads_mode (one boolean primary key default true check (one), mode text not null check (mode in ('ok', 'container_reject',
+  'container_unknown', 'status_hold', 'publish_reject', 'publish_unknown', 'readback_unknown')));
+insert into g3ls_test.threads_mode (mode) values ('ok');
+grant select on g3ls_test.threads_token_snapshot, g3ls_test.threads_mode to g3ls_test_login;
+grant select, insert on g3ls_test.threads_calls to g3ls_test_login;
 SQL
 ENV_FILE="$WORK/functions.env"
 (umask 077; {
@@ -273,6 +306,13 @@ env -u PGPASSWORD G3LS_API="http://127.0.0.1:$API_PORT" G3LS_PUBLISHABLE="$PUBLI
   deno test --no-config --no-check --cached-only \
     --allow-env=G3LS_API,G3LS_PUBLISHABLE,G3LS_DB_PORT,G3LS_API_PW,G3LS_WORKER_PW,G3LS_WORKER_SECRET,G3LS_JWT_SECRET \
     --allow-net="127.0.0.1:$API_PORT" --allow-run=psql "$here/local_test.ts"
+
+# ---- G3-02 #27: the Threads reservation ledger + delivery worker as one flow (real JWT -> Kong -> Edge -> PG; G4's send port; fake Threads)
+env -u PGPASSWORD G3LS_API="http://127.0.0.1:$API_PORT" G3LS_PUBLISHABLE="$PUBLISHABLE" G3LS_DB_PORT="$DB_PORT" \
+    G3LS_WORKER_PW="$WORKER_PW" G3LS_WORKER_SECRET="$WORKER_SECRET" \
+  deno test --no-config --no-check --cached-only \
+    --allow-env=G3LS_API,G3LS_PUBLISHABLE,G3LS_DB_PORT,G3LS_WORKER_PW,G3LS_WORKER_SECRET \
+    --allow-net="127.0.0.1:$API_PORT" --allow-run=psql "$here/threads_worker_local_test.ts"
 
 # ---- G3-02 #13: G1's real reservations screen (PR #606, pinned, read only) over G3's real stores and this runtime -----------------------
 G1PIN=f0c5148d20e7e54654375b93591539eb8f99bf9c
@@ -348,18 +388,24 @@ rb_refused() {  # <label> <code> [env...]: refused with the code, G3's functions
 rb_refused "planned + uncertain rows (L6 / L8)" G3_ROLLOUT_ROLLBACK_LIVE_ROWS
 # operator; 'expired' too: G3-02 #9's delivery runs sweep L17's send-now-shaped row to expired, which a send now's retry could re-arm (008 counts it live)
 own -c "update postona_x_resv.reservations set status = 'failed', outcome_code = 'G3LS_TEST_END' where status in ('planned', 'claimed', 'expired')" >/dev/null
+# G3-02 #27: the Threads rows the test left planned (far in the future) end the same way (operator)
+own -c "update postona_threads_resv.reservations set status = 'failed', outcome_code = 'G3LS_TEST_END', lease_token = null, lease_expires_at = null where status in ('planned', 'claimed')" >/dev/null
 unsure="$(own -A -t -c "select count(*) from postona_x_resv.reservations where status = 'uncertain'")"   # L9 (+ L22's unknown send)
+tunsure="$(own -A -t -c "select count(*) from postona_threads_resv.reservations where status = 'uncertain'")"   # L52 (2) + L55 (1)
 [ "$unsure" -ge 1 ] || fail "the test left no uncertain row (L9)"
-rb_refused "the uncertain rows alone" "G3_ROLLOUT_ROLLBACK_LIVE_ROWS: X/Threads $unsure/0"
+[ "$tunsure" = 3 ] || fail "the Threads test left $tunsure uncertain rows, not 3 (L52 / L55)"
+rb_refused "the uncertain rows alone" "G3_ROLLOUT_ROLLBACK_LIVE_ROWS: X/Threads $unsure/$tunsure"
 own -c "update postona_x_resv.reservations set status = 'failed', outcome_code = 'G3LS_TEST_END_RESOLVED' where status = 'uncertain'" >/dev/null   # operator, after checking X
+rb_refused "the Threads uncertain rows alone" "G3_ROLLOUT_ROLLBACK_LIVE_ROWS: X/Threads 0/$tunsure"
+own -c "update postona_threads_resv.reservations set status = 'failed', outcome_code = 'G3LS_TEST_END_RESOLVED' where status = 'uncertain'" >/dev/null   # operator, after checking Threads
 xrows="$(own -A -t -c "select (select count(*) from postona_x_resv.reservations) || ':' || (select count(*) from postona_x_resv.batches) || ':' || (select count(*) from postona_x_resv.audit)")"
 trows="$(own -A -t -c "select (select count(*) from postona_threads_resv.reservations) || ':' || (select count(*) from postona_threads_resv.audit)")"
-arows=0:0   # G3-02 #17 (H1 #37 P3): the existence check is its own statement (a CASE still parses the missing tables)
+arows=0:0:0   # G3-02 #17 (H1 #37 P3): the existence check is its own statement (a CASE still parses the missing tables)
 if [ "$(own -A -t -c "select to_regclass('postona_x_resv.approval_candidates') is not null")" = t ]; then
-  arows="$(own -A -t -c "select (select count(*) from postona_x_resv.approval_candidates) || ':' || (select count(*) from postona_x_resv.notifications)")"
+  arows="$(own -A -t -c "select (select count(*) from postona_x_resv.approval_candidates) || ':' || (select count(*) from postona_x_resv.notifications) || ':' || (select count(*) from postona_x_resv.reservation_events)")"
 fi
 rb_refused "finished rows not stated" G3_ROLLOUT_ROLLBACK_X_ROWS_NOT_STATED
-[ "$arows" = "0:0" ] || rb_refused "approval rows not stated" G3_ROLLOUT_ROLLBACK_APPROVAL_ROWS_NOT_STATED G3RO_X_DISCARD_ROWS="$xrows" G3RO_THREADS_DISCARD_ROWS="$trows"
+[ "$arows" = "0:0:0" ] || rb_refused "approval rows not stated" G3_ROLLOUT_ROLLBACK_APPROVAL_ROWS_NOT_STATED G3RO_X_DISCARD_ROWS="$xrows" G3RO_THREADS_DISCARD_ROWS="$trows"
 rb_refused "the test's login members" G3_ROLLOUT_ROLLBACK_ROLE_MEMBERS G3RO_X_DISCARD_ROWS="$xrows" G3RO_THREADS_DISCARD_ROWS="$trows" G3RO_APPROVAL_DISCARD_ROWS="$arows"
 own -c "drop role g3ls_api_login" -c "drop role g3ls_worker_login" >/dev/null
 mode=rollback; o="$(ro G3RO_X_DISCARD_ROWS="$xrows" G3RO_THREADS_DISCARD_ROWS="$trows" G3RO_APPROVAL_DISCARD_ROWS="$arows" 2>&1)" || fail "rollback: $o"
@@ -368,4 +414,7 @@ left="$(own -A -t -c "select (select count(*) from pg_namespace where nspname in
 [ "$left" = "0/0" ] || fail "G3 left after the rollback: $left"
 mode=preflight; o="$(ro 2>&1)" || fail "preflight after rollback: $o"; grep -q 'G3_ROLLOUT_PREFLIGHT_PASS fresh' <<<"$o" || fail "preflight after rollback: $o"
 echo "OK RB refused before any change: live rows, the uncertain rows alone, rows not stated, login members; then $STEPS steps rolled back (X $xrows, Threads $trows discarded), G3 schemas + roles gone, preflight fresh again"
+own -f "$WORK/g5wo_rb.sql" >/dev/null || fail "G5 001 rollback"
+[ "$(own -A -t -c "select count(*) from pg_trigger where tgname = 'postona_workspace_ownership_lock'")" = 0 ] || fail "G5's trigger left"
+echo "OK G5 PR #645 rollback after G3's: the trigger and its function gone"
 echo "G3LS_LOCAL_STACK_PASS"

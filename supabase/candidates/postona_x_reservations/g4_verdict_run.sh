@@ -314,14 +314,15 @@ expect_refused "VA3 018 with a widened grant" "G3_APPROVALS_POSTCONDITION" own -
 own -f "$x018" >/dev/null || fail "VA4 018 apply"
 c_018="$(catalog)"
 expect_refused "VA4 018 re-apply" G3_APPROVALS_ALREADY_APPLIED own -f "$x018"
-out="$(own -A -t -f "$here/g4_verdict/approvals.sql" 2>&1)" || { printf '%s\n' "$out" | grep -E 'FAIL|ERROR' | head -20 >&2; fail "VA behaviour"; }
-printf '%s\n' "$out" | grep -qx G3_APPROVALS_BEHAVIOR_PASS || fail "VA: no PASS line"
+# G3V_BEFORE=1 (before-proofs only): record the behaviour's failures and go on to the later races instead of stopping here
+out="$(own -A -t -f "$here/g4_verdict/approvals.sql" 2>&1)" || { printf '%s\n' "$out" | grep -E 'FAIL|ERROR' | head -20 >&2; [ -n "${G3V_BEFORE:-}" ] || fail "VA behaviour"; }
+printf '%s\n' "$out" | grep -qx G3_APPROVALS_BEHAVIOR_PASS || [ -n "${G3V_BEFORE:-}" ] || fail "VA: no PASS line"
 va_n="$(printf '%s\n' "$out" | grep -c '|ok$' || true)"
-[ "$(catalog)" = "$c_018" ] || fail "VA behaviour changed the catalog"
+[ "$(catalog)" = "$c_018" ] || [ -n "${G3V_BEFORE:-}" ] || fail "VA behaviour changed the catalog"
 # --- VR18 (G3-02 #18, H1 #38 P2): an ownership loss vs a notification write, in two real sessions (person 4843 of approvals.sql) -------
 now_s() { python3 -I -c 'import time; print(f"{time.time():.3f}")'; }
 rows43() { val -c "select (select count(*) from postona_x_resv.notifications where user_id = g48.u(4843))::text || '/' || (select count(*) from postona_x_resv.push_outbox where user_id = g48.u(4843))::text"; }
-moved43() { own -c "update postona_x_resv.reservations set revision = revision + 1, updated_at = now() where id = (select reservation_id from postona_x_resv.approval_candidates where id = g48.id('g2'))" >/dev/null; }   # SYNTHETIC: a new reservation state to report
+moved43() { own -c "begin" -c "select g48.notify_trigger(false)" -c "update postona_x_resv.reservations set revision = revision + 1, updated_at = now() where id = (select reservation_id from postona_x_resv.approval_candidates where id = g48.id('g2'))" -c "select g48.notify_trigger(true)" -c "commit" >/dev/null; }   # the list-time path (#20: the change trigger off around it)   # SYNTHETIC: a new reservation state to report
 lose43() { echo "delete from public.brand_memberships where user_id = g48.u(4843) and brand_id = g48.ws(4843) and role = 'owner';"; }
 own -c "create table g48.bm43 as select * from public.brand_memberships where user_id = g48.u(4843) and role = 'owner'" >/dev/null
 restore43() { own -c "insert into public.brand_memberships select * from g48.bm43 b where not exists (select 1 from public.brand_memberships m where m.brand_id = b.brand_id and m.user_id = b.user_id)" >/dev/null; }
@@ -340,17 +341,21 @@ r1="$(rows43)"
 [ "$waited" = waited ] || fail "VR18-W the loss committed during the notification write (rows $r0 -> $r1, the H1 #38 race)"
 [ "$r1" = "$(python3 -I -c "a, b = '$r0'.split('/'); print(f'{int(a) + 1}/{int(b) + 1}')")" ] || fail "VR18-W expected the event written while still the owner: $r0 -> $r1"
 restore43
-# L: the loss is in flight first (uncommitted, held 3 s); the list waits for it and then writes nothing
+# L: the loss is in flight first (uncommitted, held 3 s). G3-02 #22: the list no longer waits for it -- its drain gives up after 250 ms
+# (H1 #47 P3) and writes nothing; it reads what is committed at that moment (the person still owns the workspace until the loss commits).
+# Once the loss has committed, the list shows nothing and writes nothing; the event stays recorded.
 moved43; r0="$(rows43)"
 own -c "begin" -c "$(lose43)" -c "select pg_sleep(3)" -c "commit" >/dev/null & dp=$!
 sleep 1
 t0="$(now_s)"; answer="$(listing43)"; t1="$(now_s)"
+[ "$(rows43)" = "$r0" ] || fail "VR18-L the list wrote $r0 -> $(rows43) while the loss was in flight"
+python3 -I -c "import sys; sys.exit(0 if $t1 - $t0 < 1.5 else 1)" || { m="VR18-L the list waited for the loss ($(python3 -I -c "print(round($t1 - $t0, 2))") s; the drain is bounded since #22)"; [ -n "${G3V_BEFORE:-}" ] && echo "BEFORE_FAIL $m" || fail "$m"; }
 wait "$dp" || fail "VR18-L the loss failed"
-[ "$answer" = "-" ] || fail "VR18-L a former owner's list answered $answer"
+[ "$(listing43)" = "-" ] || fail "VR18-L a former owner's list answered something after the loss committed"
 [ "$(rows43)" = "$r0" ] || fail "VR18-L wrote $r0 -> $(rows43) after the loss committed"
-python3 -I -c "import sys; sys.exit(0 if $t1 - $t0 >= 1.5 else 1)" || fail "VR18-L the list did not wait for the loss"
 restore43
-# B: the owner again, two lists at once: the event once
+# B: the owner again, two lists at once: the event once (G3-02 #21: L's event is kept recorded, so drain it first)
+listing43 >/dev/null
 moved43; r0="$(rows43)"
 listing43 >/dev/null & p1=$!; listing43 >/dev/null & p2=$!
 wait "$p1" && wait "$p2" || fail "VR18-B a list failed"
@@ -376,11 +381,121 @@ unbarrier
 python3 -I -c "import sys; sys.exit(0 if $t1 - $t0 >= 1.5 else 1)" || fail "VR18-S the restart did not wait for the write"
 own -c "drop table g48.bm43" >/dev/null
 [ "$(catalog)" = "$c_018" ] || fail "VR18 left something in the catalog"
-echo "OK VR18: the loss during a write waits for it (W, +1 while the owner); a loss in flight first makes the list wait and write 0 (L); two owner lists write once (B); a workspace profile change waits for a write (P); G5's restart waits for a write (S)"
-counts="$(sval -c "select (select count(*) from postona_x_resv.approval_candidates)::text || ':' || (select count(*) from postona_x_resv.notifications)::text")"
+echo "OK VR18: the loss during a write waits for it (W, +1 while the owner); a loss in flight first: the list writes 0 without waiting, and nothing after the loss commits (L); two owner lists write once (B); a workspace profile change waits for a write (P); G5's restart waits for a write (S)"
+# --- VG5 (G3-02 #19): G5 PR #645's ownership-lock trigger (pinned, read only, applied in this throw-away world only) against notify() --
+g5head=a4d6c0eb56441abaf00717128720e5bf6209a329; g5dir=supabase/candidates/postona_workspace_ownership_lock
+git -C "$repo" cat-file -e "${g5head}^{commit}" 2>/dev/null || { echo "RUN_NOT_AVAILABLE: G5 head $g5head missing; git fetch origin $g5head" >&2; exit 3; }
+[ "$(git -C "$repo" rev-parse "${g5head}:${g5dir}/001_workspace_ownership_lock.sql")" = f434be5a1ca0663fe5b6efe5666cebc9f25e885c ] || fail "G5 001 is not the pinned blob"
+[ "$(git -C "$repo" rev-parse "${g5head}:${g5dir}/001_workspace_ownership_lock_rollback.sql")" = 3a8d741d9a3aebab85e158eb2da1007c4d926679 ] || fail "G5 001 rollback is not the pinned blob"
+git -C "$repo" show "${g5head}:${g5dir}/001_workspace_ownership_lock.sql" > "$work/g5wo.sql"
+git -C "$repo" show "${g5head}:${g5dir}/001_workspace_ownership_lock_rollback.sql" > "$work/g5wo_rb.sql"
+# one race: a membership write ($1) arrives while notify() waits in the barrier; prints "waited" or "not waited"; $2 undoes it
+member_race() {
+  moved43; barrier 3
+  listing43 > "$work/g5_list.txt" 2>&1 & lp=$!
+  sleep 1
+  t0="$(now_s)"; own -c "set lock_timeout = '20s'" -c "$1" >/dev/null || fail "VG5 the write failed: $1"; t1="$(now_s)"
+  wait "$lp" || fail "VG5 the list failed: $(cat "$work/g5_list.txt")"
+  unbarrier
+  grep -q '^ERR' "$work/g5_list.txt" && fail "VG5 the list answered an error during the race: $(cat "$work/g5_list.txt")"
+  own -c "$2" >/dev/null
+  python3 -I -c "print('waited' if $t1 - $t0 >= 1.5 else 'not waited')"
+}
+add_member="insert into public.brand_memberships (brand_id, user_id, role) values (g48.ws(4843), g48.u(4842), 'member')"
+del_member="delete from public.brand_memberships where brand_id = g48.ws(4843) and user_id = g48.u(4842)"
+add_other="insert into public.brand_memberships (brand_id, user_id, role) values (g48.ws(4842), g48.u(4843), 'owner')"
+del_other="delete from public.brand_memberships where brand_id = g48.ws(4842) and user_id = g48.u(4843)"
+demote="update public.brand_memberships set role = 'member' where brand_id = g48.ws(4843) and user_id = g48.u(4843)"
+promote="update public.brand_memberships set role = 'owner' where brand_id = g48.ws(4843) and user_id = g48.u(4843)"
+# BEFORE G5's trigger (the gap G3 PR #644 reported): a second member joining does not wait for the notification write
+[ "$(member_race "$add_member" "$del_member")" = "not waited" ] || fail "VG5-B0 expected the open gap before G5's trigger"
+own -f "$work/g5wo.sql" >/dev/null || fail "VG5 G5 001 apply"
+# AFTER: every eligibility-changing membership write waits for the write, and the next list writes nothing
+[ "$(member_race "$add_member" "$del_member")" = waited ] || fail "VG5-I1 a second member joining did not wait for the notification write"
+[ "$(member_race "$add_other" "$del_other")" = waited ] || fail "VG5-I2 owning another workspace did not wait for the notification write"
+[ "$(member_race "$demote" "$promote")" = waited ] || fail "VG5-I3 a role change did not wait for the notification write"
+moved43; r0="$(rows43)"
+own -c "$add_member" >/dev/null
+answer="$(listing43)"
+[ "$(rows43)" = "$r0" ] || fail "VG5-I4 a list after a second member joined wrote $r0 -> $(rows43)"
+own -c "$del_member" >/dev/null
+[ "$(rows43)" = "$r0" ] || fail "VG5-I4 the member removal wrote something"
+answer="$(listing43)"
+[ "$(rows43)" = "$(python3 -I -c "a, b = '$r0'.split('/'); print(f'{int(a) + 1}/{int(b) + 1}')")" ] || fail "VG5-I4 personal again: expected the pending event once ($r0 -> $(rows43))"
+echo "OK VG5: G5 PR #645 001 (pinned a4d6c0eb, applied here only): BEFORE it a second member joining did not wait (the gap); AFTER it a second member (I1), owning another workspace (I2) and a role change (I3) each wait for a notification write; with a second member the list writes 0, personal again it writes the event once (I4)"
+# --- VM20 (G3-02 #20, G2 #11): markRead vs a service end committing at the same time (real sessions; SYNTHETIC end) ------------------
+nid20="$(val -c "select id from postona_x_resv.notifications where user_id = g48.u(4843) and read_at is null order by created_at limit 1")"
+[ -n "$nid20" ] || fail "VM20 no unread notification to mark"
+mark20() { val -c "select g48.ap(4843, format('select kind from postona_x_resv.mark_notification_read(%L::uuid)', '$nid20'))"; }
+own -c "begin" -c "update public.service_entitlements set status = 'ended', ended_at = now() where user_id = g48.u(4843) and service_key = 'x_autopost'" -c "select pg_sleep(3)" -c "commit" >/dev/null & ep=$!
+sleep 1
+t0="$(now_s)"; m="$(mark20)"; t1="$(now_s)"
+wait "$ep" || fail "VM20 the end failed"
+[ "$m" = "ERR:POSTONA_RESV_SERVICE_NOT_ACTIVE" ] || fail "VM20 markRead during a committing service end answered $m"
+python3 -I -c "import sys; sys.exit(0 if $t1 - $t0 >= 1.5 else 1)" || fail "VM20 markRead did not wait for the service end (G5's writer gate)"
+[ "$(val -c "select coalesce(read_at::text, 'unread') from postona_x_resv.notifications where id = '$nid20'")" = unread ] || fail "VM20 read_at changed"
+[ "$(val -c "select g48.cg_restart(4843)")" = active ] || fail "VM20 restart"
+own -c "select g48.nobody()" >/dev/null
+[ "$(mark20)" = "reservation_changed" ] || [ "$(val -c "select coalesce(read_at::text, 'unread') from postona_x_resv.notifications where id = '$nid20'")" != unread ] || fail "VM20 markRead after the restart"
+[ "$(val -c "select coalesce(read_at::text, 'unread') from postona_x_resv.notifications where id = '$nid20'")" != unread ] || fail "VM20 not read after the restart"
+echo "OK VM20: markRead during a committing service end waited for it and refused (SERVICE_NOT_ACTIVE, read_at unchanged); after the restart it marks read"
+# --- VR21 (G3-02 #21, H1 #46 P2): the worker's result vs a G5 holder of the person's account row (real sessions) -----------------------
+# A G5 lifecycle step holds the account FOR UPDATE for 20 s; the worker's finish (statement_timeout 15 s, as the worker sets it) must
+# commit its result at once, never wait for the holder, never time out, never be rolled back; the notification comes after, once.
+own -c "select g48.nobody()" >/dev/null
+[ "$(val -c "select g48.xconnect(4843, 'ap21', '48430') is not null")" = t ] || fail "VR21 reconnect"
+own -c "select g48.nobody()" >/dev/null
+sub21="$(val -c "select g48.ap_submit(4843, 'w21', 720)")"
+[[ "$sub21" =~ ^[0-9a-f-]{36}$ ]] || fail "VR21 submit: $sub21"
+[ "$(val -c "select g48.ap_approve(4843, 'w21')")" = "approved/2" ] || fail "VR21 approve"
+rid21="$(val -c "select reservation_id from postona_x_resv.approval_candidates where id = g48.id('w21')")"
+own -c "update postona_x_resv.reservations set scheduled_at = now() - interval '1 minute', consent_scheduled_at = now() - interval '1 minute', expires_at = now() + interval '6 hours' where id = '$rid21'" >/dev/null   # SYNTHETIC clock
+claim21="$(val -c "select g48.xclaim()")"
+case "$claim21" in *"$rid21"*) ;; *) fail "VR21 not claimed: $claim21" ;; esac
+lease21="$(val -c "select lease_token from postona_x_resv.reservations where id = '$rid21'")"
+r21="$(rows43)"
+own -c "begin" -c "select 1 from public.common_accounts where user_id = g48.u(4843) for update" -c "select pg_sleep(20)" -c "commit" >/dev/null & hp=$!   # the G5 holder
+sleep 1
+t0="$(now_s)"
+fin21="$(val -c "set statement_timeout = '15s'" -c "select postona_x_resv.finish('$rid21', '$lease21', 'published', '9000000021', null)" 2>&1)" || true
+t1="$(now_s)"
+state21="$(val -c "select status || '/' || coalesce(provider_post_id, '-') from postona_x_resv.reservations where id = '$rid21'")"
+wait "$hp" || fail "VR21 the holder failed"
+[ "$state21" = "published/9000000021" ] || fail "VR21 the worker's result was not committed under the G5 holder (state $state21; finish: $fin21; $(python3 -I -c "print(round($t1 - $t0, 1))") s): the H1 #46 P2"
+python3 -I -c "import sys; sys.exit(0 if $t1 - $t0 < 5 else 1)" || fail "VR21 the finish waited for the holder"
+ev21="$(val -c "select count(*) from postona_x_resv.reservation_events where reservation_id = '$rid21' and status = 'published'")"
+[ "$ev21" = 1 ] || fail "VR21 the event was not recorded with the result ($ev21)"
+[ "$(rows43)" = "$r21" ] || fail "VR21 a notification was written inside the worker's transaction"
+listing43 >/dev/null
+[ "$(rows43)" = "$(python3 -I -c "a, b = '$r21'.split('/'); print(f'{int(a) + 1}/{int(b) + 1}')")" ] || fail "VR21 the list did not turn the event into one notification"
+listing43 >/dev/null
+[ "$(val -c "select count(*) from postona_x_resv.notifications where reservation_id = '$rid21' and state = 'published'")/$(val -c "select count(*) from postona_x_resv.reservation_events where reservation_id = '$rid21'")" = "1/0" ] || fail "VR21 not exactly once"
+echo "OK VR21: under a 20 s G5 holder of the account row the worker's finish committed its published result in $(python3 -I -c "print(round($t1 - $t0, 2))") s (statement_timeout 15 s), recording the event; the list then wrote one notification, a second list nothing"
+# --- VR22 (G3-02 #22, H1 #47 P3): 8 pending events while a G5 step holds the account row 20 s; the list (statement_timeout 15 s, as the Edge)
+# must answer at once, keep the events recorded, and turn them into notifications after the holder (real sessions; SYNTHETIC records)
+listing43 >/dev/null
+own -c "insert into postona_x_resv.reservation_events (reservation_id, revision, status, user_id, brand_id, candidate_id, scheduled_at)
+        select '$rid21', 2000 + g, 'planned', g48.u(4843), g48.ws(4843), g48.id('w21'), now() from generate_series(1, 8) g" >/dev/null
+r22="$(rows43)"
+own -c "begin" -c "select 1 from public.common_accounts where user_id = g48.u(4843) for update" -c "select pg_sleep(20)" -c "commit" >/dev/null & hp=$!
+sleep 1
+t0="$(now_s)"
+l22="$(val -c "set statement_timeout = '15s'" -c "select g48.ap(4843, 'select count(*)::text from postona_x_resv.list_notifications(100)')" 2>&1)" || true
+t1="$(now_s)"
+left22="$(val -c "select count(*) from postona_x_resv.reservation_events where reservation_id = '$rid21' and revision > 2000")"
+wait "$hp" || fail "VR22 the holder failed"
+[[ "$l22" =~ ^[0-9]+$ ]] || fail "VR22 the list failed under the holder ($l22; $(python3 -I -c "print(round($t1 - $t0, 1))") s): the H1 #47 P3"
+python3 -I -c "import sys; sys.exit(0 if $t1 - $t0 < 1.5 else 1)" || fail "VR22 the list took $(python3 -I -c "print(round($t1 - $t0, 1))") s under the holder"
+[ "$left22" = 8 ] || fail "VR22 the held events were not all kept ($left22)"
+[ "$(rows43)" = "$r22" ] || fail "VR22 something was written under the holder"
+listing43 >/dev/null
+[ "$(rows43)" = "$(python3 -I -c "a, b = '$r22'.split('/'); print(f'{int(a) + 8}/{int(b) + 8}')")" ] || fail "VR22 after the holder: $r22 -> $(rows43)"
+[ "$(val -c "select count(*) from postona_x_resv.reservation_events where reservation_id = '$rid21' and revision > 2000")" = 0 ] || fail "VR22 events left"
+echo "OK VR22: 8 pending events under a 20 s account holder: the list answered in $(python3 -I -c "print(round($t1 - $t0, 2))") s (statement_timeout 15 s) and kept all 8; after the holder one list wrote 8 / 8"
+counts="$(sval -c "select (select count(*) from postona_x_resv.approval_candidates)::text || ':' || (select count(*) from postona_x_resv.notifications)::text || ':' || (select count(*) from postona_x_resv.reservation_events)::text")"
 expect_err "VA5 018 rollback as a superuser" G3_APPROVALS_ROLLBACK_OWNER sval -c "set postona_resv_approval_rollback.discard = '$counts'" -f "$x018rb"
 expect_err "VA6 018 rollback, counts not stated" G3_APPROVALS_ROLLBACK_ROWS own -f "$x018rb"
-expect_err "VA6b 018 rollback, wrong counts" G3_APPROVALS_ROLLBACK_ROWS own -c "set postona_resv_approval_rollback.discard = '0:0'" -f "$x018rb"
+expect_err "VA6b 018 rollback, wrong counts" G3_APPROVALS_ROLLBACK_ROWS own -c "set postona_resv_approval_rollback.discard = '0:0:0'" -f "$x018rb"
 [ "$(catalog)" = "$c_018" ] || fail "VA5-VA6: a refusal changed the catalog"
 resv_before="$(sval -c "select count(*) from postona_x_resv.reservations where draft_id like 'appr:%'")"
 own -c "set postona_resv_approval_rollback.discard = '$counts'" -f "$x018rb" >/dev/null || fail "VA7 018 rollback"
@@ -390,4 +505,7 @@ expect_err "VA7 018 rollback twice" G3_APPROVALS_ROLLBACK_NOT_APPLIED own -f "$x
 own -f "$x018" >/dev/null || fail "VA8 018 re-apply"
 [ "$(catalog)" = "$c_018" ] || fail "VA8 the re-applied catalog is not the first apply"
 echo "OK VA: 018 refusals (superuser, also the owner itself, 017 missing, a widened grant, re-apply), behaviour $va_n checks, rollback refusals (superuser, counts not stated / wrong), rollback = the catalog before 018 and reservations kept ($resv_before), twice refused, re-apply = the first apply"
+own -f "$work/g5wo_rb.sql" >/dev/null || fail "VG5 G5 001 rollback"
+[ "$(val -c "select count(*) from pg_trigger where tgname = 'postona_workspace_ownership_lock'")" = 0 ] || fail "VG5 G5's trigger is still there"
+echo "OK VG5-RB: G3 018 rollback / re-apply ran with G5's trigger in place (VA5-VA8); G5's own rollback then removed it"
 echo G3_G4_VERDICT_PASS

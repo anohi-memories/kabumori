@@ -261,6 +261,25 @@ What it showed, for the operator:
     - A loss that starts later waits for the write.
     - A concurrent INSERT of another membership row is not covered: that needs a G5-side lock contract.
   - P3: `rollout.sh rollback` refuses before any step when the database and the manifest disagree on 017 / 018 (installed but not listed, listed but not installed, or partly present), or when the manifest's install and rollback steps differ.
+- **G3-02 #19 (with G5 PR #645)**:
+  - The local stack (`local_stack/run.sh`) and PG17 (`g4_verdict_run.sh` phase VG5) apply G5's pinned ownership-lock trigger (a4d6c0eb, blob f434be5a) in their throw-away databases only, and roll it back after G3's rollback. `G3LS_MUTANT=no_g5_lock` = the state before.
+  - With it, a second member joining, owning another workspace, or a role change waits for a notification write. While the workspace is not personal, the list writes nothing.
+  - L38 runs submit (3 concurrent replays) → approve with a lost answer → read back → retry → one reservation → the worker sends once; the gated real entry answers 503 with 0 writes.
+  - The G2 #9 P3 decisions are in the G1 contract doc, section 5a. No SQL / Edge change.
+- **G3-02 #22 (H1 #47 P3)**:
+  - Notifications get \`seq\` (stable order). \`list_notifications(limit, before default null)\` pages by cursor, and the Edge's one-argument call still gets the first page.
+  - The drain is bounded: 250 ms per lock, stop at the first held lock, 2 s in all.
+  - Proof: PG17 AP27 (230 rows, every page), AP28 (230 pending events over two lists) and VR22 (8 events under a 20 s holder vs a 15 s timeout); local L41.
+  - The Edge cursor wiring is outside this TASK's paths (contract doc 5b).
+- **G3-02 #21 (H1 #46)**:
+  - **P2**: the change trigger (\`reservations_record_event\`) no longer calls \`notify()\`. It records the event per revision in \`reservation_events\`, a G3 table whose FK points only at the reservation row the change already holds, so the worker's result never waits for G5 locks. Measured: a 20 s account holder against a 15 s statement timeout, and the finish commits in 0.05 s.
+  - **P3**: \`drain_reservation_events\` (the list's call) turns each recorded revision into one notification and deletes the record. A revision that cannot be written yet stays recorded.
+  - The rollback discard now has three figures (\`G3RO_APPROVAL_DISCARD_ROWS='<candidates>:<notifications>:<pending events>'\`), and the 018 coherence check counts 14 objects.
+  - Proof: PG17 VR21, AP22 and AP26; local L39 and L40. \`G3V_BEFORE=1\` runs the later races even when the behaviour fails (before-proofs only).
+- **G3-02 #20 (G2 #11)**:
+  - `mark_notification_read` now needs the X service (the G5 writer gate first): 403 `SERVICE_NOT_ACTIVE` after a service end, with `read_at` unchanged.
+  - A new trigger `reservations_changed_notify` (not a definer, granted to nobody) enqueues `reservation_changed` and its outbox row in the transaction that changed the reservation (the worker's finish, the claim's close, a reschedule / cancel). `claimed` is not an event; any notification error is skipped, never failing the change, and the next list writes it.
+  - Proof: PG17 AP21–AP23 and VM20 (markRead vs a committing service end); local L39 (published / uncertain enqueued by the worker run, the markRead gate, the earlier generation's close).
 - **Notifications** are one row per event key. `reservation_changed` is derived on the next list. Each new notification gets a `push_outbox` row, which nothing reads or sends.
 - **Rollback**: `018` first, with `G3RO_APPROVAL_DISCARD_ROWS` stated.
 - **Contract for G1**: `docs/postona/g3-approval-notification-contract-20261105.md`.

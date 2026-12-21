@@ -126,7 +126,21 @@ const genGet = async (s: { get(id: string): Promise<{ ok: boolean; value?: { con
   assert.ok(read.ok, JSON.stringify(read));
   return read.value?.connectionGeneration;
 };
+// G3-02 #20: a SYNTHETIC reservation change that tests the list-time path, with 018's change trigger off around it (when it exists)
+const TRIGGER_TOGGLE = (on: boolean) => `do $g$ begin if exists (select 1 from pg_trigger where tgname = 'reservations_changed_notify') then alter table postona_x_resv.reservations ${on ? "enable" : "disable"} trigger reservations_changed_notify; end if; end $g$;`;
+const listPathChange = (sql: string, vars: Record<string, string>) => owner(`begin; ${TRIGGER_TOGGLE(false)} ${sql}; ${TRIGGER_TOGGLE(true)} commit;`, vars);
 const rowDump = (id: string) => owner("select md5(r::text) from postona_x_resv.reservations r where id = :'i'", { i: id });
+// G3-02 #26: a race step waits until the other side is really parked in pg_sleep (a barrier or a holder), not a fixed time, so a loaded
+// machine (other slots' stacks on the same podman) cannot reorder the race. `app` = the session's application_name; '' = any session.
+const sleeping = async (app: string, min = 1) => {
+  for (let i = 0; i < 300; i++) {
+    // read as the stack's superuser: other roles' wait_event is visible only to it (this throw-away stack's own default password)
+    const n = Number(await psql("supabase_admin", "postgres", "select count(*) from pg_stat_activity where wait_event = 'PgSleep' and (:'a' = '' or application_name = :'a')", { a: app }));
+    if (n >= min) return;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  throw new Error(`G3LS_RACE_SETUP: no session of '${app}' parked in pg_sleep within 30 s`);
+};
 const rowState = (id: string) => owner("select status || '/' || revision || '/' || coalesce(outcome_code, '-') from postona_x_resv.reservations where id = :'i'", { i: id });
 const countOf = (sql: string) => owner(sql).then(Number);
 
@@ -1032,7 +1046,7 @@ from public.social_accounts where id = :'t';`, { t: acct, u: a.userId });
     assert.deepStrictEqual([approved.status, cands(approved)[0]?.state], [200, "approved"], "the person's explicit revise under the new connection");
     const rid = cands(approved)[0].reservationId as string;
     // P2-2: the reservation changes, then the person is no longer the owner; two lists at once answer nothing and write nothing
-    await owner("update postona_x_resv.reservations set status = 'cancelled', revision = revision + 1 where id = :'i'", { i: rid });   // SYNTHETIC (operator)
+    await listPathChange("update postona_x_resv.reservations set status = 'cancelled', revision = revision + 1 where id = :'i'", { i: rid });   // SYNTHETIC (operator)
     await owner("create table public.g3ls17_bm as select * from public.brand_memberships where user_id = :'u' and role = 'owner'", { u: d.userId });
     await owner("delete from public.brand_memberships where user_id = :'u' and role = 'owner'", { u: d.userId });   // SYNTHETIC ownership loss
     const before = await noteRows();
@@ -1065,13 +1079,12 @@ from public.social_accounts where id = :'t';`, { t: acct, u: a.userId });
     const cands = (a: Answer) => (a.body.candidates ?? []) as Array<Record<string, unknown>>;
     const noteRows = async () => `${await owner("select count(*) from postona_x_resv.notifications where user_id = :'u'", { u: d.userId })}/${await owner("select count(*) from postona_x_resv.push_outbox where user_id = :'u'", { u: d.userId })}`;
     const plus1 = (r: string) => r.split("/").map((x) => String(Number(x) + 1)).join("/");
-    const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
     const sub = await ap("submit", { socialAccountId: d.account, clientRequestId: crypto.randomUUID(), body: "G3-02 #18 race", scheduledAt: at(64) });
     const c = cands(sub)[0];
     const ok = await ap("approve", { candidateId: c.candidateId, expectedRevision: 1, contentSha256: c.contentSha256 });
     assert.strictEqual(ok.status, 200, JSON.stringify(ok.body));
     const rid = cands(ok)[0].reservationId as string;
-    const moved = () => owner("update postona_x_resv.reservations set revision = revision + 1 where id = :'i'", { i: rid });   // SYNTHETIC: a new state to report
+    const moved = () => listPathChange("update postona_x_resv.reservations set revision = revision + 1 where id = :'i'", { i: rid });   // SYNTHETIC: a new state to report
     await owner("create table public.g3ls18_bm as select * from public.brand_memberships where user_id = :'u' and role = 'owner'", { u: d.userId });
     const restore = () => owner("insert into public.brand_memberships select * from public.g3ls18_bm", {});
     const lose = "delete from public.brand_memberships where user_id = :'u' and role = 'owner';";
@@ -1080,7 +1093,7 @@ from public.social_accounts where id = :'t';`, { t: acct, u: a.userId });
     await owner("create function public.g3ls18_barrier() returns trigger language plpgsql as $$ begin perform pg_sleep(3); return new; end $$; create trigger g3ls18_barrier before insert on postona_x_resv.notifications for each row execute function public.g3ls18_barrier();", {});
     const r0 = await noteRows();
     const listing = ap("notifications", { limit: 100 });
-    await sleep(1000);
+    await sleeping("postona-x-approvals");
     const t0 = Date.now();
     await owner(`set lock_timeout = '20s'; ${lose}`, { u: d.userId });
     const waited = Date.now() - t0;
@@ -1090,22 +1103,466 @@ from public.social_accounts where id = :'t';`, { t: acct, u: a.userId });
     assert.ok(waited >= 1500, `the loss committed during the write (waited ${waited} ms; rows ${r0} -> ${await noteRows()}): the H1 #38 race`);
     assert.deepStrictEqual(await noteRows(), plus1(r0), "written while still the owner, then the loss");
     await restore();
-    // L: the loss is in flight first (uncommitted for 3 s); the list waits for it and writes nothing
+    // L: the loss is in flight first (uncommitted for 3 s). G3-02 #22: the list's drain gives up after 250 ms instead of waiting (H1 #47 P3),
+    // writes nothing, and keeps the event recorded; once the loss has committed the list shows nothing and writes nothing
     await moved();
     const r1 = await noteRows();
     const losing = owner(`begin; ${lose} select pg_sleep(3); commit;`, { u: d.userId });
-    await sleep(1000);
+    await sleeping("psql");
     const t1 = Date.now();
-    const lost = await ap("notifications", { limit: 100 });
-    const listWaited = Date.now() - t1;
+    const during = await ap("notifications", { limit: 100 });
+    const listMs = Date.now() - t1;
+    assert.deepStrictEqual([during.status, await noteRows()], [200, r1], "nothing written while the loss is in flight");
+    assert.ok(listMs < 1500, `the list waited for the loss (${listMs} ms)`);
     await losing;
+    const lost = await ap("notifications", { limit: 100 });
     assert.deepStrictEqual([lost.status, ((lost.body.notifications ?? []) as unknown[]).length], [200, 0]);
     assert.deepStrictEqual(await noteRows(), r1, "0 notification / outbox writes after the loss committed");
-    assert.ok(listWaited >= 1500, `the list did not wait for the loss (${listWaited} ms)`);
     await restore();
     await owner("drop table public.g3ls18_bm", {});
     // the owner again: the pending event is written once
     await Promise.all([ap("notifications", { limit: 100 }), ap("notifications", { limit: 100 })]);
     assert.deepStrictEqual(await noteRows(), plus1(r1));
+  });
+
+  await t.step("L38 G3-02 #19: approve -> reservation -> notifications with G5 PR #645's ownership lock; a second member joining waits for a notification write; replays and a lost answer make nothing twice; the gated real entry writes nothing", async () => {
+    const AP = "postona-x-approvals-localtest";
+    const ap = (action: string, payload: unknown, token = d.token) => http(AP, { action, payload }, token);
+    const cands = (a: Answer) => (a.body.candidates ?? []) as Array<Record<string, unknown>>;
+    const noteRows = async () => `${await owner("select count(*) from postona_x_resv.notifications where user_id = :'u'", { u: d.userId })}/${await owner("select count(*) from postona_x_resv.push_outbox where user_id = :'u'", { u: d.userId })}`;
+    const plus = (r: string, k: number) => r.split("/").map((x) => String(Number(x) + k)).join("/");
+    const resvCount = () => countOf(`select count(*) from postona_x_resv.reservations where user_id = '${d.userId}'`);
+    const candCount = () => countOf(`select count(*) from postona_x_resv.approval_candidates where user_id = '${d.userId}'`);
+    const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    // the real entry (gate OFF in source): 503, nothing read or written
+    const r0 = await noteRows();
+    const c0 = await candCount();
+    const off = await http("postona-x-approvals", { action: "submit", payload: { socialAccountId: d.account, clientRequestId: crypto.randomUUID(), body: "off", scheduledAt: at(60) } }, d.token);
+    assert.deepStrictEqual([code(off), await candCount(), await noteRows()], ["503 NOT_AVAILABLE", c0, r0]);
+    // the same request three times at once: one candidate, one event, one outbox row
+    const req = { socialAccountId: d.account, clientRequestId: crypto.randomUUID(), body: "G3-02 #19 flow", scheduledAt: at(61) };
+    const three = await Promise.all([ap("submit", req), ap("submit", req), ap("submit", req)]);
+    assert.deepStrictEqual(three.map((x) => x.status), [200, 200, 200], JSON.stringify(three.map((x) => x.body)));
+    const c = cands(three[0])[0];
+    assert.ok(three.every((x) => cands(x)[0].candidateId === c.candidateId));
+    assert.deepStrictEqual([await candCount(), await noteRows()], [c0 + 1, plus(r0, 1)]);
+    // approve whose answer is lost (the client gives up while the server is still writing: a test-only 2 s barrier on the event insert)
+    await owner("create function public.g3ls19_barrier() returns trigger language plpgsql as $$ begin perform pg_sleep(2); return new; end $$; create trigger g3ls19_barrier before insert on postona_x_resv.notifications for each row execute function public.g3ls19_barrier();", {});
+    const n0 = await resvCount();
+    const abort = new AbortController();
+    const lost = fetch(`${API}/functions/v1/${AP}`, { method: "POST", signal: abort.signal,
+      headers: { apikey: PUBLISHABLE, "content-type": "application/json", authorization: `Bearer ${d.token}` },
+      body: JSON.stringify({ action: "approve", payload: { candidateId: c.candidateId, expectedRevision: 1, contentSha256: c.contentSha256 } }) });
+    await sleep(500);
+    abort.abort();
+    await lost.then((r) => r.body?.cancel(), () => undefined);
+    await sleep(2500);
+    await owner("drop trigger g3ls19_barrier on postona_x_resv.notifications; drop function public.g3ls19_barrier();", {});
+    // UNCERTAIN on the client: it reads back, then retries the same approval: the same reservation, nothing new
+    const back = await ap("get", { candidateId: c.candidateId });
+    const seen = cands(back)[0]?.state as string;
+    assert.ok(seen === "approved" || seen === "pending_approval", `read back: ${seen}`);   // the server either finished or rolled back; never half
+    console.log(`G3LS_L38_LOST_ANSWER read back ${seen}`);
+    const again = await ap("approve", { candidateId: c.candidateId, expectedRevision: 1, contentSha256: c.contentSha256 });
+    assert.deepStrictEqual([again.status, cands(again)[0].state], [200, "approved"], JSON.stringify(again.body));
+    if (seen === "approved") assert.deepStrictEqual(cands(again)[0].reservationId, cands(back)[0].reservationId);
+    assert.deepStrictEqual([await resvCount(), await noteRows()], [n0 + 1, plus(r0, 2)], "one reservation, approval_requested + approval_approved once each");
+    // the worker reads it like any reservation (live checks), and the fake X is called once
+    const rid = cands(again)[0].reservationId as string;
+    await makeDue(rid);
+    await snapshot(d.account!, await generationOf(d.account!));
+    const calls = await xCalls();
+    const run = await deliver();
+    assert.deepStrictEqual([run.report?.sends, await xCalls()], [1, calls + 1], JSON.stringify(run));
+    const twice = await deliver();
+    assert.deepStrictEqual([twice.report?.claimed ?? 0, await xCalls()], [0, calls + 1], "never sent twice");
+    // a second member joins the person's workspace while a notification is being written: with G5's trigger it waits
+    const drained = await ap("notifications", { limit: 100 });   // every pending derived event written first, so the race writes exactly one
+    assert.strictEqual(drained.status, 200);
+    await listPathChange("update postona_x_resv.reservations set revision = revision + 1 where id = :'i'", { i: rid });   // SYNTHETIC: one new state to report
+    await owner(`create function public.g3ls19_barrier() returns trigger language plpgsql as $$ begin if new.reservation_id = '${rid}' then perform pg_sleep(3); end if; return new; end $$; create trigger g3ls19_barrier before insert on postona_x_resv.notifications for each row execute function public.g3ls19_barrier();`, {});
+    const r1 = await noteRows();
+    const dl0 = await owner("select deadlocks from pg_stat_database where datname = current_database()", {});
+    const tl = Date.now();
+    const listing = ap("notifications", { limit: 100 });
+    await sleeping("postona-x-approvals");
+    const t0 = Date.now();
+    await owner("set lock_timeout = '20s'; insert into public.brand_memberships (brand_id, user_id, role) select brand_id, :'b', 'member' from public.brand_memberships where user_id = :'u' and role = 'owner';", { u: d.userId, b: b.userId });
+    const waited = Date.now() - t0;
+    const listed = await listing;
+    const listMs = Date.now() - tl;
+    const dl1 = await owner("select deadlocks from pg_stat_database where datname = current_database()", {});
+    console.log(`G3LS_L38_RACE list ${listed.status} ${JSON.stringify(listed.body).slice(0, 80)} in ${listMs} ms; insert waited ${waited} ms; deadlocks ${dl0} -> ${dl1}`);
+    assert.strictEqual(listed.status, 200);
+    await owner("drop trigger g3ls19_barrier on postona_x_resv.notifications; drop function public.g3ls19_barrier();", {});
+    assert.ok(waited >= 1500, `a second member joined during a notification write (waited ${waited} ms): G5's ownership lock is not in place`);
+    assert.deepStrictEqual(await noteRows(), plus(r1, 1), "the event written while the workspace was still personal");
+    // with the second member the workspace is no longer the person's own personal one: the next state writes nothing
+    await listPathChange("update postona_x_resv.reservations set revision = revision + 1 where id = :'i'", { i: rid });   // SYNTHETIC
+    const r2 = await noteRows();
+    assert.strictEqual((await ap("notifications", { limit: 100 })).status, 200);
+    assert.deepStrictEqual(await noteRows(), r2, "no write while the workspace has a second member");
+    await owner("delete from public.brand_memberships where user_id = :'b' and role = 'member' and brand_id in (select brand_id from public.brand_memberships where user_id = :'u' and role = 'owner');", { u: d.userId, b: b.userId });
+    assert.strictEqual((await ap("notifications", { limit: 100 })).status, 200);
+    assert.deepStrictEqual(await noteRows(), plus(r2, 1), "personal again: the pending event once");
+  });
+
+  await t.step("L39 G3-02 #20: the worker's result is enqueued in its own transaction (published / uncertain, once, no list needed); markRead after a service end is 403 and writes nothing (G2 #11); after the restart it works", async () => {
+    const AP = "postona-x-approvals-localtest";
+    const ap = (action: string, payload: unknown, token = d.token) => http(AP, { action, payload }, token);
+    const cands = (a: Answer) => (a.body.candidates ?? []) as Array<Record<string, unknown>>;
+    const noteRows = async () => `${await owner("select count(*) from postona_x_resv.notifications where user_id = :'u'", { u: d.userId })}/${await owner("select count(*) from postona_x_resv.push_outbox where user_id = :'u'", { u: d.userId })}`;
+    const plus = (r: string, k: number) => r.split("/").map((x) => String(Number(x) + k)).join("/");
+    const eventOf = (rid: string, state: string) => owner("select count(*) from postona_x_resv.notifications where reservation_id = :'i' and kind = 'reservation_changed' and state = :'s'", { i: rid, s: state });
+    // G3-02 #21: the change records its event (reservation_events) in its own transaction; the list turns it into the notification
+    const recorded = (rid: string, state: string) => owner("select count(*) from postona_x_resv.reservation_events where reservation_id = :'i' and status = :'s'", { i: rid, s: state });
+    const list = async () => assert.strictEqual((await ap("notifications", { limit: 100 })).status, 200);
+    const approved = async (name: string, days: number) => {
+      const c = cands(await ap("submit", { socialAccountId: d.account, clientRequestId: crypto.randomUUID(), body: `G3-02 #20 ${name}`, scheduledAt: at(days) }))[0];
+      const a = await ap("approve", { candidateId: c.candidateId, expectedRevision: 1, contentSha256: c.contentSha256 });
+      assert.strictEqual(a.status, 200, JSON.stringify(a.body));
+      return cands(a)[0].reservationId as string;
+    };
+    assert.strictEqual((await ap("notifications", { limit: 100 })).status, 200);   // drain anything earlier steps left pending
+    // published: due -> claim -> fake X -> finish; the event and its outbox row exist right after the run, before any list
+    const p1 = await approved("p1", 58);
+    await makeDue(p1);
+    await snapshot(d.account!, await generationOf(d.account!));
+    const r0 = await noteRows();
+    const calls = await xCalls();
+    const run = await deliver();
+    assert.deepStrictEqual([run.report?.sends, run.report?.published, await xCalls()], [1, 1, calls + 1], JSON.stringify(run));
+    assert.deepStrictEqual([await recorded(p1, "published"), await recorded(p1, "claimed"), await noteRows()], ["1", "0", r0], "recorded by the worker's transaction; 'claimed' is no event; no notification inside it");
+    const again = await deliver();
+    assert.deepStrictEqual([again.report?.claimed ?? 0, await xCalls(), await recorded(p1, "published")], [0, calls + 1, "1"], "nothing re-sent, nothing recorded twice");
+    await list();
+    assert.deepStrictEqual([await eventOf(p1, "published"), await recorded(p1, "published"), await noteRows()], ["1", "0", plus(r0, 1)], "the list: one notification + outbox, the record gone");
+    await list();
+    assert.deepStrictEqual(await noteRows(), plus(r0, 1), "a second list adds nothing");
+    // an unknown X answer: uncertain, enqueued once, never re-sent
+    const u1 = await approved("u1", 59);
+    await makeDue(u1);
+    await snapshot(d.account!, await generationOf(d.account!));
+    const r1 = await noteRows();
+    await xMode("unknown");
+    const unsure = await deliver();
+    await xMode("ok");
+    assert.deepStrictEqual([unsure.report?.uncertain, await recorded(u1, "uncertain")], [1, "1"], JSON.stringify(unsure));
+    const after = await deliver();
+    assert.deepStrictEqual([after.report?.claimed ?? 0, await recorded(u1, "uncertain")], [0, "1"]);
+    await list();
+    assert.deepStrictEqual([await eventOf(u1, "uncertain"), await noteRows()], ["1", plus(r1, 1)]);
+    // the service ends (SYNTHETIC end): a due approved reservation is not claimed and nothing is enqueued; markRead is 403 and writes nothing
+    const e1 = await approved("e1", 57);
+    await makeDue(e1);
+    const unread = await owner("select id from postona_x_resv.notifications where user_id = :'u' and read_at is null order by created_at limit 1", { u: d.userId });
+    assert.ok(unread.length > 0, "an unread notification to mark");
+    await owner("update public.service_entitlements set status = 'ended', ended_at = now() where user_id = :'u' and service_key = 'x_autopost'", { u: d.userId });
+    const r2 = await noteRows();
+    const stopped = await deliver();
+    assert.deepStrictEqual([stopped.report?.sends ?? 0, await noteRows()], [0, r2], JSON.stringify(stopped));
+    assert.deepStrictEqual(code(await ap("markRead", { notificationId: unread })), "403 POSTONA_RESV_SERVICE_NOT_ACTIVE");
+    assert.deepStrictEqual(await owner("select coalesce(read_at::text, 'unread') from postona_x_resv.notifications where id = :'n'", { n: unread }), "unread", "read_at unchanged");
+    const still = await ap("notifications", { limit: 100 });
+    assert.deepStrictEqual([still.status, ((still.body.notifications ?? []) as unknown[]).length > 0], [200, true], "reading goes on");
+    assert.strictEqual((await ap("get", { candidateId: cands(await ap("list", { socialAccountId: d.account })).at(0)?.candidateId })).status, 200);
+    // restarted: markRead works again; the due reservation of the earlier generation is closed by the worker and that is enqueued too
+    const asked = await rpcAs(d, "start_x_autopost_service", {});
+    const back = await rpcAs(d, "reactivate_x_autopost_service", { p_expected_lifecycle_version: asked.body.lifecycle_version });
+    assert.deepStrictEqual(back.body.status, "active", JSON.stringify(back.body));
+    const marked = await ap("markRead", { notificationId: unread });
+    assert.deepStrictEqual([marked.status, typeof ((marked.body.notifications ?? []) as Array<Record<string, unknown>>)[0]?.readAt], [200, "string"]);
+    assert.deepStrictEqual(await xConnect(d, "d7", "62301"), d.account);
+    await snapshot(d.account!, await generationOf(d.account!));
+    const r3 = await noteRows();
+    const closing = await deliver();
+    assert.deepStrictEqual([closing.report?.sends ?? 0, await xCalls(), await outcome(e1)], [0, calls + 2, "failed/SERVICE_GENERATION_CHANGED/-"], JSON.stringify(closing));
+    assert.deepStrictEqual([await recorded(e1, "failed"), await noteRows()], ["1", r3], "the close is recorded by the worker's transaction");
+    await list();
+    assert.deepStrictEqual([await eventOf(e1, "failed"), await noteRows()], ["1", plus(r3, 1)]);
+  });
+
+  await t.step("L40 G3-02 #21 (H1 #46 P2): a G5 holder of the person's account row (20 s) never holds up the worker: the send's result commits at once, the event is recorded, the list turns it into one notification after the holder", async () => {
+    const AP = "postona-x-approvals-localtest";
+    const ap = (action: string, payload: unknown, token = d.token) => http(AP, { action, payload }, token);
+    const cands = (a: Answer) => (a.body.candidates ?? []) as Array<Record<string, unknown>>;
+    const noteRows = async () => `${await owner("select count(*) from postona_x_resv.notifications where user_id = :'u'", { u: d.userId })}/${await owner("select count(*) from postona_x_resv.push_outbox where user_id = :'u'", { u: d.userId })}`;
+    assert.strictEqual((await ap("notifications", { limit: 100 })).status, 200);
+    const c = cands(await ap("submit", { socialAccountId: d.account, clientRequestId: crypto.randomUUID(), body: "G3-02 #21 holder", scheduledAt: at(56) }))[0];
+    const ok = await ap("approve", { candidateId: c.candidateId, expectedRevision: 1, contentSha256: c.contentSha256 });
+    assert.strictEqual(ok.status, 200, JSON.stringify(ok.body));
+    const rid = cands(ok)[0].reservationId as string;
+    await makeDue(rid);
+    await snapshot(d.account!, await generationOf(d.account!));
+    const r0 = await noteRows();
+    const calls = await xCalls();
+    // the fake X answers after 4 s (a test-only barrier on its call record), so the G5 holder arrives after the claim and the pre-send check,
+    // while the send is in flight: exactly the window where the result's finish used to wait for the account row (H1 #46)
+    await owner("create function g3ls_test.x_barrier() returns trigger language plpgsql as $$ begin perform pg_sleep(4); return new; end $$; create trigger g3ls_x_barrier before insert on g3ls_test.x_calls for each row execute function g3ls_test.x_barrier();", {});
+    const t0 = Date.now();
+    const running = deliver();
+    await sleeping("g3ls-x-worker-e2e-test-double");   // the fake X barrier: the send is in flight
+    const holder = owner("begin; select 1 from public.common_accounts where user_id = :'u' for update; select pg_sleep(20); commit;", { u: d.userId });   // a G5 lifecycle step
+    const run = await running;
+    const ms = Date.now() - t0;
+    await owner("drop trigger g3ls_x_barrier on g3ls_test.x_calls; drop function g3ls_test.x_barrier();", {});
+    const state = await owner("select status || '/' || coalesce(provider_post_id, '-') from postona_x_resv.reservations where id = :'i'", { i: rid });
+    console.log(`G3LS_L40 worker run ${ms} ms, ${JSON.stringify(run.report)}, row ${state}`);
+    assert.deepStrictEqual([run.status, run.report?.sends, run.report?.published, await xCalls()], [200, 1, 1, calls + 1], JSON.stringify(run));
+    assert.match(state, /^published\/9[0-9]{9}$/u, "the send's result committed while G5 held the account row");
+    assert.ok(ms < 12000, `the worker waited for the holder (${ms} ms; the fake X itself takes 4 s)`);
+    assert.deepStrictEqual(await owner("select count(*) from postona_x_resv.reservation_events where reservation_id = :'i' and status = 'published'", { i: rid }), "1");
+    await holder;
+    assert.strictEqual((await ap("notifications", { limit: 100 })).status, 200);
+    assert.deepStrictEqual(await noteRows(), r0.split("/").map((x) => String(Number(x) + 1)).join("/"), "one notification + outbox after the holder");
+    const twice = await deliver();
+    assert.deepStrictEqual([twice.report?.claimed ?? 0, await xCalls()], [0, calls + 1], "never sent twice");
+  });
+
+  await t.step("L41 G3-02 #22 (H1 #47 P3): 8 pending events while a G5 step holds the person's account row 20 s: the list over HTTP answers at once (the Edge's 15 s timeout untouched), keeps them, and writes them once after the holder", async () => {
+    const AP = "postona-x-approvals-localtest";
+    const ap = (action: string, payload: unknown, token = d.token) => http(AP, { action, payload }, token);
+    const cands = (a: Answer) => (a.body.candidates ?? []) as Array<Record<string, unknown>>;
+    const noteRows = async () => `${await owner("select count(*) from postona_x_resv.notifications where user_id = :'u'", { u: d.userId })}/${await owner("select count(*) from postona_x_resv.push_outbox where user_id = :'u'", { u: d.userId })}`;
+    const c = cands(await ap("submit", { socialAccountId: d.account, clientRequestId: crypto.randomUUID(), body: "G3-02 #22 held", scheduledAt: at(55) }))[0];
+    const ok = await ap("approve", { candidateId: c.candidateId, expectedRevision: 1, contentSha256: c.contentSha256 });
+    assert.strictEqual(ok.status, 200, JSON.stringify(ok.body));
+    const rid = cands(ok)[0].reservationId as string;
+    assert.strictEqual((await ap("notifications", { limit: 100 })).status, 200);
+    await owner("insert into postona_x_resv.reservation_events (reservation_id, revision, status, user_id, brand_id, candidate_id, scheduled_at) select :'i', 3000 + g, 'planned', :'u', (select brand_id from postona_x_resv.approval_candidates where id = :'c'), :'c', now() from generate_series(1, 8) g", { i: rid, u: d.userId, c: c.candidateId as string });   // SYNTHETIC records
+    const r0 = await noteRows();
+    const holder = owner("begin; select 1 from public.common_accounts where user_id = :'u' for update; select pg_sleep(20); commit;", { u: d.userId });   // a G5 lifecycle step
+    await sleeping("psql");
+    const t0 = Date.now();
+    const held = await ap("notifications", { limit: 100 });
+    const ms = Date.now() - t0;
+    console.log(`G3LS_L41 list under the holder: ${held.status} in ${ms} ms`);
+    assert.deepStrictEqual([held.status, await noteRows()], [200, r0], JSON.stringify(held.body).slice(0, 200));
+    assert.ok(ms < 5000, `the list took ${ms} ms under the holder`);
+    assert.deepStrictEqual(await owner("select count(*) from postona_x_resv.reservation_events where reservation_id = :'i' and revision > 3000", { i: rid }), "8", "all kept");
+    await holder;
+    assert.strictEqual((await ap("notifications", { limit: 100 })).status, 200);
+    assert.deepStrictEqual(await noteRows(), r0.split("/").map((x) => String(Number(x) + 8)).join("/"), "8 / 8 after the holder, once");
+    assert.deepStrictEqual(await owner("select count(*) from postona_x_resv.reservation_events where reservation_id = :'i'", { i: rid }), "0");
+  });
+
+  await t.step("L42 G3-02 #23: HTTP paging end to end (JWT -> Kong -> Edge -> PG): 230+ notifications reached once each through nextCursor in strict order; the 100 boundary; no before = the first page; another person sees none of them; additions during paging change nothing; bad cursors / tokens refused", async () => {
+    const AP = "postona-x-approvals-localtest";
+    const ap = (action: string, payload: unknown, token = d.token) => http(AP, { action, payload }, token);
+    type Row = { notificationId: string; cursor: number; readAt: string | null };
+    const page = async (before?: number, token = d.token) => {
+      const a = await ap("notifications", before === undefined ? { limit: 100 } : { limit: 100, before }, token);
+      assert.strictEqual(a.status, 200, JSON.stringify(a.body).slice(0, 200));
+      return { rows: (a.body.notifications ?? []) as Row[], next: a.body.nextCursor as number | null };
+    };
+    const walk = async (token = d.token, start?: { rows: Row[]; next: number | null }) => {
+      const pages: Row[][] = [];
+      let p = start ?? await page(undefined, token);
+      pages.push(p.rows);
+      while (p.next !== null && pages.length < 20) { p = await page(p.next, token); pages.push(p.rows); }
+      return pages;
+    };
+    await page();   // drain anything pending first
+    await owner("insert into postona_x_resv.notifications (user_id, brand_id, event_key, kind, subject_revision, state, created_at) select :'u', (select brand_id from public.brand_memberships where user_id = :'u' and role = 'owner'), 'approval_requested:' || gen_random_uuid() || ':r1', 'approval_requested', 1, 'pending_approval', timestamptz '2026-11-14 00:00:00+00' from generate_series(1, 230)", { u: d.userId });   // SYNTHETIC, one instant
+    const want = (await owner("select string_agg(id::text, ',' order by seq desc) from postona_x_resv.notifications where user_id = :'u'", { u: d.userId })).split(",");
+    const pages = await walk();
+    const got = pages.flat();
+    assert.deepStrictEqual(got.map((r) => r.notificationId), want, "every notification once, newest first");
+    assert.ok(got.every((r, i) => i === 0 || r.cursor < got[i - 1].cursor), "strictly descending cursors");
+    assert.deepStrictEqual(new Set(got.map((r) => r.notificationId)).size, got.length, "no duplicate");
+    assert.ok(pages.length >= 3 && pages.slice(0, -1).every((p) => p.length === 100) && pages.at(-1)!.length <= 100, `pages ${pages.map((p) => p.length)}`);
+    console.log(`G3LS_L42 ${got.length} notifications in ${pages.length} pages (${pages.map((p) => p.length).join("/")})`);
+    // without before: the first page, as before #23
+    const first = await page();
+    assert.deepStrictEqual(first.rows.map((r) => r.notificationId), pages[0].map((r) => r.notificationId));
+    const compat = await ap("notifications", {});
+    assert.deepStrictEqual([compat.status, ((compat.body.notifications ?? []) as Row[]).length], [200, 50], "no limit, no before: 50 newest");
+    // another person: A's cursors show none of A's rows
+    const mine = new Set(want);
+    for (const c of [undefined, pages[0].at(-1)!.cursor, pages[1].at(-1)!.cursor]) {
+      const other = await page(c, b.token);
+      assert.ok(other.rows.every((r) => !mine.has(r.notificationId)), "B sees none of A's");
+    }
+    // additions during paging: 5 new rows after the first page change nothing of the rest
+    const start = await page();
+    await owner("insert into postona_x_resv.notifications (user_id, brand_id, event_key, kind, subject_revision, state) select :'u', (select brand_id from public.brand_memberships where user_id = :'u' and role = 'owner'), 'approval_requested:' || gen_random_uuid() || ':r1', 'approval_requested', 1, 'pending_approval' from generate_series(1, 5)", { u: d.userId });   // SYNTHETIC
+    const during = (await walk(d.token, start)).flat();
+    assert.deepStrictEqual(during.map((r) => r.notificationId), want, "the walk started before the additions reaches exactly the same rows");
+    // markRead in the middle: the same page read again is the same rows, that one now read
+    const target = pages[1][7];
+    assert.strictEqual((await ap("markRead", { notificationId: target.notificationId })).status, 200);
+    const again = await page(pages[0].at(-1)!.cursor);
+    assert.deepStrictEqual(again.rows.map((r) => r.notificationId), pages[1].map((r) => r.notificationId));
+    assert.ok(typeof again.rows[7].readAt === "string");
+    // bad cursors, no token, expired token
+    for (const before of [0, -1, 1.5, "10", Number.MAX_SAFE_INTEGER + 2]) {
+      assert.deepStrictEqual(code(await ap("notifications", { limit: 100, before })), "400 REQUEST_INVALID", String(before));
+    }
+    const bare = await fetch(`${API}/functions/v1/${AP}`, { method: "POST", headers: { apikey: PUBLISHABLE, "content-type": "application/json" }, body: JSON.stringify({ action: "notifications", payload: { limit: 100, before: 10 } }) });
+    await bare.body?.cancel();
+    assert.strictEqual(bare.status, 401);
+    const enc = (o: unknown) => b64url(new TextEncoder().encode(JSON.stringify(o)));
+    const now = Math.floor(Date.now() / 1000);
+    const unsigned = `${enc({ alg: "HS256", typ: "JWT" })}.${enc({ ...claimsOf(d.token), iat: now - 7200, exp: now - 3600 })}`;
+    const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(JWT_SECRET), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+    const expired = `${unsigned}.${b64url(new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(unsigned))))}`;
+    assert.strictEqual((await ap("notifications", { limit: 100, before: 10 }, expired)).status, 401);
+    // a former owner (SYNTHETIC ownership loss): every page is empty, no cursor to follow
+    await owner("create table public.g3ls23_bm as select * from public.brand_memberships where user_id = :'u' and role = 'owner'; delete from public.brand_memberships where user_id = :'u' and role = 'owner';", { u: d.userId });
+    const gone = await page(pages[0].at(-1)!.cursor);
+    assert.deepStrictEqual([gone.rows.length, gone.next], [0, null]);
+    await owner("insert into public.brand_memberships select * from public.g3ls23_bm; drop table public.g3ls23_bm;", {});
+    assert.deepStrictEqual((await page()).rows.length, 100, "the owner again");
+  });
+
+  await t.step("L43 G3-02 #24 (H1 #48 P3): the last page says nextCursor: null exactly, over HTTP -- 0 / 50 / 51 / 100 / 101 rows; a repeated cursor, a row removed mid-walk, a signed-out session", async () => {
+    const AP = "postona-x-approvals-localtest";
+    const e = await signUp("e24");
+    await firstRun(e);
+    type Row = { notificationId: string; cursor: number };
+    const page = async (limit: number, before?: number, token = e.token) => {
+      const a = await http(AP, { action: "notifications", payload: before === undefined ? { limit } : { limit, before } }, token);
+      assert.strictEqual(a.status, 200, JSON.stringify(a.body).slice(0, 200));
+      return { rows: (a.body.notifications ?? []) as Row[], next: a.body.nextCursor as number | null };
+    };
+    const shape = async (limit: number) => {
+      const sizes: string[] = [];
+      let p = await page(limit);
+      sizes.push(`${p.rows.length}${p.next === null ? "." : ">"}`);
+      while (p.next !== null && sizes.length < 10) { p = await page(limit, p.next); sizes.push(`${p.rows.length}${p.next === null ? "." : ">"}`); }
+      return sizes.join(" ");
+    };
+    const add = (n: number) => owner("insert into postona_x_resv.notifications (user_id, brand_id, event_key, kind, subject_revision, state) select :'u', (select brand_id from public.brand_memberships where user_id = :'u' and role = 'owner'), 'approval_requested:' || gen_random_uuid() || ':r1', 'approval_requested', 1, 'pending_approval' from generate_series(1, :'n'::int)", { u: e.userId, n: String(n) });   // SYNTHETIC
+    const shapes: Record<string, string> = {};
+    shapes["0 @50"] = await shape(50);
+    await add(50); shapes["50 @50"] = await shape(50);
+    await add(1); shapes["51 @50"] = await shape(50);
+    await add(49); shapes["100 @100"] = await shape(100); shapes["100 @50"] = await shape(50);
+    await add(1); shapes["101 @100"] = await shape(100);
+    console.log(`G3LS_L43 ${JSON.stringify(shapes)}`);
+    assert.deepStrictEqual(shapes, {
+      "0 @50": "0.", "50 @50": "50.", "51 @50": "50> 1.", "100 @100": "100.", "100 @50": "50> 50.", "101 @100": "100> 1.",
+    }, "never a full last page with a cursor, never an empty page after one");
+    // the same cursor twice: the same rows
+    const p1 = await page(50);
+    const a = await page(50, p1.next!);
+    const b2 = await page(50, p1.next!);
+    assert.deepStrictEqual(a.rows.map((r) => r.notificationId), b2.rows.map((r) => r.notificationId));
+    // a row of the next page removed mid-walk (SYNTHETIC): no duplicate, the walk still ends with null
+    const ids: string[] = [...p1.rows.map((r) => r.notificationId)];
+    await owner("delete from postona_x_resv.notifications where id = :'i'", { i: a.rows[3].notificationId });
+    let q = await page(50, p1.next!);
+    ids.push(...q.rows.map((r) => r.notificationId));
+    while (q.next !== null) { q = await page(50, q.next); ids.push(...q.rows.map((r) => r.notificationId)); }
+    assert.deepStrictEqual([ids.length, new Set(ids).size], [100, 100], "101 rows - 1 removed, each once");
+    // signed out: 401
+    const out = await fetch(`${API}/auth/v1/logout?scope=local`, { method: "POST", headers: { apikey: PUBLISHABLE, authorization: `Bearer ${e.token}` } });
+    await out.body?.cancel();
+    assert.deepStrictEqual(code(await http(AP, { action: "notifications", payload: { limit: 50, before: p1.next } }, e.token)), "401 AUTH_REQUIRED");
+  });
+
+  await t.step("L44 G3-02 #25 (H1 #49 P3): the session ends between the page and its limit-100 look-ahead (a real GoTrue sign-out while the first call waits): 401, no row returned; the next request is 401 too", async () => {
+    const AP = "postona-x-approvals-localtest";
+    const total = Number(await owner("select count(*) from postona_x_resv.notifications where user_id = :'u'", { u: d.userId }));
+    assert.ok(total > 100, `d has ${total} notifications (a full first page is needed)`);
+    // one pending event (SYNTHETIC record) makes the first call's drain write a notification; a test-only 3 s barrier on that write holds the
+    // first call after its session check, and the person signs out (real GoTrue) meanwhile; the look-ahead is the second call
+    const pick = await owner("select c.reservation_id || ' ' || c.id from postona_x_resv.approval_candidates c where c.user_id = :'u' and c.state = 'approved' and c.reservation_id is not null limit 1", { u: d.userId });
+    const [rid, cid] = pick.split(" ");
+    await owner("insert into postona_x_resv.reservation_events (reservation_id, revision, status, user_id, brand_id, candidate_id, scheduled_at) select :'i', 4001, 'planned', :'u', brand_id, :'c', now() from postona_x_resv.approval_candidates where id = :'c'", { i: rid, u: d.userId, c: cid });
+    await owner("create function public.g3ls25_barrier() returns trigger language plpgsql as $$ begin perform pg_sleep(3); return new; end $$; create trigger g3ls25_barrier before insert on postona_x_resv.notifications for each row execute function public.g3ls25_barrier();", {});
+    const listing = http(AP, { action: "notifications", payload: { limit: 100 } }, d.token);
+    await sleeping("postona-x-approvals");
+    const out = await fetch(`${API}/auth/v1/logout?scope=local`, { method: "POST", headers: { apikey: PUBLISHABLE, authorization: `Bearer ${d.token}` } });
+    await out.body?.cancel();
+    assert.ok(out.status === 204 || out.status === 200, `logout ${out.status}`);
+    const answered = await listing;
+    await owner("drop trigger g3ls25_barrier on postona_x_resv.notifications; drop function public.g3ls25_barrier();", {});
+    console.log(`G3LS_L44 page answered ${answered.status} ${JSON.stringify(answered.body).slice(0, 80)}`);
+    assert.deepStrictEqual([answered.status, answered.body.code, "notifications" in answered.body], [401, "POSTONA_RESV_AUTH_REQUIRED", false], "the session ended before the look-ahead: refused, no rows");
+    assert.deepStrictEqual(code(await http(AP, { action: "notifications", payload: { limit: 100 } }, d.token)), "401 AUTH_REQUIRED", "and stays refused");
+  });
+
+  await t.step("L45 G3-02 #26: the worker against every X refusal shape (fake X): 400 / 403 / 429 -> failed before send, never retried; 500 -> uncertain, never re-sent; each result recorded once and turned into one notification", async () => {
+    const AP = "postona-x-approvals-localtest";
+    const f = await signUp("f26");
+    await firstRun(f);
+    f.account = await xConnect(f, "f1", "62926");
+    const ap = (action: string, payload: unknown) => http(AP, { action, payload }, f.token);
+    const cands = (a: Answer) => (a.body.candidates ?? []) as Array<Record<string, unknown>>;
+    const approved = async (name: string, days: number) => {
+      const c = cands(await ap("submit", { socialAccountId: f.account, clientRequestId: crypto.randomUUID(), body: `G3-02 #26 ${name}`, scheduledAt: at(days) }))[0];
+      const a = await ap("approve", { candidateId: c.candidateId, expectedRevision: 1, contentSha256: c.contentSha256 });
+      assert.strictEqual(a.status, 200, JSON.stringify(a.body));
+      return cands(a)[0].reservationId as string;
+    };
+    const results: Record<string, string> = {};
+    for (const [mode, days, want] of [["reject_400", 50, "failed/X_REJECTED_400"], ["reject_403", 51, "failed/X_REJECTED_403"], ["reject_429", 52, "failed/X_REJECTED_429"], ["http_500", 53, "uncertain/X_HTTP_500"]] as const) {
+      const rid = await approved(mode, days);
+      await makeDue(rid);
+      await snapshot(f.account!, await generationOf(f.account!));
+      const calls = await xCalls();
+      await xMode(mode);
+      const run = await deliver();
+      await xMode("ok");
+      const again = await deliver();
+      const state = await owner("select status || '/' || coalesce(outcome_code, '-') from postona_x_resv.reservations where id = :'i'", { i: rid });
+      results[mode] = state;
+      assert.deepStrictEqual([run.report?.sends, await xCalls(), again.report?.claimed ?? 0, state], [1, calls + 1, 0, want], `${mode}: ${JSON.stringify(run.report)}`);
+    }
+    console.log(`G3LS_L45 ${JSON.stringify(results)}`);
+    // each result is one recorded event, then one notification
+    assert.strictEqual((await ap("notifications", { limit: 100 })).status, 200);
+    const states = await owner("select string_agg(state, ',' order by state) from postona_x_resv.notifications where user_id = :'u' and kind = 'reservation_changed'", { u: f.userId });
+    assert.deepStrictEqual(states, "failed,failed,failed,uncertain");
+    assert.deepStrictEqual(await owner("select count(*) from postona_x_resv.reservation_events where user_id = :'u'", { u: f.userId }), "0");
+    assert.strictEqual((await ap("notifications", { limit: 100 })).status, 200);
+    assert.deepStrictEqual(await owner("select count(*) from postona_x_resv.notifications where user_id = :'u' and kind = 'reservation_changed'", { u: f.userId }), "4", "listed twice: once each");
+  });
+
+  await t.step("L46 G3-02 #26: the manual send ('send now') over real JWT -> Kong -> Edge -> PG with the fake X: sent once (repeat = the stored answer, no second call); 429 -> failed, no retry; unknown -> uncertain, never re-sent; another person / no token refused", async () => {
+    const SP = "postona-x-single-post-e2etest";
+    const g = await signUp("g26");
+    await firstRun(g);
+    g.account = await xConnect(g, "g1", "62927");
+    await snapshot(g.account!, await generationOf(g.account!));
+    const send = async (text: string, client = crypto.randomUUID(), token = g.token, account = g.account) =>
+      ({ client, answer: await http(SP, { socialAccountId: account, clientRequestId: client, text, consent: { confirmed: true, contentSha256: await sha256(text) } }, token) });
+    // the account's publishing switch (PR #262) is OFF after a connect: the send is refused before anything is recorded or sent
+    const cOff = await xCalls();
+    const off = await send("G3-02 #26 switch off");
+    assert.deepStrictEqual([off.answer.status, off.answer.body.code, await xCalls()], [403, "POSTONA_RESV_PUBLISH_DISABLED", cOff], JSON.stringify(off.answer.body));
+    assert.deepStrictEqual(await owner("select count(*) from postona_x_resv.reservations where user_id = :'u' and draft_id like 'single:%'", { u: g.userId }), "0");
+    // SYNTHETIC: the person turns publishing on for this account (the product's own control for it is G1 / G4's, not exercised here)
+    await owner("update public.social_accounts set publish_enabled = true where id = :'a'", { a: g.account! });
+    const c0 = await xCalls();
+    const first = await send("G3-02 #26 send now 1");
+    console.log(`G3LS_L46 first ${first.answer.status} ${JSON.stringify(first.answer.body)}`);
+    assert.deepStrictEqual([first.answer.status, first.answer.body.status, first.answer.body.simulated], [200, "sent", true], JSON.stringify(first.answer.body));
+    assert.match(String(first.answer.body.xPostId), /^9[0-9]{9}$/u);
+    assert.strictEqual(await xCalls(), c0 + 1);
+    const repeat = await http(SP, { socialAccountId: g.account, clientRequestId: first.client, text: "G3-02 #26 send now 1", consent: { confirmed: true, contentSha256: await sha256("G3-02 #26 send now 1") } }, g.token);
+    assert.deepStrictEqual([repeat.status, repeat.body.status, repeat.body.xPostId, await xCalls()], [200, "sent", first.answer.body.xPostId, c0 + 1], "the same request again: the stored answer, no second X call");
+    await xMode("reject_429");
+    const limited = await send("G3-02 #26 send now 429");
+    await xMode("ok");
+    assert.deepStrictEqual([limited.answer.status, limited.answer.body.status, limited.answer.body.code, await xCalls()], [200, "failed", "X_REJECTED_429", c0 + 2], JSON.stringify(limited.answer.body));
+    const limitedAgain = await http(SP, { socialAccountId: g.account, clientRequestId: limited.client, text: "G3-02 #26 send now 429", consent: { confirmed: true, contentSha256: await sha256("G3-02 #26 send now 429") } }, g.token);
+    assert.deepStrictEqual([limitedAgain.body.status, await xCalls()], ["failed", c0 + 2], "a failed send is not retried by the same request");
+    await xMode("unknown");
+    const unsure = await send("G3-02 #26 send now unknown");
+    await xMode("ok");
+    assert.deepStrictEqual([unsure.answer.status, unsure.answer.body.status, await xCalls()], [200, "uncertain", c0 + 3], JSON.stringify(unsure.answer.body));
+    const unsureAgain = await http(SP, { socialAccountId: g.account, clientRequestId: unsure.client, text: "G3-02 #26 send now unknown", consent: { confirmed: true, contentSha256: await sha256("G3-02 #26 send now unknown") } }, g.token);
+    assert.deepStrictEqual([unsureAgain.body.status, await xCalls()], ["uncertain", c0 + 3], "uncertain is never re-sent");
+    const other = await send("G3-02 #26 someone else", crypto.randomUUID(), b.token, g.account);
+    assert.ok(other.answer.status === 404 || other.answer.status === 403, `another person on g's account: ${other.answer.status} ${JSON.stringify(other.answer.body)}`);
+    assert.strictEqual(await xCalls(), c0 + 3, "nothing sent for another person");
+    const bareText = "G3-02 #26 no token";
+    const bare = await fetch(`${API}/functions/v1/${SP}`, { method: "POST", headers: { apikey: PUBLISHABLE, "content-type": "application/json" },
+      body: JSON.stringify({ socialAccountId: g.account, clientRequestId: crypto.randomUUID(), text: bareText, consent: { confirmed: true, contentSha256: await sha256(bareText) } }) });
+    await bare.body?.cancel();
+    assert.strictEqual(bare.status, 401);
+    assert.deepStrictEqual(await owner("select count(*) from postona_x_resv.reservations where user_id = :'u' and draft_id like 'single:%'", { u: g.userId }), "3", "three send-now rows, one per request id");
   });
 });
