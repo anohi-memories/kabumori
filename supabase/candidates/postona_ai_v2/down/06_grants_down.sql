@@ -12,6 +12,15 @@ BEGIN
 END;
 $$;
 
+GRANT postona_ai_g5_owner TO CURRENT_USER WITH INHERIT FALSE, SET TRUE;
+SET LOCAL ROLE postona_ai_g5_owner;
+REVOKE EXECUTE ON FUNCTION postona_ai.lock_context_v2(uuid) FROM postona_ai_g3_owner;
+REVOKE EXECUTE ON FUNCTION postona_ai.update_settings_v2(text,text,jsonb,bigint),postona_ai.set_enabled_v2(text,text,boolean) FROM authenticated;
+RESET ROLE;
+REVOKE SET OPTION FOR postona_ai_g5_owner FROM CURRENT_USER;
+REVOKE EXECUTE ON FUNCTION auth.uid(),private.account_lifecycle_brand_owner(text) FROM postona_ai_g5_owner;
+REVOKE USAGE ON SCHEMA auth FROM postona_ai_g5_owner;
+
 GRANT postona_ai_stop_owner TO CURRENT_USER WITH INHERIT FALSE, SET TRUE;
 SET LOCAL ROLE postona_ai_stop_owner;
 REVOKE EXECUTE ON FUNCTION postona_ai.stop_v2(text,text,boolean) FROM authenticated;

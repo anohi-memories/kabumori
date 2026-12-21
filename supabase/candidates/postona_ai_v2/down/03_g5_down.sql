@@ -14,6 +14,8 @@ $$;
 
 GRANT postona_ai_g5_owner TO CURRENT_USER WITH INHERIT FALSE, SET TRUE;
 SET LOCAL ROLE postona_ai_g5_owner;
+DROP FUNCTION postona_ai.set_enabled_v2(text,text,boolean);
+DROP FUNCTION postona_ai.update_settings_v2(text,text,jsonb,bigint);
 DROP FUNCTION postona_ai.lock_context_v2(uuid);
 DROP TABLE postona_ai.runs_v2;
 DROP TABLE postona_ai.generation_receipts_v2;

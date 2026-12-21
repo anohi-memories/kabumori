@@ -141,6 +141,95 @@ $$;
 REVOKE ALL ON FUNCTION postona_ai.lock_context_v2(uuid) FROM PUBLIC,anon,authenticated,service_role;
 ALTER FUNCTION postona_ai.lock_context_v2(uuid) OWNER TO postona_ai_g5_owner;
 
+-- An absent settings row has version zero at the caller boundary. All
+-- settings writers lock I1 before L2, then consent before settings.
+CREATE FUNCTION postona_ai.update_settings_v2(p_brand text, p_provider text, p_settings jsonb, p_expected_settings_version bigint)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' SET lock_timeout = '3s' AS $$
+DECLARE
+  v_user uuid := auth.uid();
+  v_account public.common_accounts;
+  v_current postona_ai.settings_v2;
+  v_next postona_ai.settings_v2;
+  v_changed boolean;
+BEGIN
+  IF p_provider IS NULL OR p_provider NOT IN ('x','threads') THEN RETURN jsonb_build_object('code','INVALID_ARGUMENT'); END IF;
+  IF p_settings IS NULL OR jsonb_typeof(p_settings) <> 'object' OR p_expected_settings_version IS NULL
+     OR p_expected_settings_version < 0 OR EXISTS (SELECT 1 FROM jsonb_object_keys(p_settings) AS k(key)
+       WHERE k.key NOT IN ('theme','tone','social_account_id','frequency','posting_window','display_settings'))
+     OR (p_settings ? 'theme' AND jsonb_typeof(p_settings->'theme') IS DISTINCT FROM 'string')
+     OR (p_settings ? 'tone' AND jsonb_typeof(p_settings->'tone') IS DISTINCT FROM 'string')
+     OR (p_settings ? 'social_account_id' AND jsonb_typeof(p_settings->'social_account_id') IS DISTINCT FROM 'string')
+     OR (p_settings ? 'frequency' AND jsonb_typeof(p_settings->'frequency') NOT IN ('number','object'))
+     OR (p_settings ? 'posting_window' AND jsonb_typeof(p_settings->'posting_window') IS DISTINCT FROM 'object')
+     OR (p_settings ? 'display_settings' AND jsonb_typeof(p_settings->'display_settings') IS DISTINCT FROM 'object') THEN
+    RETURN jsonb_build_object('code','INVALID_SETTINGS');
+  END IF;
+  IF v_user IS NULL THEN RETURN jsonb_build_object('code','NOT_OWNER'); END IF;
+  v_account:=private.account_lifecycle_lock(v_user,false);
+  IF private.account_lifecycle_brand_owner(p_brand) IS DISTINCT FROM v_user THEN RETURN jsonb_build_object('code','NOT_OWNER'); END IF;
+  IF v_account.status IS DISTINCT FROM 'active' THEN RETURN jsonb_build_object('code','ACCOUNT_NOT_ACTIVE'); END IF;
+  PERFORM postona_ai.initialize_controls_v2(v_user,p_brand);
+  PERFORM postona_ai.stop_lock_v2(v_user,p_brand,p_provider);
+  PERFORM 1 FROM postona_ai.consents_v2 WHERE user_id=v_user AND brand_id=p_brand AND provider=p_provider AND revoked_at IS NULL FOR UPDATE;
+  SELECT * INTO v_current FROM postona_ai.settings_v2 WHERE user_id=v_user AND brand_id=p_brand AND provider=p_provider FOR UPDATE;
+  IF coalesce(v_current.settings_version,0) <> p_expected_settings_version THEN
+    RETURN jsonb_build_object('code','SETTINGS_VERSION_MISMATCH');
+  END IF;
+  v_next:=v_current;
+  v_next.theme:=coalesce(p_settings->>'theme',v_current.theme,'');
+  v_next.tone:=coalesce(p_settings->>'tone',v_current.tone,'');
+  v_next.social_account_id:=coalesce(p_settings->>'social_account_id',v_current.social_account_id);
+  v_next.frequency:=coalesce(p_settings->'frequency',v_current.frequency);
+  v_next.posting_window:=coalesce(p_settings->'posting_window',v_current.posting_window);
+  v_next.display_settings:=coalesce(p_settings->'display_settings',v_current.display_settings,'{}'::jsonb);
+  v_changed:=(v_current.settings_version IS NULL) OR
+    (v_next.theme,v_next.tone,v_next.social_account_id,v_next.frequency,v_next.posting_window) IS DISTINCT FROM
+    (v_current.theme,v_current.tone,v_current.social_account_id,v_current.frequency,v_current.posting_window);
+  IF v_changed THEN
+    UPDATE postona_ai.consents_v2 SET revoked_at=clock_timestamp(),revoke_reason='settings_changed'
+      WHERE user_id=v_user AND brand_id=p_brand AND provider=p_provider AND revoked_at IS NULL;
+  END IF;
+  INSERT INTO postona_ai.settings_v2(user_id,brand_id,provider,enabled,theme,tone,social_account_id,frequency,posting_window,display_settings,settings_version)
+  VALUES (v_user,p_brand,p_provider,coalesce(v_current.enabled,false),v_next.theme,v_next.tone,v_next.social_account_id,
+    v_next.frequency,v_next.posting_window,v_next.display_settings,coalesce(v_current.settings_version,0)+CASE WHEN v_changed THEN 1 ELSE 0 END)
+  ON CONFLICT (user_id,brand_id,provider) DO UPDATE SET theme=excluded.theme,tone=excluded.tone,social_account_id=excluded.social_account_id,
+    frequency=excluded.frequency,posting_window=excluded.posting_window,display_settings=excluded.display_settings,settings_version=excluded.settings_version
+  RETURNING settings_version INTO v_next.settings_version;
+  RETURN jsonb_build_object('code','ok','settingsVersion',v_next.settings_version);
+END;
+$$;
+REVOKE ALL ON FUNCTION postona_ai.update_settings_v2(text,text,jsonb,bigint) FROM PUBLIC,anon,authenticated,service_role;
+ALTER FUNCTION postona_ai.update_settings_v2(text,text,jsonb,bigint) OWNER TO postona_ai_g5_owner;
+
+CREATE FUNCTION postona_ai.set_enabled_v2(p_brand text,p_provider text,p_enabled boolean)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' SET lock_timeout = '3s' AS $$
+DECLARE
+  v_user uuid := auth.uid();
+  v_account public.common_accounts;
+  v_settings postona_ai.settings_v2;
+BEGIN
+  IF p_provider IS NULL OR p_provider NOT IN ('x','threads') OR p_enabled IS NULL THEN RETURN jsonb_build_object('code','INVALID_ARGUMENT'); END IF;
+  IF v_user IS NULL THEN RETURN jsonb_build_object('code','NOT_OWNER'); END IF;
+  v_account:=private.account_lifecycle_lock(v_user,false);
+  IF v_account.user_id IS NULL OR private.account_lifecycle_brand_owner(p_brand) IS DISTINCT FROM v_user
+    THEN RETURN jsonb_build_object('code','NOT_OWNER'); END IF;
+  IF p_enabled AND v_account.status IS DISTINCT FROM 'active' THEN RETURN jsonb_build_object('code','ACCOUNT_NOT_ACTIVE'); END IF;
+  PERFORM postona_ai.initialize_controls_v2(v_user,p_brand);
+  PERFORM postona_ai.stop_lock_v2(v_user,p_brand,p_provider);
+  PERFORM 1 FROM postona_ai.consents_v2 WHERE user_id=v_user AND brand_id=p_brand AND provider=p_provider AND revoked_at IS NULL FOR UPDATE;
+  SELECT * INTO v_settings FROM postona_ai.settings_v2 WHERE user_id=v_user AND brand_id=p_brand AND provider=p_provider FOR UPDATE;
+  IF NOT FOUND THEN RETURN jsonb_build_object('code','SETTINGS_VERSION_MISMATCH'); END IF;
+  IF NOT p_enabled THEN
+    UPDATE postona_ai.consents_v2 SET revoked_at=clock_timestamp(),revoke_reason='off'
+      WHERE user_id=v_user AND brand_id=p_brand AND provider=p_provider AND revoked_at IS NULL;
+  END IF;
+  UPDATE postona_ai.settings_v2 SET enabled=p_enabled WHERE user_id=v_user AND brand_id=p_brand AND provider=p_provider;
+  RETURN jsonb_build_object('code','ok');
+END;
+$$;
+REVOKE ALL ON FUNCTION postona_ai.set_enabled_v2(text,text,boolean) FROM PUBLIC,anon,authenticated,service_role;
+ALTER FUNCTION postona_ai.set_enabled_v2(text,text,boolean) OWNER TO postona_ai_g5_owner;
+
 REVOKE CREATE ON SCHEMA postona_ai FROM postona_ai_g5_owner;
 REVOKE SET OPTION FOR postona_ai_g5_owner FROM CURRENT_USER;
 COMMIT;
