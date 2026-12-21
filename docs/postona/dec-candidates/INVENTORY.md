@@ -19,3 +19,5 @@
 - `postona-B-initial-install-NON_APPLY.IGEMWeTg` — ローカル証跡・検証入力の保全。コミット `3e37e023fc370bcd93af59c93ba939c3bf4a0cb2`。
 - `postona-forward12-readback-NON_APPLY.A8RB2kTb` — ローカル証跡・検証入力の保全。コミット `599f0ef4b5dd57bb653cc46d3e131a4111727c45`。
 - `postona-stage12-raw-recovery.vS6lhUbc` — ローカル証跡・検証入力の保全。コミット `4b4960b9139f760fc452d7612cbcb7cb78044353`。
+
+採用根拠とH2のアプリ側2パスは [PROVENANCE.md](PROVENANCE.md) の末尾を参照。

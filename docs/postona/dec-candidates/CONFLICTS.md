@@ -54,3 +54,7 @@
 | B12 | a62d7318c06fb1e3d07cde0f40ff7f16b908a547 | 173bca91759ceb3ce744f93f91d1bd637afd73ec\|2026-12-13T05:33:22+09:00 | dd3151b3b00081af584cf35c1ea5853633c55e6b0b2b468b9f486683f975294a |
 
 H5の画面側候補とH1のPR統合先は別worktreeである。上記のアプリ・共有依存パスを含め、統合時の競合解消はH1の担当。
+
+## H5との差分
+
+H5 HEAD `3599a90ba7daa68da6aedab61f00ebaa2bef45c6` に `apps/social-mobile/src/domain/reservation-flow.ts` の異なる版が存在する。H1/H5で調整が必要。`schedule-planner.ts` はH5のbaseから変更されていない。H2の対象はバンドル内の2ファイルのみ。

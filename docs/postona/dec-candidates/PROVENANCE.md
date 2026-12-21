@@ -1193,3 +1193,22 @@ task_id: `postona-h2-m1-dec-backend-import-20261221-01`
 | git-receiver/objects/pack/tmp_pack_kHOc6H | 36a3db84d5dc2071ef7b2b36430d99709464f9efa657a8d1212938a786515223 | Git metadata / raw recovery object retained in original preserved folder |
 
 保全フォルダのコミットメッセージのSHA-256は、各ファイルのSHA-256とフォルダ相対パスをソートして連結した一覧のハッシュ。元のファイル単位のハッシュは上表と保全マニフェストに記載。
+
+## H2のアプリ側取り込み対象（Issue #329 補足コメント 7898734373）
+
+対象はバンドル内の2ファイルに限る。両方とも基点pinのSHA-256と一致しており、DB/Edge候補の依存閉包として収録した。
+
+| パス | 元tip | SHA-256 | H5側の状況 |
+| --- | --- | --- | --- |
+| apps/social-mobile/src/domain/reservation-flow.ts | a62d7318c06fb1e3d07cde0f40ff7f16b908a547 | f3ba507a3a0977b5d3acebb1edc185414d9ad2df684c46e3013f4b9269ddfbdc | H5でも基点から変更済み／異なるbytes |
+| apps/social-mobile/src/domain/schedule-planner.ts | a62d7318c06fb1e3d07cde0f40ff7f16b908a547 | d712b9ebc857229a59fffc198c9af72c06dcdd566daff2faf7e2abc85597187f | H5では基点から変更なし／異なるbytes |
+
+H5照合HEAD `3599a90ba7daa68da6aedab61f00ebaa2bef45c6`。`reservation-flow.ts` はH5側でも異なる版がコミットされているため、H5のNOT-APPLIED/またはH1の統合で調整が必要。H2はH5の作業を操作していない。
+
+## 系譜と依存契約による採用根拠
+
+- `31bcd7d → e7f7c10 → 1144bf5 → f4da0cc → 829ae3f` の実際の祖先関係を確認。発行回復の `1144bf5` はPG17の`pg_control_system.system_identifier`のint8契約（上限MAX_BIGINT）に合わせた修正と追加テストを含む。`829ae3f` は固定SQL inventory検証までを保持する。
+- workerは `e7f7c10` が `31bcd7d` の後継。claim前に回復transportを固定し、writer originの参照を凍結する変更を含む。後続tipで同一blobを維持しているため採用。
+- B owner route、RR snapshot、start-timeoutは別々の新規検証を持つ兄弟系譜なので、それぞれのtipを残した。G5 pair preflightとstage12–13 transactionも別系譜。
+- `schedule-planner.ts` と `brand_post_generator.ts` はアーカイブのBASE-SOURCE-PINSに一致する依存ファイル。候補と依存契約を同じ組で保全した上で、H1の統合時に現行実装との差を調整する対象。
+- P3の統合書庫は先行4書庫のdiff対象パスを網羅し、replay実体と検証を保持するため採用。旧patchは再適用せず、固有の証跡のみ残した。
