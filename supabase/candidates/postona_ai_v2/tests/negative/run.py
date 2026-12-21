@@ -36,8 +36,8 @@ def main():
     parser.add_argument('--spec',required=True,type=Path,help='Exact file, before, after, and expected_error for this mutant')
     args=parser.parse_args()
     mutant=MANIFEST[args.mutant]
-    if args.mutant=='N7' and not args.m2e:
-        print(json.dumps({'mutant':'N7','status':'NOT_RUN','reason':'M2e manual claim_due binding pending'}))
+    if mutant['stage']=='retired':
+        print(json.dumps({'mutant':'N7','status':'NOT_RUN','reason':'v2.3 removed the L2 proof contract; N10 replaces it. C12 waits for M2e.'}))
         return 0
     spec=json.loads(args.spec.read_text())
     # An explicit witness distinguishes a contract assertion from failure to

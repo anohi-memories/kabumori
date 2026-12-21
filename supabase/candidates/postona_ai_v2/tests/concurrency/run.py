@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""M2 v2.2 test driver. SQL fixtures must be synthetic and independent.
+"""M2 v2.3 test driver. SQL fixtures must be synthetic and independent.
 
 Run inside the M3 harness using a new socket, no network or provider SDK.
 The fixture adapter supplies only setup/unspecified signatures; assertions live here.
@@ -23,6 +23,7 @@ from session import Session, wait_for_lock
 from acl import audit, lit
 from recovery import SaveRecovery
 import fixture as world_fixture
+from v23_cases import V23Cases, EXTRA_CASES
 
 BODY = 'synthetic M2 test'
 DEADLOCKS = "SELECT deadlocks FROM pg_stat_database WHERE datname=current_database();"
@@ -51,7 +52,7 @@ def uid():
     return str(uuid.uuid4())
 
 
-class Tests:
+class Tests(V23Cases):
     def __init__(self, socket, port, logs, m2e=False):
         self.socket, self.port, self.logs, self.m2e = socket, port, logs, m2e
         self.sent = []
@@ -144,7 +145,7 @@ class Tests:
             self.sent.append((provider,self.item(provider)['reservationId']))
 
     def actor(self, operation, observer, provider='x', **extra):
-        # Bind each operation to the independent v2.2 contract and IR12 entry.
+        # Bind each operation to the independent v2.3 contract and IR12 entry.
         person=world_fixture.PERSON
         brand,p=lit(self.brand),lit(provider)
         if operation in ('stop','off','on'):
@@ -168,9 +169,7 @@ class Tests:
         if operation=='manual_start':
             return self.writer_role,world_fixture.claim_due_sql(self.manual_id)
         if operation=='deletion':
-            # The owned finish entry exists, but IR12 lacks real G4 provider
-            # cleanup. Do not fabricate cleanup/revocation or an ended state.
-            raise NotImplementedError('IR12 has finish_owned_service_deletion, but no approved provider cleanup for live X/Threads fixture')
+            return world_fixture.SERVICE,world_fixture.deletion_sql(self.user)
         if operation == 'generate':
             if getattr(self,'c10_generate_extra',False):
                 items=[dict(item,runId=uid(),reservationId=uid()) for item in self.items]
@@ -230,6 +229,7 @@ class Tests:
             eq(code(self.call_actor('stop',o)),'ok','stop')
             c=w.query(self.credential_sql()); eq(c,'STOPPED_AFTER_START','credential'); self.fake_send('x',c)
         eq(self.count(o,'daily_starts_v2'),1,'starts'); eq(len(self.sent),0,'sends')
+        self.assert_preissue_refusal(o,'STOPPED_AFTER_START')
 
     def C3(self,o):
         self.save(o)
@@ -239,6 +239,7 @@ class Tests:
             eq(code(self.call_actor('stop',o)),'ok','stop'); self.fake_send('x',c)
             eq(code(w.query(self.start_sql(token=uid()))),'STOPPED','new start after stop')
         eq(len(self.sent),1,'sends'); eq(self.count(o,'daily_starts_v2'),1,'starts')
+        eq(self.quota_count(o),'1','issued then stopped quota retained')
 
     def C4(self,o):
         self.save(o)
@@ -350,9 +351,6 @@ class Tests:
         pairs=list(itertools.combinations_with_replacement(WRITERS,2)); checked=0
         pair_results=[]
         for first,second in pairs:
-            if 'deletion' in (first,second):
-                pair_results.append({'pair':[first,second],'status':'NOT_RUN','reason':'owned G5 finish requires actual provider cleanup; IR12 lacks G4 cleanup'})
-                continue
             self.setup(o,f'C10 {first}/{second}')
             self.fixture_pair(o,first,second)
             role1,sql1=self.actor(first,o); role2,sql2=self.actor(second,o)
@@ -372,9 +370,8 @@ class Tests:
             checked+=1
             pair_results.append({'pair':[first,second],'status':'PASS'})
             (self.logs/'C10-pairs.json').write_text(json.dumps(pair_results,indent=2))
-        eq(checked,78,'non-deletion pair coverage')
+        eq(checked,91,'writer pair coverage including deletion begin')
         eq(len(pair_results),91,'writer pair inventory')
-        return 'PARTIAL_NOT_RUN'
 
     def fixture_pair(self,o,first,second):
         # Only create state through actual save/start RPCs. A pair involving
@@ -396,10 +393,13 @@ class Tests:
             'off':{'ok'},'on':{'ok'},'settings':{'ok','SETTINGS_VERSION_MISMATCH'},
             'reconnect':{'ok'},'generate':{'ok','SLOT_ALREADY_SAVED','STOPPED','CONSENT_MISSING','CONSENT_REVOKED','CONSENT_GENERATION_MISMATCH','SETTINGS_VERSION_MISMATCH','ACCOUNT_NOT_CONNECTED'},
             'start':{'ok','STOPPED','CONSENT_MISSING','CONSENT_REVOKED','CONSENT_GENERATION_MISMATCH','SETTINGS_VERSION_MISMATCH','ALREADY_STARTED','RESERVATION_NOT_PLANNED'},
-            'credential':{'ok','STOPPED_AFTER_START','CREDENTIAL_GENERATION_CHANGED','ALREADY_COMPLETED','RESERVATION_NOT_PLANNED'},
+            'credential':{'ok','STOPPED_AFTER_START','CREDENTIAL_GENERATION_CHANGED','START_NOT_ACTIVE','CREDENTIAL_ALREADY_ISSUED','SERVICE_NOT_ACTIVE','LEASE_TOO_SHORT','ACCOUNT_NOT_CONNECTED'},
+            'deletion':{'started','in_progress'},
             'complete':{'ok','CONFLICT'},'cancel':{'ok','POSTONA_RESV_CANCEL_TOO_LATE','POSTONA_RESV_STALE_REVISION','POSTONA_RESV_ALREADY_FINAL'},'sweep':{'ok'}
         }
         actual=code(result)
+        if operation in ('generate','start'):
+            allowed[operation].update({'SERVICE_NOT_ACTIVE','CREDENTIAL_CHANGED_DURING_SAVE'})
         if actual not in allowed[operation]:
             raise AssertionError(f'{operation} unexpected code {actual}')
 
@@ -480,6 +480,7 @@ class Tests:
         self.prepare_quota(o)
         with self.connection(self.writer_role) as w:
             eq(code(w.query(self.start_sql())),'ok','fifth claim')
+            eq(w.query(self.credential_sql()),'ok','credential before uncertain')
             eq(code(w.query(rpc('complete_v2',lit(self.item('x')['reservationId'])+'::uuid',lit(self.attempt['x'])+'::uuid',"'uncertain'",'NULL',"'PROVIDER_UNKNOWN'"))),'ok','unknown')
             eq(code(w.query(sixth)),'PLAN_X_DAILY_LIMIT','sixth refused')
         eq(self.quota_count(o),'5','unknown retains quota')
@@ -489,37 +490,52 @@ class Tests:
         with self.connection(self.writer_role) as w:
             eq(code(w.query(self.start_sql())),'ok','start')
             old=scalar(o,f"SELECT postona_x_resv.x_credential_generation({lit(self.x_account)})")
-            eq(code(self.call_actor('reconnect',o)),'ok','reconnect')
+            role,sql=self.actor('reconnect',o)
+            with self.connection(role) as owner:
+                owner.query('BEGIN;')
+                eq(code(owner.query(sql)),'ok','reconnect holds L9')
+                w.query('BEGIN;')
+                w.send(self.credential_sql())
+                wait_for_lock(o,w,owner,2)
+                owner.query('COMMIT;')
+                c=w.receive()
+                w.query('COMMIT;')
             new=scalar(o,f"SELECT postona_x_resv.x_credential_generation({lit(self.x_account)})")
             if old==new or len(old)!=64 or len(new)!=64:
                 raise AssertionError('synthetic reconnect failed to change actual generation')
-            c=w.query(self.credential_sql()); eq(c,'CREDENTIAL_GENERATION_CHANGED','credential'); self.fake_send('x',c)
+            eq(c,'CREDENTIAL_GENERATION_CHANGED','credential after L9 wait'); self.fake_send('x',c)
         eq(len(self.sent),0,'no send')
+        self.assert_preissue_refusal(o,'CREDENTIAL_GENERATION_CHANGED')
 
     def run(self, cases):
         with self.connection('postgres') as o:
             expectation=HERE.parent/('expected-acl-m2e.json' if self.m2e else 'expected-acl.json')
             audit_result=audit(o,expectation); (self.logs/'m2-acl.json').write_text(json.dumps(audit_result,indent=2))
-            if not audit_result['ok']: raise AssertionError('design ACL audit failed')
+            if not audit_result['ok'] or not audit_result['contract_complete']: raise AssertionError('design ACL audit incomplete or failed')
             world_fixture.install_actors(o)
             before=int(scalar(o,DEADLOCKS))
-            for name in cases:
-                entry={'case':name,'status':'RUNNING'}; self.results.append(entry)
-                try:
-                    if name=='C12' and not self.m2e:
-                        entry.update(status='NOT_RUN',reason='M2e manual claim_due quota binding pending')
-                        continue
-                    self.c10_generate_extra=False
-                    self.setup(o,name)
-                    result=getattr(self,name)(o)
-                    eq(int(scalar(o,DEADLOCKS)),before,'deadlock_detected delta')
-                    entry.update(status=result or 'PASS',sends=len(self.sent))
-                except Exception as exc:
-                    entry.update(status='FAIL',error=str(exc),error_type=type(exc).__name__)
-                    raise
-                finally:
-                    (self.logs/'M2-CONCURRENCY.json').write_text(json.dumps(self.results,indent=2)+'\n')
-            world_fixture.cleanup_actors(o)
+            try:
+                # Original source is required to fail closed before installing
+                # the narrowly scoped synthetic test body.
+                with self.credential_double(o):
+                    for name in cases:
+                        entry={'case':name,'status':'RUNNING'}; self.results.append(entry)
+                        try:
+                            if name=='C12' and not self.m2e:
+                                entry.update(status='NOT_RUN',reason='M2e manual claim_due quota binding pending')
+                                continue
+                            self.c10_generate_extra=False
+                            self.setup(o,name)
+                            result=getattr(self,name)(o)
+                            eq(int(scalar(o,DEADLOCKS)),before,'deadlock_detected delta')
+                            entry.update(status=result or 'PASS',sends=len(self.sent))
+                        except Exception as exc:
+                            entry.update(status='FAIL',error=str(exc),error_type=type(exc).__name__)
+                            raise
+                        finally:
+                            (self.logs/'M2-CONCURRENCY.json').write_text(json.dumps(self.results,indent=2)+'\n')
+            finally:
+                world_fixture.cleanup_actors(o)
 
 
 if __name__=='__main__':
@@ -528,7 +544,7 @@ if __name__=='__main__':
     parser.add_argument('port')
     parser.add_argument('logs',type=Path)
     parser.add_argument('--m2e',action='store_true',help='M2e installed and manual path authorized in design')
-    cases = [f'C{i}' for i in range(1,14)]+['reconnect']
+    cases = [f'C{i}' for i in range(1,14)]+['reconnect']+list(EXTRA_CASES)
     parser.add_argument('--cases',nargs='+',choices=cases,default=cases)
     args = parser.parse_args()
     if args.m2e and 'C12' in args.cases and args.cases != ['C12']:

@@ -91,3 +91,34 @@ Final M3 selftest results (all cleanup verified):
 - alternate bootstrap and prereq PASS: run-yy7kq_5g
 - staged mutation expected audit FAIL: run-o3the1ex
 - recovery oracle 5/5 PASS; AST/JSON/bash and git diff --check PASS.
+
+## v2.3 continuation (2026-12-22)
+
+Design v2.3 SHA256 `5037adf74a182732aef681e34f0ceeb36d3ebfe87279b640414265ae60de8217`. This section supersedes the v2.2 notes above. No H2 source or W-IR12 manifest changed.
+
+| Test / contract | Design | Independent witness | Execution |
+| --- | --- | --- | --- |
+| ACL / helper inventory | §13.5.9, §13.6.4 | 24 named routines, owner/EXECUTE, INVOKER exception, L9 VOLATILE/boolean, no G5/G4 social_accounts UPDATE, external direct grants exact | Incomplete W-IR12 rejected; full M2 NOT_RUN |
+| reconnect | §13.5.9, §13.6.3 | Observe worker blocked by WORLD_OWNER L9 update, commit, read new generation, not_sent, quota released | NOT_RUN |
+| legacy_ai_slot | §13.5.10 | existing create_batch ai_flexible; body and ai_run_id null; v2 start refuses | IR12 fixture creation PASS; v2 NOT_RUN |
+| manual_claim_exclusion (N8) | §13.5.10 | real X/Threads claim_due returns zero target rows, full row equality | NOT_RUN |
+| service_gate (N11) | §13.6.1, §13.6.8 | saved/start before or after changed owner/deletion; SERVICE_NOT_ACTIVE, pre-issue not_sent, no quota, save refused during deletion | Fixture PASS; v2 NOT_RUN |
+| quota_slots (N10) | §13.6.2 | direct G3 helper without L2, 4+2 concurrent max5, sixth refusal, repeat idempotent, rollback permits peer | NOT_RUN |
+| credential_once (N12) | §13.6.3 | one issue only, issued_at recorded, second refuses, unknown retains quota | NOT_RUN |
+| C2/C3, credential_commit_lost | §13.6.3 | stop before credential -> not_sent + release; after issue or unknown -> retain; lost commit -> zero sends | NOT_RUN |
+| partial_provider_save | §13.6.5 | X reconnect after consent; Threads only saved, X skipped with reason | NOT_RUN |
+| manual_row_guard (N9) | §13.6.6 | legacy X finish and Threads record/release_unsent blocked; full row/ledger unchanged; both cancellations permitted | NOT_RUN |
+| late_completion | §13.6.7 | late report CONFLICT, first ID/time preserved, reservation unchanged | NOT_RUN |
+| expired_planned | §13.6.7 | X expired; Threads failed/AI_SLOT_EXPIRED after 7h | NOT_RUN |
+| save_isolation | §13.6.7 | RR/SERIALIZABLE refusal, no receipt | NOT_RUN |
+| C10 | §13.6.8 | now all 91 combinations, including 13 actual begin_service_deletion pairs; deletion completion NOT_RUN | NOT_RUN |
+| C12/N7 | §13.6.8 | C12 only after M2e; N7 retired, replaced by N10 | NOT_RUN |
+
+New negative controls N8–N12 are defined in tests/negative/manifest.json and wired to the corresponding case. Their exact one-context SQL patches and failure witness require a completed H2 candidate and are NOT_RUN. N4 remains an independently tested client-side oracle.
+
+### New evidence
+
+- run-6c1kvvqt/RESULT.json: W-IR12 all 38 steps PASS; original G5 deletion entry, legacy AI slot, synthetic owner change PASS.
+- run-d59se8nx/RESULT.json: same fixture plus incomplete catalog rejection and TEST DOUBLE ONLY replacement/restore of stand-in routine PASS, isolated rollback.
+- Both hashes e5f26a238af3f941f1d5dc6e0466aeaa, baseline.diff 0 bytes, cleanup all true. Logs: logs/world-fixture-test.log in each owned run directory.
+- H2 candidate last seen c51e10326f421dfc75e0036ba42cb0e6b48865b6 (01,02,03,04,06; 05 missing). v2.3 full ACL, C cases and mutants not run.

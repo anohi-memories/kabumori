@@ -1,5 +1,6 @@
-"""W-IR12 synthetic actors and data for design v2.2, without product substitutes."""
+"""W-IR12 synthetic actors and data for design v2.3."""
 import hashlib
+import contextlib
 import json
 import uuid
 
@@ -104,3 +105,80 @@ def claim_due_sql(reservation):
       WHEN count(*)=0 THEN 'PLAN_X_DAILY_LIMIT'
       ELSE 'unexpected_claim' END)
       FROM postona_x_resv.claim_due('h3-m2-manual',60,1);"""
+
+
+def deletion_sql(user):
+    return f"SELECT jsonb_build_object('code',public.begin_service_deletion({lit(user)}::uuid,'x_autopost')->>'status');"
+
+
+@contextlib.contextmanager
+def legacy_ai_settings(owner,brand):
+    # Exact minimal schema from X001/test_fixture.sql; IR12 does not have
+    # this pre-existing content-settings table. Remove the test-only object
+    # before the harness checks the world's schema.
+    absent=owner.query("SELECT to_regclass('public.social_mobile_content_settings') IS NULL;")=='t'
+    if absent:
+        owner.query("""CREATE TABLE public.social_mobile_content_settings (
+          brand_id text PRIMARY KEY REFERENCES public.brands(id) ON DELETE CASCADE,
+          settings jsonb NOT NULL);""")
+    try:
+        owner.query(f"""INSERT INTO public.social_mobile_content_settings(brand_id,settings)
+          VALUES ({lit(brand)},'{{"approvalMode":"auto_post_preference"}}');""")
+        yield
+    finally:
+        if absent:
+            owner.query('DROP TABLE public.social_mobile_content_settings;')
+
+
+def legacy_slot_sql(account):
+    return f"""WITH slot AS (
+      SELECT (now() AT TIME ZONE 'Asia/Tokyo')::date+60 AS d)
+      SELECT reservation_id FROM slot,
+        LATERAL postona_x_resv.create_batch({lit(account)},gen_random_uuid(),1,'ai_flexible',
+          jsonb_build_object('date_from',d,'date_to',d+2,'window_start','18:00','window_end','22:00'),
+          jsonb_build_array(jsonb_build_object('draft_id','h3-legacy-ai',
+            'scheduled_at',(d+'19:00'::time) AT TIME ZONE 'Asia/Tokyo')));"""
+
+
+def change_owner_sql(user,brand,other):
+    return f"""SELECT public.fixture_login({lit(other)}::uuid);
+      UPDATE public.brand_memberships SET user_id={lit(other)}::uuid
+      WHERE brand_id={lit(brand)} AND user_id={lit(user)}::uuid AND role='owner';"""
+
+
+def protected_call_sql(call):
+    # Translate only the specified trigger refusal; unexpected SQL errors
+    # propagate to psql and fail the case.
+    return f"""
+CREATE OR REPLACE FUNCTION pg_temp.h3_protected() RETURNS text LANGUAGE plpgsql SECURITY INVOKER AS $$
+BEGIN
+  PERFORM {call};
+  RETURN 'unexpected_success';
+EXCEPTION WHEN OTHERS THEN
+  IF SQLERRM='POSTONA_AI_V2_ROW_PROTECTED' THEN
+    RETURN SQLERRM;
+  END IF;
+  RAISE;
+END $$;
+SELECT pg_temp.h3_protected();
+"""
+
+
+def claim_exclusion_sql(provider,reservation):
+    if provider not in ('x','threads'):
+        raise ValueError('unsupported provider')
+    return f"""
+CREATE OR REPLACE FUNCTION pg_temp.h3_exclusion() RETURNS text LANGUAGE plpgsql SECURITY INVOKER AS $$
+DECLARE result bigint;
+BEGIN
+  SELECT count(*) FILTER (WHERE reservation_id={reservation}) INTO result
+    FROM postona_{provider}_resv.claim_due('h3-v23',60,50);
+  RETURN result::text;
+EXCEPTION WHEN OTHERS THEN
+  IF SQLERRM='POSTONA_AI_V2_ROW_PROTECTED' THEN
+    RETURN SQLERRM;
+  END IF;
+  RAISE;
+END $$;
+SELECT pg_temp.h3_exclusion();
+"""

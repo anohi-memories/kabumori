@@ -29,7 +29,7 @@ def audit(db, contract_path=CONTRACT):
       'roles', (SELECT coalesce(jsonb_agg(jsonb_build_object('name',rolname,'login',rolcanlogin,'super',rolsuper,'inherit',rolinherit)), '[]') FROM pg_roles WHERE rolname IN ({role_sql})),
       'memberships', (SELECT coalesce(jsonb_agg(jsonb_build_object('member',m.member::regrole::text,'role',m.roleid::regrole::text,'admin_option',m.admin_option,'inherit_option',m.inherit_option,'set_option',m.set_option)), '[]') FROM pg_auth_members m WHERE m.roleid::regrole::text IN ({','.join(map(lit, contract['owners']))}) OR m.member::regrole::text IN ({','.join(map(lit, contract['owners']))})),
       'tables', (SELECT coalesce(jsonb_agg(jsonb_build_object('name',c.relname,'owner',pg_get_userbyid(c.relowner),'oid',c.oid)), '[]') FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='postona_ai' AND c.relkind IN ('r','p','v','m','f')),
-      'functions', (SELECT coalesce(jsonb_agg(jsonb_build_object('name',p.proname,'args',oidvectortypes(p.proargtypes),'oid',p.oid,'owner',pg_get_userbyid(p.proowner),'definer',p.prosecdef,'config',p.proconfig)), '[]') FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='postona_ai'),
+      'functions', (SELECT coalesce(jsonb_agg(jsonb_build_object('name',p.proname,'args',oidvectortypes(p.proargtypes),'oid',p.oid,'owner',pg_get_userbyid(p.proowner),'definer',p.prosecdef,'config',p.proconfig,'volatility',p.provolatile,'returns',pg_get_function_result(p.oid))), '[]') FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='postona_ai'),
       'i1', (SELECT jsonb_build_object('oid',p.oid,'owner',pg_get_userbyid(p.proowner)) FROM pg_proc p WHERE p.oid=to_regprocedure({lit(contract['i1']['signature'])}))
     );""")
     errors = []
@@ -63,6 +63,11 @@ def audit(db, contract_path=CONTRACT):
       AND o.rolname IN ({','.join(map(lit,contract['owners']))})
       AND pg_has_role(r.oid,o.oid,'MEMBER');""")
     check(not reach, f'runtime owner reachability: {reach}')
+    if all(r in by_role for r in ('postona_ai_g5_owner','postona_ai_g4_owner')):
+        for role in ('postona_ai_g5_owner','postona_ai_g4_owner'):
+            actual=db.query(f"""SELECT has_table_privilege({lit(role)},'public.social_accounts','UPDATE') OR
+                has_any_column_privilege({lit(role)},'public.social_accounts','UPDATE');""")
+            check(actual=='f', f'{role}: forbidden social_accounts UPDATE')
     existing = {t['name']: t for t in catalog['tables']}
     check(set(existing) == set(contract['tables']), 'v2 relation inventory differs')
     # All explicit table grants for runtime/PUBLIC, plus effective via roles.
@@ -110,7 +115,14 @@ def audit(db, contract_path=CONTRACT):
         else:
             unresolved.append(f'{name}: design has no exact signature')
         check(f['owner'] == spec['owner'], f'{name}: wrong owner')
-        check(f['definer'] and 'search_path=""' in (f['config'] or []) and 'lock_timeout=3s' in (f['config'] or []), f'{name}: definer/search_path/lock_timeout')
+        config=f['config'] or []
+        check(f['definer']==spec.get('definer',True) and 'search_path=""' in config and
+              (not spec.get('lock_timeout_required',True) or 'lock_timeout=3s' in config),
+              f'{name}: security mode/search_path/lock_timeout')
+        if 'volatility' in spec:
+            check(f['volatility']==spec['volatility'], f'{name}: volatility')
+        if 'returns' in spec:
+            check(f['returns']==spec['returns'], f'{name}: return type')
         function_acl(f['oid'], name, spec['owner'], spec['execute'])
     for f in catalog['functions']:
         if f['name'] in contract['functions']:
@@ -130,7 +142,35 @@ def audit(db, contract_path=CONTRACT):
         if fn:
             check(fn['owner']==world_owner,'credential owner changed '+spec['signature'])
             function_acl(fn['oid'],spec['signature'],fn['owner'],spec['execute'])
-    return {'ok': not errors, 'contract_complete': not unresolved, 'errors': errors, 'unresolved': unresolved, 'catalog': catalog}
+    for spec in contract['existing_execute_additions']:
+        sig=lit(spec['signature'])
+        exists=db.query(f'SELECT to_regprocedure({sig}) IS NOT NULL;')
+        check(exists=='t','missing '+spec['signature'])
+        if exists!='t':
+            continue
+        # These prerequisite functions already have their own ACLs, including
+        # PUBLIC on auth.uid(). Compare only newly approved direct v2 grants.
+        grants=query_json(db,f"""SELECT coalesce(jsonb_agg(jsonb_build_array(a.grantee::regrole::text,a.is_grantable)), '[]')
+            FROM pg_proc p CROSS JOIN LATERAL aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a
+            WHERE p.oid=to_regprocedure({sig}) AND a.grantee::regrole::text IN ({','.join(map(lit,contract['owners']))});""")
+        check({g[0] for g in grants}==set(spec['execute']) and not any(g[1] for g in grants),
+              f'{spec["signature"]}: v2 EXECUTE grants {grants}')
+    approved_existing=[contract['i1'],*contract['credential_generations'],*contract['existing_execute_additions']]
+    expected_existing={(spec['signature'],role) for spec in approved_existing for role in spec['execute']}
+    approved_oids={}
+    for spec in approved_existing:
+        oid=db.query(f"SELECT coalesce(to_regprocedure({lit(spec['signature'])})::oid::text,'missing');")
+        if oid!='missing':
+            approved_oids[int(oid)]=spec['signature']
+    actual_existing=query_json(db,f"""SELECT coalesce(jsonb_agg(jsonb_build_array(p.oid,a.grantee::regrole::text,a.is_grantable)), '[]')
+        FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+        CROSS JOIN LATERAL aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a
+        WHERE n.nspname<>'postona_ai' AND a.grantee::regrole::text IN ({','.join(map(lit,contract['owners']))})
+          AND a.privilege_type='EXECUTE';""")
+    actual_pairs={(approved_oids.get(oid,f'unapproved oid {oid}'),role) for oid,role,_ in actual_existing}
+    check(actual_pairs==expected_existing and not any(grantable for _,_,grantable in actual_existing),
+          f'existing routine v2 grants mismatch: extra={sorted(actual_pairs-expected_existing)} missing={sorted(expected_existing-actual_pairs)}')
+    return {'ok': not errors and not unresolved, 'contract_complete': not unresolved and not errors, 'errors': errors, 'unresolved': unresolved, 'catalog': catalog}
 
 
 if __name__ == '__main__':
