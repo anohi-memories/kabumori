@@ -313,6 +313,153 @@ $$;
 REVOKE ALL ON FUNCTION postona_ai.update_settings_with_consent_v2(text,text,jsonb,bigint,text) FROM PUBLIC,anon,authenticated,service_role;
 ALTER FUNCTION postona_ai.update_settings_with_consent_v2(text,text,jsonb,bigint,text) OWNER TO postona_ai_g5_owner;
 
+-- Two public-to-runner entrypoints share one private transactional save.
+-- Retry is accepted only for a positively aborted xid. Original payload and
+-- the single retry policy remain obligations of the durable caller (§13.5.5).
+CREATE FUNCTION postona_ai.save_internal_v2(p_user uuid,p_brand text,p_slot_at timestamptz,p_items jsonb,p_retry_of_xid xid8)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' SET lock_timeout = '3s' AS $$
+DECLARE
+  v_account public.common_accounts;
+  v_plan postona_ai.plans_v2;
+  v_item jsonb;
+  v_provider text;
+  v_stop jsonb;
+  v_consent postona_ai.consents_v2;
+  v_settings postona_ai.settings_v2;
+  v_consents jsonb:='{}';
+  v_stop_by_provider jsonb:='{}';
+  v_eligible jsonb:='[]';
+  v_skipped jsonb:='[]';
+  v_runs jsonb:='[]';
+  v_receipt uuid;
+  v_run uuid;
+  v_reservation uuid;
+  v_xid xid8;
+  v_sha text;
+  v_generation text;
+  v_reason text;
+  v_today date:=(clock_timestamp() AT TIME ZONE 'Asia/Tokyo')::date;
+  v_slot_date date;
+BEGIN
+  IF p_user IS NULL OR p_brand IS NULL OR p_items IS NULL OR jsonb_typeof(p_items)<>'array' THEN
+    RETURN jsonb_build_object('code','INVALID_ARGUMENT'); END IF;
+  IF jsonb_array_length(p_items) NOT BETWEEN 1 AND 2 THEN RETURN jsonb_build_object('code','INVALID_ARGUMENT'); END IF;
+  IF p_slot_at IS NULL OR NOT isfinite(p_slot_at) OR date_trunc('minute',p_slot_at) IS DISTINCT FROM p_slot_at THEN
+    RETURN jsonb_build_object('code','INVALID_SLOT'); END IF;
+  v_slot_date:=(p_slot_at AT TIME ZONE 'Asia/Tokyo')::date;
+  IF v_slot_date NOT BETWEEN v_today AND v_today+1 THEN RETURN jsonb_build_object('code','INVALID_SLOT'); END IF;
+  FOR v_item IN SELECT value FROM jsonb_array_elements(p_items) LOOP
+    IF jsonb_typeof(v_item)<>'object' OR v_item->>'provider' IS NULL OR v_item->>'provider' NOT IN ('x','threads')
+       OR coalesce(v_item->>'body','')='' OR length(btrim(v_item->>'body'))=0
+       OR coalesce(v_item->>'intentSha256','') !~ '^[0-9a-f]{64}$'
+       OR coalesce(v_item->>'runId','') !~ '^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$'
+       OR coalesce(v_item->>'reservationId','') !~ '^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$'
+       OR (v_item->>'runId')::uuid=(v_item->>'reservationId')::uuid THEN
+      RETURN jsonb_build_object('code','INVALID_ARGUMENT'); END IF;
+  END LOOP;
+  IF (SELECT count(DISTINCT value->>'provider') FROM jsonb_array_elements(p_items))<>jsonb_array_length(p_items) THEN
+    RETURN jsonb_build_object('code','INVALID_ARGUMENT'); END IF;
+  v_account:=private.account_lifecycle_lock(p_user,false);
+  IF v_account.status IS DISTINCT FROM 'active' THEN RETURN jsonb_build_object('code','ACCOUNT_NOT_ACTIVE'); END IF;
+  IF private.account_lifecycle_brand_owner(p_brand) IS DISTINCT FROM p_user THEN RETURN jsonb_build_object('code','NOT_OWNER'); END IF;
+  -- L2: take all requested scopes in the global provider order first.
+  FOR v_provider IN SELECT value->>'provider' FROM jsonb_array_elements(p_items) ORDER BY CASE value->>'provider' WHEN 'x' THEN 0 ELSE 1 END LOOP
+    v_stop:=postona_ai.stop_lock_v2(p_user,p_brand,v_provider);
+    v_stop_by_provider:=v_stop_by_provider||jsonb_build_object(v_provider,v_stop);
+  END LOOP;
+  -- L3: lock all selected consents before any settings row.
+  FOR v_provider IN SELECT value->>'provider' FROM jsonb_array_elements(p_items) ORDER BY CASE value->>'provider' WHEN 'x' THEN 0 ELSE 1 END LOOP
+    SELECT * INTO v_consent FROM postona_ai.consents_v2 WHERE user_id=p_user AND brand_id=p_brand AND provider=v_provider AND revoked_at IS NULL FOR SHARE;
+    v_consents:=v_consents||jsonb_build_object(v_provider,to_jsonb(v_consent));
+  END LOOP;
+  SELECT * INTO v_plan FROM postona_ai.plans_v2 WHERE user_id=p_user;
+  IF NOT FOUND THEN RETURN jsonb_build_object('code','PLAN_NOT_FOUND'); END IF;
+  FOR v_item IN SELECT value FROM jsonb_array_elements(p_items) ORDER BY CASE value->>'provider' WHEN 'x' THEN 0 ELSE 1 END LOOP
+    v_provider:=v_item->>'provider';
+    v_reason:=NULL;
+    v_consent:=jsonb_populate_record(NULL::postona_ai.consents_v2,v_consents->v_provider);
+    SELECT * INTO v_settings FROM postona_ai.settings_v2 WHERE user_id=p_user AND brand_id=p_brand AND provider=v_provider FOR KEY SHARE;
+    IF (v_stop_by_provider->v_provider->>'stopped')::boolean IS DISTINCT FROM false THEN v_reason:='STOPPED';
+    ELSIF v_consent.id IS NULL THEN v_reason:='CONSENT_MISSING';
+    ELSIF v_settings.enabled IS DISTINCT FROM true OR v_settings.settings_version IS DISTINCT FROM v_consent.settings_version THEN v_reason:='SETTINGS_VERSION_MISMATCH';
+    ELSIF v_provider='x' AND NOT v_plan.x_allowed THEN v_reason:='PLAN_X_NOT_ALLOWED';
+    ELSIF v_provider='threads' AND NOT v_plan.threads_allowed THEN v_reason:='PLAN_THREADS_NOT_ALLOWED';
+    ELSIF v_provider='x' AND (SELECT count(*) FROM postona_x_resv.reservations WHERE user_id=p_user
+      AND (scheduled_at AT TIME ZONE 'Asia/Tokyo')::date=v_slot_date AND status NOT IN ('cancelled','expired'))>=5 THEN v_reason:='PLAN_X_DAILY_LIMIT';
+    END IF;
+    IF v_reason IS NULL THEN
+      v_eligible:=v_eligible||jsonb_build_array(v_item||jsonb_build_object('consentId',v_consent.id));
+    ELSE v_skipped:=v_skipped||jsonb_build_array(jsonb_build_object('provider',v_provider,'code',v_reason)); END IF;
+  END LOOP;
+  SELECT id INTO v_receipt FROM postona_ai.generation_receipts_v2 WHERE user_id=p_user AND brand_id=p_brand AND slot_at=p_slot_at FOR KEY SHARE;
+  IF FOUND THEN RETURN jsonb_build_object('code','SLOT_ALREADY_SAVED','receiptId',v_receipt); END IF;
+  IF jsonb_array_length(v_eligible)=0 THEN RETURN jsonb_build_object('code',coalesce(v_skipped->0->>'code','NO_ELIGIBLE_PROVIDER'),'skipped',v_skipped); END IF;
+  IF (SELECT count(*) FROM postona_ai.generation_receipts_v2 WHERE user_id=p_user
+      AND (slot_at AT TIME ZONE 'Asia/Tokyo')::date=v_slot_date)>=v_plan.daily_generation_quota THEN
+    RETURN jsonb_build_object('code','PLAN_GENERATION_DAILY_LIMIT'); END IF;
+  IF p_retry_of_xid IS NOT NULL AND EXISTS(SELECT 1 FROM postona_ai.generation_receipts_v2 WHERE retry_of_xid=p_retry_of_xid) THEN
+    RETURN jsonb_build_object('code','RETRY_ALREADY_USED'); END IF;
+  -- L5, L6: persist one receipt and all runs before inserting reservations.
+  v_xid:=pg_current_xact_id();
+  INSERT INTO postona_ai.generation_receipts_v2(user_id,brand_id,slot_at,generation_run_id,mode,saved_xid,retry_of_xid)
+    VALUES(p_user,p_brand,p_slot_at,gen_random_uuid(),'mock',v_xid,p_retry_of_xid) RETURNING id INTO v_receipt;
+  FOR v_item IN SELECT value FROM jsonb_array_elements(v_eligible) LOOP
+    v_provider:=v_item->>'provider'; v_run:=(v_item->>'runId')::uuid; v_reservation:=(v_item->>'reservationId')::uuid;
+    v_consent:=jsonb_populate_record(NULL::postona_ai.consents_v2,v_consents->v_provider);
+    v_sha:=encode(sha256(convert_to(v_item->>'body','UTF8')),'hex');
+    INSERT INTO postona_ai.runs_v2(id,user_id,brand_id,receipt_id,provider,consent_id,consent_generation,settings_version,social_account_id,
+      credential_generation,intent_sha256,body,body_sha256,reservation_id,saved_xid)
+    VALUES(v_run,p_user,p_brand,v_receipt,v_provider,v_consent.id,v_consent.consent_generation,v_consent.settings_version,v_consent.social_account_id,
+      v_consent.credential_generation,v_item->>'intentSha256',v_item->>'body',v_sha,v_reservation,v_xid);
+    v_runs:=v_runs||jsonb_build_array(jsonb_build_object('provider',v_provider,'runId',v_run,'reservationId',v_reservation,'bodySha256',v_sha));
+  END LOOP;
+  -- L7: owner-side insert validates and binds each row. A refusal throws to
+  -- rollback the whole receipt/run/reservation group (never partial writes).
+  FOR v_item IN SELECT value FROM jsonb_array_elements(v_eligible) LOOP
+    v_provider:=v_item->>'provider';
+    v_consent:=jsonb_populate_record(NULL::postona_ai.consents_v2,v_consents->v_provider);
+    PERFORM postona_ai.insert_reservation_v2(p_user,p_brand,v_provider,v_consent.social_account_id,(v_item->>'runId')::uuid,
+      (v_item->>'reservationId')::uuid,p_slot_at,v_item->>'body',v_account.lifecycle_version);
+  END LOOP;
+  -- L9: only after all reservations are inserted. Revalidate the exact
+  -- generation under its own row lock; rollback all writes on any change.
+  FOR v_item IN SELECT value FROM jsonb_array_elements(v_eligible) LOOP
+    v_provider:=v_item->>'provider';
+    v_consent:=jsonb_populate_record(NULL::postona_ai.consents_v2,v_consents->v_provider);
+    IF NOT postona_ai.social_account_share_lock_v2(p_brand,v_provider,v_consent.social_account_id) THEN
+      v_reason:='ACCOUNT_NOT_CONNECTED'; RAISE SQLSTATE 'P2203'; END IF;
+    IF v_provider='x' THEN v_generation:=postona_x_resv.x_credential_generation(v_consent.social_account_id);
+      IF NOT postona_x_resv.g4_x_account_verified(p_user,v_consent.social_account_id) THEN v_reason:='ACCOUNT_NOT_CONNECTED'; RAISE SQLSTATE 'P2203'; END IF;
+    ELSE v_generation:=postona_threads_resv.threads_credential_generation(v_consent.social_account_id);
+      IF NOT postona_threads_resv.g4_threads_account_verified(p_user,v_consent.social_account_id) THEN v_reason:='ACCOUNT_NOT_CONNECTED'; RAISE SQLSTATE 'P2203'; END IF;
+    END IF;
+    IF v_generation IS DISTINCT FROM v_consent.credential_generation THEN v_reason:='CONSENT_GENERATION_MISMATCH'; RAISE SQLSTATE 'P2203'; END IF;
+  END LOOP;
+  RETURN jsonb_build_object('code','ok','receiptId',v_receipt,'savedXid',v_xid::text,'runs',v_runs,'skipped',v_skipped);
+EXCEPTION WHEN SQLSTATE 'P2203' THEN RETURN jsonb_build_object('code',v_reason);
+END;
+$$;
+REVOKE ALL ON FUNCTION postona_ai.save_internal_v2(uuid,text,timestamptz,jsonb,xid8) FROM PUBLIC,anon,authenticated,service_role;
+ALTER FUNCTION postona_ai.save_internal_v2(uuid,text,timestamptz,jsonb,xid8) OWNER TO postona_ai_g5_owner;
+
+CREATE FUNCTION postona_ai.generate_save_v2(p_user uuid,p_brand text,p_slot_at timestamptz,p_items jsonb)
+RETURNS jsonb LANGUAGE sql SECURITY DEFINER SET search_path = '' SET lock_timeout = '3s' AS $$
+  SELECT postona_ai.save_internal_v2(p_user,p_brand,p_slot_at,p_items,NULL);
+$$;
+REVOKE ALL ON FUNCTION postona_ai.generate_save_v2(uuid,text,timestamptz,jsonb) FROM PUBLIC,anon,authenticated,service_role;
+ALTER FUNCTION postona_ai.generate_save_v2(uuid,text,timestamptz,jsonb) OWNER TO postona_ai_g5_owner;
+
+CREATE FUNCTION postona_ai.generate_save_retry_v2(p_user uuid,p_brand text,p_slot_at timestamptz,p_items jsonb,p_retry_of_xid xid8)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' SET lock_timeout = '3s' AS $$
+BEGIN
+  IF p_retry_of_xid IS NULL OR pg_xact_status(p_retry_of_xid) IS DISTINCT FROM 'aborted' THEN
+    RETURN jsonb_build_object('code','RETRY_NOT_ABORTED'); END IF;
+  RETURN postona_ai.save_internal_v2(p_user,p_brand,p_slot_at,p_items,p_retry_of_xid);
+END;
+$$;
+REVOKE ALL ON FUNCTION postona_ai.generate_save_retry_v2(uuid,text,timestamptz,jsonb,xid8) FROM PUBLIC,anon,authenticated,service_role;
+ALTER FUNCTION postona_ai.generate_save_retry_v2(uuid,text,timestamptz,jsonb,xid8) OWNER TO postona_ai_g5_owner;
+
 REVOKE CREATE ON SCHEMA postona_ai FROM postona_ai_g5_owner;
 REVOKE SET OPTION FOR postona_ai_g5_owner FROM CURRENT_USER;
 COMMIT;
