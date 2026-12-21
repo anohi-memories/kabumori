@@ -1,0 +1,17 @@
+{
+  "runtime_roles": ["m3_worker", "m3_other"],
+  "owner_roles": ["m3_owner"],
+  "grants": [
+    ["anon", "function", "auth.jwt()", "EXECUTE"],
+    ["anon", "function", "auth.uid()", "EXECUTE"],
+    ["authenticated", "function", "auth.jwt()", "EXECUTE"],
+    ["authenticated", "function", "auth.uid()", "EXECUTE"],
+    ["service_role", "function", "auth.jwt()", "EXECUTE"],
+    ["service_role", "function", "auth.uid()", "EXECUTE"],
+    ["m3_worker", "function", "m3.read_value()", "EXECUTE"],
+    ["m3_worker", "table", "m3.items", "SELECT"],
+    ["m3_worker", "table", "m3.items", "UPDATE"],
+    ["m3_other", "table", "m3.items", "SELECT"],
+    ["m3_other", "table", "m3.items", "UPDATE"]
+  ]
+}

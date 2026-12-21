@@ -1,0 +1,1 @@
+GRANT m3_owner TO m3_worker WITH INHERIT FALSE, SET FALSE;
