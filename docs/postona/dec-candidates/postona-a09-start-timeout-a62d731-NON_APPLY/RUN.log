@@ -1,0 +1,10 @@
+Check supabase/candidates/postona_ai_personal_save/personal-daily-a09-start-timeout-second-call.NON_APPLY_test.ts
+running 1 test from ./supabase/candidates/postona_ai_personal_save/personal-daily-a09-start-timeout-second-call.NON_APPLY_test.ts
+same reservation after a start COMMIT timeout never dispatches on the fixed refusal ABI ...
+------- output -------
+{"first":"unknown","second":"refused","secondStartQueries":1,"secondCommitAttempts":0,"additionalCommittedStartsInFixture":0,"mockSends":0,"b432ScheduledSelection":"NOT_CONNECTED","quotaDebitInDatabase":"NOT_RUN"}
+----- output end -----
+same reservation after a start COMMIT timeout never dispatches on the fixed refusal ABI ... ok (1ms)
+
+ok | 1 passed | 0 failed (2ms)
+
