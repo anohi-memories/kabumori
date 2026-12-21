@@ -1,0 +1,56 @@
+Offline checks of the independent NON_APPLY P2 candidate. ecpg covers outer SQL only.
+
+parser-version
+/opt/homebrew/bin/ecpg --version
+exit=0
+ecpg (PostgreSQL) 17.11 (Homebrew)
+
+authorization-verifier
+python3 -B verify_g5_forward12.py --git-store <PINNED_GIT_STORE> --b-overlay ../verified-inputs/B-OVERLAY.REFERENCE.json --ecpg /opt/homebrew/bin/ecpg
+exit=0
+stdout stored in evidence/AUTH-VERIFIER.json
+
+daily-dependencies-verifier
+python3 -B verify_g5_forward12_daily_dependencies.py --archive-dir /Users/Shared/autoreview/inbox --b-overlay ../verified-inputs/B-OVERLAY.REFERENCE.json
+exit=0
+stdout stored in evidence/DAILY-VERIFIER.json
+
+writer-prefix-verifier
+python3 -B g5_writer_prefix_evidence.py --git-store <PINNED_GIT_STORE> --raw-dir ../verified-inputs
+exit=0
+stdout stored in G5-WRITER-PREFIX.NON_APPLY.json
+
+raw-pin-negative-controls
+python3 -B test_g5_writer_source_pins.py --git-store <PINNED_GIT_STORE> --raw-dir ../verified-inputs
+exit=0
+stdout stored in evidence/WRITER-NEGATIVES.json
+
+unit-and-model
+python3 -B -m unittest -v test_verify_g5_forward12 test_g5_writer_order_model
+exit=0
+
+test_adapter_rejects_read_before_locks (test_verify_g5_forward12.Forward12ReviewTests) ... ok
+test_body_hash_detects_behavior_preserving_text_change (test_verify_g5_forward12.Forward12ReviewTests) ... ok
+test_changed_bytes_reject_even_if_only_comment_changes (test_verify_g5_forward12.Forward12ReviewTests) ... ok
+test_declaration_rejects_stable_wrong_return_type_and_search_path (test_verify_g5_forward12.Forward12ReviewTests) ... ok
+test_elevating_the_adapter_is_rejected (test_verify_g5_forward12.Forward12ReviewTests) ... ok
+test_erasing_hard_refusal_or_committing_is_rejected (test_verify_g5_forward12.Forward12ReviewTests) ... ok
+test_missing_verdict_and_added_capacity_access_are_rejected (test_verify_g5_forward12.Forward12ReviewTests) ... ok
+test_postflight_rejects_missing_attributes_or_catalog_body_pin (test_verify_g5_forward12.Forward12ReviewTests) ... ok
+test_confirmation_updates_pointer_before_waiting_reservation (test_g5_writer_order_model.TestG5WriterOrder) ... ok
+test_confirmation_waiting_behind_off_does_not_restore_consent (test_g5_writer_order_model.TestG5WriterOrder) ... ok
+test_live_bound_reservation_can_start_once_in_model (test_g5_writer_order_model.TestG5WriterOrder) ... ok
+test_reservation_first_then_common_stop_blocks_new_start (test_g5_writer_order_model.TestG5WriterOrder) ... ok
+test_reservation_first_then_off_preserves_reservation_and_blocks_start (test_g5_writer_order_model.TestG5WriterOrder) ... ok
+test_revocation_commits_before_waiting_reservation (test_g5_writer_order_model.TestG5WriterOrder) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 0.101s
+
+OK
+
+Independent archived-source baseline stable regression reproduction
+git archive d4b9cf5d4daeef03772f073c183bc63449f51634 -> a new temporary directory
+python3 -B -c: mutate the adapter VOLATILE declaration to STABLE and call archived check_adapter
+exit=0
+REPRODUCED: archived baseline accepted the STABLE declaration

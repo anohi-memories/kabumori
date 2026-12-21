@@ -1,0 +1,117 @@
+{
+  "approval_request_ready": false,
+  "authorizes_execution": false,
+  "decision": "HOLD_NON_APPLY",
+  "first_missing_original_in_checked_scope": "section6/x-atomic/B/forward/owner-handoff/07-g5-connect",
+  "manifest_sha256": "8171ce7a1a39711db16ba6444fecc9110ac9da98b3a6e66fdf23637766ec3139",
+  "manifest_source_head": "dda191f120ee0f3dda1543e6be57b4d5281f0b08",
+  "materialized_review_commit": "dccb7988b10d566f36527d55d202fa77b3ec6d21",
+  "observations": {
+    "section6/x-atomic/B/forward/atomic-final/12-g5-orchestrate": {
+      "original_blob_expected": "f2a6374c504822c790406c2e01e557eefc36dff9",
+      "original_bytes_expected": 20190,
+      "original_status": "NOT_RUN_PROJECTION_ONLY",
+      "owner_lane": "g5",
+      "projected_body_sha256": "f88aba1c6cf108a866eda3b91f0cc33460b55565f0db17945e38831095ae7f69",
+      "projection_file_bytes": 20188,
+      "projection_file_sha256": "9eb03f5e917bf7ff8f2dede7f4dce8cfbf341dea3b86b148552afc4b701fa84f",
+      "prospective_predecessor": "section6/x-atomic/B/forward/atomic-final/11-common-cleanup",
+      "required_prosrc_sha256": "688e84cc9e47da5165e7d59a8dcd7178f46a25bb836408c90920b6d11d44c906",
+      "resulting_prosrc_sha256": "73c82aace742cadb189fd6f25e38a5e2b5aa90e24948e19a381093c502326630",
+      "review_source": {
+        "blob": "f2a6374c504822c790406c2e01e557eefc36dff9",
+        "head": "8dfc228c62e9f00fdb51469f6e14b05c15a48ff7",
+        "path": "checks/x-atomic-issue/atomic-final/sql/12-g5-orchestrate.NON_APPLY.sql",
+        "reviewed_predecessor": {
+          "blob": "76e0000207fdd56bad93fbf93d5d8775978bc010",
+          "head": "34b8a28ff0e235bf130d5e93de9b81ef38e3a0d1",
+          "path": "checks/x-atomic-issue/atomic-final/sql/12-g5-orchestrate.NON_APPLY.sql",
+          "sha256": "de387e22858df6de901881757171f9adc1b2247b6bc7a55d3bb3b76837d19fb1"
+        },
+        "sha256": "ff89cbdacb118e256d4f06a4b23f5d8fbb1596186e9d9c3419b36e1bf49449c6"
+      }
+    },
+    "section6/x-atomic/B/forward/owner-handoff/07-g5-connect": {
+      "original_blob_expected": "c3faad57fa91da3811a1a089f0335d30803b9a45",
+      "original_bytes_expected": 19084,
+      "original_status": "NOT_RUN_PROJECTION_ONLY",
+      "owner_lane": "g5",
+      "projected_body_sha256": "57f25c5e3a30e39c922575e4c434dd2f240832dcc072513850ec96796bead828",
+      "projection_file_bytes": 19082,
+      "projection_file_sha256": "cee9afa32de475e5a4257ca8626d794910956316fff63cca08fcd0e349298887",
+      "prospective_predecessor": "section6/x-atomic/B/forward/owner-handoff/06-common-lock",
+      "required_prosrc_sha256": "318f8b1178c6e9bdaf4ae4dd18fa6968c3de2cba02190432fd9509571d682673",
+      "resulting_prosrc_sha256": "688e84cc9e47da5165e7d59a8dcd7178f46a25bb836408c90920b6d11d44c906",
+      "review_source": {
+        "blob": "c3faad57fa91da3811a1a089f0335d30803b9a45",
+        "head": "8dfc228c62e9f00fdb51469f6e14b05c15a48ff7",
+        "path": "checks/x-atomic-issue/owner-handoff/sql/07-g5-connect.NON_APPLY.sql",
+        "reviewed_predecessor": {
+          "blob": "0dde6bae2803fea819775cf1f1f18a4da9636dfe",
+          "head": "34b8a28ff0e235bf130d5e93de9b81ef38e3a0d1",
+          "path": "checks/x-atomic-issue/owner-handoff/sql/07-g5-connect.NON_APPLY.sql",
+          "sha256": "44c86bc93e13b501e60f45047fe9863c6ad46faec123d703cab47fde4a5c51d1"
+        },
+        "sha256": "219cd457bb0837b201a2ecd28ad5983bf65a9941f0191dd297dadf2ca5bc1688"
+      }
+    },
+    "section6/x-atomic/B/reverse/atomic-final/98b-g5-orchestration-restore": {
+      "original_blob_expected": "46ba064c4777d22ab3fbd46db0a867dd2da55c06",
+      "original_bytes_expected": 38600,
+      "original_status": "NOT_RUN_PROJECTION_ONLY",
+      "owner_lane": "g5",
+      "projected_body_sha256": "57f25c5e3a30e39c922575e4c434dd2f240832dcc072513850ec96796bead828",
+      "projection_file_bytes": 38595,
+      "projection_file_sha256": "fb95e4344ac33def4827157e6b84fee8989cae52e6093f66bc84c45264fc9f85",
+      "prospective_predecessor": "section6/x-atomic/B/reverse/atomic-final/98a-g3-invoker-restore",
+      "required_prosrc_sha256": "73c82aace742cadb189fd6f25e38a5e2b5aa90e24948e19a381093c502326630",
+      "resulting_prosrc_sha256": "688e84cc9e47da5165e7d59a8dcd7178f46a25bb836408c90920b6d11d44c906",
+      "review_source": {
+        "approved": false,
+        "from_head": "fa95d5dc14913e2846f734eea143824cd286bd16",
+        "path": "checks/joint-ab/section6/x-atomic-candidate/b-reverse/98b-g5-orchestration-restore.NON_APPLY.sql",
+        "predecessor": "section6/x-atomic/B/reverse/atomic-final/98a-g3-invoker-restore",
+        "predecessor_review_sha256": "4af9f6665a01803037d842f83bde89a435e9757338c84911ebadd34ffee913ad",
+        "sha256": "183ba80fc0986972a10d3b23b1ae14508a838eac57fd79dada038e048fd403ac",
+        "template_head": "8dfc228c62e9f00fdb51469f6e14b05c15a48ff7"
+      }
+    },
+    "section6/x-atomic/B/reverse/owner-handoff/93-g5-restore": {
+      "original_blob_expected": "be5250c4fc9fca69b9eab55e1a3d98385e14f66d",
+      "original_bytes_expected": 31540,
+      "original_status": "NOT_RUN_PROJECTION_ONLY",
+      "owner_lane": "g5",
+      "projected_body_sha256": "e94cfeb9fd265e225c011b26c1c93acb13578d312538fe49f528661957b02c84",
+      "projection_file_bytes": 31535,
+      "projection_file_sha256": "7b69eb693430bddec14e10016e3066f1a298b7651566489520450250f58e8ae5",
+      "prospective_predecessor": "section6/x-atomic/B/reverse/atomic-final/98e-g5-bind-reverse",
+      "required_prosrc_sha256": "688e84cc9e47da5165e7d59a8dcd7178f46a25bb836408c90920b6d11d44c906",
+      "resulting_prosrc_sha256": "318f8b1178c6e9bdaf4ae4dd18fa6968c3de2cba02190432fd9509571d682673",
+      "review_source": {
+        "approved": false,
+        "from_head": "fa95d5dc14913e2846f734eea143824cd286bd16",
+        "path": "checks/joint-ab/section6/x-atomic-candidate/b-reverse/93-g5-restore.NON_APPLY.sql",
+        "predecessor": "section6/x-atomic/B/reverse/atomic-final/98e-g5-bind-reverse",
+        "predecessor_review_sha256": "f4e8cfbec7779ddb17cf25d8f8d268ee0a6a9a1ae5b011685e10a8608374b4a4",
+        "sha256": "b4b5c20ea39bc46dfb38c528bb261bc36cbe5086064c52b43d320ecc4bfc41ab",
+        "template_head": "8dfc228c62e9f00fdb51469f6e14b05c15a48ff7"
+      }
+    }
+  },
+  "physical_pg17": "NOT_RUN",
+  "restored_07_projection_body_equals_98b_output": true,
+  "verified_projected_dependencies": [
+    "07 forward -> 12 forward",
+    "98b rollback -> 93 rollback"
+  ],
+  "verified_projected_pairs": [
+    [
+      "section6/x-atomic/B/forward/owner-handoff/07-g5-connect",
+      "section6/x-atomic/B/reverse/owner-handoff/93-g5-restore"
+    ],
+    [
+      "section6/x-atomic/B/forward/atomic-final/12-g5-orchestrate",
+      "section6/x-atomic/B/reverse/atomic-final/98b-g5-orchestration-restore"
+    ]
+  ]
+}

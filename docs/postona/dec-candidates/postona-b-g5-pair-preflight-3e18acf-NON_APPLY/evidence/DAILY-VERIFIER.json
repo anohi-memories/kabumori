@@ -1,0 +1,79 @@
+{
+  "a_issuer_observer_body_sha256": {
+    "postona_ai_daily_consent_observe_v5": "e88a55c70fa3aa49c24ccf55aa534f90298b0f53e979bc4ba279cb0325f80c0a",
+    "postona_ai_pg17_a09_locked": "a2cda75ff4b32494f226e0dc379d635a0708beac5ebea0375a694edbb9c321ca",
+    "postona_ai_pg17_a09_observe_live": "003f7ec69c066c513cc2d18f29144648838bc27fe987cf9fd98b4396e0c9fc88"
+  },
+  "archive_sha256": {
+    "postona-72932b37-cold-review-NON_APPLY.tar.gz": "9f18306d0dc2aa7005dc7e2dd6e25a58c84190c35bb7e00f9e4a5aea51ae6856",
+    "postona-a09-dccb7988-rereview-NON_APPLY.tar.gz": "994075207d4d76e7a83164de9b1a2d2898b80d66ad07b126f634e462d872250f",
+    "postona-section6-a63cc16-NON_APPLY.tar.gz": "fbaee3ef28f0701f36645c52088bbd7a41f87e322cbff0052e73e6651b7d6fef"
+  },
+  "archived_authorization_reference": "11e20c5cb5dc5a33c86a78b55e45bbcda185e27e",
+  "authorizes_execution": false,
+  "b_overlay_sha256": "8171ce7a1a39711db16ba6444fecc9110ac9da98b3a6e66fdf23637766ec3139",
+  "candidate_sql_sha256": "f251dff0f3b63f2c9272cdb5eb2ddaecf157a7f06bbba62b41ed6bbfb5ead0a4",
+  "consent_confirm_v5_body_sha256": "c68473c5aec4c0772897d35bc5934bfa267ce442558bbc9495f1a28a589eaa76",
+  "daily_transaction_model": "NOT_RUN_NO_ADOPTED_ENTRY",
+  "decision": "HOLD_NON_APPLY",
+  "missing_installation_evidence": [
+    "schedule_evidence",
+    "shared_provider_source",
+    "durable_owner_and_writers",
+    "acl"
+  ],
+  "negative_static_controls_rejected": [
+    "settings_off_pointer_retained",
+    "settings_off_without_revocation",
+    "a_observer_skips_settings_off_check",
+    "b_capacity_refusal_removed",
+    "provider_fk_weakening"
+  ],
+  "ordered_checks_scope": "anchors_only_not_exhaustive_lock_proof",
+  "physical_pg17": "NOT_RUN",
+  "raw_source_pins": {
+    "a_fixture": {
+      "blob": "a7755418748934f5aec37bd80b3d4a592b238173",
+      "bytes": 20096,
+      "commit": "e5550f8cab2ea3868acdf2019b77939e8068c61e",
+      "path": "v5-x-fixture-source-forward.NON_APPLY.sql",
+      "sha256": "2bb72294ce009568c29ae09db7abd5fd0040fa6b509f5a2c83fff93cb9c0e6b7"
+    },
+    "c433_link": {
+      "blob": "79a634fef96b61d17f6eee354794985659244287",
+      "bytes": 13934,
+      "commit": "c433b61181e7f0714a4b550150bcf447381ff09f",
+      "path": "checks/g5-generation-provider-link/sql/01-g5-forward.NON_APPLY.sql",
+      "sha256": "847303c5ae5cc29c14780803b367b82bac98b7115a50af07ac573531657dddb4"
+    },
+    "capacity": {
+      "blob": "cd940998c019aab401bf87775b45e0b82c9415c4",
+      "bytes": 16873,
+      "commit": "a63cc16472ecf5d4e2a4c9bad84b8558664154b2",
+      "path": "checks/g5-mock-capacity/sql/01-g5-mock-capacity-forward.NON_APPLY.sql",
+      "sha256": "3c7a60a8f6bb02b5c09c131878a59375a4a8f7efe5489dbf31ef24011700df93"
+    },
+    "capacity_b": {
+      "blob": "472244027eaf5fb767f3b3910ba1e8fb23df67ec",
+      "bytes": 17811,
+      "commit": "a63cc16472ecf5d4e2a4c9bad84b8558664154b2",
+      "path": "checks/joint-ab/section6/B/sql/01-g5-capacity-empty-forward.NON_APPLY.sql",
+      "sha256": "592c291acb2628832e774274aef3e73fa2858ac61da9319f0912cf218d68ee15"
+    },
+    "durable_confirm_v5": {
+      "blob": "6b4307c3b3f7f04d174ac5bc5fc2c51f57b5c725",
+      "bytes": 20385,
+      "commit": "e5550f8cab2ea3868acdf2019b77939e8068c61e",
+      "path": "consent-v5-forward.NON_APPLY.sql",
+      "sha256": "65f7ccfa86bac3f10c5b887b7a0e4ab54e68a91b0977b0a30b4b0fc4a2826aff"
+    },
+    "durable_scope_ddl": {
+      "blob": "3db0ac57201580e8863852b8e982426bfad90c5c",
+      "bytes": 36576,
+      "commit": "e5550f8cab2ea3868acdf2019b77939e8068c61e",
+      "path": "supabase/candidates/postona_ai_personal_save/durable-consent-forward.NON_APPLY.sql",
+      "sha256": "0c5e90daffedf1216e8eca800791674bdcb7986cddf9b9778e21a3a638f818e3"
+    }
+  },
+  "settings_off_body_sha256": "8b9bb148e0d569fde329580b6597954e6d5e63e0101102a49d1a417193287a09"
+}
