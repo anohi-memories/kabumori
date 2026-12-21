@@ -4,7 +4,7 @@
 - Issue #733 / H1-04
 - 基点: `6ddb725c47fda021e2648b265d787a9dcd24eeae` (`origin/main`)
 - ブランチ: `postona/trunk`
-- 状態: 手順A完了、手順B待ち、production NO_GO。
+- 状態: 手順A・B統合完了／最終受入待ち／production NO_GO。以下の手順A記録は当時の判断として保存し、手順Bの結果を各末尾に追記。
 
 ## 直接取り込みPR
 
@@ -30,3 +30,12 @@ GitHub refs/pull/<番号>/head の読み戻しと、git merge-base --is-ancestor
 | #699 | `8ebf3a7b079a79817644a2317139c16cb7465ca4` | #704 |
 
 PR updates/merges/closures: 0.
+
+## 手順B追加系統
+
+| 系統 | HEAD | merge |
+| --- | --- | --- |
+| H5 postona/dec-ui（ローカル候補、PRなし） | 959cd782ab8ecb89d397791b2670b76d196ab6af | dbe48b1e3b886919ad0b9cc94ec904267f3a556a |
+| H2 postona/dec-backend（ローカル候補、PRなし） | db1475d4a595d862ac1086fadfb65e17e0b7a4f7 | 27c155717044fcc1153ed79675ca0bcf86e3913d |
+
+Aの5系統およびBの2系統の固定HEADについてancestor exit=0。直接・祖先PRともクローズ/merge/編集0。最終受入はくろちゃんと総合指令ちゃ。

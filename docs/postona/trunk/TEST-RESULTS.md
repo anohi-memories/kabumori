@@ -4,7 +4,7 @@
 - Issue #733 / H1-04
 - 基点: `6ddb725c47fda021e2648b265d787a9dcd24eeae` (`origin/main`)
 - ブランチ: `postona/trunk`
-- 状態: 手順A完了、手順B待ち、production NO_GO。
+- 状態: 手順A・B統合完了／最終受入待ち／production NO_GO。以下の手順A記録は当時の判断として保存し、手順Bの結果を各末尾に追記。
 
 ## 試験結果
 
@@ -42,3 +42,40 @@
 ### 差分検査
 
 元Draft全体のdiff checkは5ファイルの既存空白診断あり（資料・QA証跡・パッチ）。原本を保全。H1追加差分のdiff checkを別途実施する。追加行から既知の秘密らしい形式を検査して該当0パス、.env・鍵ファイルの追加0。全種類の秘密がないことの証明まではしていない。
+
+## 手順B・最終試験（H4と照合）
+
+H4基準: `postona/baseline` 固定HEAD `b8e384e0cf97a884c0d4cb8019602b7757693549` の `docs/postona/baseline/SUMMARY.md` と6つのBASELINE。関連範囲の全ファイルを列挙し、6HEADの基準リストの和集合に現行の同分類追加テストを加えた。
+
+| 項目 | 結果 |
+| --- | --- |
+| npm ci --offline --ignore-scripts --no-audit --fund=false | PASS |
+| npx --no-install tsc --noEmit | PASS |
+| npm run lint -- --no-cache | PASS |
+| npm test 全1124件 | PASS 1124 / FAIL 0 / SKIP 0 |
+| Deno main 170 files | PASS 1725 / FAIL 3 / SKIP 0 |
+| Deno composition 1 file | PASS 6 / FAIL 0 / SKIP 0 |
+| Deno loopback HTTP 1 file | PASS 10 / FAIL 0 / SKIP 0 |
+| Deno合計 172 files | PASS 1741 / FAIL 3 / SKIP 0 |
+| 新規D5/B9 | 2/2 PASS（main集計内） |
+| 統合による追加失敗 | 0件 |
+
+Denoの実行はルートでH4と同じ no-config/no-check/cached-only/no-lock/node-modules-dir=none、資格情報を引き継がない環境、H4 cacheの専用コピー、worktree読取、allow-run=node（既存workflow検証スクリプトの子Node用）、allow-env、deny-net。compositionだけH4と同じimport map、callbackだけloopback許可かつdeny-env/run。メタAPI・DB・実SNS操作なし。Deno型検査はBでは未実施（Aの既知9エラーは残る）。他製品への完全な回帰、PG17、実機、外部API、SQL実行はNOT_RUN。
+
+### 同名失敗の照合
+
+| file / test | 基準 | 判定 |
+| --- | --- | --- |
+| _shared/ai_provider/isolation_test.ts / Provider scope: the scan is complete: every file read, no symlink, every import followed, no specifier remapping | #703/#697、同一の未解決import | 既存FAIL |
+| 同 / J1 R1b / R1c: code is read as tokens; literals and comments can neither fake nor hide an import | #703/#697、同一の未解決import | 既存FAIL |
+| _shared/brand/ai_lab_event_dedupe_test.ts / (22) cross-brand fingerprint block still stops before X and releases the claim | main含む全6 HEAD、Missing expected rejection | 既存FAIL |
+
+初回main 1721 PASS/7 FAIL（追加4件: ai_lab_engagement_test.ts:98/137/195/213、structured-output/既存prompt互換性）、Node 1122 PASS/2 FAIL（consult-memory-generation.test.mjs: unconfirmed persona、nothing saved）。CONFLICTSに記録した生成器修正後に全件再実行。追加6失敗は解消済み。既存3件の修正は範囲外。
+
+### ログ（Mac内）
+- /private/tmp/h1-m1-b-{npm-ci,tsc,lint,node,node-final}.log
+- /private/tmp/h1-m1-b-{main,composition,main-verified,composition-verified,loopback-final}.log
+- /private/tmp/h1-m1-b-{main-verified,composition-verified,loopback-final}.xml
+- /private/tmp/h1-m1-b-{main,composition,loopback}-files.txt
+
+参照: [CONFLICTS](CONFLICTS.md)。AからBの最終コード差分のdiff check PASS、原本資料・パッチの空白診断13パスを保護。

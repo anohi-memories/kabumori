@@ -4,7 +4,7 @@
 - Issue #733 / H1-04
 - 基点: `6ddb725c47fda021e2648b265d787a9dcd24eeae` (`origin/main`)
 - ブランチ: `postona/trunk`
-- 状態: 手順A完了、手順B待ち、production NO_GO。
+- 状態: 手順A・B統合完了／最終受入待ち／production NO_GO。以下の手順A記録は当時の判断として保存し、手順Bの結果を各末尾に追記。
 
 ## 取り込み元
 
@@ -243,3 +243,31 @@ G4のimporter列挙試験がG3 #704のローカル試験専用twinを検出し�
 | `supabase/tests/fixtures/g6_26_local_edge/postona-post-assist-localtest/index.ts` | 意図あり（共通AI基盤・台帳・gatewayの依存または証跡） | #703 |
 
 Shared paths enumerated: 211.
+
+## 手順Bの衝突解消
+
+#733のREVIEW_AND_GO (comment 7900659094) に従い、起点58a3cc7f、H5 959cd782、H2 db1475d4のHEADが一致することを確認した。H5を先にmerge（31パス、衝突0）。H2はadd/add 6件のみ、全件解消。H2差分410パス（追加403、更新7）。H2のmigrations・管理ファイル・削除0件。
+
+H2原本の基点pinは40件中13一致、27件不一致（[BASE-PINS-MATCH](../dec-candidates/BASE-PINS-MATCH.md)）。日付に依拠せず、G4 #709の既存契約と手動予約の境界を確認した。H2の報告の「H5のreservation-flow.tsが別版」は訂正し、実際は#703版とH2版の差である。H5の当該パス変更0、H2/H5のアプリパス重複0。
+
+分類 (a) AI自動運用の候補はM2へ保留、(b) 手動予約の修正は採用、(c) 判断不能ならtrunkを維持。各ファイルを固定H2とtrunkのblobで比較した。
+
+| ファイル | hunkの分類・判断 | 根拠 |
+| --- | --- | --- |
+| `apps/social-mobile/src/domain/reservation-flow.ts` | (a) AI同意エラー文、synthetic status、daily result/hold/send confirmation、statusラベルの4まとまりを保留。trunk維持 | AI自動予約・合成履歴の追加。手動予約の既存型を維持 |
+| `supabase/functions/_shared/postona_reservations/api.ts` | (a) daily row/DTO欄、synthetic status変換、readOnlyのdaily情報、syntheticHistoryの注入、response mappingという全5群を保留。trunk維持 | 合成owner history専用の契約。M2でAPI/DB一体の判断 |
+| `supabase/functions/_shared/postona_reservations/credential_generation_derivation.ts` | (b) XCredentialAttempt import、port型、実読取へのattempt転送を採用 | #709 X send credentialのattempt契約。既存のSHA-256・単一read・拒否時nullは維持 |
+| `supabase/functions/_shared/postona_reservations/x_bound_delivery.ts` | (b) 説明とreservationId/leaseTokenのcredentialFor引数を採用。(a) OfflineXFinalStart型、分岐型、brokerOwned/release、availability分岐、brokerOwnedのskip、finalStart結果記録分岐を保留 | 通常workerのclaim拘束をG4契約につなぐ準備。synthetic brokerの実行・receipt契約はM2で検討 |
+| `supabase/functions/_shared/postona_reservations/x_credential_generation.ts` | (b) XCredentialAttemptの型（reservation/lease/任意session）とportの任意引数を採用 | G4 #709の固定send attempt shapeに合わせる。既存非接続default・generation形式は維持 |
+| `supabase/functions/postona-x-reservation-worker/http.ts` | (a) OfflineXFinalStart import、offline override、DB URL/secret/tick分岐、store/connection構築分岐、finalStart注入を保留。trunk維持 | synthetic offline laneに関係するhunk一式。既存workerの認可・tick・DB・publisherを維持 |
+
+(c) 判定不能として採用した変更は0。固定H2の元ファイルとアーカイブは消さず、元ブランチのコミットと由来表を維持。#704の各P2に対する実データベースの修正完了判定は未実施。今回はclaim情報の透過と拒否時無送信を2件のテストで確認した。
+
+### 統合試験で判明した意味上の衝突
+
+- `supabase/functions/_shared/brand/brand_post_generator.ts` はGit上で自動mergeされたが、12月スナップショットが既存AI LabのoutputSchemaを落としていたため、4件のDeno試験がFAIL。trunkの任意outputSchema引数・schema prompt・厳密構造化出力requestを復元し、H2のプレビュー素材・事実の根拠制限とURL拒否を併存させた。新しい実API呼出なし。
+- 同ファイルの汎用説明に「確認済み」という語が入ったことで、未保存persona混入を検出するNode試験2件がFAIL。一般的な「文体の見本」に改め、内容を事実の根拠にしない制約を維持。試験の期待値を緩めず既存試験がすべてPASS。
+- `apps/social-mobile/src/domain/schedule-planner.ts` は非衝突のH2版（既存lock-pinned emoji regexの計数変更）を採用。Node全試験でPASS。
+- 手動予約の2回帰試験 D5/B9 を追加し、claim identityが単一G4 readにそのまま渡ること、拒否時のunbound再読取・追加送信が0であることを確認。
+- H2追加の共有 `supabase/functions/_shared/brand/brand_post_generator.ts` は意図あり（POSTONAプレビュー依存、既存AI Labの出力契約も保存）。関連する他製品の回帰確認はOPEN-QUESTIONSへ追加。
+- H2の30 candidateファイルと373資料は非適用資料として保持。migrationsへの追加0。原本の空白等の診断は13ファイルあり、製品コードの差分checkはPASS。
