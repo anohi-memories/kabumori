@@ -1,0 +1,7 @@
+{
+  "target": "g1-consent-history-offline",
+  "env": { "POSTONA_QA_TARGET": "g1-consent-history-offline" },
+  "disposableCopyPackageMain": "./qa/initial-consent/simulator-entry.js",
+  "disposableCopyMetroConfig": "module.exports = require('./qa/initial-consent/metro.config.cjs');",
+  "runtime": "embedded JavaScript bundle only; no Metro server, production dotenv, credentials or network"
+}
