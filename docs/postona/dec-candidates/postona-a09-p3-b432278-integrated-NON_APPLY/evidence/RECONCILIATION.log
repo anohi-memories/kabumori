@@ -1,0 +1,21 @@
+Check checks/a09-x-late-success/reconciliation_test.ts
+running 16 tests from ./checks/a09-x-late-success/reconciliation_test.ts
+G4 historical proof after stop appends once, keeping the original unknown and reservation ID ... ok (1ms)
+unsent and conflicting post evidence are quarantined without overwriting ... ok (5ms)
+candidate ordinary completion and reconciliation serialize on the same historical pair ... ok (270µs)
+unknown ACK uses one independent G3 read and never invokes either writer again ... ok (543µs)
+P3(d) new quarantined lost COMMIT ACK accepts only the exact independent write ... ok (448µs)
+unmatched proof, wrong reader, missing start or changed deadline follow fail-closed boundary ... ok (163µs)
+review 7579335170: an older receipt cannot turn an ordinary error into acceptance ... ok (268µs)
+definitive refusal, a mismatched result, and an invalid transaction witness do not read ... ok (253µs)
+P3(b) canonical DB readback resolves a committed write with differently cased UUID evidence ... ok (85µs)
+P3(b) normalizes all proven UUID spellings and does not append again ... ok (138µs)
+P3(b) ambiguous UUIDs and out-of-range or differing epochs never append or send ... ok (220µs)
+P3 committed without a resolution stays unknown and never retries ... ok (160µs)
+P3 a thrown independent G3 readback leaves this commit unknown without retry ... ok (64µs)
+P3 an asynchronously rejected common transaction does not recover or replay ... ok (52µs)
+losing a no-write replay reply never recovers an older accepted receipt as a new write ... ok (91µs)
+the G3 row alone reconstructs all capture evidence and preserves microseconds ... ok (146µs)
+
+ok | 16 passed | 0 failed (11ms)
+

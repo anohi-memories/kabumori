@@ -1,0 +1,2 @@
+M	checks/a09-x-late-success/sql/03-g3-journal.NON_APPLY.sql
+A	checks/a09-x-late-success/test_write_xid_contract.py

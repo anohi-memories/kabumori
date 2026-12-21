@@ -1,0 +1,26 @@
+postona-a09-x-late-success-5969295-rereview-NON_APPLY.tar.gz SHA-256 ab25eb1b77169cb59bbb31985de4c89c959484b70452a6f360c67b11380a6de8; members verified 18
+postona-a09-p3-resolution-2a43172-NON_APPLY.tar.gz SHA-256 cdafa1a687ef90594df3c77287f0823eb05742c59522262f5fb0db23489f5211; members verified 8
+postona-a09-p3-write-xid-ccf7b2b-NON_APPLY.tar.gz SHA-256 9a2bbbe59afbb0d281be20043a409257e4daa017c6c4bb65fe2b89fc787bdaf9; members verified 8
+postona-a09-p3-quarantine-ack-7661f04-NON_APPLY.tar.gz SHA-256 9afde792b60779e2c56e784b432f0d8ec0bc33d21d62fe8b6d91d714ded4b401; members verified 8
+postona-a09-daily-ledger-3f2c34f7-review-NON_APPLY.tar.gz SHA-256 0fe69335cfb1d02aa8f3d536437e55ecb0bb6b2df066a443e4f2a3bba4597c02
+Common Stop source 3f2c34f784674dc1665b533379cce51f01055a38:supabase/candidates/postona_ai_personal_save/daily-a09-common-ledger-forward.NON_APPLY.sql; blob 3afccc32ce0fb5577365b8e5c162e200793bb3e0; SHA-256 c1cf0d82ff9cf05409b5352d9a2288aa3aa9de3e8e5019bd06f8e6a24f5b006d
+Common Stop daily_ai_starts.stop_epoch: bigint NOT NULL CHECK (stop_epoch >= 0)
+Restored HEAD 7661f04d2d625515cdb6ee5adb896dece6cf5cf5
+tree 8159991df3b68c21d714183b2ab5b66662e9fec8
+All 7661f04 tracked files match the four archive inputs.
+cc85c5a7d6d35d3401fbe8822ca87d928e20c3c8f3d5f4373964574ac531669c  checks/a09-x-late-success/sql/03-g3-journal.NON_APPLY.sql
+9:  attempt_id uuid NOT NULL,
+10:  permit_id uuid NOT NULL,
+11:  reservation_id uuid NOT NULL,
+13:  owner_id uuid NOT NULL,
+17:  run_id uuid NOT NULL,
+18:  occurrence_id uuid NOT NULL,
+19:  consent_id uuid NOT NULL,
+21:  stop_instance_id uuid NOT NULL,
+22:  start_epoch bigint NOT NULL,
+24:  save_lifecycle_version bigint NOT NULL,
+27:  started_at_us bigint NOT NULL CHECK (started_at_us > 0),
+28:  closes_before_us bigint NOT NULL,
+29:  evidence_id uuid NOT NULL,
+30:  capture_id uuid NOT NULL,
+33:  response_received_us bigint NOT NULL,
