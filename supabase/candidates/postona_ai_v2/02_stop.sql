@@ -88,8 +88,8 @@ BEGIN
     RETURN jsonb_build_object('code','INVALID_ARGUMENT');
   END IF;
   IF v_user IS NULL THEN RETURN jsonb_build_object('code','NOT_OWNER'); END IF;
-  v_account := private.account_lifecycle_lock(v_user, false);
-  IF v_account.user_id IS NULL OR private.account_lifecycle_brand_owner(p_brand) IS DISTINCT FROM v_user THEN RETURN jsonb_build_object('code','NOT_OWNER'); END IF;
+  v_account := postona_ai.lifecycle_lock_v2(v_user);
+  IF v_account.user_id IS NULL OR postona_ai.brand_owner_v2(p_brand) IS DISTINCT FROM v_user THEN RETURN jsonb_build_object('code','NOT_OWNER'); END IF;
   -- An account that is no longer active may stop, but cannot resume.
   IF NOT p_stopped AND v_account.status IS DISTINCT FROM 'active' THEN
     RETURN jsonb_build_object('code','ACCOUNT_NOT_ACTIVE');

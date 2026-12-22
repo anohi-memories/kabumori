@@ -1,13 +1,14 @@
 # POSTONA AI DB v2 candidate — NON-APPLY
 
-Local H2 M2-core and M2e candidate for design v2.4, §13.8. M2-core at 3cfb98a4 was accepted; the M2e changes add the shared X daily cap to the two existing manual posting entrypoints. The seven up and matching down SQL files implement the synthetic W-IR12 contract. M2f (real credential source) remains separate; the source in this candidate always refuses. No shared or production use is authorized.
+Local H2 M2-core, M2e and M2f source candidates for design v2.5 §13.9. M2e adds the shared X daily cap. M2f fixes the private ACL, Threads readiness and RLS compatibility and adds a guarded credential source candidate in 08. No shared or production use is authorized.
 
-For the H2 functional + independent M2e ACL + rollback entrypoint, use the reviewed, committed H3 worktree:
+Use the committed H3 worktree with either world:
 
 ```sh
-./run-harness.sh /Users/yuya/Developer/postona-m2-tests
+./run-harness.sh /Users/yuya/Developer/postona-m2-tests W-IR12
+./run-harness.sh /Users/yuya/Developer/postona-m2-tests W-G4
 ```
 
-The harness uses a new PG17 cluster, Unix socket only, and cleans its own cluster. The manifest determines the prerequisite order; no prerequisite files are altered. See `docs/postona/m2-core/{IMPLEMENTATION,TEST-RESULTS,OPEN-QUESTIONS}.md`.
+W-IR12 applies 01–07 and runs the existing six functional suites. W-G4 applies 01–08 with the existing G4/G3 verdicts, synthetic credentials and dedicated functional tests. Both run in a new PG17 cluster, Unix socket only, with ACL audit and exact up/down schema/role/database comparison. See `docs/postona/m2f/IMPLEMENTATION.md` and `docs/postona/m2f/TEST-RESULTS.json`.
 
-M2e H2 functional 6/6, legacy SQL suites 7/7, single-post mock tests 14/14, independent M2e ACL contract_complete=true and zero up/down diff. H3's separate concurrency and mutation verification remains pending.
+Independent H3 concurrency and mutation tests are a separate review stage.

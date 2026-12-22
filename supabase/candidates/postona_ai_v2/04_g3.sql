@@ -298,7 +298,7 @@ BEGIN
       WHERE id=v_id AND user_id=v_user AND brand_id=v_brand AND social_account_id=v_social FOR UPDATE;
   END IF;
   IF v_row_run IS DISTINCT FROM p_run_id THEN RETURN jsonb_build_object('code','RESERVATION_NOT_PLANNED'); END IF;
-  IF private.postona_personal_worker_verdict(v_user,v_brand,'x_autopost',v_lifecycle) IS DISTINCT FROM 'active' THEN
+  IF postona_ai.service_verdict_v2(v_user,v_brand,'x_autopost',v_lifecycle) IS DISTINCT FROM 'active' THEN
     RETURN jsonb_build_object('code','SERVICE_NOT_ACTIVE'); END IF;
   SELECT * INTO v_existing FROM postona_ai.daily_starts_v2 WHERE reservation_id=v_id;
   IF FOUND THEN RETURN jsonb_build_object('code','ALREADY_STARTED'); END IF;
@@ -365,7 +365,7 @@ BEGIN
   IF v_start.credential_issued_at IS NOT NULL THEN RETURN jsonb_build_object('code','CREDENTIAL_ALREADY_ISSUED'); END IF;
   IF (v_stop->>'stopped')::boolean IS DISTINCT FROM false OR (v_stop->>'epochAll')::bigint IS DISTINCT FROM v_start.stop_epoch_all
     OR (v_stop->>'epochProvider')::bigint IS DISTINCT FROM v_start.stop_epoch_provider THEN v_code:='STOPPED_AFTER_START';
-  ELSIF private.postona_personal_worker_verdict(v_start.user_id,v_start.brand_id,'x_autopost',v_lifecycle) IS DISTINCT FROM 'active' THEN
+  ELSIF postona_ai.service_verdict_v2(v_start.user_id,v_start.brand_id,'x_autopost',v_lifecycle) IS DISTINCT FROM 'active' THEN
     v_code:='SERVICE_NOT_ACTIVE';
   ELSIF least(v_expires,v_start.lease_expires_at)<clock_timestamp()+interval '25 seconds' THEN v_code:='LEASE_TOO_SHORT';
   END IF;
@@ -381,7 +381,8 @@ RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' SET lock_ti
 DECLARE v_start postona_ai.daily_starts_v2; v_now timestamptz:=clock_timestamp();
 BEGIN
   IF p_code IS NULL OR p_code NOT IN ('ok','STOPPED_AFTER_START','SERVICE_NOT_ACTIVE','LEASE_TOO_SHORT',
-    'CREDENTIAL_GENERATION_CHANGED','ACCOUNT_NOT_CONNECTED','CREDENTIAL_SOURCE_NOT_READY') THEN
+    'CREDENTIAL_GENERATION_CHANGED','ACCOUNT_NOT_CONNECTED','CREDENTIAL_SOURCE_NOT_READY',
+    'PUBLISH_DISABLED','REAUTH_REQUIRED','CREDENTIAL_EXPIRED','CREDENTIAL_BUSY','CREDENTIAL_UNAVAILABLE') THEN
     RETURN jsonb_build_object('code','INVALID_ARGUMENT'); END IF;
   -- G4 must call begin first in the same transaction; L7/L8 remain held.
   SELECT * INTO v_start FROM postona_ai.daily_starts_v2 WHERE reservation_id=p_reservation_id FOR UPDATE;

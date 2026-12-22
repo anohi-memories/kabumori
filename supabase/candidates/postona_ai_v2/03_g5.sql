@@ -111,7 +111,7 @@ DECLARE
 BEGIN
   SELECT * INTO v_run FROM postona_ai.runs_v2 WHERE id=p_run_id;
   IF NOT FOUND THEN RETURN jsonb_build_object('code','RUN_NOT_FOUND'); END IF;
-  v_account:=private.account_lifecycle_lock(v_run.user_id,false);
+  v_account:=postona_ai.lifecycle_lock_v2(v_run.user_id);
   IF v_account.status IS DISTINCT FROM 'active' THEN RETURN jsonb_build_object('code','ACCOUNT_NOT_ACTIVE'); END IF;
   v_stop:=postona_ai.lock_controls_v2(v_run.user_id,v_run.brand_id,v_run.provider,true);
   IF (v_stop->>'stopped')::boolean IS DISTINCT FROM false THEN RETURN jsonb_build_object('code','STOPPED'); END IF;
@@ -166,8 +166,8 @@ BEGIN
     RETURN jsonb_build_object('code','INVALID_SETTINGS');
   END IF;
   IF v_user IS NULL THEN RETURN jsonb_build_object('code','NOT_OWNER'); END IF;
-  v_account:=private.account_lifecycle_lock(v_user,false);
-  IF private.account_lifecycle_brand_owner(p_brand) IS DISTINCT FROM v_user THEN RETURN jsonb_build_object('code','NOT_OWNER'); END IF;
+  v_account:=postona_ai.lifecycle_lock_v2(v_user);
+  IF postona_ai.brand_owner_v2(p_brand) IS DISTINCT FROM v_user THEN RETURN jsonb_build_object('code','NOT_OWNER'); END IF;
   IF v_account.status IS DISTINCT FROM 'active' THEN RETURN jsonb_build_object('code','ACCOUNT_NOT_ACTIVE'); END IF;
   PERFORM postona_ai.initialize_controls_v2(v_user,p_brand);
   PERFORM postona_ai.stop_lock_v2(v_user,p_brand,p_provider);
@@ -211,8 +211,8 @@ DECLARE
 BEGIN
   IF p_provider IS NULL OR p_provider NOT IN ('x','threads') OR p_enabled IS NULL THEN RETURN jsonb_build_object('code','INVALID_ARGUMENT'); END IF;
   IF v_user IS NULL THEN RETURN jsonb_build_object('code','NOT_OWNER'); END IF;
-  v_account:=private.account_lifecycle_lock(v_user,false);
-  IF v_account.user_id IS NULL OR private.account_lifecycle_brand_owner(p_brand) IS DISTINCT FROM v_user
+  v_account:=postona_ai.lifecycle_lock_v2(v_user);
+  IF v_account.user_id IS NULL OR postona_ai.brand_owner_v2(p_brand) IS DISTINCT FROM v_user
     THEN RETURN jsonb_build_object('code','NOT_OWNER'); END IF;
   IF p_enabled AND v_account.status IS DISTINCT FROM 'active' THEN RETURN jsonb_build_object('code','ACCOUNT_NOT_ACTIVE'); END IF;
   PERFORM postona_ai.initialize_controls_v2(v_user,p_brand);
@@ -257,8 +257,8 @@ BEGIN
   IF p_provider IS NULL OR p_provider NOT IN ('x','threads') OR p_terms_sha256 IS NULL OR p_terms_sha256 !~ '^[0-9a-f]{64}$'
     THEN RETURN jsonb_build_object('code','INVALID_ARGUMENT'); END IF;
   IF v_user IS NULL THEN RETURN jsonb_build_object('code','NOT_OWNER'); END IF;
-  v_account:=private.account_lifecycle_lock(v_user,false);
-  IF private.account_lifecycle_brand_owner(p_brand) IS DISTINCT FROM v_user THEN RETURN jsonb_build_object('code','NOT_OWNER'); END IF;
+  v_account:=postona_ai.lifecycle_lock_v2(v_user);
+  IF postona_ai.brand_owner_v2(p_brand) IS DISTINCT FROM v_user THEN RETURN jsonb_build_object('code','NOT_OWNER'); END IF;
   IF v_account.status IS DISTINCT FROM 'active' THEN RETURN jsonb_build_object('code','ACCOUNT_NOT_ACTIVE'); END IF;
   PERFORM postona_ai.initialize_controls_v2(v_user,p_brand);
   v_stop:=postona_ai.stop_lock_v2(v_user,p_brand,p_provider);
@@ -268,8 +268,7 @@ BEGIN
   IF NOT FOUND OR v_settings.settings_version IS DISTINCT FROM p_expected_settings_version THEN
     RETURN jsonb_build_object('code','SETTINGS_VERSION_MISMATCH');
   END IF;
-  SELECT id INTO v_social FROM public.social_accounts WHERE brand_id=p_brand AND platform=p_provider
-    AND (v_settings.social_account_id IS NULL OR id=v_settings.social_account_id);
+  v_social:=postona_ai.social_account_find_v2(p_brand,p_provider,v_settings.social_account_id);
   IF v_social IS NULL OR NOT postona_ai.social_account_share_lock_v2(p_brand,p_provider,v_social) THEN
     RETURN jsonb_build_object('code','ACCOUNT_NOT_CONNECTED');
   END IF;
@@ -282,8 +281,7 @@ BEGIN
     IF NOT postona_threads_resv.g4_threads_account_verified(v_user,v_social) THEN RETURN jsonb_build_object('code','ACCOUNT_NOT_CONNECTED'); END IF;
   END IF;
   IF v_generation IS NULL OR v_generation !~ '^[0-9a-f]{64}$'
-    OR NOT EXISTS(SELECT 1 FROM public.social_accounts WHERE id=v_social AND connection_status='identity_verified'
-       AND verified_at IS NOT NULL AND platform_user_id IS NOT NULL AND publish_enabled AND last_connection_error_code IS NULL)
+    OR NOT postona_ai.social_account_ready_v2(p_brand,p_provider,v_social)
     THEN RETURN jsonb_build_object('code','ACCOUNT_NOT_CONNECTED'); END IF;
   SELECT coalesce(max(consent_generation),0)+1 INTO v_next FROM postona_ai.consents_v2
     WHERE user_id=v_user AND brand_id=p_brand AND provider=p_provider;
@@ -362,9 +360,9 @@ BEGIN
   END LOOP;
   IF (SELECT count(DISTINCT value->>'provider') FROM jsonb_array_elements(p_items))<>jsonb_array_length(p_items) THEN
     RETURN jsonb_build_object('code','INVALID_ARGUMENT'); END IF;
-  v_account:=private.account_lifecycle_lock(p_user,false);
+  v_account:=postona_ai.lifecycle_lock_v2(p_user);
   IF v_account.status IS DISTINCT FROM 'active' THEN RETURN jsonb_build_object('code','ACCOUNT_NOT_ACTIVE'); END IF;
-  IF private.postona_personal_worker_verdict(p_user,p_brand,'x_autopost',v_account.lifecycle_version) IS DISTINCT FROM 'active' THEN
+  IF postona_ai.service_verdict_v2(p_user,p_brand,'x_autopost',v_account.lifecycle_version) IS DISTINCT FROM 'active' THEN
     RETURN jsonb_build_object('code','SERVICE_NOT_ACTIVE'); END IF;
   -- L2: take all requested scopes in the global provider order first.
   FOR v_provider IN SELECT value->>'provider' FROM jsonb_array_elements(p_items) ORDER BY CASE value->>'provider' WHEN 'x' THEN 0 ELSE 1 END LOOP
@@ -402,8 +400,7 @@ BEGIN
         v_generation:=postona_threads_resv.threads_credential_generation(v_consent.social_account_id);
         IF postona_threads_resv.g4_threads_account_verified(p_user,v_consent.social_account_id) IS DISTINCT FROM true THEN v_reason:='ACCOUNT_NOT_CONNECTED'; END IF;
       END IF;
-      IF NOT EXISTS(SELECT 1 FROM public.social_accounts WHERE id=v_consent.social_account_id AND brand_id=p_brand AND platform=v_provider
-        AND connection_status='identity_verified' AND verified_at IS NOT NULL AND platform_user_id IS NOT NULL AND publish_enabled AND last_connection_error_code IS NULL) THEN
+      IF NOT postona_ai.social_account_ready_v2(p_brand,v_provider,v_consent.social_account_id) THEN
         v_reason:='ACCOUNT_NOT_CONNECTED';
       ELSIF v_generation IS DISTINCT FROM v_consent.credential_generation THEN v_reason:='CONSENT_GENERATION_MISMATCH'; END IF;
     END IF;
@@ -453,9 +450,7 @@ BEGIN
     ELSE v_generation:=postona_threads_resv.threads_credential_generation(v_consent.social_account_id);
       IF postona_threads_resv.g4_threads_account_verified(p_user,v_consent.social_account_id) IS DISTINCT FROM true THEN RAISE SQLSTATE 'P2203'; END IF;
     END IF;
-    IF v_generation IS DISTINCT FROM v_consent.credential_generation OR NOT EXISTS(
-      SELECT 1 FROM public.social_accounts WHERE id=v_consent.social_account_id AND brand_id=p_brand AND platform=v_provider
-        AND connection_status='identity_verified' AND verified_at IS NOT NULL AND platform_user_id IS NOT NULL AND publish_enabled AND last_connection_error_code IS NULL)
+    IF v_generation IS DISTINCT FROM v_consent.credential_generation OR NOT postona_ai.social_account_ready_v2(p_brand,v_provider,v_consent.social_account_id)
       THEN RAISE SQLSTATE 'P2203'; END IF;
   END LOOP;
   RETURN jsonb_build_object('code','ok','receiptId',v_receipt,'savedXid',v_xid::text,'runs',v_runs,'skipped',v_skipped);
