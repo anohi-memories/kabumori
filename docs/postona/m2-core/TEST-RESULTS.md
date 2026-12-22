@@ -80,3 +80,31 @@ H3の旧起動scriptに `ModuleNotFoundError: No module named 'world'` があっ
 H3のコミット済み期待表 `a10277092e6011599ddd9cf52528ec854d3b2349` を使用。最終の正式監査（run-_x6mih8v）では24関数、個別ACL、owner flags、既存関数の個別EXECUTE、その他の項目でエラーはなく、最後の集合比較だけ失敗。17組の同一OID/roleがextraとmissingの双方に表示される。PostgreSQLのOID JSONは文字列（同じカタログのi1.oidが `"17012"`）。acl.pyのapproved_oidsはintで格納し、actual_pairsでOIDをそのまま照合する。H3が型正規化の必要性を確認し、修正した独立監査で再判定する必要がある。期待表や監査コードはH2から一切変更していない。補助smokeは `contract_complete:false` と明示し、正式監査の代用としない。
 
 すべてのH2新規PG17クラスタについてRESULT.cleanupの停止、data・socket破棄を確認した。対象worktree以外・本番への変更なし。並行・負例はH3の独立試験待ち。
+
+## M2e v2.4 検証
+
+既存受入済みM2-coreからの続行。全ログは `~/Developer/postona-pg17-runs/<run>/RESULT.json`。8件の個別suite（機能6ファイル及び既存回帰7suite）と補助機能再試行を新規Unix socket PG17で実行。H3の独立M2e期待表（8ce89d3a25fc5b0705ebfa7ca898cdd9db497036）による正式ACLについても前後とも `ok=true / contract_complete=true`。
+
+| 内容 | Run | 結果 |
+| --- | --- | --- |
+| 最初の全機能6本 | run-8cu22klx | PASS、差分0 |
+| 最終拒否/権限/failed履歴追加の全6本 | run-mptseyoc | PASS、差分0 |
+| 独立M2e ACL + 全機能6本 | run-gaa8unbu | 全段 PASS、contract_complete=true、差分0 |
+| 最終 run-harness.sh | run-z6nizoop | 全段 PASS、監査前後25関数・contract_complete=true、差分0、旧関数body完全一致 |
+| X behavior | run-wjayfxag | PASS |
+| X cancel | run-e47anzzc | PASS |
+| X read | run-4jx_id0z | PASS |
+| X live_rows | run-d3dd8u6_ | PASS |
+| Threads behavior | run-ddrrb147 | PASS |
+| Threads cancel | run-e_w4ikmj | PASS |
+| Threads live_rows | run-dozen4y1 | PASS |
+
+各回帰suiteは旧SQLのパス参照と、そのsuiteが作成した試験schemaだけの片付けを実施。各up/down差分0、停止/破棄成功を確認。独立ACLは回帰用補助smokeと区別する。
+
+機能6本の新規M2eケース: claim/beginは枠0、最初のOKと再OKは枠1、short leaseと同意拒否は枠0、再送の翌日移動と満杯時の旧枠保持、OK後のfailed_before_send/uncertainは枠保持、満杯で即時新規は行/監査/バッチ増加0、同一request再読可、begin後の満杯はNOT_PUBLISHABLEとfailed、AIと手動の上限共有、AI停止中も手動可、ThreadsはX quota不使用、failed履歴はAI保存目安から除外、既存worker入口のv2行拒否。合成値のみ。
+
+`single_post_test.ts`: Deno、cached-only、no-config、no-prompt、対象sourceだけread許可。14/14成功。初回はsource監査がread許可不足のため13/14、許可を対象sourceだけに限定して再実行。外部ネットワーク・実X・環境変数の権限なし。新規409試験はbeginのみ、credential・preflight・record・X呼出し0。
+
+rollback後の旧関数prosrcをbaseline dumpからバイト比較し、pre_publish_check MD5 db4f69a903f3e0fb82d770b2ae1c6bec、post_now_begin MD5 c55d3df54373e67c4330af9240f78f4c に一致（run-mptseyoc）。schema dump全体もbyte equal。
+
+H3のC12同時競合・残り並行・N13–N16負例は独立H3 TASKに委任。本番・TCP回帰・M2fは実行しない。

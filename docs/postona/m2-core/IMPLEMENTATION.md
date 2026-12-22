@@ -68,3 +68,20 @@ TASKの「前提のSQLがPG17ハーネスにそのまま入らないときは、
 | 既存の取消 | L7（既存RPC、triggerで状態と許可列を限定） |
 
 §13.6.2のquota確保順、§13.6.3の発行拒否時の解放順に従う。実行上の並行性の最終証明はH3の別試験を待つ。G4の実資格取得元（M2f）と手動投稿quota結線（M2e）は別TASK。本番NO_GO。
+
+## M2e v2.4（2026-12-22）
+
+- task_id: postona-h2-m2e-manual-quota-20261222-01
+- 指示: Issue #329 comment 7933957313。M2-core 3cfb98a4 正式受入済み（comment 7933955071）。
+- 設計SHA256: 98349e21f10e3ccc1455548dd6eabf68d37e1d7ee78c2694cf8bacbf9440bf3f。§13.8を使用。
+
+| 設計 | 対応 |
+| --- | --- |
+| §13.8.2–3 | 07_m2e_manual_quota.sql: 004のpre_publish_checkを保持し、v2行を初回readとL7ロック後に拒否。既存判定通過後にdraft_idからmanual_now/manual_scheduledを区別してquota確保。限度超過はfailed、他のquota拒否は既存release_claim。OK後の解放なし |
+| §13.8.4 | 04_g3.sql: 既存quota行をFOR UPDATEで読む。未解放の手動枠の日付が変わった場合に空slotへ移動し、一意違反時は既存最大6回試行を利用。AI枠は移動しない |
+| §13.8.5 | 07のSTABLE x_quota_full_v2、006のpost_now_beginの新規分岐のみで409に対応。既存requestのread/rearmは従来どおり。single_post.tsに固定コードを1行追加 |
+| §13.8.6 | 03_g5.sqlのadvisory数え上げにfailed除外を追加 |
+| §13.8.7 | 07 up/downで前後関数のprosrc md5とownerを照合。追加EXECUTEはG3のquota claim/full→WORLD_OWNERのみ。downは元DDLをバイト一致で復元 |
+| §13.8.8 | tests/functional/06_manual_quota.sql、既存機能5本、既存予約SQL回帰7本、single_post_test.ts |
+
+手動のロック順は既存I1→L7→quota。停止のL2を経由しない。2つの関数へのEXECUTEだけを新しくWORLD_OWNERに付与する。G3のquotaは固有の予約IDと部分一意indexで日次合計を守る。既存の投稿経路・G4取得元・本番ゲートは維持。M2e追加後の期待表はH3の独立コミット 8ce89d3a。

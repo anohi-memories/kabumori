@@ -16,6 +16,6 @@ exec "$h3/tools/postona-pg17/run.sh" "$here" \
   --world-manifest "$world/W-IR12.tsv" \
   --down "$here/down" \
   --catalog-audit "$tests/concurrency/acl.py" \
-  --expect "$tests/expected-acl.json" \
+  --expect "$tests/expected-acl-m2e.json" \
   --tests "$here/tests/functional" \
   --cleanup

@@ -138,6 +138,15 @@ test("database refusals keep their fixed codes (incl. publish OFF / credential d
   assert.deepEqual(x.sent, []);
 });
 
+test("daily X quota refusal at begin returns 409 without credentials, preflight, recording or X", async () => {
+  const x = fakeX(published("1"));
+  const { db, calls } = fakeDb({ begin: () => Promise.resolve({ ok: false, code: "POSTONA_RESV_X_DAILY_LIMIT" }) });
+  assert.deepEqual(await run({ db, x }), { status: 409, body: { ok: false, code: "POSTONA_RESV_X_DAILY_LIMIT" } });
+  assert.deepEqual(calls.map((c) => c.fn), ["begin"]);
+  assert.deepEqual(x.order, []);
+  assert.deepEqual(x.sent, []);
+});
+
 test("a repeat of the same request never sends again: in_progress -> pending; stored sent / failed / uncertain are read back", async () => {
   const x = fakeX(published("9"));
   assert.deepEqual(await run({ db: fakeDb({ begin: rows({ reservation_id: RID, state: "in_progress" }) }).db, x }),

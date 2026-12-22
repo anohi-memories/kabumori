@@ -205,19 +205,27 @@ BEGIN
   IF p_user IS NULL OR p_reservation_id IS NULL OR p_origin IS NULL OR p_origin NOT IN ('ai_generated','manual_scheduled','manual_now') THEN
     RETURN jsonb_build_object('code','INVALID_ARGUMENT'); END IF;
   FOR v_try IN 1..6 LOOP
-    SELECT * INTO v_existing FROM postona_ai.x_daily_quota_v2 WHERE reservation_id=p_reservation_id;
+    SELECT * INTO v_existing FROM postona_ai.x_daily_quota_v2 WHERE reservation_id=p_reservation_id FOR UPDATE;
     IF FOUND THEN
       IF v_existing.user_id IS DISTINCT FROM p_user OR v_existing.origin IS DISTINCT FROM p_origin THEN
         RETURN jsonb_build_object('code','CONFLICT'); END IF;
-      RETURN jsonb_build_object('code',CASE WHEN v_existing.released_at IS NULL THEN 'ok' ELSE 'QUOTA_RELEASED' END);
+      IF v_existing.released_at IS NOT NULL THEN RETURN jsonb_build_object('code','QUOTA_RELEASED'); END IF;
+      IF v_existing.jst_date=v_date OR p_origin='ai_generated' THEN RETURN jsonb_build_object('code','ok'); END IF;
+      -- Only an existing manual claim may move to today's slot. The
+      -- partial unique index still arbitrates competition with new claims.
     END IF;
     SELECT n INTO v_slot FROM generate_series(1,5) n WHERE NOT EXISTS(
       SELECT 1 FROM postona_ai.x_daily_quota_v2 q WHERE q.user_id=p_user AND q.jst_date=v_date AND q.slot_no=n AND q.released_at IS NULL)
       ORDER BY n LIMIT 1;
     IF NOT FOUND THEN RETURN jsonb_build_object('code','PLAN_X_DAILY_LIMIT'); END IF;
     BEGIN
-      INSERT INTO postona_ai.x_daily_quota_v2(user_id,jst_date,reservation_id,origin,claimed_at,slot_no)
-        VALUES(p_user,v_date,p_reservation_id,p_origin,v_now,v_slot);
+      IF v_existing.reservation_id IS NOT NULL THEN
+        UPDATE postona_ai.x_daily_quota_v2 SET jst_date=v_date,slot_no=v_slot,claimed_at=v_now
+          WHERE reservation_id=p_reservation_id;
+      ELSE
+        INSERT INTO postona_ai.x_daily_quota_v2(user_id,jst_date,reservation_id,origin,claimed_at,slot_no)
+          VALUES(p_user,v_date,p_reservation_id,p_origin,v_now,v_slot);
+      END IF;
       RETURN jsonb_build_object('code','ok');
     EXCEPTION WHEN unique_violation THEN
       -- The conflicting insert may have allocated this slot or the same ID.
