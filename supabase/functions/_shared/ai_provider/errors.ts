@@ -14,7 +14,7 @@
 //     market-report-analysis/transport_retry.ts treats it the same way).
 
 import { safeToken } from "./redact.ts";
-import type { AiErrorCode, AiProvider } from "./types.ts";
+import type { AiErrorCode, AiFailurePolicy, AiProvider } from "./types.ts";
 
 export type ClassifiedError = {
   readonly code: AiErrorCode;
@@ -91,7 +91,7 @@ function classified(code: AiErrorCode, retryable: boolean, httpStatus: number | 
 const ANTHROPIC_REFUSED_STATUSES: ReadonlySet<number> = new Set([400, 401, 402, 403, 404, 413, 429, 529]);
 const OPENAI_REFUSED_STATUSES: ReadonlySet<number> = new Set([400, 401, 403, 404, 429, 503]);
 
-function anthropicError(status: number, body: unknown, headers: Headers | null, nowMs: number): ClassifiedError {
+function anthropicError(status: number, body: unknown, headers: Headers | null, nowMs: number, failurePolicy: AiFailurePolicy): ClassifiedError {
   const error = isRecord(body) && isRecord(body.error) ? body.error : {};
   const type = typeof error.type === "string" ? error.type : null;
   const message = typeof error.message === "string" ? error.message : "";
@@ -99,7 +99,8 @@ function anthropicError(status: number, body: unknown, headers: Headers | null, 
   const errorCode = typeof details.error_code === "string" ? details.error_code : null;
   const detail = safeToken(errorCode ?? type);
   const retryAfterMs = retryAfterMsFrom(headers, nowMs);
-  const maybeBilled = !ANTHROPIC_REFUSED_STATUSES.has(status);
+  const strict = failurePolicy === "possibly_billed_stops";
+  const maybeBilled = strict && !ANTHROPIC_REFUSED_STATUSES.has(status);
 
   if (/^Your credit balance is too low/u.test(message)) return classified("CREDIT_EXHAUSTED", false, status, "credit_balance_too_low", { maybeBilled });
   if (status === 402 || type === "billing_error") return classified("CREDIT_EXHAUSTED", false, status, detail, { maybeBilled });
@@ -108,34 +109,34 @@ function anthropicError(status: number, body: unknown, headers: Headers | null, 
     return classified("SPEND_LIMIT", false, status, "specified_spend_limit", { maybeBilled });
   }
   if (status === 401 || status === 403 || type === "authentication_error" || type === "permission_error") return classified("AUTH", false, status, detail, { maybeBilled });
-  // Retried only on the documented status (retry.ts): a rate_limit_error / overloaded_error type on another status is
-  // not a known refusal.
-  if (status === 429) return classified("RATE_LIMITED", true, status, detail, { retryAfterMs, maybeBilled });
-  if (status === 529) return classified("OVERLOADED", true, status, detail, { retryAfterMs, maybeBilled });
+  // The strict policy requires the documented status; legacy also interprets the error type.
+  if (status === 429 || (!strict && type === "rate_limit_error")) return classified("RATE_LIMITED", true, status, detail, { retryAfterMs, maybeBilled });
+  if (status === 529 || (!strict && type === "overloaded_error")) return classified("OVERLOADED", true, status, detail, { retryAfterMs, maybeBilled });
   if (status === 504 || type === "timeout_error") return classified("SERVER_ERROR", true, status, detail, { retryAfterMs, maybeBilled: true });
   if (status >= 500) return classified("SERVER_ERROR", true, status, detail, { retryAfterMs, maybeBilled });
   return classified("INVALID_REQUEST", false, status, detail, { maybeBilled });
 }
 
-function openAiError(status: number, body: unknown, headers: Headers | null, nowMs: number): ClassifiedError {
+function openAiError(status: number, body: unknown, headers: Headers | null, nowMs: number, failurePolicy: AiFailurePolicy): ClassifiedError {
   const error = isRecord(body) && isRecord(body.error) ? body.error : {};
   const type = typeof error.type === "string" ? error.type : null;
   const code = typeof error.code === "string" ? error.code : null;
   const detail = safeToken(code ?? type);
   const retryAfterMs = retryAfterMsFrom(headers, nowMs);
-  const maybeBilled = !OPENAI_REFUSED_STATUSES.has(status);
+  const maybeBilled = failurePolicy === "possibly_billed_stops" && !OPENAI_REFUSED_STATUSES.has(status);
 
   if (code === "insufficient_quota" || type === "insufficient_quota") return classified("CREDIT_EXHAUSTED", false, status, "insufficient_quota", { maybeBilled });
   if (status === 401 || status === 403) return classified("AUTH", false, status, detail, { maybeBilled });
   if (status === 429) return classified("RATE_LIMITED", true, status, detail, { retryAfterMs, maybeBilled });
   if (status === 503) return classified("OVERLOADED", true, status, detail, { retryAfterMs, maybeBilled });
+  if (status === 504) return classified("SERVER_ERROR", true, status, detail, { retryAfterMs, maybeBilled: true });
   if (status >= 500) return classified("SERVER_ERROR", true, status, detail, { retryAfterMs, maybeBilled });
   return classified("INVALID_REQUEST", false, status, detail, { maybeBilled });
 }
 
 /** Classify a non-2xx HTTP response from a provider. `body` is the parsed JSON body, or null if unreadable. */
-export function classifyHttpError(provider: AiProvider, status: number, body: unknown, headers: Headers | null, nowMs: number = Date.now()): ClassifiedError {
-  return provider === "anthropic" ? anthropicError(status, body, headers, nowMs) : openAiError(status, body, headers, nowMs);
+export function classifyHttpError(provider: AiProvider, status: number, body: unknown, headers: Headers | null, nowMs: number = Date.now(), failurePolicy: AiFailurePolicy = "legacy"): ClassifiedError {
+  return provider === "anthropic" ? anthropicError(status, body, headers, nowMs, failurePolicy) : openAiError(status, body, headers, nowMs, failurePolicy);
 }
 
 /**

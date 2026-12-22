@@ -36,18 +36,20 @@ export type AiUsageContext = {
 /**
  * Transport retry contract. The caller states how many HTTP attempts this layer may make, so a caller that keeps
  * its own transport retry (for example market-report-analysis/transport_retry.ts) passes `maxAttempts: 1` and the
- * two retry layers can never multiply. Only a rate limit or an overload the provider reported as not processed is
- * retried (retry.ts); a timeout, a lost connection, a 504 / timeout_error or any other possibly billed failure is
- * never sent again, whatever maxAttempts says.
+ * two retry layers can never multiply. The default is the existing shared-provider retry and cost contract.
+ * POSTONA opts into stopping on possibly billed failures.
  */
+export type AiFailurePolicy = "legacy" | "possibly_billed_stops";
+
 export type AiTransportPolicy = {
   /** Total HTTP attempts, 1 to 3. 1 means no retry in this layer. */
   readonly maxAttempts: number;
   /**
-   * Kept so existing callers can state it; only `false` is accepted. A timed-out request may still have been billed,
-   * so it is never retried; `true` is refused as REQUEST_INVALID before any key read, reservation or request.
+   * Legacy callers may opt into retrying a client timeout. The possibly-billed-stops policy rejects that opt-in.
    */
-  readonly retryOnTimeout?: false;
+  readonly retryOnTimeout?: boolean;
+  /** Omission preserves the legacy contract. */
+  readonly failurePolicy?: AiFailurePolicy;
 };
 
 export type AiRequest = {

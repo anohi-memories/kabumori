@@ -120,7 +120,7 @@ function toAiRequest(body: JsonRecord, subject: AiSubject, callId: string, timeo
     reasoningEffort: "low",
     maxOutputTokens: CONSULT_LIMITS.maxOutputTokens,
     timeoutMs,
-    transport: { maxAttempts: 1 },
+    transport: { maxAttempts: 1, failurePolicy: "possibly_billed_stops" },
     usageContext: { application: CONSULT_APPLICATION, feature: CONSULT_LEDGER_FEATURE, subject },
     callId,
   };

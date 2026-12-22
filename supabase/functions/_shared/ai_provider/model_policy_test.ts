@@ -201,10 +201,16 @@ test("transient failures retry within the policy's attempt cap under one callId;
   // J1 R2: the provider's own timeout (504 timeout_error) may have been processed and billed: one request, not two.
   const late = recordingFetch((_c, i) => i === 0 ? jsonResponse(504, anthropicError(504, "timeout_error", "late")) : jsonResponse(200, anthropicBody(PAYLOAD)));
   const lateLedger = new RecordingGuard([{ id: "all", scope: {}, maxCalls: 100, maxEstimatedUsd: 100 }]);
-  const serverTimeout = executed(await executeWithModelPolicy(REGISTRY, call("test.classify.haiku", { callId: "job-43:classify" }),
+  const postona = defineAnthropicModelPolicies("postona-test", [{ ...POLICIES[0], application: "postona" }]);
+  const serverTimeout = executed(await executeWithModelPolicy(postona, call("test.classify.haiku", { callId: "job-43:classify" }),
     testDeps(late.fetch, { budget: lateLedger }).deps));
   assert.deepEqual([!serverTimeout.result.ok && serverTimeout.result.errorCode, late.calls.length], ["SERVER_ERROR", 1], "a 504 is never retried");
   assert.deepEqual(lateLedger.reserves, [{ callId: "job-43:classify", attempt: 1, role: "test.classify.haiku" }]);
+
+  // The same registered role for a non-POSTONA application retains legacy retries.
+  const legacy = recordingFetch((_c, i) => i === 0 ? jsonResponse(504, anthropicError(504, "timeout_error", "late")) : jsonResponse(200, anthropicBody(PAYLOAD)));
+  const legacyResult = executed(await executeWithModelPolicy(REGISTRY, call("test.classify.haiku"), testDeps(legacy.fetch).deps));
+  assert.deepEqual([legacyResult.result.ok, legacy.calls.length], [true, 2]);
 });
 
 test("a model the API does not serve is reported as unavailable; no other model or provider is tried", async () => {

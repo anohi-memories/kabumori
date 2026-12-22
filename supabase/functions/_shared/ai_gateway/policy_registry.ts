@@ -3,7 +3,7 @@
 // paid send (for example a cost bound the call store cannot record). The gateway still re-checks every call.
 import { assertSchemaSupported, findModelSpec, upperBoundAttemptCostUsd } from "../ai_provider/mod.ts";
 import type { AiRequest } from "../ai_provider/mod.ts";
-import { type AppId, type FeaturePolicy, policyKey, type PolicyRegistry } from "./gateway.ts";
+import { type AppId, type FeaturePolicy, policyKey, type PolicyRegistry, transportPolicyForApp } from "./gateway.ts";
 
 const APPS: readonly AppId[] = ["kabumori", "postona", "miseiro"];
 const FEATURE = /^[a-z][a-z0-9_.]{1,63}$/u;
@@ -65,7 +65,7 @@ function problem(p: FeaturePolicy): string | null {
     reasoningEffort: p.reasoningEffort,
     maxOutputTokens: p.maxOutputTokens,
     timeoutMs: p.timeoutMs,
-    transport: { maxAttempts: p.maxAttempts },
+    transport: transportPolicyForApp(p.app, p.maxAttempts),
     usageContext: { application: p.app, feature: p.ledgerFeature },
   };
   if (!(upperBoundAttemptCostUsd(spec, worst) * p.maxAttempts <= p.maxCostUsdPerOperation)) return "cost_bound";

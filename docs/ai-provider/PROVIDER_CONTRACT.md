@@ -48,7 +48,7 @@ if (result.ok) {
 | `reasoningEffort` | そのモデルで公式に確認できた値だけを受け付ける（下表） |
 | `maxOutputTokens` | 1 からモデル上限（128,000）まで。思考・推論のトークンもここに含まれる |
 | `timeoutMs` | HTTP 1回あたり。1,000〜600,000 |
-| `transport` | `{ maxAttempts: 1〜3, retryOnTimeout?: false }`（§5。`true` は送信前に `REQUEST_INVALID`） |
+| `transport` | `{ maxAttempts: 1〜3, retryOnTimeout?: boolean, failurePolicy?: "legacy" \| "possibly_billed_stops" }`（§5。省略時は `legacy`） |
 | `usageContext` | `{ application, feature }`。費用・予算の集計に使う |
 
 ### モデルカタログ（単一の管理箇所）
@@ -98,7 +98,7 @@ if (result.ok) {
 |---|---|---|
 | 送信前の拒否（課金なし） | `REQUEST_INVALID`、`MODEL_UNKNOWN`、`MODEL_PROVIDER_MISMATCH`、`CAPABILITY_UNSUPPORTED`、`SCHEMA_UNSUPPORTED`、`KEY_MISSING`、`KEY_INVALID`、`BUDGET_DENIED`、`DEADLINE_EXCEEDED` | しない |
 | 処理されなかったと分かる拒否 | `RATE_LIMITED`（429）、`OVERLOADED`（529、OpenAI は 503） | する（`maxAttempts` の範囲。§5） |
-| 処理されたか分からない失敗（課金された可能性がある） | `SERVER_ERROR`（500 / 502 / 504 `timeout_error` など）、`NETWORK`（送信後の切断を含む）、`TIMEOUT` | **しない**（`maxAttempts` が 2 以上でも 1 回で終える。J1 R2、2026-10-16） |
+| 処理されたか分からない失敗（課金された可能性がある） | `SERVER_ERROR`（500 / 502 / 504 `timeout_error` など）、`NETWORK`（送信後の切断を含む）、`TIMEOUT` | 方針による（§5） |
 | 再試行しても直らない | `AUTH`（401/403）、`CREDIT_EXHAUSTED`（クレジット不足・402・OpenAI insufficient_quota）、`SPEND_LIMIT`（上限への到達）、`INVALID_REQUEST`（その他の 4xx） | しない |
 | モデルの判断 | `REFUSAL`（安全上の拒否）、`INCOMPLETE`（max_tokens などで途切れた） | しない |
 | 応答の内容 | `PROTOCOL`（想定外の形）、`INVALID_JSON`、`SCHEMA_VIOLATION` | しない（作り直すかは呼び出し元が判断する） |
@@ -140,16 +140,21 @@ if (result.ok) {
   - または、実行ごとの `InMemoryBudgetGuard` に `maxCalls: 4` を設定すれば、再試行も含めて4回を超えない。
 - **待ち時間:** 指数バックオフ（1秒・2秒、最大8秒、揺らぎあり）。provider が `retry-after` を返せばそれに従う。ただし20秒を超える待ちは再試行せずに終える。
 - **期限:** `deps.deadlineAtMs`（Edge の実行時間の上限に合わせる）を超えて新しい試行は始めない。
-- **処理されたか分からない失敗は、もう一度送らない（J1 R2、2026-10-16）。**
+- **既定の `legacy`（main `6ddb725c` の契約）**
+  - 一時的な HTTP エラー（429、529、503、その他の 5xx を含む）やネットワークエラーは、分類の `retryable` と試行・期限上限に従い再試行する。Anthropic は従来どおり `rate_limit_error` / `overloaded_error` の種類でも分類する。
+  - クライアントの TIMEOUT は `retryOnTimeout: true` の明示時だけ再試行する。
+  - HTTP 504 / Anthropic timeout_error、クライアントの TIMEOUT・ネットワークエラーは課金の可能性があるため使用量不明なら上限額で計上する。通常の HTTP 500等は従来どおり使用料 $0 の失敗として扱う（分類の優先順位も従来どおり）。
+- **POSTONA が選ぶ `possibly_billed_stops`（trunk `dc7e66e5` の契約）**
+  - POSTONAのGatewayでは、認証・登録済みアプリの機能方針を照合したうえでサーバーが選択する。予約用の生成候補も同じ方針を模擬ポートに渡す。
   - 再試行するのは、provider が「処理していない」と返した失敗だけ: 429（`RATE_LIMITED`）と 529 / OpenAI 503（`OVERLOADED`）。`maybeBilled` が付いたものは除く（`retry.ts` の `isKnownUnsent`）
   - 時間切れ（こちらの時間切れも、provider の 504 / `timeout_error` も）、送信後の切断、その他の 5xx は、`maxAttempts` が 2 以上でも 1 回で終える。課金された可能性があり、送り直すと二重に払うかもしれないため
   - その 1 回は、使用量が分からなければ最大額で計上し、台帳には `unknown` で記録する。同じ `callId` で呼び直しても、台帳が同じ試行をもう一度送らせない（`ATTEMPT_FINALIZED` / `SEND_NOT_CONFIRMED`）
   - `retryOnTimeout: true` は受け付けない（送信前に `REQUEST_INVALID`。黙って無視はしない）。曖昧な失敗を送り直したいなら、呼び出しごとの支出の上限を決めた別の方針を、別のレビューと承認で作る
-  - 分類（`retryable`）は変えていない。結果の `retryable: true` は「後で新しい操作としてやり直せば通るかもしれない」という意味で、この層が送り直すという意味ではない
+  - HTTP ステータスの許可リスト外は、エラーの種類や本文によらず課金の可能性があるものとして扱う。結果の `retryable: true` は後で新しい操作としてやり直せる可能性を示す。この方針での再送可否は `isKnownUnsent` で判断する。
 
 ## 6. Budget Guard（Phase 1a の範囲と限界）
 
-- **予約の順序:** 各 HTTP 試行（再試行を含む）は、送信**前**にその試行の最大額を予約する。終わったら推定額で精算する。usage が不明なら最大額のまま残す。
+- **予約の順序:** 各 HTTP 試行（再試行を含む）は、送信**前**にその試行の最大額を予約する。終わったら推定額で精算する。課金の可能性があり usage が不明なら最大額のまま残す（§5）。
 - **上限の種類:** `maxCalls`（回数）、`maxEstimatedUsd`（推定額の合計）、`maxUsdPerCall`（1回の上限）を、`provider` / `application` / `feature` / `logicalRole` の範囲ごとに設定できる。
 - **拒否される場合:** 該当する上限が1つもない呼び出しは `NO_MATCHING_LIMIT` で拒否する。ガードが例外を投げた場合も Claude は呼ばない（fail-closed）。
 - **同時実行:** 同じプロセス内では、確認と確保を await を挟まずに行うため、並行呼び出しで上限を超えない（テスト済み）。状態はインスタンスごとに持ち、モジュール全体で共有する状態はない。
@@ -165,7 +170,7 @@ if (result.ok) {
 - **鍵の読み方:** 環境変数 `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` だけを、呼び出し元が渡す `readEnv` で読む。モジュール自身は `Deno.env`・ファイル・キーチェーンに触れない。
 - **鍵の扱い:** 鍵は `ProviderApiKey` に包む。文字列化・JSON化・inspect のどれでも `[REDACTED]` になり、`reveal()` するのはアダプタだけ。Anthropic の Admin APIキーは推論に使わせない。
 - **SDK の設定:** Anthropic SDK には、鍵を明示し `authToken: null`、固定の `baseURL`、`logLevel: "off"` を渡す。こうして環境変数による接続先の変更や、二重の認証を防ぐ。
-  - 既知の残リスク: 環境変数 `ANTHROPIC_CUSTOM_HEADERS` は SDK が自動で読む。本番の secrets に設定しないこと。
+  - SDKが環境変数等から追加したヘッダーは送信直前の許可リストで制限する。台帳 RPC の HTTP redirect は追わない。両方針・全製品で共通。接続設定との互換性は main 統合前の確認対象。
 - **ログ:** モジュール自体はログを出さない。`onAttempt` に渡すのは件数・識別子・費用だけで、プロンプト・出力・鍵・provider の本文は含めない（テストで確認済み）。
 
 ## 8. Phase 1a の対象外（後続の Phase）

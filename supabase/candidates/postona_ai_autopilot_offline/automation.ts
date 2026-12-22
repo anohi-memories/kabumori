@@ -225,7 +225,7 @@ export type OfflineAutomationDeps = {
   material(account: AccountBinding): readonly Material[] | null;
   generate(
     input: Readonly<
-      { theme: string; tone: string; materials: readonly Material[] }
+      { theme: string; tone: string; materials: readonly Material[]; failurePolicy: "possibly_billed_stops" }
     >,
   ): Promise<Readonly<{ materialId: string; body: string }> | null>;
   budget: InMemoryBudgetGuard;
@@ -921,6 +921,7 @@ export function createOfflineAutomation(
           theme,
           tone: settings.preferredTone,
           materials: Object.freeze(materials),
+          failurePolicy: "possibly_billed_stops" as const,
         };
         const generate = personal
           ? personal.prepareGeneration(input)

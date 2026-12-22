@@ -423,6 +423,21 @@ Deno.test("provider behaviour through the runtime: a refused attempt is retried 
   assert.deepEqual([code(await f.run("jwt-a", ideas())), f.provider.calls.length], ["PROVIDER_FAILED", 1]);
 });
 
+Deno.test("gateway selects strict failures only for POSTONA, based on the registered application", async () => {
+  const set = definePolicyRegistry([
+    policy("postona", "retry", "openai", { maxAttempts: 2, maxCostUsdPerOperation: 0.1 }),
+    policy("kabumori", "market_report", "anthropic", { maxAttempts: 2, maxCostUsdPerOperation: 0.1, subjectKinds: ["system"] }),
+  ]);
+  const strict = world({ registry: set, respond: (call, i) => i === 0 ? jsonResponse(500, {}) : reply("success")(call) });
+  const stopped = await strict.run("jwt-a", ideas({ feature: "retry" }));
+  assert.deepEqual([code(stopped), stopped.audit?.costBasis, strict.provider.calls.length, [...strict.supabase.reservations.values()]],
+    ["UNKNOWN", "includes_upper_bound", 1, ["unknown"]]);
+
+  const legacy = world({ registry: set, respond: (call, i) => i === 0 ? jsonResponse(500, anthropicError(500, "api_error", "fake")) : reply("success")(call) });
+  const retried = await legacy.run("cron-kabumori", report);
+  assert.deepEqual([code(retried), retried.audit?.costBasis, legacy.provider.calls.length], ["OK", "measured", 2]);
+});
+
 Deno.test("runtime sources are Edge-compatible and least-privilege: no Deno / console / node / process.env, imports only the gateway, the store, the registry and named provider files", async () => {
   const allowed = new Set([
     "./gateway.ts",

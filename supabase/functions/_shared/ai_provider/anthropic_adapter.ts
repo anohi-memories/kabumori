@@ -172,7 +172,7 @@ export async function callAnthropic(call: AdapterCall): Promise<AdapterOutcome> 
     if (error instanceof Anthropic.APIUserAbortError) return failure(classifyTransportError(true), null, null, null);
     if (error instanceof Anthropic.APIConnectionError) return failure(classifyTransportError(timedOut), null, null, null);
     if (error instanceof Anthropic.APIError && typeof error.status === "number") {
-      const classified = classifyHttpError("anthropic", error.status, error.error, (error.headers as Headers | undefined) ?? null, call.nowMs());
+      const classified = classifyHttpError("anthropic", error.status, error.error, (error.headers as Headers | undefined) ?? null, call.nowMs(), call.request.transport.failurePolicy);
       return failure(classified, classified.maybeBilled ? null : ZERO_USAGE, null, safeToken(error.requestID, 128));
     }
     // A response that could not be read, or an SDK-side error after sending: treat as possibly billed.
