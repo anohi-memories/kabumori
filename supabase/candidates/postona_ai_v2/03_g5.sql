@@ -322,6 +322,7 @@ DECLARE
   v_plan postona_ai.plans_v2;
   v_item jsonb;
   v_provider text;
+  v_social text;
   v_stop jsonb;
   v_consent postona_ai.consents_v2;
   v_settings postona_ai.settings_v2;
@@ -377,6 +378,17 @@ BEGIN
   END LOOP;
   SELECT * INTO v_plan FROM postona_ai.plans_v2 WHERE user_id=p_user;
   IF NOT FOUND THEN RETURN jsonb_build_object('code','PLAN_NOT_FOUND'); END IF;
+  -- All L4 locks precede the early, non-waiting account gate. No save has been written.
+  FOR v_provider IN SELECT value->>'provider' FROM jsonb_array_elements(p_items) ORDER BY CASE value->>'provider' WHEN 'x' THEN 0 ELSE 1 END LOOP
+    PERFORM 1 FROM postona_ai.settings_v2 WHERE user_id=p_user AND brand_id=p_brand AND provider=v_provider FOR KEY SHARE;
+  END LOOP;
+  IF EXISTS (SELECT 1 FROM jsonb_array_elements(p_items) WHERE value->>'provider'='x') THEN
+    v_consent:=jsonb_populate_record(NULL::postona_ai.consents_v2,v_consents->'x');
+    v_social:=coalesce(v_consent.social_account_id,postona_ai.social_account_find_v2(p_brand,'x',NULL));
+    IF v_social IS NOT NULL AND postona_ai.x_access_gate_v2(v_social)='busy' THEN
+      RETURN jsonb_build_object('code','CREDENTIAL_BUSY');
+    END IF;
+  END IF;
   FOR v_item IN SELECT value FROM jsonb_array_elements(p_items) ORDER BY CASE value->>'provider' WHEN 'x' THEN 0 ELSE 1 END LOOP
     v_provider:=v_item->>'provider';
     v_reason:=NULL;

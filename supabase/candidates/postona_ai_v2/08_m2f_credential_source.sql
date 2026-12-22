@@ -54,6 +54,17 @@ BEGIN
   END IF;
 END;
 $$;
+-- M2g: observed refresh expiry is valid only for this connection lineage.
+CREATE FUNCTION postona_ai.x_access_expiry_v2(p_social_account_id text) RETURNS timestamptz
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
+  SELECT CASE WHEN s.verified_at IS NULL THEN NULL
+    WHEN r.last_refreshed_at>=s.verified_at THEN coalesce(r.access_expires_at,r.last_refreshed_at+interval '90 minutes')
+    ELSE s.verified_at+interval '90 minutes' END
+  FROM public.social_accounts s LEFT JOIN public.x_account_refresh_state_v2 r ON r.social_account_id=s.id
+  WHERE s.id=p_social_account_id AND s.platform='x';
+$$;
+REVOKE ALL ON FUNCTION postona_ai.x_access_expiry_v2(text) FROM PUBLIC,anon,authenticated,service_role;
+
 CREATE FUNCTION postona_ai.send_credential_read_v2(p_user uuid,p_provider text,p_social_account_id text)
 RETURNS TABLE(code text,access_token text,refresh_generation bigint)
 LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = '' SET lock_timeout = '3s' AS $$
@@ -92,9 +103,10 @@ BEGIN
       EXECUTE 'SELECT pa.state FROM public.x_account_publish_authority pa WHERE pa.social_account_id=$1' INTO v_text USING v_a.id;
       IF v_text='revoked' THEN RETURN QUERY SELECT 'PUBLISH_DISABLED'::text,NULL::text,NULL::bigint; RETURN; END IF;
     END IF;
-    SELECT r.generation,r.access_expires_at INTO v_gen,v_exp FROM public.x_account_refresh_state_v2 r WHERE r.social_account_id=v_a.id;
+    SELECT r.generation INTO v_gen FROM public.x_account_refresh_state_v2 r WHERE r.social_account_id=v_a.id;
     v_gen:=coalesce(v_gen,0);
-    IF v_exp IS NOT NULL AND v_exp<=clock_timestamp()+interval '60 seconds' THEN
+    v_exp:=postona_ai.x_access_expiry_v2(v_a.id);
+    IF v_exp IS NULL OR v_exp<=clock_timestamp()+interval '60 seconds' THEN
       RETURN QUERY SELECT 'CREDENTIAL_EXPIRED'::text,NULL::text,NULL::bigint; RETURN; END IF;
   ELSE
     v_exp:=public.threads_account_credential_expires_at(v_a.id);

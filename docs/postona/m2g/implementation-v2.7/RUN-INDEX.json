@@ -1,0 +1,287 @@
+[
+  {
+    "id": "run-l176vqtp",
+    "suite": "W-G4R",
+    "state": "FAIL",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "error": "Command '['/opt/homebrew/opt/postgresql@17/bin/psql', '-X', '-w', '-v', 'ON_ERROR_STOP=1', '-h', '/private/tmp/pgh-twu05e85', '-p', '5432', '-U', 'kb_postona_rb41_owner', '-d', 'postgres', '-f', '/private/tmp/h4-m2g-real/runs/run-l176vqtp/down-072.sql']' returned non-zero exit status 3."
+  },
+  {
+    "id": "run-8oz19vjj",
+    "suite": "W-G4R",
+    "state": "PASS",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0
+  },
+  {
+    "id": "run-71zetzw0",
+    "suite": "W-G4",
+    "state": "PASS",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0
+  },
+  {
+    "id": "run-r04gfxz3",
+    "suite": "W-G4R",
+    "state": "FAIL",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "error": "Command '['/opt/homebrew/opt/postgresql@17/bin/psql', '-X', '-w', '-v', 'ON_ERROR_STOP=1', '-h', '/private/tmp/pgh-7zn38yd2', '-p', '5432', '-U', 'kb_postona_rb41_owner', '-d', 'postgres', '-f', '/private/tmp/h4-m2g-real/runs/run-r04gfxz3/down-075.sql']' returned non-zero exit status 3."
+  },
+  {
+    "id": "run-4zykold3",
+    "suite": "W-IR12:x-cancel",
+    "state": "PASS",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0
+  },
+  {
+    "id": "run-uaw1_dtc",
+    "suite": "W-IR12:x-behavior",
+    "state": "PASS",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0
+  },
+  {
+    "id": "run-8gfiiulv",
+    "suite": "W-IR12:functional",
+    "state": "PASS",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0
+  },
+  {
+    "id": "run-bozqd5xu",
+    "suite": "W-IR12:x-read",
+    "state": "PASS",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0
+  },
+  {
+    "id": "run-3d5s0299",
+    "suite": "W-IR12:x-live-rows",
+    "state": "PASS",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0
+  },
+  {
+    "id": "run-g0tegkkb",
+    "suite": "W-IR12:threads-behavior",
+    "state": "PASS",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0
+  },
+  {
+    "id": "run-vwxynj1l",
+    "suite": "W-IR12:threads-cancel",
+    "state": "PASS",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0
+  },
+  {
+    "id": "run-wdi93i2n",
+    "suite": "W-IR12:threads-live-rows",
+    "state": "PASS",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0
+  },
+  {
+    "id": "run-o506jlc6",
+    "suite": "W-G4R",
+    "state": "FAIL",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "error": "Command '['/opt/homebrew/opt/postgresql@17/bin/psql', '-X', '-w', '-v', 'ON_ERROR_STOP=1', '-h', '/private/tmp/pgh-8u77l6o3', '-p', '5432', '-U', 'postgres', '-d', 'postgres', '-f', '/private/tmp/h4-m2g-real/functional.sql']' returned non-zero exit status 3."
+  },
+  {
+    "id": "run-f5lg73rt",
+    "suite": "W-IR12:x-cancel",
+    "state": "PASS",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "final_suite": "x-cancel"
+  },
+  {
+    "id": "run-y4l_97n5",
+    "suite": "W-IR12:x-behavior",
+    "state": "PASS",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "final_suite": "x-behavior"
+  },
+  {
+    "id": "run-uut_dypt",
+    "suite": "W-IR12:functional",
+    "state": "PASS",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "final_suite": "functional"
+  },
+  {
+    "id": "run-zwovuxgu",
+    "suite": "W-G4R",
+    "state": "FAIL",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "error": "Command '['/opt/homebrew/opt/postgresql@17/bin/psql', '-X', '-w', '-v', 'ON_ERROR_STOP=1', '-h', '/private/tmp/pgh-tmmo4asu', '-p', '5432', '-U', 'postgres', '-d', 'postgres', '-f', '/private/tmp/h4-m2g-real/functional.sql']' returned non-zero exit status 3."
+  },
+  {
+    "id": "run-koidrub0",
+    "suite": "W-G4",
+    "state": "PASS",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "final_suite": "wg4-final"
+  },
+  {
+    "id": "run-nuqt9ahp",
+    "suite": "W-IR12:x-read",
+    "state": "PASS",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "final_suite": "x-read"
+  },
+  {
+    "id": "run-2a6pbwei",
+    "suite": "W-IR12:x-live-rows",
+    "state": "PASS",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "final_suite": "x-live-rows"
+  },
+  {
+    "id": "run-qwo6ou1o",
+    "suite": "W-IR12:threads-behavior",
+    "state": "PASS",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "final_suite": "threads-behavior"
+  },
+  {
+    "id": "run-3yxomo2q",
+    "suite": "W-IR12:threads-cancel",
+    "state": "PASS",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "final_suite": "threads-cancel"
+  },
+  {
+    "id": "run-qx3y5i8m",
+    "suite": "W-IR12:threads-live-rows",
+    "state": "PASS",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "final_suite": "threads-live-rows"
+  },
+  {
+    "id": "run-4kpo7xjp",
+    "suite": "W-G4R",
+    "state": "FAIL",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "error": "Command '['/opt/homebrew/opt/postgresql@17/bin/psql', '-X', '-w', '-v', 'ON_ERROR_STOP=1', '-h', '/private/tmp/pgh-ew8wt0a7', '-p', '5432', '-U', 'postgres', '-d', 'postgres', '-f', '/private/tmp/h4-m2g-real/functional.sql']' returned non-zero exit status 3."
+  },
+  {
+    "id": "run-aohr7oya",
+    "suite": "W-G4R",
+    "state": "PASS",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "final_suite": "wg4r-final3"
+  }
+]

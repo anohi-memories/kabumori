@@ -23,4 +23,5 @@ RESET ROLE;
 REVOKE CREATE ON SCHEMA postona_ai FROM postona_ai_g4_owner;
 REVOKE postona_ai_g4_owner FROM CURRENT_USER GRANTED BY CURRENT_USER;
 DROP FUNCTION postona_ai.send_credential_read_v2(uuid,text,text);
+DROP FUNCTION postona_ai.x_access_expiry_v2(text);
 COMMIT;

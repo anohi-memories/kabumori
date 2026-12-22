@@ -21,7 +21,7 @@ BEGIN
        IS DISTINCT FROM '533b12012e9d95088c894fb429c57bd0'
      OR (SELECT md5(prosrc) FROM pg_catalog.pg_proc
       WHERE oid=to_regprocedure('postona_x_resv.post_now_begin(text,uuid,text,text)') AND proowner=current_user::regrole::oid)
-       IS DISTINCT FROM '55ed275f0390be83ff4eeb7b95c503bd' THEN
+       IS DISTINCT FROM 'db314cf79e14ffb76878d6e93e88c993' THEN
     RAISE EXCEPTION 'POSTONA_M2E_PREDECESSOR_MISMATCH';
   END IF;
 END;
