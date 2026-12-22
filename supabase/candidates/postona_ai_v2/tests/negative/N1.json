@@ -1,0 +1,6 @@
+{
+  "file": "03_g5.sql",
+  "before": "  v_stop:=postona_ai.lock_controls_v2(v_run.user_id,v_run.brand_id,v_run.provider,true);\n  IF (v_stop->>'stopped')::boolean IS DISTINCT FROM false THEN RETURN jsonb_build_object('code','STOPPED'); END IF;",
+  "after": "  v_stop:=jsonb_build_object('stopped',false,'epochAll',0,'epochProvider',0);",
+  "expected_error": "start: expected 'STOPPED', got 'ok'"
+}

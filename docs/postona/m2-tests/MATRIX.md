@@ -122,3 +122,67 @@ New negative controls N8–N12 are defined in tests/negative/manifest.json and w
 - run-d59se8nx/RESULT.json: same fixture plus incomplete catalog rejection and TEST DOUBLE ONLY replacement/restore of stand-in routine PASS, isolated rollback.
 - Both hashes e5f26a238af3f941f1d5dc6e0466aeaa, baseline.diff 0 bytes, cleanup all true. Logs: logs/world-fixture-test.log in each owned run directory.
 - H2 candidate last seen c51e10326f421dfc75e0036ba42cb0e6b48865b6 (01,02,03,04,06; 05 missing). v2.3 full ACL, C cases and mutants not run.
+
+## v2.3.1 formal independent verification (2026-12-22)
+
+Design SHA256 `9251305a7a27b793160d7d76af7c805735bb0cd700ade67b64c21e715945e2b9`. Product HEAD `3cfb98a4f667ad11f483bca191bfb51be8dad785` in detached clean worktree. This section supersedes all prior NOT_RUN conclusions for the executed cases.
+
+Corrections: normalize ACL OIDs; today's and tomorrow's JST slots and fixture-only scoped clock updates with `SET LOCAL session_replication_role=replica` immediately reset; remove only v2 reservations created by the test identities before down; separate live-row rollback refusal; late completion before/after sweep; JST midnight refusal; direct duplicate reservation ID ledger test; N12 removes both issuance checks. N2 tests the inversion by observing the worker blocked at L5, then probing L7 without waiting (normal free, mutant locked). C10 separately passes 91/91 combinations including 13 deletion-begin pairs. N4 tests server retry while original xid is in progress and the separate client recovery oracle.
+
+### Positive runs (all PASS, ACL contract_complete=true before/after, baseline.diff 0)
+
+All paths are under `/Users/yuya/Developer/postona-pg17-runs/<run>/RESULT.json`.
+
+| Case | Run |
+| --- | --- |
+| C1 | run-1kxzzmk6 |
+| C10 | run-b9yy85a3 |
+| C11 | run-wdjowfha |
+| C13 | run-8odpcjyk |
+| C2 | run-xwp5ts9a |
+| C3 | run-vaednqp4 |
+| C4 | run-kho7tjh2 |
+| C5 | run-_yju1exa |
+| C6 | run-kvxshtzf |
+| C7 | run-7n4zgcvt |
+| C8 | run-446ohawl |
+| C9 | run-ssk31l_n |
+| credential_commit_lost | run-arupl1nv |
+| credential_once | run-gscd7e97 |
+| down_refuses_live | run-r0ze3lr1 |
+| expired_planned | run-aylyqoty |
+| functional | run-2x9mf2id |
+| late_completion | run-d3c2agvq |
+| ledger_reservation_unique | run-p8fz7isc |
+| legacy_ai_slot | run-mz12jojw |
+| manual_claim_exclusion | run-7pb0yrxe |
+| manual_row_guard | run-ctxmys2q |
+| partial_provider_save | run-0czjdyj8 |
+| quota_slots | run-xd5hjqn8 |
+| reconnect | run-xy38f0oo |
+| save_isolation | run-12km1m3k |
+| service_gate | run-13dgx0am |
+
+Functional: all five H2 SQL files; logs/test-001.log through test-005.log. down_refuses_live confirms exact POSTONA_AI_V2_ROLLBACK_LIVE_ROWS followed by cleanup and successful down. C10 logs/C10-pairs.json gives 91 PASS pairs.
+
+### Mutation runs (positive controls PASS, mutated controls contract FAIL)
+
+| Case | Positive run | Mutant run | Detection |
+| --- | --- | --- | --- |
+| N1-retry | run-6nkau8b_ | run-uyjzwzbb | DETECTED |
+| N1 | run-cnwp07cy | run-8imjgti3 | WITNESS_MISMATCH |
+| N10 | run-y0j1nhvb | run-b4o3r6iv | DETECTED |
+| N11 | run-3orzsksw | run-4se105j_ | DETECTED |
+| N12 | run-k2wfqsfc | run-u3gvifak | DETECTED |
+| N2 | run-be0k571p | run-wrg3wp_1 | DETECTED |
+| N3 | run-lrmtlzrg | run-wou7mlfn | DETECTED |
+| N4-retry | run-ky59u3v1 | run-ld6xs45x | DETECTED |
+| N4 | run-mftq53s0 | run-5mi_osfw | WITNESS_MISMATCH |
+| N5 | run-zvbxwvp2 | run-a7yabq0_ | DETECTED |
+| N6 | run-zo91vy9c | run-rip3yuis | DETECTED |
+| N8 | run-xxlubmr0 | run-6powg19m | DETECTED |
+| N9 | run-i_67v99m | run-y2azxw2l | DETECTED |
+
+N1/N4 first attempts did fail but the expected witness was too narrowly specified. N1 reported start `ok` in place of `STOPPED`; the revised witness matches that violation. N4 blocked at I1 trying to retry the open original transaction; revised test converts the specific lock timeout to an explicit failed RETRY_NOT_ABORTED assertion. Both were rerun successfully, no H2 source changes. N2's deterministic lock-order assertion is the failure witness rather than an actual deadlock. N7 retired by §13.6.8; C12/M2e and G5 deletion completion NOT_RUN.
+
+All 53 new disposable clusters stopped/destroyed, including failed mutants. Positive controls and all normal cases have zero-byte baseline.diff. Recovery oracle 5/5 PASS.

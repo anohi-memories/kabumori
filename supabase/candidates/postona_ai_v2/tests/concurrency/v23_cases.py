@@ -15,7 +15,7 @@ EXTRA_CASES = (
     'legacy_ai_slot', 'manual_claim_exclusion', 'service_gate',
     'quota_slots', 'credential_once', 'partial_provider_save',
     'manual_row_guard', 'late_completion', 'expired_planned', 'save_isolation',
-    'credential_commit_lost',
+    'credential_commit_lost', 'ledger_reservation_unique', 'down_refuses_live', 'lock_order',
 )
 
 
@@ -29,6 +29,22 @@ def code(value):
 
 
 class V23Cases:
+    def cleanup_test_data(self,o):
+        if not self.fixture_users:
+            return
+        users=','.join(lit(user)+'::uuid' for user in self.fixture_users)
+        # The down script removes v2 schema rows itself. Only clean the
+        # generated rows in the two legacy reservation tables. Other fixture
+        # data stays in this disposable cluster. Never touch a different user.
+        counts=o.query(f"""SELECT jsonb_build_object('x',(SELECT count(*) FROM postona_x_resv.reservations WHERE user_id IN ({users}) AND ai_run_id IS NOT NULL),
+          'threads',(SELECT count(*) FROM postona_threads_resv.reservations WHERE user_id IN ({users}) AND ai_run_id IS NOT NULL));""")
+        o.query(f"""BEGIN;
+          DELETE FROM postona_x_resv.reservations WHERE user_id IN ({users}) AND ai_run_id IS NOT NULL;
+          DELETE FROM postona_threads_resv.reservations WHERE user_id IN ({users}) AND ai_run_id IS NOT NULL;
+          COMMIT;""")
+        eq(o.query("SELECT (SELECT count(*) FROM postona_x_resv.reservations WHERE ai_run_id IS NOT NULL)+(SELECT count(*) FROM postona_threads_resv.reservations WHERE ai_run_id IS NOT NULL);"),'0','v2 reservations cleaned')
+        (self.logs/'fixture-cleanup.json').write_text(json.dumps({'removed':json.loads(counts),'users':len(self.fixture_users)}))
+
     def reservation(self, provider):
         return lit(self.item(provider)['reservationId'])+'::uuid'
 
@@ -43,9 +59,13 @@ class V23Cases:
           WHERE id={self.reservation(provider)};"""))
 
     def fixture_update(self,o,provider,assignments):
-        # Explicitly exercise the designated owner of v2 writes. Trigger
-        # remains enabled even for setup superuser.
-        o.query(f"SET ROLE {G3}; UPDATE postona_{provider}_resv.reservations SET {assignments} WHERE id={self.reservation(provider)}; RESET ROLE;")
+        # Approved fixture-only clock adjustment. Scope to the exact synthetic
+        # reservation in this disposable cluster, and reset immediately.
+        o.query(f"""BEGIN; SET LOCAL session_replication_role=replica;
+          UPDATE postona_{provider}_resv.reservations SET {assignments}
+          WHERE id={self.reservation(provider)} AND user_id={lit(self.user)}::uuid;
+          RESET session_replication_role; COMMIT;""")
+        eq(o.query("SHOW session_replication_role;"),'origin','fixture trigger mode restored')
 
     @contextlib.contextmanager
     def credential_double(self,o):
@@ -154,7 +174,7 @@ class V23Cases:
         ids=[]
         with self.connection(self.daily_role) as daily:
             for offset in range(6):
-                slot=o.query(f"SELECT ({lit(self.slot)}::timestamptz+interval '{offset} minutes')::text;")
+                slot=o.query(f"SELECT ({lit(self.slot)}::timestamptz+interval '{offset} minutes'+interval '{offset%2} days')::text;")
                 item=dict(self.item('x'),runId=str(uuid.uuid4()),reservationId=str(uuid.uuid4()))
                 eq(code(daily.query(self.save_sql(slot,[item]))),'ok','quota fixture save')
                 ids.append(item['reservationId'])
@@ -294,22 +314,92 @@ class V23Cases:
             eq(self.row(o,provider)['status'],'cancelled',provider+' cancel persisted')
 
     def late_completion(self,o):
+        for swept in (False,True):
+            if swept:
+                self.setup(o,'late completion after sweep')
+            self.save(o)
+            with self.connection(self.writer_role) as w:
+                eq(code(w.query(self.start_sql())),'ok','start')
+                eq(w.query(self.credential_sql()),'ok','issue')
+                self.fixture_update(o,'x',"lease_expires_at=now()-interval '1 second'")
+                if swept:
+                    w.query("SELECT postona_ai.sweep_v2(clock_timestamp());")
+                    eq(self.ledger(o)['outcome'],'unknown','sweep unknown')
+                before=self.row(o)
+                first=None
+                for post_id in ('12345','67890'):
+                    eq(code(w.query(f"""SELECT postona_ai.complete_v2({self.reservation('x')},
+                      {lit(self.attempt['x'])}::uuid,'published','{post_id}',NULL);""")),'CONFLICT','late outcome')
+                    eq(self.row(o),before,'late outcome leaves reservation unchanged')
+                    ledger=self.ledger(o)
+                    eq((ledger['late_outcome'],ledger['late_id']),('published','12345'),'first late report retained')
+                    if not ledger['late_at']:
+                        raise AssertionError('late_reported_at missing')
+                    if first is None:
+                        first=ledger
+                    else:
+                        eq(ledger,first,'second late report leaves first evidence unchanged')
+            eq(self.quota_count(o),'1','late quota retained')
+
+    def ledger_reservation_unique(self,o):
         self.save(o)
         with self.connection(self.writer_role) as w:
-            eq(code(w.query(self.start_sql())),'ok','start')
-            eq(w.query(self.credential_sql()),'ok','issue')
-            self.fixture_update(o,'x',"lease_expires_at=now()-interval '1 second'")
-            before=self.row(o)
-            for post_id in ('12345','67890'):
-                eq(code(w.query(f"""SELECT postona_ai.complete_v2({self.reservation('x')},
-                  {lit(self.attempt['x'])}::uuid,'published','{post_id}',NULL);""")),'CONFLICT','late outcome')
-                row=self.row(o)
-                eq(row,before,'late outcome leaves reservation unchanged')
-                ledger=self.ledger(o)
-                eq((ledger['late_outcome'],ledger['late_id']),('published','12345'),'first late report retained')
-                if not ledger['late_at']:
-                    raise AssertionError('late_reported_at missing')
-        eq(self.quota_count(o),'1','late quota retained')
+            eq(code(w.query(self.start_sql())),'ok','start for ledger uniqueness')
+        # Duplicate reservation_id while changing only ai_run_id; exercise
+        # the primary key independently of service and row locking.
+        result=o.query(f"""CREATE FUNCTION pg_temp.h3_duplicate() RETURNS text
+          LANGUAGE plpgsql AS $$
+          DECLARE rowcopy postona_ai.daily_starts_v2%ROWTYPE;
+          BEGIN
+            SELECT * INTO STRICT rowcopy FROM postona_ai.daily_starts_v2 WHERE reservation_id={self.reservation('x')};
+            rowcopy.ai_run_id=gen_random_uuid();
+            INSERT INTO postona_ai.daily_starts_v2 SELECT (rowcopy).*;
+            RETURN 'unexpected_insert';
+          EXCEPTION WHEN unique_violation THEN RETURN 'unique_violation';
+          END $$;
+          SELECT pg_temp.h3_duplicate();""")
+        eq(result,'unique_violation','reservation primary key rejects duplicate')
+        eq(o.query(f"SELECT count(*) FROM postona_ai.daily_starts_v2 WHERE reservation_id={self.reservation('x')};"),'1','one ledger row')
+
+    def lock_order(self,o):
+        self.save(o)
+        with self.connection('postgres') as receipt,self.connection('postgres') as probe,self.connection(self.writer_role) as worker:
+            receipt.query('BEGIN;')
+            receipt.query(f"""SELECT id FROM postona_ai.generation_receipts_v2
+              WHERE user_id={lit(self.user)}::uuid AND slot_at={lit(self.slot)}::timestamptz FOR UPDATE;""")
+            worker.query('BEGIN;')
+            worker.send(self.start_sql())
+            wait_for_lock(o,worker,receipt,2)
+            # While start waits at L5 it must not already own L7. NOWAIT
+            # tests the actual row without manufacturing a lock cycle.
+            result=probe.query(f"""CREATE FUNCTION pg_temp.h3_l7_probe() RETURNS text LANGUAGE plpgsql AS $$
+              BEGIN
+                PERFORM 1 FROM postona_x_resv.reservations WHERE id={self.reservation('x')} FOR UPDATE NOWAIT;
+                RETURN 'free';
+              EXCEPTION WHEN lock_not_available THEN RETURN 'locked';
+              END $$;
+              SELECT pg_temp.h3_l7_probe();""")
+            receipt.query('COMMIT;')
+            answer=code(worker.receive())
+            worker.query('COMMIT;')
+            eq(result,'free','L7 locked before L5')
+            eq(answer,'ok','start after L5 released')
+
+    def down_refuses_live(self,o):
+        # The driver supplies the unchanged H2 down SQL path via an explicit
+        # environment-independent CLI flag. Run it in a separate connection;
+        # assert the exact guard and that the failed transaction left rows.
+        self.save(o)
+        from session import PG
+        import subprocess
+        before=self.row(o)
+        output=subprocess.run([PG,'-X','-w','-v','ON_ERROR_STOP=1','-h',str(self.socket),'-p',str(self.port),
+            '-U',fixture.WORLD_OWNER,'-d','postgres','-f',str(self.down_guard)],
+            capture_output=True,text=True,timeout=60,env={'PATH':'/usr/bin:/bin','LC_ALL':'C','PGCONNECT_TIMEOUT':'5'})
+        (self.logs/'down-refusal.log').write_text(output.stdout+output.stderr)
+        if output.returncode==0 or 'POSTONA_AI_V2_ROLLBACK_LIVE_ROWS' not in output.stderr:
+            raise AssertionError('expected exact live rows rollback refusal')
+        eq(self.row(o),before,'failed rollback transaction preserves row')
 
     def expired_planned(self,o):
         self.save(o)

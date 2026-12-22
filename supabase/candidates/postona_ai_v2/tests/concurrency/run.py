@@ -58,6 +58,7 @@ class Tests(V23Cases):
         self.sent = []
         self.counter = itertools.count()
         self.results = []
+        self.fixture_users = []
 
     @contextlib.contextmanager
     def connection(self, role):
@@ -72,6 +73,7 @@ class Tests(V23Cases):
         # The fixture must not implement any postona_ai business function.
         self.sent = []
         self.user = uid()
+        self.fixture_users.append(self.user)
         self.session_id = uid()
         with self.connection(world_fixture.WORLD_OWNER) as owner:
             self.brand,self.x_account,self.threads_account=world_fixture.seed_identity(owner,self.user,self.session_id)
@@ -329,7 +331,22 @@ class Tests(V23Cases):
             eq(recovery.decide(status,False,lambda *args:calls.append(args)),'wait','no retry while unknown'); eq(len(calls),0,'retry count')
             # The separately authorized server retry must also refuse while
             # the original xid is still in progress.
-            eq(code(self.call_actor('retry_save',o,retry_of_xid=xid)),'RETRY_NOT_ABORTED','server retry while in progress')
+            role,sql=self.actor('retry_save',o,retry_of_xid=xid)
+            # A bad retry enters save_internal while the original holds I1.
+            # Convert just its lock-timeout into an explicit test assertion,
+            # never accept a generic psql/fixture failure as detection.
+            with self.connection(role) as retry:
+                expression=sql.removeprefix('SELECT ').removesuffix('::text;')
+                wrapped=f"""CREATE FUNCTION pg_temp.h3_retry_check() RETURNS jsonb LANGUAGE plpgsql AS $$
+                DECLARE answer jsonb;
+                BEGIN
+                  SELECT {expression} INTO answer;
+                  RETURN answer;
+                EXCEPTION WHEN lock_not_available THEN
+                  RETURN jsonb_build_object('code','UNSAFE_RETRY_LOCK_WAIT');
+                END $$;
+                SELECT pg_temp.h3_retry_check();"""
+                eq(code(retry.query(wrapped)),'RETRY_NOT_ABORTED','server retry while in progress')
             a.query('COMMIT;'); self.saved(o)
 
     def C9(self,o):
@@ -434,12 +451,13 @@ class Tests(V23Cases):
         items,attempt,slot=self.items,self.attempt,self.slot
         try:
             for minutes in range(1,5):
-                self.slot=scalar(o,f"SELECT ({lit(slot)}::timestamptz-interval '{minutes} minutes')::text")
+                self.slot=scalar(o,f"SELECT ({lit(slot)}::timestamptz+interval '1 day'+interval '{minutes} minutes')::text")
                 self.items=[{'provider':'x','runId':uid(),'reservationId':uid(),'body':BODY,
                              'intentSha256':hashlib.sha256((BODY+str(minutes)).encode()).hexdigest()}]
                 self.attempt={'x':uid()}
                 with self.connection(self.daily_role) as d:
                     eq(code(d.query(self.save_sql())),'ok','quota preparatory save')
+                self.fixture_update(o,'x',"scheduled_at=now()-interval '1 minute'")
                 with self.connection(self.writer_role) as worker:
                     eq(code(worker.query(self.start_sql())),'ok','quota preparatory start')
         finally:
@@ -509,6 +527,9 @@ class Tests(V23Cases):
 
     def run(self, cases):
         with self.connection('postgres') as o:
+            local_minute=int(scalar(o,"SELECT extract(hour FROM now() AT TIME ZONE 'Asia/Tokyo')::int*60+extract(minute FROM now() AT TIME ZONE 'Asia/Tokyo')::int"))
+            if local_minute<10 or local_minute>=1430:
+                raise RuntimeError('JST day boundary: run outside 23:50–00:09')
             expectation=HERE.parent/('expected-acl-m2e.json' if self.m2e else 'expected-acl.json')
             audit_result=audit(o,expectation); (self.logs/'m2-acl.json').write_text(json.dumps(audit_result,indent=2))
             if not audit_result['ok'] or not audit_result['contract_complete']: raise AssertionError('design ACL audit incomplete or failed')
@@ -534,6 +555,7 @@ class Tests(V23Cases):
                             raise
                         finally:
                             (self.logs/'M2-CONCURRENCY.json').write_text(json.dumps(self.results,indent=2)+'\n')
+                self.cleanup_test_data(o)
             finally:
                 world_fixture.cleanup_actors(o)
 
@@ -544,9 +566,14 @@ if __name__=='__main__':
     parser.add_argument('port')
     parser.add_argument('logs',type=Path)
     parser.add_argument('--m2e',action='store_true',help='M2e installed and manual path authorized in design')
+    parser.add_argument('--down-guard',type=Path,help='Exact pinned H2 04_g3_down.sql for the standalone refusal case')
     cases = [f'C{i}' for i in range(1,14)]+['reconnect']+list(EXTRA_CASES)
     parser.add_argument('--cases',nargs='+',choices=cases,default=cases)
     args = parser.parse_args()
     if args.m2e and 'C12' in args.cases and args.cases != ['C12']:
         parser.error('run C12 alone in a fresh M2e world: claim_due scans all users')
-    Tests(args.socket,args.port,args.logs,args.m2e).run(args.cases)
+    if 'down_refuses_live' in args.cases and not args.down_guard:
+        parser.error('down_refuses_live requires --down-guard')
+    tests=Tests(args.socket,args.port,args.logs,args.m2e)
+    tests.down_guard=args.down_guard
+    tests.run(args.cases)

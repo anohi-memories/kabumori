@@ -167,7 +167,7 @@ def audit(db, contract_path=CONTRACT):
         CROSS JOIN LATERAL aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a
         WHERE n.nspname<>'postona_ai' AND a.grantee::regrole::text IN ({','.join(map(lit,contract['owners']))})
           AND a.privilege_type='EXECUTE';""")
-    actual_pairs={(approved_oids.get(oid,f'unapproved oid {oid}'),role) for oid,role,_ in actual_existing}
+    actual_pairs={(approved_oids.get(int(oid),f'unapproved oid {oid}'),role) for oid,role,_ in actual_existing}
     check(actual_pairs==expected_existing and not any(grantable for _,_,grantable in actual_existing),
           f'existing routine v2 grants mismatch: extra={sorted(actual_pairs-expected_existing)} missing={sorted(expected_existing-actual_pairs)}')
     return {'ok': not errors and not unresolved, 'contract_complete': not unresolved and not errors, 'errors': errors, 'unresolved': unresolved, 'catalog': catalog}

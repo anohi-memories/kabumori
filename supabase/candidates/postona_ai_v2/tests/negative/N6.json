@@ -1,0 +1,6 @@
+{
+  "file": "05_g4.sql",
+  "before": "      v_generation:=postona_x_resv.x_credential_generation(v_context->>'socialAccountId');\n      IF v_generation IS DISTINCT FROM v_context->>'credentialGeneration' THEN",
+  "after": "      v_generation:=postona_x_resv.x_credential_generation(v_context->>'socialAccountId');\n      IF false THEN",
+  "expected_error": "credential after L9 wait"
+}

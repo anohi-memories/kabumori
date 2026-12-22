@@ -1,14 +1,74 @@
 {
-  "N1": {"section":"10.4","change":"Remove L2 stop recheck in lock_context_v2","case":"C1","stage":"concurrency"},
-  "N2": {"section":"10.4","change":"Move L7 reservation lock before L5 receipt lock in start_v2","case":"C10","stage":"concurrency"},
-  "N3": {"section":"10.4","change":"Remove daily_starts_v2 reservation_id primary key (leave other constraints intact)","case":"C4","stage":"concurrency"},
-  "N4": {"section":"10.4 / 7","change":"Retry save based on absence of visible row, without confirmed aborted xid","case":"C8","stage":"client_recovery"},
-  "N5": {"section":"10.3 / 10.4","change":"Grant authenticated an extra EXECUTE on lock_context_v2","case":"ACL","stage":"audit"},
-  "N6": {"section":"5.6 / 10.4","change":"Omit credential generation comparison in X AI credential RPC","case":"reconnect","stage":"concurrency"},
-  "N7": {"section":"13.4 / 13.6.8","change":"Superseded L2 lock proof mutation; manual integration remains M2e","case":"C12","stage":"retired"},
-  "N8": {"section":"13.5.10","change":"Remove ai_run_id IS NULL from Threads claim_due selection","case":"manual_claim_exclusion","stage":"concurrency"},
-  "N9": {"section":"13.6.6 / 13.6.8","change":"Remove the reservation row guard trigger on Threads","case":"manual_row_guard","stage":"concurrency"},
-  "N10": {"section":"13.6.2 / 13.6.8","change":"Remove the partial unique index on user_id, jst_date, slot_no","case":"quota_slots","stage":"concurrency"},
-  "N11": {"section":"13.6.1 / 13.6.8","change":"Remove the service/owner verdict from start_v2","case":"service_gate","stage":"concurrency"},
-  "N12": {"section":"13.6.3 / 13.6.8","change":"Omit the credential_issued_at check in credential_begin_v2","case":"credential_once","stage":"concurrency"}
+  "N1": {
+    "section": "10.4",
+    "change": "Remove L2 stop recheck in lock_context_v2",
+    "case": "C1",
+    "stage": "concurrency"
+  },
+  "N2": {
+    "section": "10.4",
+    "change": "Move L7 reservation lock before L5 receipt lock in start_v2",
+    "case": "lock_order",
+    "stage": "concurrency"
+  },
+  "N3": {
+    "section": "10.4 / 13.7",
+    "change": "Remove daily_starts_v2 reservation_id primary key (leave other constraints intact)",
+    "case": "ledger_reservation_unique",
+    "stage": "concurrency"
+  },
+  "N4": {
+    "section": "10.4 / 7 / 13.5.5",
+    "change": "Omit aborted xid proof at explicit retry RPC (client oracle tested separately)",
+    "case": "C8",
+    "stage": "concurrency"
+  },
+  "N5": {
+    "section": "10.3 / 10.4",
+    "change": "Grant authenticated an extra EXECUTE on lock_context_v2",
+    "case": "ACL",
+    "stage": "audit"
+  },
+  "N6": {
+    "section": "5.6 / 10.4",
+    "change": "Omit credential generation comparison in X AI credential RPC",
+    "case": "reconnect",
+    "stage": "concurrency"
+  },
+  "N7": {
+    "section": "13.4 / 13.6.8",
+    "change": "Superseded L2 lock proof mutation; manual integration remains M2e",
+    "case": "C12",
+    "stage": "retired"
+  },
+  "N8": {
+    "section": "13.5.10",
+    "change": "Remove ai_run_id IS NULL from Threads claim_due selection",
+    "case": "manual_claim_exclusion",
+    "stage": "concurrency"
+  },
+  "N9": {
+    "section": "13.6.6 / 13.6.8",
+    "change": "Remove the reservation row guard trigger on Threads",
+    "case": "manual_row_guard",
+    "stage": "concurrency"
+  },
+  "N10": {
+    "section": "13.6.2 / 13.6.8",
+    "change": "Remove the partial unique index on user_id, jst_date, slot_no",
+    "case": "quota_slots",
+    "stage": "concurrency"
+  },
+  "N11": {
+    "section": "13.6.1 / 13.6.8",
+    "change": "Remove the service/owner verdict from start_v2",
+    "case": "service_gate",
+    "stage": "concurrency"
+  },
+  "N12": {
+    "section": "13.6.3 / 13.7",
+    "change": "Omit both credential_issued_at checks in credential_begin_v2 and credential_finish_v2",
+    "case": "credential_once",
+    "stage": "concurrency"
+  }
 }

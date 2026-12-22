@@ -1,0 +1,6 @@
+{
+  "file": "04_g3.sql",
+  "before": "CREATE TRIGGER postona_ai_v2_row_guard BEFORE INSERT OR UPDATE ON postona_threads_resv.reservations\n  FOR EACH ROW EXECUTE FUNCTION postona_ai.ai_row_guard_v2();",
+  "after": "-- N9: omit Threads row guard",
+  "expected_error": "threads legacy mutation refused"
+}
