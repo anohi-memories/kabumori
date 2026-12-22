@@ -21,7 +21,7 @@ export type PersonalAiSyntheticProvider = Readonly<{
   transport: "simulated";
   provider: string;
   disclosureVersion: string;
-  generate(payload: PersonalAiPayload): Promise<
+  generate(payload: PersonalAiPayload, failurePolicy: "possibly_billed_stops"): Promise<
     Readonly<{ materialIndex: number; body: string }> | null
   >;
 }>;
@@ -117,8 +117,8 @@ export function preparePersonalAiGeneration(
   provider: PersonalAiSyntheticProvider | null,
   input: Parameters<OfflineAutomationDeps["generate"]>[0],
 ): (() => ReturnType<OfflineAutomationDeps["generate"]>) | null {
-  if (!matchesSyntheticContract(reader, provider)) return null;
-  const { theme, tone, materials } = input;
+  if (!matchesSyntheticContract(reader, provider) || input.failurePolicy !== "possibly_billed_stops") return null;
+  const { theme, tone, materials, failurePolicy } = input;
   const payload: PersonalAiPayload = Object.freeze({
     theme,
     tone,
@@ -143,7 +143,7 @@ export function preparePersonalAiGeneration(
 
   const generate = provider.generate;
   return async () => {
-    const draft = await generate(payload);
+    const draft = await generate(payload, failurePolicy);
     if (
       !draft || !Number.isSafeInteger(draft.materialIndex) ||
       draft.materialIndex < 0

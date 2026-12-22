@@ -308,6 +308,16 @@ Deno.test("outcome unknown (connection lost after sending): charged at the upper
   assert.equal(w.openai.calls.length, 1, "never resent");
 });
 
+Deno.test("POSTONA consult provider seam HTTP 500 uses the upper-bound settlement", async () => {
+  const w = setup({ respond: () => jsonResponse(500, { error: { type: "server_error" } }) });
+  const result = await json(await w.seam(consult()));
+  assert.deepEqual([result.status, result.body.error, w.openai.calls.length], [502, "CONSULT_AI_UNKNOWN", 1]);
+  assert.equal(w.budget.settled[0].settlement?.costBasis, "upper_bound");
+  assert.ok(w.budget.settled[0].cost > 0);
+  assert.deepEqual(await json(await w.seam(consult())), result);
+  assert.equal(w.openai.calls.length, 1);
+});
+
 Deno.test("provider failure and malformed output are final for that operation (no resend); a schema-valid but disallowed answer is refused by the existing allowlist", async () => {
   let w = setup({ respond: () => jsonResponse(400, { error: { type: "invalid_request_error", message: "bad" } }) });
   let first = await json(await w.seam(consult()));

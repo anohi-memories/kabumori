@@ -17,11 +17,17 @@ import {
   openAiBody,
   recordingFetch,
   type Responder,
-  sampleRequest,
+  sampleRequest as legacySampleRequest,
   testDeps,
   VALID_PAYLOAD,
 } from "./test_support.ts";
 import type { AiFailure, AiRequest, AiResult, AiSuccess, AiTransportPolicy } from "./types.ts";
+
+const sampleRequest: typeof legacySampleRequest = (provider, overrides = {}) =>
+  legacySampleRequest(provider, {
+    ...overrides,
+    transport: { maxAttempts: 3, ...overrides.transport, failurePolicy: "possibly_billed_stops" },
+  });
 
 function sequence(...responses: Array<Responder>): Responder {
   return (call, index, init) => responses[Math.min(index, responses.length - 1)](call, index, init);

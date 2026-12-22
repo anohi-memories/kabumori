@@ -2,11 +2,8 @@
 // regenerating because the content was rejected is the caller's job and never happens here. A refusal is never
 // retried (no attempt to get around a safety decision), and there is no switch to another provider.
 //
-// At most one attempt for an ambiguous outcome (F6 J1 R2, 2026-10-16): only a failure the provider reported as NOT
-// processed is sent again. A timeout (ours or the provider's 504 / timeout_error), a lost connection, any other
-// server error and anything that may have been billed ends the call, whatever `maxAttempts` says: the request may
-// have been processed, and a second attempt could pay twice. There is no opt-in for that here; one would need its
-// own reviewed and approved policy with a per-operation spend contract.
+// The legacy policy preserves the existing retry contract. POSTONA explicitly selects possibly_billed_stops
+// so only a known refusal may be retried; an ambiguous outcome can incur at most one possibly billed attempt.
 
 import type { ClassifiedError } from "./errors.ts";
 import type { AiErrorCode, AiTransportPolicy } from "./types.ts";
@@ -41,10 +38,13 @@ export function isKnownUnsent(error: ClassifiedError): boolean {
   return KNOWN_UNSENT_CODES.has(error.code) && error.retryable === true && error.maybeBilled === false;
 }
 
-/** True when the policy is well formed (1..3 attempts). Asking to retry after a timeout is refused, not ignored. */
+/** True when the policy and its timeout option are well formed. */
 export function isValidTransportPolicy(policy: AiTransportPolicy | undefined): boolean {
   return !!policy && Number.isInteger(policy.maxAttempts) && policy.maxAttempts >= 1 && policy.maxAttempts <= MAX_TRANSPORT_ATTEMPTS &&
-    (policy.retryOnTimeout === undefined || policy.retryOnTimeout === false);
+    (policy.failurePolicy === undefined || policy.failurePolicy === "legacy" || policy.failurePolicy === "possibly_billed_stops") &&
+    (policy.retryOnTimeout === undefined ||
+      (typeof policy.retryOnTimeout === "boolean" &&
+        (policy.failurePolicy !== "possibly_billed_stops" || policy.retryOnTimeout === false)));
 }
 
 /**
@@ -59,7 +59,12 @@ export function nextRetryDelayMs(
   random: () => number,
 ): number | null {
   if (attempt >= Math.min(policy.maxAttempts, MAX_TRANSPORT_ATTEMPTS)) return null;
-  if (!isKnownUnsent(error)) return null;
+  if (policy.failurePolicy === "possibly_billed_stops") {
+    if (!isKnownUnsent(error)) return null;
+  } else {
+    if (!error.retryable) return null;
+    if (error.code === "TIMEOUT" && policy.retryOnTimeout !== true) return null;
+  }
   if (error.retryAfterMs !== null) {
     if (error.retryAfterMs > timing.maxRetryAfterMs) return null;
     return error.retryAfterMs;

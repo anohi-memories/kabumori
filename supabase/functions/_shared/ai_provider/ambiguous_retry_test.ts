@@ -15,11 +15,17 @@ import {
   openAiBody,
   recordingFetch,
   type Responder,
-  sampleRequest,
+  sampleRequest as legacySampleRequest,
   testDeps,
   VALID_PAYLOAD,
 } from "./test_support.ts";
 import type { AiFailure, AiProvider, AiRequest, AiResult, AiTransportPolicy } from "./types.ts";
+
+const sampleRequest: typeof legacySampleRequest = (provider, overrides = {}) =>
+  legacySampleRequest(provider, {
+    ...overrides,
+    transport: { maxAttempts: 3, ...overrides.transport, failurePolicy: "possibly_billed_stops" },
+  });
 
 type Row = {
   readonly key: string;

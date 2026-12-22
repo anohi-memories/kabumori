@@ -121,7 +121,7 @@ export async function callOpenAi(call: AdapterCall): Promise<AdapterOutcome> {
       body = null;
     }
     if (!response.ok) {
-      const error = classifyHttpError("openai", response.status, body, response.headers, call.nowMs());
+      const error = classifyHttpError("openai", response.status, body, response.headers, call.nowMs(), call.request.transport.failurePolicy);
       return failure(error, error.maybeBilled ? null : ZERO_USAGE, null, requestId);
     }
     if (body === null) {

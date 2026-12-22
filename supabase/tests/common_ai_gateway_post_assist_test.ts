@@ -141,6 +141,17 @@ Deno.test("retries never send twice: the same Idempotency-Key replays the stored
   assert.deepEqual([candidatesOf(fresh)[0].text, w.provider.calls.length, w.model.calls("app").filter((c) => c === "ai_calls_reserve_held").length], ["二回目", 2, 2]);
 });
 
+Deno.test("POSTONA post generation HTTP 500 is stored as unknown and never resent", async () => {
+  const w = world();
+  w.replies.push(jsonResponse(500, { error: { type: "server_error" } }));
+  const body = { mode: "draft", platform: "x", notes: "c" };
+  const first = await w.ask(body);
+  assert.deepEqual([first.status, first.body.error, w.provider.calls.length, w.model.statuses()],
+    [502, "POST_ASSIST_AI_UNKNOWN", 1, ["unknown"]]);
+  const again = await w.ask(body);
+  assert.deepEqual([again.status, again.body.error, w.provider.calls.length], [502, "POST_ASSIST_AI_UNKNOWN", 1]);
+});
+
 Deno.test("who may call is G5's: a revoked session, no entitlement, G5 down, a revocation at the recheck, the gateway not configured -> refused with nothing sent (and nothing reserved before the recheck)", async () => {
   const denied = SAMPLES.find((s) => s.name === "session revoked")!.rpc_wire;
   const cases: Array<[string, Array<Wire | undefined>, number, string, boolean]> = [

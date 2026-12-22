@@ -10,7 +10,7 @@ import { resolveProviderApiKey } from "./secrets.ts";
 import { anthropicBody, anthropicError, FAKE_ANTHROPIC_KEY, fakeEnv, jsonResponse, recordingFetch, type Responder, sampleRequest, VALID_PAYLOAD } from "./test_support.ts";
 
 function call(responder: Responder, overrides: Partial<AdapterCall> = {}) {
-  const request = sampleRequest("anthropic");
+  const request = sampleRequest("anthropic", { transport: { maxAttempts: 3, failurePolicy: "possibly_billed_stops" } });
   const key = resolveProviderApiKey("anthropic", fakeEnv().readEnv);
   assert.ok(key.ok);
   const recorder = recordingFetch(responder);

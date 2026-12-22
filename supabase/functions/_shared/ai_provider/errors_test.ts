@@ -7,11 +7,11 @@ import { anthropicError } from "./test_support.ts";
 import type { AiErrorCode } from "./types.ts";
 
 function anthropic(status: number, body: unknown, headers: Record<string, string> = {}) {
-  return classifyHttpError("anthropic", status, body, new Headers(headers), 0);
+  return classifyHttpError("anthropic", status, body, new Headers(headers), 0, "possibly_billed_stops");
 }
 
 function openai(status: number, body: unknown, headers: Record<string, string> = {}) {
-  return classifyHttpError("openai", status, body, new Headers(headers), 0);
+  return classifyHttpError("openai", status, body, new Headers(headers), 0, "possibly_billed_stops");
 }
 
 test("Anthropic: documented statuses and types map to neutral codes", () => {
@@ -83,13 +83,13 @@ test("transport failures: timeout and lost connection may have been billed", () 
 
 test("retry decisions: attempts cap, non-retryable codes, retry-after cap, backoff", () => {
   const rate = anthropic(429, anthropicError(429, "rate_limit_error", "x"));
-  const policy = { maxAttempts: 3 };
+  const policy = { maxAttempts: 3, failurePolicy: "possibly_billed_stops" as const };
   assert.equal(nextRetryDelayMs(policy, DEFAULT_RETRY_TIMING, 1, rate, () => 1), 1_000);
   assert.equal(nextRetryDelayMs(policy, DEFAULT_RETRY_TIMING, 2, rate, () => 1), 2_000);
   assert.equal(nextRetryDelayMs(policy, DEFAULT_RETRY_TIMING, 2, rate, () => 0), 1_000, "jitter halves at most");
   assert.equal(nextRetryDelayMs(policy, DEFAULT_RETRY_TIMING, 3, rate, () => 1), null, "third attempt was the last");
-  assert.equal(nextRetryDelayMs({ maxAttempts: 1 }, DEFAULT_RETRY_TIMING, 1, rate, () => 1), null, "maxAttempts 1 = no retry here");
-  assert.equal(nextRetryDelayMs({ maxAttempts: 9 }, DEFAULT_RETRY_TIMING, 3, rate, () => 1), null, "hard cap 3 even if misconfigured");
+  assert.equal(nextRetryDelayMs({ failurePolicy: "possibly_billed_stops", maxAttempts: 1 }, DEFAULT_RETRY_TIMING, 1, rate, () => 1), null, "maxAttempts 1 = no retry here");
+  assert.equal(nextRetryDelayMs({ failurePolicy: "possibly_billed_stops", maxAttempts: 9 }, DEFAULT_RETRY_TIMING, 3, rate, () => 1), null, "hard cap 3 even if misconfigured");
   assert.equal(nextRetryDelayMs(policy, DEFAULT_RETRY_TIMING, 1, anthropic(401, null), () => 1), null);
   assert.equal(nextRetryDelayMs(policy, DEFAULT_RETRY_TIMING, 1, classifyTransportError(true), () => 1), null, "timeouts are never retried");
   const longWait = anthropic(429, anthropicError(429, "rate_limit_error", "x"), { "retry-after": "60" });
@@ -99,7 +99,7 @@ test("retry decisions: attempts cap, non-retryable codes, retry-after cap, backo
 });
 
 test("R2: only a failure reported as not processed is retried; anything possibly billed is final", () => {
-  const policy = { maxAttempts: 3 };
+  const policy = { maxAttempts: 3, failurePolicy: "possibly_billed_stops" as const };
   const retried = [
     anthropic(429, anthropicError(429, "rate_limit_error", "x")),
     anthropic(529, anthropicError(529, "overloaded_error", "x")),
@@ -137,10 +137,10 @@ test("R2: only a failure reported as not processed is retried; anything possibly
 });
 
 test("R2: a transport policy asking to retry after a timeout is invalid (refused, not ignored)", () => {
-  assert.equal(isValidTransportPolicy({ maxAttempts: 2 }), true);
-  assert.equal(isValidTransportPolicy({ maxAttempts: 2, retryOnTimeout: false }), true);
-  assert.equal(isValidTransportPolicy({ maxAttempts: 2, retryOnTimeout: true } as unknown as { maxAttempts: number }), false);
-  assert.equal(isValidTransportPolicy({ maxAttempts: 2, retryOnTimeout: "yes" } as unknown as { maxAttempts: number }), false);
+  assert.equal(isValidTransportPolicy({ failurePolicy: "possibly_billed_stops", maxAttempts: 2 }), true);
+  assert.equal(isValidTransportPolicy({ failurePolicy: "possibly_billed_stops", maxAttempts: 2, retryOnTimeout: false }), true);
+  assert.equal(isValidTransportPolicy({ failurePolicy: "possibly_billed_stops", maxAttempts: 2, retryOnTimeout: true } as unknown as { maxAttempts: number }), false);
+  assert.equal(isValidTransportPolicy({ failurePolicy: "possibly_billed_stops", maxAttempts: 2, retryOnTimeout: "yes" } as unknown as { maxAttempts: number }), false);
 });
 
 test("A1: only a documented refusal status is not billed; every other status may have been processed", () => {
@@ -164,7 +164,7 @@ test("A1: only a documented refusal status is not billed; every other status may
 });
 
 test("A1: an error type never turns an uncertain status into a known refusal (no retry, possibly billed)", () => {
-  const policy = { maxAttempts: 3 };
+  const policy = { maxAttempts: 3, failurePolicy: "possibly_billed_stops" as const };
   for (const [code, type] of [[500, "rate_limit_error"], [500, "overloaded_error"], [503, "overloaded_error"], [502, "rate_limit_error"]] as const) {
     const error = anthropic(code, anthropicError(code, type, "x"));
     assert.deepEqual([error.code, error.maybeBilled], ["SERVER_ERROR", true], `${code} ${type}`);

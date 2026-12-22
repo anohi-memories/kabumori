@@ -39,7 +39,7 @@ export type AnthropicModelPolicy = {
   readonly maxOutputTokens: number;
   /** Per HTTP attempt. */
   readonly timeoutMs: number;
-  /** 1..3; only a rate limit or overload reported as not processed is retried (retry.ts); a possibly billed failure never is. */
+  /** 1..3; the application's failure policy determines which errors can be retried. */
   readonly maxTransportAttempts: number;
   /** Optional local ceiling on one attempt's upper-bound cost (USD); above it nothing is reserved or sent. */
   readonly maxUpperBoundUsdPerAttempt?: number;
@@ -220,7 +220,11 @@ export function modelPolicyRequest(choice: ResolvedModelChoice, call: ModelPolic
     reasoningEffort: choice.effort,
     maxOutputTokens: choice.maxOutputTokens,
     timeoutMs: choice.policy.timeoutMs,
-    transport: { maxAttempts: choice.policy.maxTransportAttempts, retryOnTimeout: false },
+    transport: {
+      maxAttempts: choice.policy.maxTransportAttempts,
+      retryOnTimeout: false,
+      failurePolicy: choice.policy.application === "postona" ? "possibly_billed_stops" : "legacy",
+    },
     usageContext: { application: choice.policy.application, feature: choice.policy.feature, subject: call.subject ?? { kind: "system" } },
     ...(call.callId === undefined ? {} : { callId: call.callId }),
   };

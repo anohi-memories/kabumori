@@ -15,6 +15,7 @@ export type {
   AiSuccess,
   AiTokenUsage,
   AiTransportPolicy,
+  AiFailurePolicy,
   AiUsageContext,
   AiUsageKey,
   AiUsageTotals,

@@ -29,6 +29,11 @@ import {
 export type AppId = "kabumori" | "postona" | "miseiro";
 const APPS: readonly AppId[] = ["kabumori", "postona", "miseiro"];
 
+/** The trusted feature policy, rather than request input, selects the failure contract. */
+export function transportPolicyForApp(app: AppId, maxAttempts: number): AiRequest["transport"] {
+  return { maxAttempts, failurePolicy: app === "postona" ? "possibly_billed_stops" : "legacy" };
+}
+
 /** A brand / shop / workspace of one app, by its slug. Never a user id, never a ledger brand_id. */
 export type BrandRef = Readonly<{ app: AppId; slug: string }>;
 export type GatewaySubject =
@@ -315,7 +320,7 @@ export async function gatewayExecute(deps: GatewayDeps, credential: unknown, req
     reasoningEffort: policy.reasoningEffort,
     maxOutputTokens: policy.maxOutputTokens,
     timeoutMs: policy.timeoutMs,
-    transport: { maxAttempts: policy.maxAttempts },
+    transport: transportPolicyForApp(policy.app, policy.maxAttempts),
     usageContext: { application: req.app, feature: policy.ledgerFeature, subject: ledgerSubject(verdict.subject) },
     callId: callKey,
   };

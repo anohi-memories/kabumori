@@ -296,6 +296,15 @@ Deno.test("money and failures: 504 -> CONSULT_AI_UNKNOWN (never resent, upper bo
   assert.deepEqual([malformed.status, malformed.body.error, bad.openai.calls.length], [502, "CONSULT_AI_MALFORMED", 1]);
 });
 
+Deno.test("POSTONA consult HTTP 500 is possibly billed even with the one-attempt feature policy", async () => {
+  const w = world({ respond: () => jsonResponse(500, { error: { type: "server_error" } }) });
+  const first = await w.send(JWT.a, ask());
+  assert.deepEqual([first.status, first.body.error, first.body.retryable, w.openai.calls.length, [...w.supabase.reservations.values()]],
+    [502, "CONSULT_AI_UNKNOWN", false, 1, ["unknown"]]);
+  assert.equal((await w.send(JWT.a, ask())).body.error, "CONSULT_AI_UNKNOWN");
+  assert.equal(w.openai.calls.length, 1);
+});
+
 Deno.test("sanitize boundary: what the handler's sanitizer refuses is refused at the gateway too (stored OUTPUT_REJECTED, never resent); what it normalises per request (truncation, a no-op proposal) stays the handler's job after the gateway", async () => {
   // Refusals are shape-only, so the gateway's check (the same sanitizer, neutral saved state) refuses the same answers.
   for (const [label, payload] of [
