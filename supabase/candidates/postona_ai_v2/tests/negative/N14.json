@@ -1,0 +1,6 @@
+{
+  "file": "04_g3.sql",
+  "before": "IF v_existing.jst_date=v_date OR p_origin='ai_generated' THEN RETURN",
+  "after": "IF true THEN RETURN",
+  "expected_error": "quota moved to today"
+}
