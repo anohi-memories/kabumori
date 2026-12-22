@@ -36,6 +36,7 @@ BEGIN
   IF v_context->>'provider' IS DISTINCT FROM 'x' THEN
     RETURN QUERY SELECT 'START_NOT_ACTIVE'::text,NULL::text,NULL::text,NULL::bigint; RETURN; END IF;
   IF v_code='ok' THEN
+    BEGIN
     IF NOT postona_ai.social_account_share_lock_v2(v_context->>'brandId','x',v_context->>'socialAccountId') THEN
       v_code:='ACCOUNT_NOT_CONNECTED';
     ELSE
@@ -55,6 +56,10 @@ BEGIN
                      THEN v_source.code ELSE 'CREDENTIAL_SOURCE_NOT_READY' END;
       END IF;
     END IF;
+    -- Nothing is written between begin and finish; L1-L8 stay held outside this block.
+    EXCEPTION WHEN lock_not_available OR deadlock_detected THEN v_code:='CREDENTIAL_BUSY';
+      WHEN OTHERS THEN v_code:='CREDENTIAL_UNAVAILABLE';
+    END;
   END IF;
   v_finished:=postona_ai.credential_finish_v2(p_reservation_id,p_attempt_token,v_code);
   v_code:=v_finished->>'code';
@@ -80,6 +85,7 @@ BEGIN
   IF v_context->>'provider' IS DISTINCT FROM 'threads' THEN
     RETURN QUERY SELECT 'START_NOT_ACTIVE'::text,NULL::text,NULL::text,NULL::bigint; RETURN; END IF;
   IF v_code='ok' THEN
+    BEGIN
     IF NOT postona_ai.social_account_share_lock_v2(v_context->>'brandId','threads',v_context->>'socialAccountId') THEN
       v_code:='ACCOUNT_NOT_CONNECTED';
     ELSE
@@ -99,6 +105,10 @@ BEGIN
                      THEN v_source.code ELSE 'CREDENTIAL_SOURCE_NOT_READY' END;
       END IF;
     END IF;
+    -- Nothing is written between begin and finish; L1-L8 stay held outside this block.
+    EXCEPTION WHEN lock_not_available OR deadlock_detected THEN v_code:='CREDENTIAL_BUSY';
+      WHEN OTHERS THEN v_code:='CREDENTIAL_UNAVAILABLE';
+    END;
   END IF;
   v_finished:=postona_ai.credential_finish_v2(p_reservation_id,p_attempt_token,v_code);
   v_code:=v_finished->>'code';

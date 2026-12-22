@@ -6,7 +6,7 @@ from types import SimpleNamespace
 here=Path(__file__).resolve().parent
 repo=Path(sys.argv[1]).resolve(strict=True)
 h3=Path(sys.argv[2]).resolve(strict=True)
-pin='8ce89d3a25fc5b0705ebfa7ca898cdd9db497036'
+pin='fca55c615f25438354632f640001e286b8a0ded5'
 def git(root,*args):
     return subprocess.check_output(['git','-C',str(root),*args])
 # Never execute changed harness content from another slot.
@@ -58,6 +58,10 @@ class Survey(Run):
             raise RuntimeError('W-G4 ACL audit failed')
         self.stage('m2f-proof',lambda:self.psql('m2f-proof','-qAt','-f',str(Path(sys.argv[4]).resolve(strict=True))))
         self.result['proof_markers']=[line.split('NOTICE: ')[-1].strip() for line in (self.logs/'m2f-proof.log').read_text().splitlines() if 'NOTICE: ' in line]
+        self.stage('l9-timeout-tests',lambda:self.command('l9-timeout-tests',
+            [sys.executable,'-I','-B',Path(sys.argv[4]).resolve(strict=True).parent/'02_lock_timeouts.py',
+             self.socket,harness.PORT,self.logs,h3],timeout=180))
+        self.result['timeout_tests']=json.loads((self.logs/'L9-TIMEOUT-RESULTS.json').read_text())
         self.stage('audit_after_tests',lambda:self.command('audit-after-tests',[sys.executable,h3/'supabase/candidates/postona_ai_v2/tests/concurrency/acl.py',self.socket,harness.PORT,self.logs,here/'expected-acl-w-g4.json'],stdout=self.root/'audit-after-tests.json'))
         if not json.loads((self.root/'audit-after-tests.json').read_text())['ok']:
             raise RuntimeError('W-G4 post-test ACL audit failed')

@@ -1,0 +1,309 @@
+{
+  "task_id": "postona-h2-m2f-l9-timeout-fix-20261222-03",
+  "runs": {
+    "W-G4 final": {
+      "run_id": "run-_axje5oz",
+      "result_path": "/Users/yuya/Developer/postona-pg17-runs/run-_axje5oz/RESULT.json",
+      "sha256": "dcc5eccecb183ac39f3296b2e2923732ae8b19d588b9bed0528afa8a4ba78b45",
+      "state": "PASS",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "stages": 96,
+      "baseline_diff_bytes": 0,
+      "acl": [
+        {
+          "ok": true,
+          "contract_complete": true
+        },
+        {
+          "ok": true,
+          "contract_complete": true
+        }
+      ],
+      "assertion_count": 237,
+      "timeout_tests": [
+        {
+          "case": "source_lock_timeout",
+          "status": "PASS"
+        },
+        {
+          "case": "source_lock_timeout_threads",
+          "status": "PASS"
+        },
+        {
+          "case": "begin_timeout_x",
+          "status": "PASS"
+        },
+        {
+          "case": "begin_timeout_threads",
+          "status": "PASS"
+        }
+      ]
+    },
+    "W-IR12 final": {
+      "run_id": "run-pni4_wku",
+      "result_path": "/Users/yuya/Developer/postona-pg17-runs/run-pni4_wku/RESULT.json",
+      "sha256": "97afd4b154cc1864187ce5547b274e09f5fe418901c971a34eae2f9384f2f2b7",
+      "state": "PASS",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "stages": 12,
+      "baseline_diff_bytes": 0,
+      "acl": [
+        {
+          "ok": true,
+          "contract_complete": true
+        },
+        {
+          "ok": true,
+          "contract_complete": true
+        }
+      ]
+    },
+    "W-G4 staging": {
+      "run_id": "run-uq5r0zoh",
+      "result_path": "/Users/yuya/Developer/postona-pg17-runs/run-uq5r0zoh/RESULT.json",
+      "sha256": "dec01eed9ce185a2b858da1a20f3cb707ab7acc45dcb54124d67c9351ecde31c",
+      "state": "PASS",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "stages": 96,
+      "baseline_diff_bytes": 0,
+      "acl": [
+        {
+          "ok": true,
+          "contract_complete": true
+        },
+        {
+          "ok": true,
+          "contract_complete": true
+        }
+      ],
+      "assertion_count": 237,
+      "timeout_tests": [
+        {
+          "case": "source_lock_timeout",
+          "status": "PASS"
+        },
+        {
+          "case": "source_lock_timeout_threads",
+          "status": "PASS"
+        },
+        {
+          "case": "begin_timeout_x",
+          "status": "PASS"
+        },
+        {
+          "case": "begin_timeout_threads",
+          "status": "PASS"
+        }
+      ]
+    },
+    "W-IR12 staging": {
+      "run_id": "run-1ram1wpo",
+      "result_path": "/Users/yuya/Developer/postona-pg17-runs/run-1ram1wpo/RESULT.json",
+      "sha256": "d84cac45e603fc6ee350fcb63dfbea5819aa7ce1a3624fad67f400b1c379176f",
+      "state": "PASS",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "stages": 12,
+      "baseline_diff_bytes": 0,
+      "acl": [
+        {
+          "ok": true,
+          "contract_complete": true
+        },
+        {
+          "ok": true,
+          "contract_complete": true
+        }
+      ]
+    },
+    "threads-behavior": {
+      "run_id": "run-ve8fzzqv",
+      "result_path": "/Users/yuya/Developer/postona-pg17-runs/run-ve8fzzqv/RESULT.json",
+      "sha256": "10a65122f966fc849d32c300a5c0f21e1a0ea5d17c887d8b716f8d880ed646e2",
+      "state": "PASS",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "stages": 12,
+      "baseline_diff_bytes": 0,
+      "acl": [
+        {
+          "ok": true,
+          "contract_complete": true
+        },
+        {
+          "ok": true,
+          "contract_complete": true
+        }
+      ]
+    },
+    "threads-cancel": {
+      "run_id": "run-c11mfe_w",
+      "result_path": "/Users/yuya/Developer/postona-pg17-runs/run-c11mfe_w/RESULT.json",
+      "sha256": "9147f74a0b56ae55ea974163a0e5f2b7a916239e61f373601e496840aefc77c4",
+      "state": "PASS",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "stages": 12,
+      "baseline_diff_bytes": 0,
+      "acl": [
+        {
+          "ok": true,
+          "contract_complete": true
+        },
+        {
+          "ok": true,
+          "contract_complete": true
+        }
+      ]
+    },
+    "threads-live-rows": {
+      "run_id": "run-vgktmt99",
+      "result_path": "/Users/yuya/Developer/postona-pg17-runs/run-vgktmt99/RESULT.json",
+      "sha256": "17d2ab34efe65cc8e2533371102d92ef92995ac775553bf6e6219e2c66c49321",
+      "state": "PASS",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "stages": 12,
+      "baseline_diff_bytes": 0,
+      "acl": [
+        {
+          "ok": true,
+          "contract_complete": true
+        },
+        {
+          "ok": true,
+          "contract_complete": true
+        }
+      ]
+    },
+    "x-behavior": {
+      "run_id": "run-ooq3cygt",
+      "result_path": "/Users/yuya/Developer/postona-pg17-runs/run-ooq3cygt/RESULT.json",
+      "sha256": "936b5d7925fed792b3be8dfdec09dbf7c27e801a3ebceaf2b22d3dec2182bfdb",
+      "state": "PASS",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "stages": 12,
+      "baseline_diff_bytes": 0,
+      "acl": [
+        {
+          "ok": true,
+          "contract_complete": true
+        },
+        {
+          "ok": true,
+          "contract_complete": true
+        }
+      ]
+    },
+    "x-cancel": {
+      "run_id": "run-nwg8p4jm",
+      "result_path": "/Users/yuya/Developer/postona-pg17-runs/run-nwg8p4jm/RESULT.json",
+      "sha256": "aa13592a35ba6f414925704781e7d90526266a34256266c836759e1889db25d7",
+      "state": "PASS",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "stages": 12,
+      "baseline_diff_bytes": 0,
+      "acl": [
+        {
+          "ok": true,
+          "contract_complete": true
+        },
+        {
+          "ok": true,
+          "contract_complete": true
+        }
+      ]
+    },
+    "x-live-rows": {
+      "run_id": "run-1gg5_iiz",
+      "result_path": "/Users/yuya/Developer/postona-pg17-runs/run-1gg5_iiz/RESULT.json",
+      "sha256": "c1f0dfb10a6c8cecd89f30e0fccdb68f844d42bfd9885f3cf531733ccb7919a4",
+      "state": "PASS",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "stages": 12,
+      "baseline_diff_bytes": 0,
+      "acl": [
+        {
+          "ok": true,
+          "contract_complete": true
+        },
+        {
+          "ok": true,
+          "contract_complete": true
+        }
+      ]
+    },
+    "x-read": {
+      "run_id": "run-rhted_9v",
+      "result_path": "/Users/yuya/Developer/postona-pg17-runs/run-rhted_9v/RESULT.json",
+      "sha256": "51cd201d9c69958325e46d9b6a1bc258695f0ddb6e4a9ad21bd15caaf3ec7980",
+      "state": "PASS",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "stages": 12,
+      "baseline_diff_bytes": 0,
+      "acl": [
+        {
+          "ok": true,
+          "contract_complete": true
+        },
+        {
+          "ok": true,
+          "contract_complete": true
+        }
+      ]
+    },
+    "W-G4 initial staging": {
+      "run_id": "run-_da4368l",
+      "result_path": "/Users/yuya/Developer/postona-pg17-runs/run-_da4368l/RESULT.json",
+      "sha256": "ee5090421db206acf62abd29036e95397b835c837abb8153a7a407abf5cc6230",
+      "state": "FAIL",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "stages": 78,
+      "reason": "staging down directory placement missing; all functional, lock and ACL checks passed before rollback stage; cluster destroyed"
+    }
+  }
+}
