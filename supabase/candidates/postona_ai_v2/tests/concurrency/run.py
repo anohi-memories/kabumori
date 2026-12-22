@@ -54,8 +54,9 @@ def uid():
 
 
 class Tests(M2eCases,V23Cases):
-    def __init__(self, socket, port, logs, m2e=False):
+    def __init__(self, socket, port, logs, m2e=False, m2f=False):
         self.socket, self.port, self.logs, self.m2e = socket, port, logs, m2e
+        self.m2f = m2f
         self.sent = []
         self.counter = itertools.count()
         self.results = []
@@ -69,6 +70,12 @@ class Tests(M2eCases,V23Cases):
                 db.query(world_fixture.claims(self.user,self.session_id))
             yield db
 
+    def seed_identity(self, owner):
+        return world_fixture.seed_identity(owner,self.user,self.session_id)
+
+    def seed_providers(self, owner):
+        return world_fixture.seed_providers(owner,self.user,self.brand,self.x_account,self.threads_account,m2f=self.m2f)
+
     def setup(self, observer, scenario):
         # Each scenario resets a synthetic user/brand and grants valid consent.
         # The fixture must not implement any postona_ai business function.
@@ -77,11 +84,11 @@ class Tests(M2eCases,V23Cases):
         self.fixture_users.append(self.user)
         self.session_id = uid()
         with self.connection(world_fixture.WORLD_OWNER) as owner:
-            self.brand,self.x_account,self.threads_account=world_fixture.seed_identity(owner,self.user,self.session_id)
+            self.brand,self.x_account,self.threads_account=self.seed_identity(owner)
         with self.connection(world_fixture.PERSON) as person:
             eq(person.query("SELECT public.start_x_autopost_service()->>'status';"),'active','G5 enroll')
         with self.connection(world_fixture.WORLD_OWNER) as owner:
-            generation=world_fixture.seed_providers(owner,self.user,self.brand,self.x_account,self.threads_account)
+            generation=self.seed_providers(owner)
             eq(generation['x_verified'],True,'X verified')
             eq(generation['threads_verified'],True,'Threads verified')
         observer.query(f"INSERT INTO postona_ai.plans_v2(user_id,x_allowed,threads_allowed,daily_generation_quota) VALUES ({lit(self.user)}::uuid,true,true,20);")
@@ -514,7 +521,7 @@ class Tests(M2eCases,V23Cases):
             local_minute=int(scalar(o,"SELECT extract(hour FROM now() AT TIME ZONE 'Asia/Tokyo')::int*60+extract(minute FROM now() AT TIME ZONE 'Asia/Tokyo')::int"))
             if local_minute<10 or local_minute>=1430:
                 raise RuntimeError('JST day boundary: run outside 23:50–00:09')
-            expectation=HERE.parent/('expected-acl-m2e.json' if self.m2e else 'expected-acl.json')
+            expectation=HERE.parent/('expected-acl-m2f-ir12.json' if self.m2f else 'expected-acl-m2e.json' if self.m2e else 'expected-acl.json')
             audit_result=audit(o,expectation); (self.logs/'m2-acl.json').write_text(json.dumps(audit_result,indent=2))
             if not audit_result['ok'] or not audit_result['contract_complete']: raise AssertionError('design ACL audit incomplete or failed')
             world_fixture.install_actors(o)
@@ -550,14 +557,17 @@ if __name__=='__main__':
     parser.add_argument('port')
     parser.add_argument('logs',type=Path)
     parser.add_argument('--m2e',action='store_true',help='M2e installed and manual path authorized in design')
+    parser.add_argument('--m2f',action='store_true',help='M2f corrected core in W-IR12 (without 08)')
     parser.add_argument('--down-guard',type=Path,help='Exact pinned H2 04_g3_down.sql for the standalone refusal case')
     cases = [f'C{i}' for i in range(1,14)]+['reconnect']+list(EXTRA_CASES)+list(M2E_CASES)
     parser.add_argument('--cases',nargs='+',choices=cases,default=cases)
     args = parser.parse_args()
+    if args.m2f:
+        args.m2e=True
     if args.m2e and any(c=='C12' or c in M2E_CASES for c in args.cases) and len(args.cases)!=1:
         parser.error('run each M2e manual case in a fresh world: claim_due scans all users')
     if 'down_refuses_live' in args.cases and not args.down_guard:
         parser.error('down_refuses_live requires --down-guard')
-    tests=Tests(args.socket,args.port,args.logs,args.m2e)
+    tests=Tests(args.socket,args.port,args.logs,args.m2e,args.m2f)
     tests.down_guard=args.down_guard
     tests.run(args.cases)

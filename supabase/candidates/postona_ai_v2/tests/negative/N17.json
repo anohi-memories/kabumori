@@ -1,0 +1,6 @@
+{
+  "file": "06_grants.sql",
+  "before": "GRANT USAGE ON SCHEMA auth TO postona_ai_stop_owner;",
+  "after": "GRANT EXECUTE ON FUNCTION private.postona_personal_worker_verdict(uuid,text,text,bigint) TO postona_ai_g5_owner;\nGRANT USAGE ON SCHEMA auth TO postona_ai_stop_owner;",
+  "expected_error": "forbidden private privileges"
+}

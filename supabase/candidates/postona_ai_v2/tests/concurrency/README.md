@@ -50,3 +50,17 @@ tools/postona-pg17/run.sh "$m2e_up" --down "$m2e_down" \
 New case names: `manual_manual_race`, `manual_full`, `manual_retry_day`, `manual_retry_full_day`, `manual_release_and_failure`, `manual_ai_row_refusal`, `manual_stop_threads`, `failed_save_exclusion`, `instant_full_race`. C12 and manual_manual_race execute both commit orders and assert the loser and winner persist exactly. The day-change test stages yesterday by changing only its synthetic quota row; it reclaims via the real worker route and verifies date, slot, timestamp, one row and cap. No actual provider call. The test-only credential source double is unchanged.
 
 `m2e_fixture_selftest.py` runs on W-IR12 without candidate SQL solely to check existing API identity, the actual claim/precheck and immediate begin/preflight, request replay, and simulated result recording. The missing M2e catalog must be rejected. The M2e product tests, N13–N16 mutations and complete regressions require the approved H2 completion HEAD.
+
+## M2f (v2.5)
+Use `--m2f` on the existing driver for W-IR12 with M2 01–07 and
+`expected-acl-m2f-ir12.json`. It preserves the former assertions while
+using the corrected Threads synthetic flag. For W-G4 install the pinned
+`world/W-G4.tsv` followed by M2 01–08, use
+`expected-acl-m2f-g4.json` and `m2f_cases.py --cases <case>`.
+Run each case in its own disposable PG17 Unix-socket cluster using the
+existing harness. The source is never doubled in W-G4. The selftest
+`m2f_fixture_selftest.py` uses the world-only mode and the real G4/G3
+verdicts. Reconnect and refresh commit are synthetic row-state
+transactions; disconnect uses the existing RPC. The source timeout and
+outer L9 timeout are checked for each provider, including ledger/row/quota
+readback if an exception escapes. See MATRIX for the current failure.

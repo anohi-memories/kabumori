@@ -294,3 +294,151 @@ Every result path below is relative to `/Users/yuya/Developer/postona-pg17-runs/
 | N16 | run-maka76s3 | run-apw_cr1f/RESULT.json | full instant refusal: expected 'POSTONA_RESV_X_DAILY_LIMIT', got 'unexpected_success' |
 
 N7 retired under the accepted design. M2f, completed service deletion, real environment and TCP-required HTTP integration remain outside this task (NOT_RUN). No real AI, SNS, OAuth, shared database, deploy, push, PR or main merge.
+
+## M2f v2.5 independent execution (2026-12-22)
+
+Task postona-h3-m2f-independent-tests-20261222-01, Issue #330 instruction 7945512391.
+Design SHA256 `cca40839f146fa03b87db5cf0dc35a2cdc147d32eaeae6536a890e5b82f63dbf` §13.9.
+Pinned H2 `65074ef4122b0c6612c50e0f75aa238b7cc94d36` (H2 REPORT 7945961342).
+H3 base `b66f18df0de3eeddd59815ca821f7c3896b50d45`.
+
+**CHANGES_REQUIRED**. W-IR12 45/45 positive and 15/15 mutation detections. W-G4 H2 functional 237 assertions PASS; 13/15 independent cases PASS, 2 FAIL (both providers: outer L9 lock timeout). N17–N24 8/8 detected, including rerun with final fixture. Positive runs have complete ACL and zero-byte baseline.diff. All 121 clusters destroyed.
+
+### Independent world and permissions
+W-G4 63 prerequisite steps from survey pin 16fff0cf: steps 1–62 retained, except a nullable access_expires_at column added to the synthetic refresh state. Authority table/ACL extracted from pinned 20261006160200 for revoked testing. G4 001/002/003/007, G3 013/014, RLS and provider CHECK are installed before M2. No real credentials/transport. Refresh/reconnect are synthetic committed-state writers using the actual row locking order, disconnect uses the actual RPC. W-IR12 fixture changes Threads publish_enabled to false only for --m2f; previous defaults retained for v2.4. Separate ACL contracts (30/31 functions); owner private schema/routine/relation/column privileges and direct social_accounts SELECT must be absent. N17/N24 prove these checks.
+
+### Finding (P1)
+The source itself catches lock_not_available and returns CREDENTIAL_BUSY without credentials, but 05_g4 calls social_account_share_lock_v2 (03_g5) first; its FOR SHARE lock timeout escapes both outer credential RPCs. Reproduce: save/start a synthetic reservation, hold the exact social_accounts row FOR UPDATE in a separate owner transaction, invoke credential RPC via worker, observe pg_blocking_pids and wait past three seconds. Expected fixed CREDENTIAL_BUSY, not_sent, failed, credential_issued_at NULL, X quota released. Actual SQL lock timeout with relation/statement context; no credential delivered, but ledger remains started, reservation claimed, active X quota 1 (Threads 0). run-q09c5csc and run-g5y_3okk reproduce, with m2f-timeout-state.json and M2-CONCURRENCY.json. Earlier X witnesses run-fze094_1 and run-clegv688. Preserve regression test; H2 needs to resolve the outer lock failure contract, no H2 edits made.
+
+### Coverage and execution notes
+- Both-provider settings/consent/save/start/credential/complete and single issuance, existing X profile personal/007 allow/manual 003 VERIFIED, owner/provider mismatch, G4 refusal mapping, X publish switch/revoked authority, expiry and NULL behavior, reference alias/purpose/ownership/sharing, format/length boundaries, Vault exception masking and all six orders of reconnect/disconnect/refresh races verified. Final synthetic token/ref/error marker scan clean in passing cases.
+- N6/N11/N12 use separate m2f-ir12 specs (changed source context only, identical fault contracts); old specs retained. N19 triggers exact forbidden social_accounts SELECT, not an infrastructure failure. All mutation source/changed SHA verified. Positive controls execute independently.
+- Two fixture setup attempts failed the real G5 session fence; full synthetic JSON claims fixed the fixture. Supplemental H2 G4 functional first attempt incorrectly used WORLD_OWNER for the SQL script which expects setup postgres with internal SET/RESET ROLE; retry as designed passed 237 assertions, unchanged SQL.
+- N7 retired. M2g, full M3 refresh/rotation, real OAuth/SNS, managed Vault and TCP-required HTTP integration NOT_RUN (outside approved scope). No product changes, no push.
+
+### All RESULT.json paths
+Common prefix: `/Users/yuya/Developer/postona-pg17-runs/`. Earlier attempts kept. Expected negative harness-selftest failures are numbered 2–5.
+
+| Case | RESULT.json | Result |
+| --- | --- | --- |
+| g4-both_providers | run-s_3k_5cm/RESULT.json | PASS |
+| g4-disconnect_race | run-4gciqzin/RESULT.json | PASS |
+| g4-expiry_refusals | run-b_lvy8sz/RESULT.json | PASS |
+| g4-final-both_providers | run-fs10cr4q/RESULT.json | PASS |
+| g4-final-disconnect_race | run-s0caaugp/RESULT.json | PASS |
+| g4-final-expiry_refusals | run-4x2jqbnj/RESULT.json | PASS |
+| g4-final-manual_compat | run-dxa10rbl/RESULT.json | PASS |
+| g4-final-owner_refusal | run-m_b1hb3i/RESULT.json | PASS |
+| g4-final-publish_refusals | run-0uuohnx_/RESULT.json | PASS |
+| g4-final-reconnect_race | run-jd5bd8vv/RESULT.json | PASS |
+| g4-final-refresh_race | run-pdz2l480/RESULT.json | PASS |
+| g4-final-source_lock_timeout | run-q09c5csc/RESULT.json | FAIL |
+| g4-final-source_lock_timeout_threads | run-g5y_3okk/RESULT.json | FAIL |
+| g4-final-vault_exception | run-ng323ul4/RESULT.json | PASS |
+| g4-final-vault_name | run-zemmorlb/RESULT.json | PASS |
+| g4-final-vault_shape_and_token | run-6a5hzwet/RESULT.json | PASS |
+| g4-final-vault_shared | run-u9r7gh01/RESULT.json | PASS |
+| g4-final-verdict_refusals | run-pycy5onm/RESULT.json | PASS |
+| g4-functional | run-8mjomnte/RESULT.json | FAIL |
+| g4-functional-retry | run-exbkpy_n/RESULT.json | PASS |
+| g4-manual_compat | run-2t5teyfo/RESULT.json | PASS |
+| g4-owner_refusal | run-871wutp1/RESULT.json | PASS |
+| g4-publish_refusals | run-c7wbf8an/RESULT.json | PASS |
+| g4-reconnect_race | run-l3d0ydza/RESULT.json | PASS |
+| g4-refresh_race | run-39avnorx/RESULT.json | PASS |
+| g4-source_lock_timeout | run-fze094_1/RESULT.json | FAIL |
+| g4-vault_exception | run-oz0yr6wf/RESULT.json | PASS |
+| g4-vault_name | run-l475igda/RESULT.json | PASS |
+| g4-vault_shape_and_token | run-mxcm2gt3/RESULT.json | PASS |
+| g4-vault_shared | run-x585fkp6/RESULT.json | PASS |
+| g4-verdict_refusals | run-z43oku_i/RESULT.json | PASS |
+| ir12-C1 | run-f3pwyeb1/RESULT.json | PASS |
+| ir12-C10 | run-q2l654ge/RESULT.json | PASS |
+| ir12-C11 | run-iavkv499/RESULT.json | PASS |
+| ir12-C12 | run-9vfibx4z/RESULT.json | PASS |
+| ir12-C13 | run-h727kdzp/RESULT.json | PASS |
+| ir12-C2 | run-dfdh6bq4/RESULT.json | PASS |
+| ir12-C3 | run-7fccpatz/RESULT.json | PASS |
+| ir12-C4 | run-ovsxrfqy/RESULT.json | PASS |
+| ir12-C5 | run-ao0q4rv9/RESULT.json | PASS |
+| ir12-C6 | run-y77tpir5/RESULT.json | PASS |
+| ir12-C7 | run-vao6tz2f/RESULT.json | PASS |
+| ir12-C8 | run-eekrg_2e/RESULT.json | PASS |
+| ir12-C9 | run-6tjngzy1/RESULT.json | PASS |
+| ir12-credential_commit_lost | run-2ucdmey6/RESULT.json | PASS |
+| ir12-credential_once | run-q5qtpwix/RESULT.json | PASS |
+| ir12-down_refuses_live | run-u1mp2p7b/RESULT.json | PASS |
+| ir12-expired_planned | run-aq5tp6oh/RESULT.json | PASS |
+| ir12-failed_save_exclusion | run-cuefw7mg/RESULT.json | PASS |
+| ir12-functional | run-myc3vnvw/RESULT.json | PASS |
+| ir12-instant_full_race | run-qsfjdxmt/RESULT.json | PASS |
+| ir12-late_completion | run-4qc2vk_j/RESULT.json | PASS |
+| ir12-ledger_reservation_unique | run-wgcbzwmx/RESULT.json | PASS |
+| ir12-legacy_ai_slot | run-vweo8pyh/RESULT.json | PASS |
+| ir12-lock_order | run-5m7ffjy3/RESULT.json | PASS |
+| ir12-manual_ai_row_refusal | run-5p03cd3i/RESULT.json | PASS |
+| ir12-manual_claim_exclusion | run-bo70uk6_/RESULT.json | PASS |
+| ir12-manual_full | run-efbu4pvn/RESULT.json | PASS |
+| ir12-manual_manual_race | run-b7nstgpm/RESULT.json | PASS |
+| ir12-manual_release_and_failure | run-3_nkdggk/RESULT.json | PASS |
+| ir12-manual_retry_day | run-yvffaefs/RESULT.json | PASS |
+| ir12-manual_retry_full_day | run-adtxjuk8/RESULT.json | PASS |
+| ir12-manual_row_guard | run-03angj6f/RESULT.json | PASS |
+| ir12-manual_stop_threads | run-ghmfyok2/RESULT.json | PASS |
+| ir12-partial_provider_save | run-5nydq1p_/RESULT.json | PASS |
+| ir12-quota_slots | run-uu4frk88/RESULT.json | PASS |
+| ir12-reconnect | run-ysebqifx/RESULT.json | PASS |
+| ir12-save_isolation | run-n216vb06/RESULT.json | PASS |
+| ir12-service_gate | run-3998zszf/RESULT.json | PASS |
+| ir12-threads-behavior | run-yozglbwr/RESULT.json | PASS |
+| ir12-threads-cancel | run-2qcutl8q/RESULT.json | PASS |
+| ir12-threads-live-rows | run-gljwo8lc/RESULT.json | PASS |
+| ir12-x-behavior | run-thd9_v32/RESULT.json | PASS |
+| ir12-x-cancel | run-x1hwdp5y/RESULT.json | PASS |
+| ir12-x-live-rows | run-k8vynifo/RESULT.json | PASS |
+| ir12-x-read | run-uzyfxbp5/RESULT.json | PASS |
+| N1 | run-30yyusap/RESULT.json | DETECTED |
+| N10 | run-1wtu4fh2/RESULT.json | DETECTED |
+| N11 | run-dtnmfb8a/RESULT.json | DETECTED |
+| N12 | run-rq6s2z3x/RESULT.json | DETECTED |
+| N13 | run-7bh0uh_2/RESULT.json | DETECTED |
+| N14 | run-emjpg7h_/RESULT.json | DETECTED |
+| N15 | run-tcbhmvml/RESULT.json | DETECTED |
+| N16 | run-mpi1upo7/RESULT.json | DETECTED |
+| N17 | run-ducs_skc/RESULT.json | DETECTED |
+| N18 | run-nk8vfomy/RESULT.json | DETECTED |
+| N19 | run-k1g34f8s/RESULT.json | DETECTED |
+| N2 | run-sdk0uwmy/RESULT.json | DETECTED |
+| N20 | run-6t37z47j/RESULT.json | DETECTED |
+| N21 | run-7292rtqv/RESULT.json | DETECTED |
+| N22 | run-3ryoi96d/RESULT.json | DETECTED |
+| N23 | run-o91tgdsa/RESULT.json | DETECTED |
+| N24 | run-4js0v0cr/RESULT.json | DETECTED |
+| N3 | run-73qw8x0y/RESULT.json | DETECTED |
+| N4 | run-fo54otcd/RESULT.json | DETECTED |
+| N5 | run-pn6dczw2/RESULT.json | DETECTED |
+| N6 | run-jiginecy/RESULT.json | DETECTED |
+| N8 | run-5fd2uwxz/RESULT.json | DETECTED |
+| N9 | run-e65ewwlp/RESULT.json | DETECTED |
+| final-N17 | run-rf4zw1sb/RESULT.json | DETECTED |
+| final-N18 | run-puev3c55/RESULT.json | DETECTED |
+| final-N19 | run-odm2avgg/RESULT.json | DETECTED |
+| final-N20 | run-z9dd0m7b/RESULT.json | DETECTED |
+| final-N21 | run-ic99gciv/RESULT.json | DETECTED |
+| final-N22 | run-vwc4p3_h/RESULT.json | DETECTED |
+| final-N23 | run-rw1l3_f0/RESULT.json | DETECTED |
+| final-N24 | run-2nb_1058/RESULT.json | DETECTED |
+| world-fixture-initial-auth | run-_wqdcp4_/RESULT.json | FAIL |
+| world-fixture-retry-auth | run-5leqp4xr/RESULT.json | FAIL |
+| world-fixture-pass | run-ia_359l2/RESULT.json | PASS |
+| world-fixture-writers | run-57s7t_55/RESULT.json | PASS |
+| preflight-ir12-C12 | run-edk2kbb8/RESULT.json | PASS |
+| preflight-g4-compat | run-rvdk04uk/RESULT.json | PASS |
+| preflight-g4-providers | run-e3ea0u4b/RESULT.json | PASS |
+| g4-timeout-readback | run-clegv688/RESULT.json | FAIL |
+| harness-selftest-1 | run-913d5rrv/RESULT.json | PASS |
+| harness-selftest-2 | run-e8p33s7h/RESULT.json | FAIL |
+| harness-selftest-3 | run-x_c5gcfd/RESULT.json | FAIL |
+| harness-selftest-4 | run-hrwcoxkw/RESULT.json | FAIL |
+| harness-selftest-5 | run-44g3f5t5/RESULT.json | FAIL |
+| world-fixture-final-whitespace | run-fiuggwtr/RESULT.json | PASS |

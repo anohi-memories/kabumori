@@ -33,12 +33,18 @@ def main():
     parser.add_argument('--down', required=True,type=Path)
     parser.add_argument('--world-manifest', required=True,type=Path)
     parser.add_argument('--m2e',action='store_true')
+    parser.add_argument('--m2f',choices=['ir12','g4'],help='M2f world and ACL contract')
     parser.add_argument('--spec',required=True,type=Path,help='Exact file, before, after, and expected_error for this mutant')
     args=parser.parse_args()
     mutant=MANIFEST[args.mutant]
     if mutant['stage']=='retired':
         print(json.dumps({'mutant':'N7','status':'NOT_RUN','reason':'v2.3 removed the L2 proof contract; N10 replaces it. C12 waits for M2e.'}))
         return 0
+    if mutant.get('requires_m2f') and args.m2f!='g4':
+        print(json.dumps({'mutant':args.mutant,'status':'NOT_RUN','reason':'M2f W-G4 candidate required'}))
+        return 0
+    if args.m2f=='ir12':
+        args.m2e=True
     if mutant.get('requires_m2e') and not args.m2e:
         print(json.dumps({'mutant':args.mutant,'status':'NOT_RUN','reason':'M2e candidate required'}))
         return 0
@@ -47,13 +53,20 @@ def main():
     # bootstrap, compile, connect, or configure the fixture.
     if not isinstance(spec.get('expected_error'),str) or not spec['expected_error']:
         parser.error('provide the independent expected assertion witness')
-    expectation=TESTS/('expected-acl-m2e.json' if args.m2e else 'expected-acl.json')
+    if args.m2f:
+        wanted='W-G4.tsv' if args.m2f=='g4' else 'W-IR12.tsv'
+        if args.world_manifest.name!=wanted:
+            parser.error('M2f contract requires matching world manifest')
+    expectation=TESTS/('expected-acl-m2f-'+args.m2f+'.json' if args.m2f else 'expected-acl-m2e.json' if args.m2e else 'expected-acl.json')
     command=[str(HARNESS),str(args.up),'--down',str(args.down),'--world-manifest',str(args.world_manifest),
              '--expect',str(expectation),'--catalog-audit',str(TESTS/'concurrency/acl.py'),'--cleanup']
     if mutant['stage']=='concurrency':
-        command+=['--concurrency',str(TESTS/'concurrency/run.py'),
+        driver='m2f_cases.py' if args.m2f=='g4' else 'run.py'
+        command+=['--concurrency',str(TESTS/'concurrency'/driver),
                   '--concurrency-arg=--cases',f'--concurrency-arg={mutant["case"]}']
-        if args.m2e:
+        if args.m2f=='ir12':
+            command+=['--concurrency-arg=--m2f']
+        elif args.m2e and not args.m2f:
             command+=['--concurrency-arg=--m2e']
     positive_path,positive=run(command)
     if positive['state']!='PASS':
@@ -73,6 +86,10 @@ def main():
             entry=next((x for x in json.loads(file.read_text()) if x['case']==mutant['case'] and x['status']=='FAIL'),{})
             evidence=entry.get('error','') if entry.get('error_type')=='AssertionError' else ''
         # C10 lock-cycle failures have SQLSTATE 40P01 or explicit deadlock evidence.
+        if args.mutant=='N19':
+            # Direct G5 SELECT may fail before a useful RPC code. Only the
+            # exact forbidden table access is a valid negative witness.
+            evidence+='\n'+'\n'.join(p.read_text() for p in (path.parent/'logs').glob('m2-*.stderr'))
         if args.mutant=='N2':
             evidence+='\n'+'\n'.join(p.read_text() for p in (path.parent/'logs').glob('m2-*.stderr'))
     detected=result['state']=='FAIL' and failed==[mutant['stage']] and spec['expected_error'] in evidence

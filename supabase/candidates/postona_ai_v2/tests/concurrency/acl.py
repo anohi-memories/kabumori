@@ -72,6 +72,32 @@ def audit(db, contract_path=CONTRACT):
             actual=db.query(f"""SELECT has_table_privilege({lit(role)},'public.social_accounts','UPDATE') OR
                 has_any_column_privilege({lit(role)},'public.social_accounts','UPDATE');""")
             check(actual=='f', f'{role}: forbidden social_accounts UPDATE')
+    if contract.get('private_no_access'):
+        owner_sql=','.join(map(lit,contract['owners']))
+        # Effective privileges include indirect role grants and PUBLIC.
+        # Check schema, routines, relations/columns and sequences individually.
+        private_access=query_json(db,f"""SELECT coalesce(jsonb_agg(jsonb_build_array(role,kind,object)), '[]') FROM (
+          SELECT r.rolname role,'schema' kind,n.nspname object FROM pg_roles r CROSS JOIN pg_namespace n
+          WHERE r.rolname IN ({owner_sql}) AND n.nspname='private'
+          AND (has_schema_privilege(r.oid,n.oid,'USAGE') OR has_schema_privilege(r.oid,n.oid,'CREATE'))
+          UNION ALL
+          SELECT r.rolname,'routine',p.oid::regprocedure::text FROM pg_roles r CROSS JOIN pg_proc p
+          JOIN pg_namespace n ON n.oid=p.pronamespace WHERE r.rolname IN ({owner_sql}) AND n.nspname='private'
+          AND has_function_privilege(r.oid,p.oid,'EXECUTE')
+          UNION ALL
+          SELECT r.rolname,'relation',c.oid::regclass::text FROM pg_roles r CROSS JOIN pg_class c
+          JOIN pg_namespace n ON n.oid=c.relnamespace WHERE r.rolname IN ({owner_sql}) AND n.nspname='private'
+          AND CASE WHEN c.relkind='S' THEN has_sequence_privilege(r.oid,c.oid,'USAGE, SELECT, UPDATE')
+                   WHEN c.relkind IN ('r','p','v','m','f') THEN
+                     has_table_privilege(r.oid,c.oid,'SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER, MAINTAIN')
+                     OR has_any_column_privilege(r.oid,c.oid,'SELECT, INSERT, UPDATE, REFERENCES')
+                   ELSE false END
+        ) permissions;""")
+        check(not private_access, f'forbidden private privileges: {private_access}')
+    if contract.get('social_accounts_no_select'):
+        for role in contract['owners']:
+            check(db.query(f"SELECT has_table_privilege({lit(role)},'public.social_accounts','SELECT') OR has_any_column_privilege({lit(role)},'public.social_accounts','SELECT');")=='f',
+                  f'{role}: forbidden direct social_accounts SELECT')
     existing = {t['name']: t for t in catalog['tables']}
     check(set(existing) == set(contract['tables']), 'v2 relation inventory differs')
     # All explicit table grants for runtime/PUBLIC, plus effective via roles.

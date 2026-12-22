@@ -1,0 +1,6 @@
+{
+  "file": "03_g5.sql",
+  "before": "  v_social:=postona_ai.social_account_find_v2(p_brand,p_provider,v_settings.social_account_id);",
+  "after": "  SELECT s.id INTO v_social FROM public.social_accounts s WHERE s.brand_id=p_brand AND s.platform=p_provider AND (v_settings.social_account_id IS NULL OR s.id=v_settings.social_account_id);",
+  "expected_error": "permission denied for table social_accounts"
+}
