@@ -22,7 +22,9 @@ SECRET_ERROR = 'H3_SYNTHETIC_VAULT_EXCEPTION_MARKER'
 CASES = ('manual_compat', 'both_providers', 'owner_refusal', 'verdict_refusals',
          'publish_refusals', 'expiry_refusals', 'vault_name', 'vault_shared',
          'vault_shape_and_token', 'vault_exception', 'source_lock_timeout', 'source_lock_timeout_threads',
-         'reconnect_race', 'disconnect_race', 'refresh_race')
+         'reconnect_race', 'disconnect_race', 'refresh_race',
+         'begin_l1_timeout_x', 'begin_l1_timeout_threads',
+         'begin_l7_timeout_x', 'begin_l7_timeout_threads')
 
 
 class M2fTests(Tests):
@@ -276,6 +278,68 @@ class M2fTests(Tests):
                 raise AssertionError('L9 timeout escaped instead of CREDENTIAL_BUSY: '+json.dumps(state))
             blocker.query('ROLLBACK;')
         self.assert_denied(o,provider,actual,'CREDENTIAL_BUSY')
+
+    def begin_l1_timeout_x(self,o):
+        self.begin_timeout(o,'x','L1')
+
+    def begin_l1_timeout_threads(self,o):
+        self.begin_timeout(o,'threads','L1')
+
+    def begin_l7_timeout_x(self,o):
+        self.begin_timeout(o,'x','L7')
+
+    def begin_l7_timeout_threads(self,o):
+        self.begin_timeout(o,'threads','L7')
+
+    def begin_timeout(self,o,provider,lock):
+        # The v2.6 contract allows early errors (before the L9 block). An
+        # invoker helper translates only SQLSTATE 55P03, as the worker must.
+        self.setup(o,provider+' '+lock+' begin timeout')
+        self.start(o,provider)
+        reservation=self.reservation(provider)
+        def snapshot():
+            return json.loads(o.query(f"""SELECT jsonb_build_object(
+              'ledger',(SELECT to_jsonb(s) FROM postona_ai.daily_starts_v2 s WHERE reservation_id={reservation}),
+              'reservation',(SELECT to_jsonb(r) FROM postona_{provider}_resv.reservations r WHERE id={reservation}),
+              'quota',(SELECT coalesce(jsonb_agg(to_jsonb(q) ORDER BY q.reservation_id),'[]')
+                       FROM postona_ai.x_daily_quota_v2 q WHERE user_id={lit(self.user)}::uuid));"""))
+        before=snapshot()
+        eq((before['ledger']['outcome'],before['ledger']['credential_issued_at'],before['reservation']['status']),
+           ('started',None,'claimed'),lock+' initial state')
+        if lock=='L1':
+            target=f"SELECT 1 FROM postona_ai.controls_v2 WHERE user_id={lit(self.user)}::uuid AND brand_id={lit(self.brand)} AND scope='all' FOR UPDATE;"
+        elif lock=='L7':
+            target=f"SELECT 1 FROM postona_{provider}_resv.reservations WHERE id={reservation} FOR UPDATE;"
+        else:
+            raise ValueError('unexpected lock')
+        with self.connection('postgres') as blocker, self.connection(self.writer_role) as worker:
+            worker.query(f"""
+CREATE FUNCTION pg_temp.h3_begin_timeout() RETURNS text
+LANGUAGE plpgsql SECURITY INVOKER SET search_path='' AS $$
+BEGIN
+    PERFORM 1 FROM postona_ai.{provider}_credential_for_ai_start_v2({reservation},{lit(self.attempt[provider])}::uuid);
+    RETURN 'UNEXPECTED_SUCCESS';
+EXCEPTION WHEN lock_not_available THEN
+    RETURN 'LOCK_TIMEOUT';
+END $$;
+""")
+            blocker.query('BEGIN;')
+            eq(blocker.query(target),'1',lock+' locked exact row')
+            worker.send('SELECT pg_temp.h3_begin_timeout();')
+            wait_for_lock(o,worker,blocker,2)
+            eq(worker.receive(timeout=12),'LOCK_TIMEOUT',lock+' timeout escaped before issuing')
+            blocker.query('ROLLBACK;')
+            eq(snapshot(),before,lock+' full ledger, reservation and quota unchanged')
+            actual=json.loads(worker.query(self.credential_probe(provider)))
+            eq((actual['code'],actual['token_null'],actual['token_match'],actual['generation']),
+               ('ok',False,True,before['ledger']['credential_generation']),lock+' same attempt issued once')
+            replay=json.loads(worker.query(self.credential_probe(provider)))
+            eq((replay['code'],replay['token_null'],replay['token_match'],replay['generation'],replay['refresh_generation']),
+               ('CREDENTIAL_ALREADY_ISSUED',True,False,None,None),lock+' replay cannot issue')
+        after=snapshot()
+        eq(after['ledger']['credential_issued_at'] is not None,True,lock+' issuance recorded')
+        eq(after['ledger']['outcome'],'started',lock+' ledger stays started until completion')
+        eq(after['quota'],before['quota'],lock+' quota unchanged after issuance')
 
     def race_writer(self,o,kind):
         for writer_first in (True,False):

@@ -170,5 +170,14 @@
     "requires_m2f": true,
     "world": "W-G4",
     "expected_witness": "send_credential_read_v2: execute expected"
+  },
+  "N25": {
+    "section": "13.9.6",
+    "change": "Remove the inner L9/source exception block from X credential issuance",
+    "case": "source_lock_timeout",
+    "stage": "concurrency",
+    "requires_m2f": true,
+    "world": "W-G4",
+    "expected_witness": "L9 timeout escaped instead of CREDENTIAL_BUSY"
   }
 }
