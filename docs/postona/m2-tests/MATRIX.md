@@ -213,3 +213,84 @@ Design SHA256 `98349e21f10e3ccc1455548dd6eabf68d37e1d7ee78c2694cf8bacbf9440bf3f`
 Preparation validation: `run-eq2tw5yt/RESULT.json` under `/Users/yuya/Developer/postona-pg17-runs/`. W-IR12 38 steps, missing M2e ACL rejected, scheduled and instant fixture APIs, claim/precheck/preflight, replay and synthetic result recording PASS; baseline.diff 0. This test does not install M2e.
 
 H2 last observed HEAD `3cfb98a4f667ad11f483bca191bfb51be8dad785` is the accepted pre-M2e candidate. No approved completed M2e HEAD yet. N7 remains retired, N13–N16 have design specs but exact mutation context must be bound against the completed source.
+
+## M2e v2.4 formal independent execution (2026-12-22)
+
+Task: postona-h3-m2e-final-run-20261222-01 (Issue #330, instruction 7937147141).
+Pinned H2: `b6efb9940d51643f486427bffcf9ceeb40ae1c09` (detached clean checkout).
+H3 prepared tests: `8ce89d3a25fc5b0705ebfa7ca898cdd9db497036`; N13–N16 exact-context specs: `e1a7514a60ec0bc9a231bad86178c61f24f66e62`.
+Design SHA256 `98349e21f10e3ccc1455548dd6eabf68d37e1d7ee78c2694cf8bacbf9440bf3f`.
+
+**PASS: 45 positive cluster runs (six functional SQL files together, 37 concurrency cases, seven existing regression suites), 15/15 detected mutations.** All 60 disposable PG17 clusters cleaned up. All 45 positive runs: complete M2e ACL before/after tests, W-IR12 fingerprint e5f26a238af3f941f1d5dc6e0466aeaa, zero-byte baseline.diff. C10 91/91 pairs including 13 deletion pairs. C12 both orders. N4 recovery oracle 5/5. No production work.
+
+Independent runner reused the successful corresponding positive case as the control for each mutant (the functional run for N5). Each negative failed at its expected stage with the expected assertion or ACL witness; original and mutated SQL SHA256 checked. Existing tests and H2 SQL were kept byte-identical; regression wrappers only changed the include path to the fixed H2 checkout.
+
+Every result path below is relative to `/Users/yuya/Developer/postona-pg17-runs/`.
+
+| Positive case | RESULT.json | Status |
+| --- | --- | --- |
+| functional | run-pbc7766o/RESULT.json | PASS |
+| C1 | run-ag9myp1f/RESULT.json | PASS |
+| C2 | run-2wobrqok/RESULT.json | PASS |
+| C3 | run-xfe0w7me/RESULT.json | PASS |
+| C4 | run-1vh04ku8/RESULT.json | PASS |
+| C5 | run-nvqvxqr6/RESULT.json | PASS |
+| C6 | run-9b_94bhm/RESULT.json | PASS |
+| C7 | run-60xfk9hv/RESULT.json | PASS |
+| C8 | run-kkeit7dm/RESULT.json | PASS |
+| C9 | run-4xsfxb21/RESULT.json | PASS |
+| C10 | run-qi11wkq2/RESULT.json | PASS |
+| C11 | run-rw5hxq1e/RESULT.json | PASS |
+| C12 | run-9oodmmjy/RESULT.json | PASS |
+| C13 | run-1i1cxyaa/RESULT.json | PASS |
+| credential_commit_lost | run-fs_z_zch/RESULT.json | PASS |
+| credential_once | run-1je4xyvc/RESULT.json | PASS |
+| down_refuses_live | run-6kgz4_wy/RESULT.json | PASS |
+| expired_planned | run-g91ejn_3/RESULT.json | PASS |
+| failed_save_exclusion | run-g2gtncdc/RESULT.json | PASS |
+| instant_full_race | run-rmwfwc2e/RESULT.json | PASS |
+| late_completion | run-vq5ivz31/RESULT.json | PASS |
+| ledger_reservation_unique | run-l8vryz00/RESULT.json | PASS |
+| legacy_ai_slot | run-4j3ooxjr/RESULT.json | PASS |
+| lock_order | run-u691qklb/RESULT.json | PASS |
+| manual_ai_row_refusal | run-v8xam3ze/RESULT.json | PASS |
+| manual_claim_exclusion | run-io0yut6e/RESULT.json | PASS |
+| manual_full | run-maka76s3/RESULT.json | PASS |
+| manual_manual_race | run-4mrk8ck5/RESULT.json | PASS |
+| manual_release_and_failure | run-9ayrhks9/RESULT.json | PASS |
+| manual_retry_day | run-bctcoyua/RESULT.json | PASS |
+| manual_retry_full_day | run-rv3b2t7i/RESULT.json | PASS |
+| manual_row_guard | run-jnifzrhx/RESULT.json | PASS |
+| manual_stop_threads | run-c_0ddp8z/RESULT.json | PASS |
+| partial_provider_save | run-bk30d0d2/RESULT.json | PASS |
+| quota_slots | run-qcio876x/RESULT.json | PASS |
+| reconnect | run-1ycbi00m/RESULT.json | PASS |
+| save_isolation | run-_c3e2hje/RESULT.json | PASS |
+| service_gate | run-tfc_chi5/RESULT.json | PASS |
+| threads-behavior | run-oazli5gl/RESULT.json | PASS |
+| threads-cancel | run-4aumku2f/RESULT.json | PASS |
+| threads-live-rows | run-4ut138gn/RESULT.json | PASS |
+| x-behavior | run-raute81h/RESULT.json | PASS |
+| x-cancel | run-i5k5e_hb/RESULT.json | PASS |
+| x-live-rows | run-v0x9od_0/RESULT.json | PASS |
+| x-read | run-y70t0f54/RESULT.json | PASS |
+
+| Mutant | Positive control | RESULT.json | Expected failure / witness |
+| --- | --- | --- | --- |
+| N1 | run-ag9myp1f | run-0fzruvy2/RESULT.json | start: expected 'STOPPED', got 'ok' |
+| N2 | run-u691qklb | run-chcaiek3/RESULT.json | L7 locked before L5: expected 'free', got 'locked' |
+| N3 | run-l8vryz00 | run-mt6lc_t8/RESULT.json | reservation primary key rejects duplicate: expected 'unique_violation', got 'unexpected_insert' |
+| N4 | run-kkeit7dm | run-dn8vgssc/RESULT.json | server retry while in progress: expected 'RETRY_NOT_ABORTED', got 'UNSAFE_RETRY_LOCK_WAIT' |
+| N5 | run-pbc7766o | run-zk61whmi/RESULT.json | unexpected authenticated EXECUTE on lock_context_v2 |
+| N6 | run-1ycbi00m | run-7pr7ban5/RESULT.json | credential after L9 wait: expected 'CREDENTIAL_GENERATION_CHANGED', got 'ok' |
+| N8 | run-io0yut6e | run-nv0k6h8p/RESULT.json | threads manual claim excludes v2: expected '0', got 'POSTONA_AI_V2_ROW_PROTECTED' |
+| N9 | run-jnifzrhx | run-tzg5_0rd/RESULT.json | threads legacy mutation refused: expected 'POSTONA_AI_V2_ROW_PROTECTED', got 'unexpected_success' |
+| N10 | run-qcio876x | run-0xaam4oo/RESULT.json | atomic five-slot cap: expected '5', got '6' |
+| N11 | run-tfc_chi5 | run-kqg22sn6/RESULT.json | start service gate: expected 'SERVICE_NOT_ACTIVE', got 'ok' |
+| N12 | run-1je4xyvc | run-psshxr1u/RESULT.json | second credential refused: expected 'CREDENTIAL_ALREADY_ISSUED', got 'ok' |
+| N13 | run-9oodmmjy | run-if0oglvm/RESULT.json | manual vs AI start: expected 'PLAN_X_DAILY_LIMIT', got 'ok' |
+| N14 | run-bctcoyua | run-5vjck3yt/RESULT.json | quota moved to today: expected '2026-12-22', got '2026-12-21' |
+| N15 | run-v8xam3ze | run-716a19up/RESULT.json | manual rejects v2 AI row: expected 'LEASE_LOST', got 'POSTONA_AI_V2_ROW_PROTECTED' |
+| N16 | run-maka76s3 | run-apw_cr1f/RESULT.json | full instant refusal: expected 'POSTONA_RESV_X_DAILY_LIMIT', got 'unexpected_success' |
+
+N7 retired under the accepted design. M2f, completed service deletion, real environment and TCP-required HTTP integration remain outside this task (NOT_RUN). No real AI, SNS, OAuth, shared database, deploy, push, PR or main merge.
