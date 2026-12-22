@@ -1,0 +1,8 @@
+{
+  "extends": "expected-acl.json",
+  "design": "POSTONA M2e §13.5.7 (NOT_RUN until M2e)",
+  "additional_execute": {
+    "x_quota_claim_v2": ["kb_postona_rb41_owner"],
+    "stop_lock_v2": ["kb_postona_rb41_owner"]
+  }
+}

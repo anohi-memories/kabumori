@@ -1,0 +1,6 @@
+{
+  "file": "04_g3.sql",
+  "before": "CREATE UNIQUE INDEX x_daily_quota_v2_active_slot ON postona_ai.x_daily_quota_v2(user_id,jst_date,slot_no) WHERE released_at IS NULL;",
+  "after": "-- N10: omit active slot index",
+  "expected_error": "atomic five-slot cap"
+}

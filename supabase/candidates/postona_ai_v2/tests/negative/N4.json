@@ -1,0 +1,6 @@
+{
+  "file": "03_g5.sql",
+  "before": "  IF p_retry_of_xid IS NULL OR pg_xact_status(p_retry_of_xid) IS DISTINCT FROM 'aborted' THEN\n    RETURN jsonb_build_object('code','RETRY_NOT_ABORTED'); END IF;",
+  "after": "  -- N4: disregard xid proof and proceed to save.",
+  "expected_error": "server retry while in progress"
+}

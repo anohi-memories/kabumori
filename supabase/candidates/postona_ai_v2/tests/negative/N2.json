@@ -1,0 +1,6 @@
+{
+  "file": "04_g3.sql",
+  "before": "  v_context:=postona_ai.lock_context_v2(p_run_id);",
+  "after": "  PERFORM 1 FROM postona_x_resv.reservations WHERE ai_run_id=p_run_id FOR UPDATE;\n  v_context:=postona_ai.lock_context_v2(p_run_id);",
+  "expected_error": "L7 locked before L5"
+}

@@ -1,0 +1,85 @@
+#!/usr/bin/env python3
+"""Execute one exact-context SQL mutant against a passing positive control."""
+import argparse
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+HERE = Path(__file__).resolve().parent
+TESTS = HERE.parent
+HARNESS = HERE.parents[4]/'tools/postona-pg17/run.sh'
+MANIFEST = json.loads((HERE/'manifest.json').read_text())
+
+
+def run(command):
+    result = subprocess.run(command, capture_output=True, text=True, timeout=2400)
+    print(result.stdout, end='', flush=True)
+    print(result.stderr, end='', flush=True)
+    path = next((Path(line.removeprefix('RESULT: ')) for line in result.stdout.splitlines()
+                 if line.startswith('RESULT: ')), None)
+    if path is None:
+        raise RuntimeError('harness did not create RESULT.json')
+    data = json.loads(path.read_text())
+    if not all(data['cleanup'].values()):
+        raise RuntimeError('disposable cluster not confirmed destroyed')
+    return path, data
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('mutant', choices=[k for k,v in MANIFEST.items() if v['stage']!='client_recovery'])
+    parser.add_argument('--up', required=True,type=Path)
+    parser.add_argument('--down', required=True,type=Path)
+    parser.add_argument('--world-manifest', required=True,type=Path)
+    parser.add_argument('--m2e',action='store_true')
+    parser.add_argument('--spec',required=True,type=Path,help='Exact file, before, after, and expected_error for this mutant')
+    args=parser.parse_args()
+    mutant=MANIFEST[args.mutant]
+    if mutant['stage']=='retired':
+        print(json.dumps({'mutant':'N7','status':'NOT_RUN','reason':'v2.3 removed the L2 proof contract; N10 replaces it. C12 waits for M2e.'}))
+        return 0
+    spec=json.loads(args.spec.read_text())
+    # An explicit witness distinguishes a contract assertion from failure to
+    # bootstrap, compile, connect, or configure the fixture.
+    if not isinstance(spec.get('expected_error'),str) or not spec['expected_error']:
+        parser.error('provide the independent expected assertion witness')
+    expectation=TESTS/('expected-acl-m2e.json' if args.m2e else 'expected-acl.json')
+    command=[str(HARNESS),str(args.up),'--down',str(args.down),'--world-manifest',str(args.world_manifest),
+             '--expect',str(expectation),'--catalog-audit',str(TESTS/'concurrency/acl.py'),'--cleanup']
+    if mutant['stage']=='concurrency':
+        command+=['--concurrency',str(TESTS/'concurrency/run.py'),
+                  '--concurrency-arg=--cases',f'--concurrency-arg={mutant["case"]}']
+        if args.m2e:
+            command+=['--concurrency-arg=--m2e']
+    positive_path,positive=run(command)
+    if positive['state']!='PASS':
+        raise RuntimeError(f'positive control failed: {positive_path}')
+    if mutant['stage']=='concurrency':
+        entries=json.loads((positive_path.parent/'logs/M2-CONCURRENCY.json').read_text())
+        if not any(e['case']==mutant['case'] and e['status']=='PASS' for e in entries):
+            raise RuntimeError(f'positive control lacks full case PASS: {positive_path}')
+    path,result=run(command+['--mutation-spec',str(args.spec.resolve())])
+    failed=[s['name'] for s in result['stages'] if s['status']=='FAIL']
+    evidence=''
+    if failed==['audit']:
+        evidence=json.dumps(json.loads((path.parent/'audit.json').read_text())['errors'])
+    if failed==['concurrency']:
+        file=path.parent/'logs/M2-CONCURRENCY.json'
+        if file.exists():
+            entry=next((x for x in json.loads(file.read_text()) if x['case']==mutant['case'] and x['status']=='FAIL'),{})
+            evidence=entry.get('error','') if entry.get('error_type')=='AssertionError' else ''
+        # C10 lock-cycle failures have SQLSTATE 40P01 or explicit deadlock evidence.
+        if args.mutant=='N2':
+            evidence+='\n'+'\n'.join(p.read_text() for p in (path.parent/'logs').glob('m2-*.stderr'))
+    detected=result['state']=='FAIL' and failed==[mutant['stage']] and spec['expected_error'] in evidence
+    report={'mutant':args.mutant,'change':mutant['change'],'case':mutant['case'],
+            'positive':str(positive_path),'result':str(path),'mutation':result.get('mutation'),
+            'failed_stages':failed,'detected':detected,'witness':spec['expected_error'] if detected else None}
+    (path.parent/'NEGATIVE.json').write_text(json.dumps(report,indent=2)+'\n')
+    print(json.dumps(report,indent=2))
+    return 0 if detected else 1
+
+
+if __name__=='__main__':
+    sys.exit(main())

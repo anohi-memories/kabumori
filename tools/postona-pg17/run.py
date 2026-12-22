@@ -4,8 +4,10 @@ import argparse
 import datetime
 import difflib
 import json
+import hashlib
 import os
 from pathlib import Path
+import re
 import shutil
 import signal
 import subprocess
@@ -15,6 +17,10 @@ import traceback
 
 
 HERE = Path(__file__).resolve().parent
+# run.sh invokes Python in isolated mode, which excludes the script directory.
+# Add only this trusted directory for the adjacent harness module.
+sys.path.insert(0,str(HERE))
+import world
 PG = Path('/opt/homebrew/opt/postgresql@17/bin')
 RUNS = Path.home() / 'Developer' / 'postona-pg17-runs'
 PORT = '5432'  # Isolated by the unique socket directory; no TCP listener.
@@ -91,6 +97,15 @@ class Run:
                        'inputs': {'up': [str(x) for x in up], 'down': [str(x) for x in down],
                                   'tests': [str(x) for x in tests], 'expectations': str(args.expect),
                                   'concurrency': str(args.concurrency) if args.concurrency else None}}
+        self.result['inputs']['prereq'] = [str(x) for x in args.prereq_files]
+        self.result['inputs']['catalog_audit'] = str(args.catalog_audit) if args.catalog_audit else None
+        self.result['inputs']['bootstrap'] = str(args.bootstrap_sql)
+        self.result['inputs']['prereq_role'] = args.prereq_role
+        self.result['inputs']['concurrency_args'] = args.concurrency_arg
+        self.result['inputs']['mutation_spec'] = str(args.mutation_spec) if args.mutation_spec else None
+        self.result['inputs']['world_manifest'] = str(args.world_manifest) if args.world_manifest else None
+        self.result['inputs']['world_reference'] = str(args.world_reference) if args.world_reference else None
+        self.result['inputs']['world_only'] = args.world_only
         self.save()
         print(f'RESULT: {self.root / "RESULT.json"}', flush=True)
 
@@ -120,22 +135,22 @@ class Run:
         self.save()
         print(f'{name}: SKIPPED ({reason})', flush=True)
 
-    def command(self, name, arguments, stdout=None):
+    def command(self, name, arguments, stdout=None, timeout=180):
         log = self.logs / (name + '.log')
         with log.open('w') as err:
             if stdout:
                 with stdout.open('w') as out:
                     subprocess.run([str(x) for x in arguments], env=ENV, stdin=subprocess.DEVNULL,
-                                   stdout=out, stderr=err, check=True, timeout=180)
+                                   stdout=out, stderr=err, check=True, timeout=timeout)
             else:
                 subprocess.run([str(x) for x in arguments], env=ENV, stdin=subprocess.DEVNULL,
-                               stdout=err, stderr=subprocess.STDOUT, check=True, timeout=180)
+                               stdout=err, stderr=subprocess.STDOUT, check=True, timeout=timeout)
 
-    def connection(self):
-        return ['-h', str(self.socket), '-p', PORT, '-U', 'postgres', '-d', 'postgres']
+    def connection(self,role='postgres'):
+        return ['-h', str(self.socket), '-p', PORT, '-U', role, '-d', 'postgres']
 
-    def psql(self, name, *args, stdout=None):
-        self.command(name, [PG / 'psql', '-X', '-w', '-v', 'ON_ERROR_STOP=1', *self.connection(), *args], stdout)
+    def psql(self, name, *args, stdout=None, role='postgres'):
+        self.command(name, [PG / 'psql', '-X', '-w', '-v', 'ON_ERROR_STOP=1', *self.connection(role), *args], stdout)
 
     def init(self):
         self.command('initdb', [PG/'initdb', '-D', self.data, '-U', 'postgres', '-A', 'trust', '--no-locale', '--encoding=UTF8'])
@@ -155,11 +170,46 @@ class Run:
         self.command(label+'-roles', [PG/'pg_dumpall', '-w', '-h', str(self.socket), '-p', PORT, '-U', 'postgres', '-l', 'postgres', '--roles-only', '--no-role-passwords', '--restrict-key=PostonaM3Dump'], self.root/(label+'-roles.sql'))
         self.psql(label+'-databases', '-At', '-c', 'SELECT datname FROM pg_database ORDER BY datname', stdout=self.root/(label+'-databases.txt'))
 
-    def apply(self, label, files):
+    def apply(self, label, files, role=None, login='postgres'):
+        setup = []
+        if role:
+            self.psql('prereq-role', '-At', '-c',
+                      f"SELECT count(*) FROM pg_roles WHERE rolname='{role}' AND NOT rolcanlogin AND NOT rolsuper",
+                      stdout=self.logs/'prereq-role.txt')
+            if (self.logs/'prereq-role.txt').read_text().strip() != '1':
+                raise ValueError('prerequisite role must be NOLOGIN and NOSUPERUSER')
+            setup = ['-c', f'SET ROLE "{role}";']
         for n, file in enumerate(files, 1):
-            self.psql(f'{label}-{n:03d}', '-f', str(file))
+            self.psql(f'{label}-{n:03d}', *setup, '-f', str(file),role=login)
+
+    def mutate(self):
+        spec = json.loads(self.args.mutation_spec.read_text())
+        matching = [p for p in self.up if p.name == spec['file']]
+        if len(matching) != 1:
+            raise ValueError('mutation must identify exactly one up file')
+        path = matching[0]
+        original = path.read_bytes()
+        before, after = spec['before'].encode(), spec['after'].encode()
+        if not before or before == after or original.count(before) != 1:
+            raise ValueError('mutation context must occur exactly once and change the input')
+        mutated = original.replace(before, after, 1)
+        directory = self.root/'mutation'
+        directory.mkdir()
+        target = directory/path.name
+        target.write_bytes(mutated)
+        self.up = [target if p == path else p for p in self.up]
+        self.result['mutation'] = {'source': str(path), 'mutated': str(target),
+                                   'original_sha256': hashlib.sha256(original).hexdigest(),
+                                   'mutated_sha256': hashlib.sha256(mutated).hexdigest()}
 
     def audit(self, label):
+        if self.args.catalog_audit:
+            self.command(label, [sys.executable, self.args.catalog_audit, self.socket, PORT,
+                                 self.logs, self.args.expect], stdout=self.root/(label+'.json'))
+            data = json.loads((self.root/(label+'.json')).read_text())
+            if data.get('ok') is not True:
+                raise RuntimeError(f'catalog audit failed: {label}.json')
+            return
         output = self.root/(label+'.json')
         self.psql(label, '-qAt', '-v', 'expectations='+json.dumps(self.expectations), '-f', str(HERE/'audit.sql'), stdout=output)
         data = json.loads(output.read_text())
@@ -217,22 +267,10 @@ class Run:
         success = False
         try:
             self.stage('init', self.init)
-            self.stage('bootstrap', lambda: self.psql('bootstrap', '-f', str(HERE/'bootstrap.sql')))
-            self.stage('baseline', lambda: self.snapshot('baseline'))
-            self.stage('up', lambda: self.apply('up', self.up))
-            self.stage('audit', lambda: self.audit('audit'))
-            if self.tests:
-                self.stage('tests', lambda: self.apply('test', self.tests))
+            if self.args.world_reference:
+                self.stage('reference',lambda: world.reference(self,self.args.world_reference))
             else:
-                self.skip('tests', 'no --tests directory')
-            if self.args.concurrency:
-                self.stage('concurrency', lambda: self.command('concurrency', [sys.executable, self.args.concurrency, self.socket, PORT, self.logs]))
-            self.stage('audit_after_tests', lambda: self.audit('audit-after-tests'))
-            if not self.down:
-                raise RuntimeError('down directory missing: full rollback verification requires --down')
-            self.stage('down', lambda: self.apply('down', self.down))
-            self.stage('after_down', lambda: self.snapshot('after-down'))
-            self.stage('diff', self.compare)
+                self.execute_contract()
             success = True
         except BaseException as exc:
             self.result['error'] = str(exc)
@@ -251,20 +289,85 @@ class Run:
             print(f'{self.result["state"]}: {self.root / "RESULT.json"}', flush=True)
         return 0 if success else 1
 
+    def execute_contract(self):
+        login = 'postgres'
+        if self.args.world_manifest:
+            self.stage('world',lambda: world.install(self,self.args.world_manifest))
+            login = world.OWNER
+        else:
+            self.stage('bootstrap', lambda: self.psql('bootstrap', '-f', str(self.args.bootstrap_sql)))
+            if self.args.prereq_files:
+                self.stage('prereq', lambda: self.apply('prereq', self.args.prereq_files, self.args.prereq_role))
+        self.stage('baseline', lambda: self.snapshot('baseline'))
+        if self.args.mutation_spec:
+            self.stage('mutation', self.mutate)
+        self.stage('up', lambda: self.apply('up', self.up,login=login))
+        if self.args.world_only:
+            self.skip('audit','world-only comparison')
+            self.skip('tests','world-only comparison')
+            if self.args.concurrency:
+                self.stage('world_fixture_test',lambda: self.command('world-fixture-test',
+                    [sys.executable,self.args.concurrency,self.socket,PORT,self.logs,*self.args.concurrency_arg],timeout=180))
+        else:
+            self.stage('audit', lambda: self.audit('audit'))
+            if self.tests:
+                self.stage('tests', lambda: self.apply('test', self.tests,login=login))
+            else:
+                self.skip('tests', 'no --tests directory')
+            if self.args.concurrency:
+                self.stage('concurrency', lambda: self.command('concurrency', [sys.executable, self.args.concurrency, self.socket, PORT, self.logs, *self.args.concurrency_arg], timeout=1800))
+            self.stage('audit_after_tests', lambda: self.audit('audit-after-tests'))
+            if not self.down:
+                raise RuntimeError('down directory missing: full rollback verification requires --down')
+        self.stage('down', lambda: self.apply('down', self.down,login=login))
+        self.stage('after_down', lambda: self.snapshot('after-down'))
+        self.stage('diff', self.compare)
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('migrations_dir')
+    parser.add_argument('migrations_dir',nargs='?')
+    parser.add_argument('--world-manifest',type=Path)
+    parser.add_argument('--world-only',action='store_true')
+    parser.add_argument('--world-reference',type=Path,help='run the original IR12 suite in its own empty cluster for catalog comparison')
     parser.add_argument('--down')
     parser.add_argument('--tests')
     parser.add_argument('--expect', type=Path, help='JSON expectation (default tests/expected.json or migrations_dir/expected.json)')
+    parser.add_argument('--prereq-dir', help='ordered trusted prerequisite SQL, applied before baseline (not part of down)')
+    parser.add_argument('--prereq-file', type=Path, action='append', default=[], help='explicit prerequisite SQL in argument order, repeatable')
+    parser.add_argument('--bootstrap-sql', type=Path, default=HERE/'bootstrap.sql', help='trusted synthetic bootstrap alternative')
+    parser.add_argument('--prereq-role', help='existing synthetic NOLOGIN NOSUPERUSER role used for all prerequisite files')
+    parser.add_argument('--catalog-audit', type=Path, help='trusted scoped audit receiving socket, port, logs, expectations; stdout JSON must have ok=true')
     parser.add_argument('--concurrency', type=Path, help='trusted Python concurrency test accepting socket port logs arguments')
+    parser.add_argument('--concurrency-arg', action='append', default=[], help='additional argument for concurrency test (repeatable)')
+    parser.add_argument('--mutation-spec', type=Path, help='JSON file with file, before and after; mutate one up file only inside the owned run directory')
     parser.add_argument('--cleanup', action='store_true', help='destroy the owned cluster after confirmed stop (including failures); logs are retained')
     args = parser.parse_args()
     try:
         for binary in ('initdb','pg_ctl','psql','pg_dump','pg_dumpall'):
             if not (PG/binary).is_file():
                 raise ValueError(f'installed PG17 required: {PG/binary}')
+        if args.world_manifest:
+            args.world_manifest = args.world_manifest.resolve(strict=True)
+        if args.world_reference:
+            args.world_reference = args.world_reference.resolve(strict=True)
+            if not str(args.world_reference).endswith('/'+world.SCRIPT):
+                raise ValueError('expected original IR12 script')
+        if args.world_only or args.world_reference:
+            if (args.world_only and not args.world_manifest) or (args.world_reference and (args.world_manifest or args.world_only)):
+                raise ValueError('choose world-only manifest or original reference')
+            if any((args.migrations_dir,args.down,args.tests,args.expect,args.prereq_dir,args.prereq_file,args.prereq_role,args.catalog_audit,args.mutation_spec)):
+                raise ValueError('world-only/reference cannot include v2 SQL or tests')
+            if args.world_reference and (args.concurrency or args.concurrency_arg):
+                raise ValueError('reference cannot include fixture tests')
+            if args.concurrency:
+                args.concurrency=args.concurrency.resolve(strict=True)
+            if not args.cleanup:
+                raise ValueError('world-only/reference requires --cleanup')
+            args.prereq_files=[]
+            return Run(args,[],[],[],{}).execute()
+        if args.world_manifest and (args.prereq_dir or args.prereq_file or args.prereq_role or args.bootstrap_sql != HERE/'bootstrap.sql'):
+            raise ValueError('world manifest replaces bootstrap/prereq')
         up = validate_dirs(args.migrations_dir)
         implicit_down = up.parent/'down'
         down = validate_dirs(args.down) if args.down else (validate_dirs(implicit_down) if implicit_down.is_dir() and implicit_down != up else None)
@@ -274,8 +377,27 @@ def main():
             if not args.concurrency.is_file():
                 raise ValueError('concurrency script must be a file')
         args.expect = (args.expect or (tests or up)/'expected.json').resolve(strict=True)
+        if args.prereq_dir and args.prereq_file:
+            raise ValueError('choose a prerequisite directory or explicit ordered files')
+        args.prereq_files = sql_files(validate_dirs(args.prereq_dir)) if args.prereq_dir else [
+            p.resolve(strict=True) for p in args.prereq_file]
+        if any(not p.is_file() or p.suffix != '.sql' for p in args.prereq_files):
+            raise ValueError('prerequisite must be a SQL file')
+        args.bootstrap_sql = args.bootstrap_sql.resolve(strict=True)
+        if not args.bootstrap_sql.is_file():
+            raise ValueError('bootstrap must be a file')
+        if args.prereq_role and (not args.prereq_files or not re.fullmatch(r'[a-z_][a-z0-9_]{0,62}', args.prereq_role)):
+            raise ValueError('prereq role requires prerequisite SQL and a simple role identifier')
+        if args.mutation_spec:
+            args.mutation_spec = args.mutation_spec.resolve(strict=True)
+            if not args.mutation_spec.is_file():
+                raise ValueError('mutation spec must be a file')
+        if args.catalog_audit:
+            args.catalog_audit = args.catalog_audit.resolve(strict=True)
+            if not args.catalog_audit.is_file():
+                raise ValueError('catalog audit must be a file')
         return Run(args, sql_files(up), sql_files(down, reverse=True) if down else [],
-                   sql_files(tests) if tests else [], read_expectations(args.expect)).execute()
+                   sql_files(tests) if tests else [], {} if args.catalog_audit else read_expectations(args.expect)).execute()
     except Exception as exc:
         print(f'ERROR: {exc}', file=sys.stderr)
         return 2

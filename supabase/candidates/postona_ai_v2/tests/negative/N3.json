@@ -1,0 +1,6 @@
+{
+  "file": "04_g3.sql",
+  "before": "  reservation_id uuid PRIMARY KEY,",
+  "after": "  reservation_id uuid NOT NULL,",
+  "expected_error": "reservation primary key rejects duplicate"
+}

@@ -1,0 +1,6 @@
+{
+  "file": "06_grants.sql",
+  "before": "GRANT EXECUTE ON FUNCTION postona_ai.lock_context_v2(uuid) TO postona_ai_g3_owner;",
+  "after": "GRANT EXECUTE ON FUNCTION postona_ai.lock_context_v2(uuid) TO postona_ai_g3_owner, authenticated;",
+  "expected_error": "lock_context_v2: execute"
+}
