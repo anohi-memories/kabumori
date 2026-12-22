@@ -390,7 +390,7 @@ BEGIN
     ELSIF v_provider='x' AND NOT v_plan.x_allowed THEN v_reason:='PLAN_X_NOT_ALLOWED';
     ELSIF v_provider='threads' AND NOT v_plan.threads_allowed THEN v_reason:='PLAN_THREADS_NOT_ALLOWED';
     ELSIF v_provider='x' AND (SELECT count(*) FROM postona_x_resv.reservations WHERE user_id=p_user
-      AND (scheduled_at AT TIME ZONE 'Asia/Tokyo')::date=v_slot_date AND status NOT IN ('cancelled','expired'))>=5 THEN v_reason:='PLAN_X_DAILY_LIMIT';
+      AND (scheduled_at AT TIME ZONE 'Asia/Tokyo')::date=v_slot_date AND status NOT IN ('cancelled','expired','failed'))>=5 THEN v_reason:='PLAN_X_DAILY_LIMIT';
     END IF;
     -- Initial eligibility is read without L9 locks. Final validation is
     -- repeated after all L7 inserts, in provider order.

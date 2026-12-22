@@ -38,3 +38,9 @@ H3と設計責任者に、既存SQLを改変せず適用できる初期化方式
 - M2eの手動quota結線・M2fの実資格sourceは別TASK。特にv2の取得元は常にCREDENTIAL_SOURCE_NOT_READY、NULL。G4の固定世界と本番までの承認は後続工程。
 - §13.6.2で上限超過をfailedとする点は設計上の仮決定で、ちゃの確認待ち。
 - 既存候補のTCP HTTP回帰、C10の削除完了、C12、M2e、全並行/負例は未検証。M2-coreの正式受入はH3の独立検証と設計責任者の確認まで保留。
+
+## M2e v2.4
+
+M2-coreはくろちゃんREVIEW #7933705474およびちゃACCEPT #7933955071で受入済み。H3のOID比較・fixtureはf7cb9cb5で解決。上限超過で予約/AIをfailedとする判断も§13.8.1で確定。
+
+M2eの候補は§13.8どおり完成、H2機能・旧回帰・TypeScript・独立ACLおよびrollback合格。H3のC12（pre_publish_checkとAI start、双方順序）と手動同士の並行、N13–N16ほか独立検証を待つ。M2f実資格取得元、M3の全部入り世界（015は今回のW-IR12より後の前提、先に適用し07を最後にする）、実サービス削除完了、TCP HTTP試験、本番の適用は未実施。
