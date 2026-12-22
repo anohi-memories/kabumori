@@ -186,3 +186,30 @@ Functional: all five H2 SQL files; logs/test-001.log through test-005.log. down_
 N1/N4 first attempts did fail but the expected witness was too narrowly specified. N1 reported start `ok` in place of `STOPPED`; the revised witness matches that violation. N4 blocked at I1 trying to retry the open original transaction; revised test converts the specific lock timeout to an explicit failed RETRY_NOT_ABORTED assertion. Both were rerun successfully, no H2 source changes. N2's deterministic lock-order assertion is the failure witness rather than an actual deadlock. N7 retired by §13.6.8; C12/M2e and G5 deletion completion NOT_RUN.
 
 All 53 new disposable clusters stopped/destroyed, including failed mutants. Positive controls and all normal cases have zero-byte baseline.diff. Recovery oracle 5/5 PASS.
+
+## M2e v2.4 independent test preparation (2026-12-22)
+
+Design SHA256 `98349e21f10e3ccc1455548dd6eabf68d37e1d7ee78c2694cf8bacbf9440bf3f`, §13.8 supersedes §13.5.7. M2-core H3 accepted at `f7cb9cb57e8df17314a230b81ad2c5b9b81acca5`.
+
+| Case / contract | Section | Witness | Status |
+| --- | --- | --- | --- |
+| M2e ACL | §13.8.7 | 25 functions, quota_full returns boolean STABLE, only WORLD_OWNER EXECUTE on quota_claim/quota_full; stop_lock absent for WORLD_OWNER | overlay exercised on incomplete W-IR12; actual NOT_RUN |
+| C12 | §13.8.2,3,8 | actual claim no quota; scheduled precheck vs AI start at four used slots, both physical commit orders, 5 total, loser failed/PLAN_X_DAILY_LIMIT | NOT_RUN |
+| manual_manual_race | §13.8.8 | scheduled vs instant preflight, both orders; one success, one persisted loser, correct origin | NOT_RUN |
+| manual_full | §13.8.3,5 | x_quota_full false/true; full scheduled failed, instant throws before row/batch/audit; same clientRequestId replay remains in_progress | NOT_RUN |
+| instant_full_race | §13.8.5 | instant begin at four, other route fills fifth, instant preflight refused and row failed | NOT_RUN |
+| manual_retry_day | §13.8.4 | two OK one slot, discarded OK+COMMIT, release/reclaim, synthetic yesterday -> today slot 5 and updated claimed_at, yesterday zero | NOT_RUN |
+| manual_retry_full_day | §13.8.4 | prior-day row cannot exceed a full current day; retains original previous-day quota | NOT_RUN |
+| manual_release_and_failure | §13.8.3 | pre-OK invalid consent, short lease RELEASED, release_unsent use zero; post-OK failed_before_send/uncertain retain one | NOT_RUN |
+| manual_ai_row_refusal | §13.8.3 | AI claimed row precheck LEASE_LOST, full row/ledger/quota unchanged | NOT_RUN |
+| manual_stop_threads | §13.8.2,8 | AI X stop leaves scheduled precheck usable; Threads credential issue leaves X quota count unchanged | NOT_RUN |
+| failed_save_exclusion | §13.8.6 | five actual pre-OK failed manual rows; both AI runs save | NOT_RUN |
+| regression | §13.8.7–8 | C1–C13, prior additional cases, legacy regressions, ACL, all SQL up/down | NOT_RUN |
+| N13 | §13.8.8 | omit manual quota allocation; C12 red | NOT_RUN / exact SQL binding pending |
+| N14 | §13.8.8 | omit manual quota move; manual_retry_day red | NOT_RUN / exact SQL binding pending |
+| N15 | §13.8.8 | omit AI row rejection; manual_ai_row_refusal red | NOT_RUN / exact SQL binding pending |
+| N16 | §13.8.8 | omit instant new-request quota check; manual_full red | NOT_RUN / exact SQL binding pending |
+
+Preparation validation: `run-eq2tw5yt/RESULT.json` under `/Users/yuya/Developer/postona-pg17-runs/`. W-IR12 38 steps, missing M2e ACL rejected, scheduled and instant fixture APIs, claim/precheck/preflight, replay and synthetic result recording PASS; baseline.diff 0. This test does not install M2e.
+
+H2 last observed HEAD `3cfb98a4f667ad11f483bca191bfb51be8dad785` is the accepted pre-M2e candidate. No approved completed M2e HEAD yet. N7 remains retired, N13–N16 have design specs but exact mutation context must be bound against the completed source.

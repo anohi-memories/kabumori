@@ -10,7 +10,7 @@ tools/postona-pg17/run.sh "$core_up" --down "$core_down" \
   --concurrency supabase/candidates/postona_ai_v2/tests/concurrency/run.py --cleanup
 ```
 
-Use `--concurrency-arg=--cases --concurrency-arg=C1` for individual cases. M2e is opt-in with `--concurrency-arg=--m2e` and the separate `expected-acl-m2e.json` overlay. Run C12 alone (`--concurrency-arg=--cases --concurrency-arg=C12`) in a fresh M2e world, because `claim_due` scans all users. It exercises the real `claim_due` via the worker group. C12 is explicitly NOT_RUN until M2e. N7 is retired by §13.6.8; N10 tests the replacement constraint. Its outcome and exact manual reservation status must agree. The pending upper-limit failure disposition is subject to the design authority's approval.
+Use `--concurrency-arg=--cases --concurrency-arg=C1` for individual cases. M2e is opt-in with `--concurrency-arg=--m2e` and the separate `expected-acl-m2e.json` overlay. Run C12 alone (`--concurrency-arg=--cases --concurrency-arg=C12`) in a fresh M2e world, because `claim_due` scans all users. The current v2.4 test exercises `pre_publish_check` after the real worker claim. C12 requires completed M2e. N7 is retired by §13.6.8; N10 tests the replacement constraint. The approved v2.4 loser disposition is failed / PLAN_X_DAILY_LIMIT.
 
 Pre-core evidence: `world_fixture_selftest.py` checks fake enrollment/identity, an actual G3 list entry, X/Threads verified predicates and 64-digit generation, reconnect generation change, and the G5 owned deletion completion precondition. IR12 does not contain G4's full provider cleanup. C10 now includes all 91 pairs, using the actual service_role begin_service_deletion for the 13 deletion pairs. Actual deletion completion remains NOT_RUN. No actual revocation or provider cleanup is modeled as successful. A future disposable/full-world test must supply approved cleanup and use the actual finish entry.
 
@@ -31,3 +31,22 @@ The ACL oracle normalizes catalog OIDs before comparing grants. Quota fixture re
 Each run records only its own synthetic user IDs. After successful cases, v2 reservation rows for those users are removed before down; other v2 table rows are removed by the unchanged down SQL. The standalone down_refuses_live case requires --concurrency-arg=--down-guard and the exact 04_g3_down.sql path. It tests the rollback refusal with live rows before cleanup. ledger_reservation_unique tests the independent reservation primary key; lock_order observes the L5 wait and probes L7 NOWAIT before allowing the start to commit. N2 tests the lock inversion directly, alongside the separate C10 all-pairs no-deadlock test. late_completion covers both expired lease with no sweep and an already swept unknown state.
 
 The exact completed core is 3cfb98a4f667ad11f483bca191bfb51be8dad785. Use it in a detached worktree; no changes to its source. See MATRIX.md for run paths and outcome.
+
+## M2e v2.4 (§13.8) independent cases
+
+This section supersedes the earlier claim_due-based M2e description. The real scheduled worker claim is only fixture preparation, and the test asserts it uses zero quota. All manual quota allocation is tested at `pre_publish_check` (or real `post_now_preflight` for immediate posts). The independent ACL overlay adds `x_quota_full_v2(uuid)` (STABLE boolean SECURITY DEFINER), and only WORLD_OWNER EXECUTE on it and `x_quota_claim_v2`. It does not allow WORLD_OWNER EXECUTE on `stop_lock_v2`.
+
+Run each manual M2e case in a fresh cluster, because `claim_due` scans all users. For example:
+
+```bash
+tools/postona-pg17/run.sh "$m2e_up" --down "$m2e_down" \
+  --world-manifest supabase/candidates/postona_ai_v2/world/W-IR12.tsv \
+  --expect supabase/candidates/postona_ai_v2/tests/expected-acl-m2e.json \
+  --catalog-audit supabase/candidates/postona_ai_v2/tests/concurrency/acl.py \
+  --concurrency supabase/candidates/postona_ai_v2/tests/concurrency/run.py \
+  --concurrency-arg=--m2e --concurrency-arg=--cases --concurrency-arg=C12 --cleanup
+```
+
+New case names: `manual_manual_race`, `manual_full`, `manual_retry_day`, `manual_retry_full_day`, `manual_release_and_failure`, `manual_ai_row_refusal`, `manual_stop_threads`, `failed_save_exclusion`, `instant_full_race`. C12 and manual_manual_race execute both commit orders and assert the loser and winner persist exactly. The day-change test stages yesterday by changing only its synthetic quota row; it reclaims via the real worker route and verifies date, slot, timestamp, one row and cap. No actual provider call. The test-only credential source double is unchanged.
+
+`m2e_fixture_selftest.py` runs on W-IR12 without candidate SQL solely to check existing API identity, the actual claim/precheck and immediate begin/preflight, request replay, and simulated result recording. The missing M2e catalog must be rejected. The M2e product tests, N13–N16 mutations and complete regressions require the approved H2 completion HEAD.

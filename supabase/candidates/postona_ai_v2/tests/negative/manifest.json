@@ -70,5 +70,33 @@
     "change": "Omit both credential_issued_at checks in credential_begin_v2 and credential_finish_v2",
     "case": "credential_once",
     "stage": "concurrency"
+  },
+  "N13": {
+    "section": "13.8.3 / 13.8.8",
+    "change": "Omit quota allocation in pre_publish_check",
+    "case": "C12",
+    "stage": "concurrency",
+    "requires_m2e": true
+  },
+  "N14": {
+    "section": "13.8.4 / 13.8.8",
+    "change": "Omit moving a prior-day manual quota into today's slots",
+    "case": "manual_retry_day",
+    "stage": "concurrency",
+    "requires_m2e": true
+  },
+  "N15": {
+    "section": "13.8.3 / 13.8.8",
+    "change": "Remove the v2 AI reservation refusal from pre_publish_check",
+    "case": "manual_ai_row_refusal",
+    "stage": "concurrency",
+    "requires_m2e": true
+  },
+  "N16": {
+    "section": "13.8.5 / 13.8.8",
+    "change": "Remove the new-request quota precheck in post_now_begin",
+    "case": "manual_full",
+    "stage": "concurrency",
+    "requires_m2e": true
   }
 }

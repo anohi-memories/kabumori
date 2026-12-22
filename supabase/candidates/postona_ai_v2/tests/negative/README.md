@@ -18,3 +18,12 @@ N4 targets the client recovery branch in §7, and C8 also tests the explicit ser
 ## v2.3.1 pinned negative cases
 
 N1–N6/N8–N12 JSON specs now bind exact unique context in the H2 fixed commit 3cfb98a4f667ad11f483bca191bfb51be8dad785. N12 changes both issuance guards in one file; N3 exercises direct duplicate reservation ledger insertion with a distinct run ID. N2 checks L5/L7 inversion directly by the physical wait and NOWAIT probe, rather than relying on a probabilistic deadlock. N4 adds the approved explicit retry RPC test: removal of aborted-xid proof enters I1 while the original save is open, and the bounded lock-timeout becomes an explicit failed RETRY_NOT_ABORTED assertion. The client recovery oracle mutation test is separate.
+
+## M2e v2.4 (§13.8)
+
+N13–N16 are design-bound in manifest.json and require `--m2e` (M2e ACL overlay). After H2 reports a committed completion HEAD, inspect that fixed SQL and make exact-context specs for the approved single semantic mutation. The original candidate must stay unchanged; the harness stages the mutated SQL only under an owned run. Do not blindly reuse core specs if v2.4 alters their context: check each unique byte fragment against the pinned completed source. Each positive must PASS, and only the designated contract assertion on the mutant counts as detection.
+
+- N13: C12 (manual precheck vs AI start), expected one winner and five slots.
+- N14: manual_retry_day, correct date/slot migration with the same reservation ID.
+- N15: manual_ai_row_refusal, LEASE_LOST and unchanged reservation/ledger/quota; a trigger rejection is still not the specified verdict.
+- N16: manual_full, new request refusal and unchanged reservations/batches/audit, while replay remains valid.

@@ -39,6 +39,9 @@ def main():
     if mutant['stage']=='retired':
         print(json.dumps({'mutant':'N7','status':'NOT_RUN','reason':'v2.3 removed the L2 proof contract; N10 replaces it. C12 waits for M2e.'}))
         return 0
+    if mutant.get('requires_m2e') and not args.m2e:
+        print(json.dumps({'mutant':args.mutant,'status':'NOT_RUN','reason':'M2e candidate required'}))
+        return 0
     spec=json.loads(args.spec.read_text())
     # An explicit witness distinguishes a contract assertion from failure to
     # bootstrap, compile, connect, or configure the fixture.
