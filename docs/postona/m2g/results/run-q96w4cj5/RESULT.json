@@ -1,0 +1,206 @@
+{
+  "run_id": "run-q96w4cj5",
+  "state": "FAIL",
+  "started_at": "2026-12-22T12:29:50.799847+00:00",
+  "fixture": "SYNTHETIC_SUPABASE_STUBS; NOT_REAL_GOTRUE_OR_VAULT",
+  "data_directory": "/private/tmp/h4-m2g-impl-probe/runs/run-q96w4cj5/data",
+  "socket": "/private/tmp/pgh-ks52bgzd",
+  "tcp_listen_addresses": "",
+  "port": "5432",
+  "stages": [
+    {
+      "name": "init",
+      "status": "PASS",
+      "started_at": "2026-12-22T12:29:50.800268+00:00",
+      "finished_at": "2026-12-22T12:29:51.300553+00:00"
+    },
+    {
+      "name": "base-001",
+      "status": "PASS",
+      "started_at": "2026-12-22T12:29:51.335566+00:00",
+      "finished_at": "2026-12-22T12:29:51.374031+00:00"
+    },
+    {
+      "name": "base-002",
+      "status": "PASS",
+      "started_at": "2026-12-22T12:29:51.388288+00:00",
+      "finished_at": "2026-12-22T12:29:51.408968+00:00"
+    },
+    {
+      "name": "base-003",
+      "status": "PASS",
+      "started_at": "2026-12-22T12:29:51.420201+00:00",
+      "finished_at": "2026-12-22T12:29:51.439919+00:00"
+    },
+    {
+      "name": "world-remove-standins",
+      "status": "PASS",
+      "started_at": "2026-12-22T12:29:51.450534+00:00",
+      "finished_at": "2026-12-22T12:29:51.470754+00:00"
+    },
+    {
+      "name": "world-20260924023133",
+      "status": "PASS",
+      "started_at": "2026-12-22T12:29:51.471491+00:00",
+      "finished_at": "2026-12-22T12:29:51.490528+00:00"
+    },
+    {
+      "name": "world-20260924170000",
+      "status": "PASS",
+      "started_at": "2026-12-22T12:29:51.491391+00:00",
+      "finished_at": "2026-12-22T12:29:51.511855+00:00"
+    },
+    {
+      "name": "world-20260924180000",
+      "status": "PASS",
+      "started_at": "2026-12-22T12:29:51.512523+00:00",
+      "finished_at": "2026-12-22T12:29:51.532710+00:00"
+    },
+    {
+      "name": "world-20260925090000",
+      "status": "PASS",
+      "started_at": "2026-12-22T12:29:51.533391+00:00",
+      "finished_at": "2026-12-22T12:29:51.553650+00:00"
+    },
+    {
+      "name": "world-20260925120000",
+      "status": "PASS",
+      "started_at": "2026-12-22T12:29:51.554292+00:00",
+      "finished_at": "2026-12-22T12:29:51.573992+00:00"
+    },
+    {
+      "name": "world-20260925140000",
+      "status": "PASS",
+      "started_at": "2026-12-22T12:29:51.574654+00:00",
+      "finished_at": "2026-12-22T12:29:51.594876+00:00"
+    },
+    {
+      "name": "world-20260925150000",
+      "status": "PASS",
+      "started_at": "2026-12-22T12:29:51.595542+00:00",
+      "finished_at": "2026-12-22T12:29:51.616003+00:00"
+    },
+    {
+      "name": "world-20260926032054",
+      "status": "PASS",
+      "started_at": "2026-12-22T12:29:51.616633+00:00",
+      "finished_at": "2026-12-22T12:29:51.637151+00:00"
+    },
+    {
+      "name": "base-004",
+      "status": "PASS",
+      "started_at": "2026-12-22T12:29:51.637577+00:00",
+      "finished_at": "2026-12-22T12:29:51.657267+00:00"
+    },
+    {
+      "name": "base-005",
+      "status": "PASS",
+      "started_at": "2026-12-22T12:29:51.667645+00:00",
+      "finished_at": "2026-12-22T12:29:51.687986+00:00"
+    },
+    {
+      "name": "base-006",
+      "status": "PASS",
+      "started_at": "2026-12-22T12:29:51.698114+00:00",
+      "finished_at": "2026-12-22T12:29:51.718603+00:00"
+    },
+    {
+      "name": "base-007",
+      "status": "PASS",
+      "started_at": "2026-12-22T12:29:51.728055+00:00",
+      "finished_at": "2026-12-22T12:29:51.748867+00:00"
+    },
+    {
+      "name": "base-008",
+      "status": "PASS",
+      "started_at": "2026-12-22T12:29:51.759171+00:00",
+      "finished_at": "2026-12-22T12:29:51.798019+00:00"
+    },
+    {
+      "name": "base-009",
+      "status": "PASS",
+      "started_at": "2026-12-22T12:29:51.809612+00:00",
+      "finished_at": "2026-12-22T12:29:51.830292+00:00"
+    },
+    {
+      "name": "base-010",
+      "status": "PASS",
+      "started_at": "2026-12-22T12:29:51.840504+00:00",
+      "finished_at": "2026-12-22T12:29:51.860987+00:00"
+    },
+    {
+      "name": "base-011",
+      "status": "PASS",
+      "started_at": "2026-12-22T12:29:51.871128+00:00",
+      "finished_at": "2026-12-22T12:29:51.890595+00:00"
+    },
+    {
+      "name": "base-012",
+      "status": "PASS",
+      "started_at": "2026-12-22T12:29:51.900628+00:00",
+      "finished_at": "2026-12-22T12:29:51.920946+00:00"
+    },
+    {
+      "name": "base-013",
+      "status": "PASS",
+      "started_at": "2026-12-22T12:29:51.932076+00:00",
+      "finished_at": "2026-12-22T12:29:51.952689+00:00"
+    },
+    {
+      "name": "base-014",
+      "status": "PASS",
+      "started_at": "2026-12-22T12:29:51.962757+00:00",
+      "finished_at": "2026-12-22T12:29:51.983211+00:00"
+    },
+    {
+      "name": "base-015",
+      "status": "PASS",
+      "started_at": "2026-12-22T12:29:51.983693+00:00",
+      "finished_at": "2026-12-22T12:29:52.003991+00:00"
+    },
+    {
+      "name": "base-016",
+      "status": "FAIL",
+      "started_at": "2026-12-22T12:29:52.014761+00:00",
+      "error": "Command '['/opt/homebrew/opt/postgresql@17/bin/psql', '-X', '-w', '-v', 'ON_ERROR_STOP=1', '-h', '/private/tmp/pgh-ks52bgzd', '-p', '5432', '-U', 'kb_postona_rb41_owner', '-d', 'postgres', '-f', '/private/tmp/h4-m2g-impl-probe/runs/run-q96w4cj5/base-016.sql']' returned non-zero exit status 3.",
+      "finished_at": "2026-12-22T12:29:52.035073+00:00"
+    },
+    {
+      "name": "stop",
+      "status": "PASS",
+      "started_at": "2026-12-22T12:29:52.036159+00:00",
+      "finished_at": "2026-12-22T12:29:52.170431+00:00"
+    },
+    {
+      "name": "destroy",
+      "status": "PASS",
+      "started_at": "2026-12-22T12:29:52.170864+00:00",
+      "finished_at": "2026-12-22T12:29:52.215947+00:00"
+    }
+  ],
+  "cleanup": {
+    "stopped": true,
+    "data_removed": true,
+    "socket_removed": true
+  },
+  "inputs": {
+    "up": [],
+    "down": [],
+    "tests": [],
+    "expectations": "None",
+    "concurrency": null,
+    "prereq": [],
+    "catalog_audit": null,
+    "bootstrap": "None",
+    "prereq_role": null,
+    "concurrency_args": [],
+    "mutation_spec": null,
+    "world_manifest": null,
+    "world_reference": null,
+    "world_only": false
+  },
+  "postmaster_pid": 50885,
+  "server_version_num": 170011,
+  "error": "Command '['/opt/homebrew/opt/postgresql@17/bin/psql', '-X', '-w', '-v', 'ON_ERROR_STOP=1', '-h', '/private/tmp/pgh-ks52bgzd', '-p', '5432', '-U', 'kb_postona_rb41_owner', '-d', 'postgres', '-f', '/private/tmp/h4-m2g-impl-probe/runs/run-q96w4cj5/base-016.sql']' returned non-zero exit status 3.",
+  "finished_at": "2026-12-22T12:29:52.216359+00:00"
+}

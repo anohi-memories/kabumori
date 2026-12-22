@@ -1,0 +1,44 @@
+ planned_due=1
+
+ controls_active=2
+
+ world_owner_controls_select=false
+
+ world_owner_stop_owner_member=true
+
+ stop_role_membership_options=false:false:true
+
+ world_owner_stop_lock_execute=false
+
+ runner_begin=true
+
+ worker_begin=false
+
+ gate=ready
+
+ precheck=allow
+
+ authority=allow
+
+BEGIN
+SET
+UPDATE 1
+ gate_expiry=refresh
+
+UPDATE 1
+ gate_uncertain=blocked
+
+ROLLBACK
+SET
+psql:/private/tmp/h4-m2g-impl-probe/permission.sql:24: ERROR:  permission denied for table controls_v2
+CONTEXT:  SQL statement "SELECT EXISTS(
+ SELECT 1 FROM postona_x_resv.reservations r
+ WHERE r.social_account_id=a.id AND r.status='planned'
+ AND r.expires_at>clock_timestamp() AND r.scheduled_at<=clock_timestamp()+interval '10 minutes'
+ AND (r.ai_run_id IS NULL OR (
+ SELECT count(*)=2 AND coalesce(bool_and(NOT c.stopped),false)
+ FROM postona_ai.controls_v2 c WHERE c.user_id=r.user_id AND c.brand_id=r.brand_id AND c.scope IN ('all','x'))))"
+PL/pgSQL function postona_ai.probe_x_refresh_begin_v2(text,uuid) line 16 at SQL statement
+begin_SQLSTATE=42501
+RESET
+ state=idle:generation=7:lease_null=true

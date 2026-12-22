@@ -1,0 +1,104 @@
+{
+  "run_id": "run-jy9sn3q7",
+  "state": "FAIL",
+  "started_at": "2026-12-22T12:29:29.798176+00:00",
+  "fixture": "SYNTHETIC_SUPABASE_STUBS; NOT_REAL_GOTRUE_OR_VAULT",
+  "data_directory": "/private/tmp/h4-m2g-impl-probe/runs/run-jy9sn3q7/data",
+  "socket": "/private/tmp/pgh-wdiqqu81",
+  "tcp_listen_addresses": "",
+  "port": "5432",
+  "stages": [
+    {
+      "name": "init",
+      "status": "PASS",
+      "started_at": "2026-12-22T12:29:29.798553+00:00",
+      "finished_at": "2026-12-22T12:29:30.350327+00:00"
+    },
+    {
+      "name": "base-001",
+      "status": "PASS",
+      "started_at": "2026-12-22T12:29:30.381923+00:00",
+      "finished_at": "2026-12-22T12:29:30.422545+00:00"
+    },
+    {
+      "name": "base-002",
+      "status": "PASS",
+      "started_at": "2026-12-22T12:29:30.433464+00:00",
+      "finished_at": "2026-12-22T12:29:30.452870+00:00"
+    },
+    {
+      "name": "base-003",
+      "status": "PASS",
+      "started_at": "2026-12-22T12:29:30.463961+00:00",
+      "finished_at": "2026-12-22T12:29:30.484109+00:00"
+    },
+    {
+      "name": "world-remove-standins",
+      "status": "PASS",
+      "started_at": "2026-12-22T12:29:30.494553+00:00",
+      "finished_at": "2026-12-22T12:29:30.515011+00:00"
+    },
+    {
+      "name": "world-20260924023133",
+      "status": "PASS",
+      "started_at": "2026-12-22T12:29:30.515712+00:00",
+      "finished_at": "2026-12-22T12:29:30.536103+00:00"
+    },
+    {
+      "name": "world-20260924170000",
+      "status": "PASS",
+      "started_at": "2026-12-22T12:29:30.537208+00:00",
+      "finished_at": "2026-12-22T12:29:30.557422+00:00"
+    },
+    {
+      "name": "world-20260924180000",
+      "status": "PASS",
+      "started_at": "2026-12-22T12:29:30.558230+00:00",
+      "finished_at": "2026-12-22T12:29:30.578781+00:00"
+    },
+    {
+      "name": "world-20260925090000",
+      "status": "FAIL",
+      "started_at": "2026-12-22T12:29:30.579439+00:00",
+      "error": "Command '['/opt/homebrew/opt/postgresql@17/bin/psql', '-X', '-w', '-v', 'ON_ERROR_STOP=1', '-h', '/private/tmp/pgh-wdiqqu81', '-p', '5432', '-U', 'kb_postona_rb41_owner', '-d', 'postgres', '-f', '/private/tmp/h4-m2g-impl-probe/runs/run-jy9sn3q7/world-20260925090000.sql']' returned non-zero exit status 3.",
+      "finished_at": "2026-12-22T12:29:30.599816+00:00"
+    },
+    {
+      "name": "stop",
+      "status": "PASS",
+      "started_at": "2026-12-22T12:29:30.601140+00:00",
+      "finished_at": "2026-12-22T12:29:30.745669+00:00"
+    },
+    {
+      "name": "destroy",
+      "status": "PASS",
+      "started_at": "2026-12-22T12:29:30.746206+00:00",
+      "finished_at": "2026-12-22T12:29:30.797305+00:00"
+    }
+  ],
+  "cleanup": {
+    "stopped": true,
+    "data_removed": true,
+    "socket_removed": true
+  },
+  "inputs": {
+    "up": [],
+    "down": [],
+    "tests": [],
+    "expectations": "None",
+    "concurrency": null,
+    "prereq": [],
+    "catalog_audit": null,
+    "bootstrap": "None",
+    "prereq_role": null,
+    "concurrency_args": [],
+    "mutation_spec": null,
+    "world_manifest": null,
+    "world_reference": null,
+    "world_only": false
+  },
+  "postmaster_pid": 49222,
+  "server_version_num": 170011,
+  "error": "Command '['/opt/homebrew/opt/postgresql@17/bin/psql', '-X', '-w', '-v', 'ON_ERROR_STOP=1', '-h', '/private/tmp/pgh-wdiqqu81', '-p', '5432', '-U', 'kb_postona_rb41_owner', '-d', 'postgres', '-f', '/private/tmp/h4-m2g-impl-probe/runs/run-jy9sn3q7/world-20260925090000.sql']' returned non-zero exit status 3.",
+  "finished_at": "2026-12-22T12:29:30.797671+00:00"
+}
