@@ -1,0 +1,6 @@
+{
+  "file": "07_m2e_manual_quota.sql",
+  "before": "  if postona_ai.x_quota_full_v2(v_user) then\n",
+  "after": "  if false then\n",
+  "expected_error": "full instant refusal: expected 'POSTONA_RESV_X_DAILY_LIMIT', got 'unexpected_success'"
+}

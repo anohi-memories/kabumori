@@ -20,6 +20,10 @@ def audit(db, contract_path=CONTRACT):
     if 'extends' in contract:
         extension=contract
         contract=json.loads((contract_path.parent/extension['extends']).read_text())
+        for name, spec in extension.get('additional_functions',{}).items():
+            if name in contract['functions']:
+                raise ValueError(f'overlay cannot replace existing function contract: {name}')
+            contract['functions'][name]=spec
         for name, grants in extension['additional_execute'].items():
             contract['functions'][name]['execute'].extend(grants)
     world_owner=contract['world_owner']

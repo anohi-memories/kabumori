@@ -24,6 +24,7 @@ from acl import audit, lit
 from recovery import SaveRecovery
 import fixture as world_fixture
 from v23_cases import V23Cases, EXTRA_CASES
+from m2e_cases import M2eCases, M2E_CASES
 
 BODY = 'synthetic M2 test'
 DEADLOCKS = "SELECT deadlocks FROM pg_stat_database WHERE datname=current_database();"
@@ -52,7 +53,7 @@ def uid():
     return str(uuid.uuid4())
 
 
-class Tests(V23Cases):
+class Tests(M2eCases,V23Cases):
     def __init__(self, socket, port, logs, m2e=False):
         self.socket, self.port, self.logs, self.m2e = socket, port, logs, m2e
         self.sent = []
@@ -168,8 +169,6 @@ class Tests(V23Cases):
             reservation=self.item(provider)['reservationId']
             revision=observer.query(f"SELECT revision FROM {TABLES[provider]} WHERE id={lit(reservation)}::uuid;")
             return world_fixture.API,world_fixture.cancel_sql(self.user,self.session_id,reservation,revision)
-        if operation=='manual_start':
-            return self.writer_role,world_fixture.claim_due_sql(self.manual_id)
         if operation=='deletion':
             return world_fixture.SERVICE,world_fixture.deletion_sql(self.user)
         if operation == 'generate':
@@ -427,21 +426,6 @@ class Tests(V23Cases):
             self.fake_send('threads',w.query(self.credential_sql('threads')))
         eq([p for p,_ in self.sent],['threads'],'provider isolation'); eq(self.count(o,'daily_starts_v2'),1,'starts')
 
-    def C12(self,o):
-        # Requires M2e real manual entry; never replace it with a test quota implementation.
-        self.save(o)
-        self.prepare_quota(o)
-        self.prepare_manual(o)
-        role,sql=self.actor('manual_start',o)
-        a,b=self.race(o,role,sql,self.writer_role,self.start_sql())
-        eq(sorted([code(a),code(b)]),['PLAN_X_DAILY_LIMIT','ok'],'fifth slot')
-        eq(self.quota_count(o),'5','quota')
-        manual_status=scalar(o,f"SELECT status||':'||coalesce(outcome_code,'') FROM {TABLES['x']} WHERE id={lit(self.manual_id)}::uuid")
-        if code(a)=='ok':
-            eq(manual_status.split(':')[0],'claimed','manual persistence')
-        else:
-            eq(manual_status,'failed:PLAN_X_DAILY_LIMIT','manual quota refusal persistence')
-
     def quota_count(self,o):
         return scalar(o,f"SELECT count(*) FROM postona_ai.x_daily_quota_v2 WHERE user_id={lit(self.user)}::uuid AND jst_date=(now() AT TIME ZONE 'Asia/Tokyo')::date AND released_at IS NULL")
 
@@ -465,7 +449,7 @@ class Tests(V23Cases):
         eq(self.quota_count(o),'4','four prior claims')
 
     def prepare_manual(self,o):
-        body='synthetic manual C12'
+        body='synthetic manual quota test'
         sha=hashlib.sha256(body.encode()).hexdigest()
         scheduled=scalar(o,"SELECT (date_trunc('minute',clock_timestamp())+interval '2 hours')::text")
         payload=json.dumps([{'draft_id':'h3-'+uid(),'scheduled_at':scheduled,'body':body,
@@ -542,8 +526,8 @@ class Tests(V23Cases):
                     for name in cases:
                         entry={'case':name,'status':'RUNNING'}; self.results.append(entry)
                         try:
-                            if name=='C12' and not self.m2e:
-                                entry.update(status='NOT_RUN',reason='M2e manual claim_due quota binding pending')
+                            if (name=='C12' or name in M2E_CASES) and not self.m2e:
+                                entry.update(status='NOT_RUN',reason='M2e pre_publish_check quota binding required')
                                 continue
                             self.c10_generate_extra=False
                             self.setup(o,name)
@@ -567,11 +551,11 @@ if __name__=='__main__':
     parser.add_argument('logs',type=Path)
     parser.add_argument('--m2e',action='store_true',help='M2e installed and manual path authorized in design')
     parser.add_argument('--down-guard',type=Path,help='Exact pinned H2 04_g3_down.sql for the standalone refusal case')
-    cases = [f'C{i}' for i in range(1,14)]+['reconnect']+list(EXTRA_CASES)
+    cases = [f'C{i}' for i in range(1,14)]+['reconnect']+list(EXTRA_CASES)+list(M2E_CASES)
     parser.add_argument('--cases',nargs='+',choices=cases,default=cases)
     args = parser.parse_args()
-    if args.m2e and 'C12' in args.cases and args.cases != ['C12']:
-        parser.error('run C12 alone in a fresh M2e world: claim_due scans all users')
+    if args.m2e and any(c=='C12' or c in M2E_CASES for c in args.cases) and len(args.cases)!=1:
+        parser.error('run each M2e manual case in a fresh world: claim_due scans all users')
     if 'down_refuses_live' in args.cases and not args.down_guard:
         parser.error('down_refuses_live requires --down-guard')
     tests=Tests(args.socket,args.port,args.logs,args.m2e)

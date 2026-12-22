@@ -1,8 +1,17 @@
 {
   "extends": "expected-acl.json",
-  "design": "POSTONA M2e §13.5.7 (NOT_RUN until M2e)",
+  "design": "POSTONA M2e v2.4 §13.8.7",
+  "additional_functions": {
+    "x_quota_full_v2": {
+      "args": "uuid",
+      "owner": "postona_ai_g3_owner",
+      "execute": ["kb_postona_rb41_owner"],
+      "volatility": "s",
+      "returns": "boolean",
+      "lock_timeout_required": false
+    }
+  },
   "additional_execute": {
-    "x_quota_claim_v2": ["kb_postona_rb41_owner"],
-    "stop_lock_v2": ["kb_postona_rb41_owner"]
+    "x_quota_claim_v2": ["kb_postona_rb41_owner"]
   }
 }

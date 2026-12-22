@@ -97,16 +97,6 @@ SELECT pg_temp.h3_cancel({lit(reservation)}::uuid,{revision})::text;
 """
 
 
-def claim_due_sql(reservation):
-    # Bind to the real M2e manual worker entry. Its returned rows count only
-    # successful claims; inspect the exact manual reservation separately.
-    return f"""SELECT jsonb_build_object('code',CASE
-      WHEN count(*)=1 AND bool_and(reservation_id={lit(reservation)}::uuid) THEN 'ok'
-      WHEN count(*)=0 THEN 'PLAN_X_DAILY_LIMIT'
-      ELSE 'unexpected_claim' END)
-      FROM postona_x_resv.claim_due('h3-m2-manual',60,1);"""
-
-
 def deletion_sql(user):
     return f"SELECT jsonb_build_object('code',public.begin_service_deletion({lit(user)}::uuid,'x_autopost')->>'status');"
 

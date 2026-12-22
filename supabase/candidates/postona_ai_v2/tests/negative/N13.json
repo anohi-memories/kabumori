@@ -1,0 +1,6 @@
+{
+  "file": "07_m2e_manual_quota.sql",
+  "before": "  v_quota := postona_ai.x_quota_claim_v2(v_row.user_id, v_row.id,\n    case when v_row.draft_id ~ '^single:' then 'manual_now' else 'manual_scheduled' end) ->> 'code';\n",
+  "after": "  v_quota := 'ok';\n",
+  "expected_error": "manual vs AI start: expected 'PLAN_X_DAILY_LIMIT', got 'ok'"
+}
