@@ -153,7 +153,8 @@ DECLARE
   v_changed boolean;
 BEGIN
   IF p_provider IS NULL OR p_provider NOT IN ('x','threads') THEN RETURN jsonb_build_object('code','INVALID_ARGUMENT'); END IF;
-  IF p_settings IS NULL OR jsonb_typeof(p_settings) <> 'object' OR p_expected_settings_version IS NULL
+  IF p_settings IS NULL OR jsonb_typeof(p_settings) <> 'object' THEN RETURN jsonb_build_object('code','INVALID_SETTINGS'); END IF;
+  IF p_expected_settings_version IS NULL
      OR p_expected_settings_version < 0 OR EXISTS (SELECT 1 FROM jsonb_object_keys(p_settings) AS k(key)
        WHERE k.key NOT IN ('theme','tone','social_account_id','frequency','posting_window','display_settings'))
      OR (p_settings ? 'theme' AND jsonb_typeof(p_settings->'theme') IS DISTINCT FROM 'string')
@@ -341,6 +342,8 @@ DECLARE
   v_today date:=(clock_timestamp() AT TIME ZONE 'Asia/Tokyo')::date;
   v_slot_date date;
 BEGIN
+  IF current_setting('transaction_isolation') <> 'read committed' THEN
+    RETURN jsonb_build_object('code','ISOLATION_NOT_SUPPORTED'); END IF;
   IF p_user IS NULL OR p_brand IS NULL OR p_items IS NULL OR jsonb_typeof(p_items)<>'array' THEN
     RETURN jsonb_build_object('code','INVALID_ARGUMENT'); END IF;
   IF jsonb_array_length(p_items) NOT BETWEEN 1 AND 2 THEN RETURN jsonb_build_object('code','INVALID_ARGUMENT'); END IF;
@@ -361,10 +364,12 @@ BEGIN
     RETURN jsonb_build_object('code','INVALID_ARGUMENT'); END IF;
   v_account:=private.account_lifecycle_lock(p_user,false);
   IF v_account.status IS DISTINCT FROM 'active' THEN RETURN jsonb_build_object('code','ACCOUNT_NOT_ACTIVE'); END IF;
-  IF private.account_lifecycle_brand_owner(p_brand) IS DISTINCT FROM p_user THEN RETURN jsonb_build_object('code','NOT_OWNER'); END IF;
+  IF private.postona_personal_worker_verdict(p_user,p_brand,'x_autopost',v_account.lifecycle_version) IS DISTINCT FROM 'active' THEN
+    RETURN jsonb_build_object('code','SERVICE_NOT_ACTIVE'); END IF;
   -- L2: take all requested scopes in the global provider order first.
   FOR v_provider IN SELECT value->>'provider' FROM jsonb_array_elements(p_items) ORDER BY CASE value->>'provider' WHEN 'x' THEN 0 ELSE 1 END LOOP
-    v_stop:=postona_ai.stop_lock_v2(p_user,p_brand,v_provider);
+    -- X advisory count takes the all row exclusively at first access (§8.2).
+    v_stop:=postona_ai.lock_controls_v2(p_user,p_brand,v_provider,v_provider='x');
     v_stop_by_provider:=v_stop_by_provider||jsonb_build_object(v_provider,v_stop);
   END LOOP;
   -- L3: lock all selected consents before any settings row.
@@ -387,9 +392,24 @@ BEGIN
     ELSIF v_provider='x' AND (SELECT count(*) FROM postona_x_resv.reservations WHERE user_id=p_user
       AND (scheduled_at AT TIME ZONE 'Asia/Tokyo')::date=v_slot_date AND status NOT IN ('cancelled','expired'))>=5 THEN v_reason:='PLAN_X_DAILY_LIMIT';
     END IF;
+    -- Initial eligibility is read without L9 locks. Final validation is
+    -- repeated after all L7 inserts, in provider order.
+    IF v_reason IS NULL THEN
+      IF v_provider='x' THEN
+        v_generation:=postona_x_resv.x_credential_generation(v_consent.social_account_id);
+        IF postona_x_resv.g4_x_account_verified(p_user,v_consent.social_account_id) IS DISTINCT FROM true THEN v_reason:='ACCOUNT_NOT_CONNECTED'; END IF;
+      ELSE
+        v_generation:=postona_threads_resv.threads_credential_generation(v_consent.social_account_id);
+        IF postona_threads_resv.g4_threads_account_verified(p_user,v_consent.social_account_id) IS DISTINCT FROM true THEN v_reason:='ACCOUNT_NOT_CONNECTED'; END IF;
+      END IF;
+      IF NOT EXISTS(SELECT 1 FROM public.social_accounts WHERE id=v_consent.social_account_id AND brand_id=p_brand AND platform=v_provider
+        AND connection_status='identity_verified' AND verified_at IS NOT NULL AND platform_user_id IS NOT NULL AND publish_enabled AND last_connection_error_code IS NULL) THEN
+        v_reason:='ACCOUNT_NOT_CONNECTED';
+      ELSIF v_generation IS DISTINCT FROM v_consent.credential_generation THEN v_reason:='CONSENT_GENERATION_MISMATCH'; END IF;
+    END IF;
     IF v_reason IS NULL THEN
       v_eligible:=v_eligible||jsonb_build_array(v_item||jsonb_build_object('consentId',v_consent.id));
-    ELSE v_skipped:=v_skipped||jsonb_build_array(jsonb_build_object('provider',v_provider,'code',v_reason)); END IF;
+    ELSE v_skipped:=v_skipped||jsonb_build_array(jsonb_build_object('provider',v_provider,'status','skipped','code',v_reason)); END IF;
   END LOOP;
   SELECT id INTO v_receipt FROM postona_ai.generation_receipts_v2 WHERE user_id=p_user AND brand_id=p_brand AND slot_at=p_slot_at FOR KEY SHARE;
   IF FOUND THEN RETURN jsonb_build_object('code','SLOT_ALREADY_SAVED','receiptId',v_receipt); END IF;
@@ -427,16 +447,19 @@ BEGIN
     v_provider:=v_item->>'provider';
     v_consent:=jsonb_populate_record(NULL::postona_ai.consents_v2,v_consents->v_provider);
     IF NOT postona_ai.social_account_share_lock_v2(p_brand,v_provider,v_consent.social_account_id) THEN
-      v_reason:='ACCOUNT_NOT_CONNECTED'; RAISE SQLSTATE 'P2203'; END IF;
+      RAISE SQLSTATE 'P2203'; END IF;
     IF v_provider='x' THEN v_generation:=postona_x_resv.x_credential_generation(v_consent.social_account_id);
-      IF NOT postona_x_resv.g4_x_account_verified(p_user,v_consent.social_account_id) THEN v_reason:='ACCOUNT_NOT_CONNECTED'; RAISE SQLSTATE 'P2203'; END IF;
+      IF postona_x_resv.g4_x_account_verified(p_user,v_consent.social_account_id) IS DISTINCT FROM true THEN RAISE SQLSTATE 'P2203'; END IF;
     ELSE v_generation:=postona_threads_resv.threads_credential_generation(v_consent.social_account_id);
-      IF NOT postona_threads_resv.g4_threads_account_verified(p_user,v_consent.social_account_id) THEN v_reason:='ACCOUNT_NOT_CONNECTED'; RAISE SQLSTATE 'P2203'; END IF;
+      IF postona_threads_resv.g4_threads_account_verified(p_user,v_consent.social_account_id) IS DISTINCT FROM true THEN RAISE SQLSTATE 'P2203'; END IF;
     END IF;
-    IF v_generation IS DISTINCT FROM v_consent.credential_generation THEN v_reason:='CONSENT_GENERATION_MISMATCH'; RAISE SQLSTATE 'P2203'; END IF;
+    IF v_generation IS DISTINCT FROM v_consent.credential_generation OR NOT EXISTS(
+      SELECT 1 FROM public.social_accounts WHERE id=v_consent.social_account_id AND brand_id=p_brand AND platform=v_provider
+        AND connection_status='identity_verified' AND verified_at IS NOT NULL AND platform_user_id IS NOT NULL AND publish_enabled AND last_connection_error_code IS NULL)
+      THEN RAISE SQLSTATE 'P2203'; END IF;
   END LOOP;
   RETURN jsonb_build_object('code','ok','receiptId',v_receipt,'savedXid',v_xid::text,'runs',v_runs,'skipped',v_skipped);
-EXCEPTION WHEN SQLSTATE 'P2203' THEN RETURN jsonb_build_object('code',v_reason);
+EXCEPTION WHEN SQLSTATE 'P2203' THEN RETURN jsonb_build_object('code','CREDENTIAL_CHANGED_DURING_SAVE','provider',v_provider);
 END;
 $$;
 REVOKE ALL ON FUNCTION postona_ai.save_internal_v2(uuid,text,timestamptz,jsonb,xid8) FROM PUBLIC,anon,authenticated,service_role;

@@ -12,6 +12,23 @@ BEGIN
 END;
 $$;
 
+REVOKE EXECUTE ON FUNCTION private.postona_personal_worker_verdict(uuid,text,text,bigint)
+  FROM postona_ai_g5_owner,postona_ai_g3_owner;
+REVOKE USAGE ON SCHEMA postona_ai FROM postona_resv_worker;
+GRANT postona_ai_g3_owner TO CURRENT_USER WITH INHERIT FALSE, SET TRUE GRANTED BY CURRENT_USER;
+SET LOCAL ROLE postona_ai_g3_owner;
+REVOKE EXECUTE ON FUNCTION postona_ai.credential_begin_v2(uuid,uuid),postona_ai.credential_finish_v2(uuid,uuid,text) FROM postona_ai_g4_owner;
+REVOKE EXECUTE ON FUNCTION postona_ai.start_v2(uuid,uuid),postona_ai.complete_v2(uuid,uuid,text,text,text),
+  postona_ai.sweep_v2(timestamptz) FROM postona_resv_worker;
+RESET ROLE;
+REVOKE postona_ai_g3_owner FROM CURRENT_USER GRANTED BY CURRENT_USER;
+GRANT postona_ai_g4_owner TO CURRENT_USER WITH INHERIT FALSE, SET TRUE GRANTED BY CURRENT_USER;
+SET LOCAL ROLE postona_ai_g4_owner;
+REVOKE EXECUTE ON FUNCTION postona_ai.x_credential_for_ai_start_v2(uuid,uuid),postona_ai.threads_credential_for_ai_start_v2(uuid,uuid)
+  FROM postona_resv_worker;
+RESET ROLE;
+REVOKE postona_ai_g4_owner FROM CURRENT_USER GRANTED BY CURRENT_USER;
+
 GRANT postona_ai_g5_owner TO CURRENT_USER WITH INHERIT FALSE, SET TRUE GRANTED BY CURRENT_USER;
 SET LOCAL ROLE postona_ai_g5_owner;
 REVOKE EXECUTE ON FUNCTION postona_ai.generate_save_v2(uuid,text,timestamptz,jsonb),postona_ai.generate_save_retry_v2(uuid,text,timestamptz,jsonb,xid8) FROM postona_ai_daily_runner;
@@ -31,11 +48,11 @@ DROP POLICY postona_ai_v2_x_owner ON postona_x_resv.reservations;
 REVOKE INSERT (user_id,brand_id,social_account_id,client_batch_id,revision,mode,origin,time_zone,payload_sha256), SELECT (id)
   ON postona_x_resv.batches FROM postona_ai_g3_owner;
 REVOKE INSERT (id,batch_id,user_id,brand_id,social_account_id,draft_id,position,origin,mode,scheduled_at,fixed,consent_state,expires_at,bound_lifecycle_version,ai_run_id),
-  SELECT (id,user_id,brand_id,social_account_id,origin,scheduled_at,status,expires_at,lease_token,lease_expires_at,ai_run_id,provider_post_id,outcome_code),
+  SELECT (id,user_id,brand_id,social_account_id,origin,scheduled_at,status,expires_at,bound_lifecycle_version,lease_token,lease_expires_at,ai_run_id,provider_post_id,outcome_code),
   UPDATE (status,lease_token,lease_expires_at,claimed_by,provider_post_id,outcome_code,updated_at)
   ON postona_x_resv.reservations FROM postona_ai_g3_owner;
 REVOKE INSERT (id,user_id,brand_id,social_account_id,client_request_id,body,content_sha256,scheduled_at,bound_lifecycle_version,ai_run_id),
-  SELECT (id,user_id,brand_id,social_account_id,body,content_sha256,scheduled_at,status,lease_token,lease_expires_at,ai_run_id,provider_post_id,outcome_code),
+  SELECT (id,user_id,brand_id,social_account_id,body,content_sha256,scheduled_at,status,bound_lifecycle_version,lease_token,lease_expires_at,ai_run_id,provider_post_id,outcome_code),
   UPDATE (status,lease_token,lease_expires_at,claimed_by,provider_post_id,outcome_code,updated_at,bound_generation,transport)
   ON postona_threads_resv.reservations FROM postona_ai_g3_owner;
 REVOKE USAGE ON SCHEMA postona_x_resv,postona_threads_resv FROM postona_ai_g3_owner;

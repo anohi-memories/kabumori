@@ -37,3 +37,34 @@ TASKの「前提のSQLがPG17ハーネスにそのまま入らないときは、
 - G5のupdate_with_consentは例外サブトランザクションにより拒否時のupdateを巻戻す。固定順の完全証明はH3並行試験待ち。
 
 本体候補の受入や本番適用は不可。実行未検証の部分を残すため、G3 worker用の新規EXECUTEを付与していない。既存の手動用入口のACLは保持している。
+
+## v2.3 実装（2026-12-22）
+
+正本続行指示 #329 comment 7930467834。設計SHA256 `5037adf74a182732aef681e34f0ceeb36d3ebfe87279b640414265ae60de8217` 一致。§13.6.1–7を候補に反映。24関数とtriggerが作成できることをW-IR12上で確認した。H3の独立監査は未達（TEST-RESULTS参照）。
+
+| 設計 | 対応 |
+| --- | --- |
+| §13.6.1 | 03 save_internal_v2、04 start_v2／credential_begin_v2：既存personal worker verdict。06に必要なEXECUTEのみ追加 |
+| §13.6.2 | 04 x_daily_quota_v2.slot_no、部分一意index、x_quota_claim_v2（同一ID/最大6回制約競合処理）、L7→quota→L8。5枠満杯はfailed、BUSYは書込みなし |
+| §13.6.3 | 04 credential_begin_v2／credential_finish_v2、credential_issued_at、発行前拒否のnot_sentと枠解放。05にprovider別取得RPCと常時拒否する取得元。合成の成功本体は機能試験のトランザクション内だけ |
+| §13.6.4 | 06のG3/G4補助EXECUTE、worker・runner・本人境界。既存予約表のbound_lifecycle_version SELECT列権限追加。downで逆操作 |
+| §13.6.5 | 03 初期のprovider別資格確認とskipped、L9変更時は全体巻戻し＋CREDENTIAL_CHANGED_DURING_SAVE |
+| §13.6.6 | 04 WORLD_OWNERのinvoker trigger、v2行はG3 owner以外のINSERT/UPDATEを制限、既存本人取消/期限切れ/uncertainのみ許可する。DELETEにはtriggerを掛けない |
+| §13.6.7 | 03 READ COMMITTED制約、04 6時間の掃除・未知の完了保持・最初のlate outcome記録 |
+
+### ロック順確認（v2.3）
+
+| writer | 順序 |
+| --- | --- |
+| stop_v2 | I1 → L2 all UPDATE → scope UPDATE |
+| update_settings_v2 / set_enabled_v2 | I1 → L2 SHARE → L3 UPDATE → L4 UPDATE |
+| grant_consent_v2 | I1 → L2 SHARE → L3 UPDATE → L4 SHARE → L9 SHARE → 別SQL文の世代照合 |
+| update_settings_with_consent_v2 | I1から同じproviderに対する上記2入口。既取得の行を再利用。拒否で全体rollback |
+| save_internal_v2 | I1 → service verdict → L2全provider（Xありなら最初のall UPDATE）→ L3全provider → L4 → L5 receipt → L6 runs → L7 X/Threads insert → L9 最終確認 |
+| start_v2 | I1 → L2 all UPDATE → L3 → L4 → L5 → L6 → L7 → service verdict → X quota → L8 INSERT → 発行本体を拘束したclaim |
+| credential | L2 SHARE → L7 UPDATE → L8 UPDATE → service verdict → L9 SHARE → 次文の資格世代 → credential_finish_v2（既取得L7/L8; 発行前拒否のみX quota解放） |
+| complete_v2 | L7 → L8 → completeまたはlate outcome |
+| sweep_v2 | L7 X→Threads、ID順 → L8 ID順（旧uncertainの未確定台帳のみ） |
+| 既存の取消 | L7（既存RPC、triggerで状態と許可列を限定） |
+
+§13.6.2のquota確保順、§13.6.3の発行拒否時の解放順に従う。実行上の並行性の最終証明はH3の別試験を待つ。G4の実資格取得元（M2f）と手動投稿quota結線（M2e）は別TASK。本番NO_GO。

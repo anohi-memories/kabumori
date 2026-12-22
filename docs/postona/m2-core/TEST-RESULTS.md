@@ -43,3 +43,40 @@ H3の旧起動scriptに `ModuleNotFoundError: No module named 'world'` があっ
 ### 未検証
 
 05、quota、開始/完了/掃除の稼働、全ACL契約、全機能、隔離した並行試験、全mutation、M2e、全手動候補回帰（TCP必須の既存HTTP試験を含む）。git diff --checkはH2差分で成功。
+
+## v2.3 検証結果
+
+全runのRESULT.jsonは `~/Developer/postona-pg17-runs/<run>/RESULT.json`。全runのW-IR12 catalogは `e5f26a238af3f941f1d5dc6e0466aeaa`。実環境への接続なし。
+
+| Run | 内容 | 結果 |
+| --- | --- | --- |
+| run-7prxs6oc | 01–06で初回独立ACL試行中（H3更新途中） | up PASS、audit FAIL |
+| run-xw5kjf8o | 機能4本、補助smoke、rollback | PASS / 差分0 |
+| run-kbfmoo5n | H3 v2.3 commit a1027709 独立ACL | up PASS、audit FAIL。下記1エラー |
+| run-8pwe0bv_ | 拒否系SQL追加直後 | SQL試験のFROM位置誤り、修正済み |
+| run-ehien6pt | 機能5本 | PASS / 差分0 |
+| run-_x6mih8v | H2 run-harness.sh、H3 commit a1027709 | up PASS、audit FAIL / contract_complete=false |
+| run-0k00m_n2 | 保存のL2排他整合後 | 機能5本 PASS / 差分0 |
+| run-yehoyk1g / run-267x3mpu | actual begin_service_deletion・owner変更追加、最終整理後 | 機能5本 PASS / 差分0 |
+
+最終機能ログ（run-267x3mpu）では停止/設定、原子的同意、保存/重複/未確定retry、両provider開始/合成発行/完了/既存履歴、490 plan、片provider再接続、OFF・設定変更、停止、サービス状態・削除開始、所有者交代、取消、上限5、発行前拒否時のみ枠解放、期限切れ・初回late outcome・unknown枠保持を確認した。テスト用資格本体の差し替えはトランザクションrollbackで復元される。実候補の取得元は常時拒否。
+
+既存のpersonal MVP SQL回帰を、各試験ごとに別の使い捨てクラスタに分離。前提のpeople.sqlが必要なbehaviorのみ同じクラスタに追加した。原本は `\i` 参照し、試験が作ったschema（t39, t40, t42, t43, t44）のみ当該クラスタ上で撤去。各suiteのtests / down / diff / cleanupは7/7 PASS。
+
+| suite | Run |
+| --- | --- |
+| X behavior | run-1zenw91_ |
+| X owner_cancel | run-pvz5mjwd |
+| X owner_read | run-uow4yvpu |
+| X live_rows | run-6opuzatu |
+| Threads behavior | run-l3t25b51 |
+| Threads owner_cancel | run-dsoim_br |
+| Threads live_rows | run-5wi81z7i |
+
+回帰7件は保存L2排他の最終変更前の候補に対して実施（該当変更は既存入口に影響しないが、最終全段監査ではない）。旧候補を意図的に未適用/rollbackする旧専用試験・TCP HTTP試験は未実施。M2eとM2fも対象外。
+
+### 独立ACLの未達理由
+
+H3のコミット済み期待表 `a10277092e6011599ddd9cf52528ec854d3b2349` を使用。最終の正式監査（run-_x6mih8v）では24関数、個別ACL、owner flags、既存関数の個別EXECUTE、その他の項目でエラーはなく、最後の集合比較だけ失敗。17組の同一OID/roleがextraとmissingの双方に表示される。PostgreSQLのOID JSONは文字列（同じカタログのi1.oidが `"17012"`）。acl.pyのapproved_oidsはintで格納し、actual_pairsでOIDをそのまま照合する。H3が型正規化の必要性を確認し、修正した独立監査で再判定する必要がある。期待表や監査コードはH2から一切変更していない。補助smokeは `contract_complete:false` と明示し、正式監査の代用としない。
+
+すべてのH2新規PG17クラスタについてRESULT.cleanupの停止、data・socket破棄を確認した。対象worktree以外・本番への変更なし。並行・負例はH3の独立試験待ち。

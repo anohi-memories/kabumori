@@ -12,9 +12,15 @@ BEGIN
 END;
 $$;
 
+DROP TRIGGER postona_ai_v2_row_guard ON postona_x_resv.reservations;
+DROP TRIGGER postona_ai_v2_row_guard ON postona_threads_resv.reservations;
+DROP FUNCTION postona_ai.ai_row_guard_v2();
 GRANT postona_ai_g3_owner TO CURRENT_USER WITH INHERIT FALSE, SET TRUE GRANTED BY CURRENT_USER;
 SET LOCAL ROLE postona_ai_g3_owner;
 DROP FUNCTION postona_ai.sweep_v2(timestamptz);
+DROP FUNCTION postona_ai.credential_finish_v2(uuid,uuid,text);
+DROP FUNCTION postona_ai.credential_begin_v2(uuid,uuid);
+DROP FUNCTION postona_ai.x_quota_claim_v2(uuid,uuid,text);
 DROP FUNCTION postona_ai.complete_v2(uuid,uuid,text,text,text);
 DROP FUNCTION postona_ai.start_v2(uuid,uuid);
 DROP FUNCTION postona_ai.insert_reservation_v2(uuid,text,text,text,uuid,uuid,timestamptz,text,bigint);
