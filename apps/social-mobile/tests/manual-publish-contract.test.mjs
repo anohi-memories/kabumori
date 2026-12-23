@@ -70,6 +70,7 @@ test('results: sent only with a stored X post id; pending / failed / uncertain a
   assert.deepEqual(c.singlePostResultOf(200, { ok: true, status: 'pending', reservationId: RID }), { kind: 'pending', reservationId: RID, code: null, ...UNMARKED });
   assert.deepEqual(c.singlePostResultOf(403, { ok: false, code: 'POSTONA_RESV_SERVICE_NOT_ACTIVE' }), { kind: 'refused', code: 'POSTONA_RESV_SERVICE_NOT_ACTIVE', retryable: false });
   assert.deepEqual(c.singlePostResultOf(401, { ok: false, code: 'AUTH_REQUIRED' }), { kind: 'refused', code: 'AUTH_REQUIRED', retryable: true });
+  assert.deepEqual(c.singlePostResultOf(409, { ok: false, code: 'POSTONA_RESV_X_REFRESH_REQUIRED' }), { kind: 'refused', code: 'POSTONA_RESV_X_REFRESH_REQUIRED', retryable: true });
   for (const [status, body] of [[503, { ok: false, code: 'X_NOT_AVAILABLE' }], [200, { ok: true, status: 'posted', reservationId: RID }], [200, { ok: true, status: 'sent', reservationId: 'x', xPostId: '1' }], [500, null], [200, 'ok']]) {
     assert.equal(c.singlePostResultOf(status, body).kind, 'unavailable', JSON.stringify(body));
   }

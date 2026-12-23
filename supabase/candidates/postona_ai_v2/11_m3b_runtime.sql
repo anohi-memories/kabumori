@@ -284,12 +284,21 @@ BEGIN
     BEGIN
       IF jsonb_array_length(v_items)>0 THEN
         v_save:=postona_ai.save_internal_v2(v_claim.user_id,v_claim.brand_id,v_claim.slot_at,v_items,NULL);
-        IF v_save->>'code'='CREDENTIAL_BUSY' AND p_final AND EXISTS(SELECT 1 FROM jsonb_array_elements(v_items) i WHERE i->>'provider'='x') THEN
-          v_reasons:=v_reasons||jsonb_build_object('x','CREDENTIAL_BUSY');
-          SELECT coalesce(jsonb_agg(i),'[]') INTO v_items FROM jsonb_array_elements(v_items) i WHERE i->>'provider'<>'x';
-          v_save:=NULL;
-          IF jsonb_array_length(v_items)>0 THEN
-            v_save:=postona_ai.save_internal_v2(v_claim.user_id,v_claim.brand_id,v_claim.slot_at,v_items,NULL);
+        IF p_final THEN
+          -- Only one provider may be removed, and only on the final save.
+          -- A second busy/change is handled below without committing a skip.
+          v_provider:=CASE v_save->>'code'
+            WHEN 'CREDENTIAL_BUSY' THEN 'x'
+            WHEN 'CREDENTIAL_CHANGED_DURING_SAVE' THEN v_save->>'provider'
+          END;
+          IF v_provider IN ('x','threads') AND EXISTS(
+            SELECT 1 FROM jsonb_array_elements(v_items) i WHERE i->>'provider'=v_provider) THEN
+            v_reasons:=v_reasons||jsonb_build_object(v_provider,v_save->>'code');
+            SELECT coalesce(jsonb_agg(i),'[]') INTO v_items FROM jsonb_array_elements(v_items) i WHERE i->>'provider'<>v_provider;
+            v_save:=NULL;
+            IF jsonb_array_length(v_items)>0 THEN
+              v_save:=postona_ai.save_internal_v2(v_claim.user_id,v_claim.brand_id,v_claim.slot_at,v_items,NULL);
+            END IF;
           END IF;
         END IF;
         IF v_save->>'code' IN ('CREDENTIAL_BUSY','CREDENTIAL_CHANGED_DURING_SAVE') THEN
@@ -385,7 +394,7 @@ RESET ROLE;
 
 SET LOCAL ROLE postona_ai_g3_owner;
 CREATE FUNCTION postona_ai.due_runs_v2(p_limit int)
-RETURNS TABLE(run_id uuid,provider text) LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$
+RETURNS TABLE(run_id uuid,provider text) LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' SET lock_timeout='3s' AS $$
   WITH due AS (
     SELECT r.ai_run_id AS id,'x'::text AS sns,r.user_id,r.scheduled_at FROM postona_x_resv.reservations r
       WHERE r.ai_run_id IS NOT NULL AND r.status='planned' AND r.scheduled_at<=statement_timestamp() AND r.expires_at>statement_timestamp()

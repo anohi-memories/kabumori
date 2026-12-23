@@ -1,0 +1,763 @@
+[
+  {
+    "case": [
+      "N40_claim_slot_unique"
+    ],
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-b8w8mxt5/RESULT.json",
+    "state": "FAIL",
+    "classification": "DETECTED",
+    "rollback_diff_bytes": {
+      "baseline.diff": 0,
+      "g3-baseline.diff": 0
+    },
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    }
+  },
+  {
+    "case": [
+      "N41_publish_fence"
+    ],
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-b136nq96/RESULT.json",
+    "state": "FAIL",
+    "classification": "DETECTED",
+    "rollback_diff_bytes": {
+      "baseline.diff": 0,
+      "g3-baseline.diff": 0
+    },
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    }
+  },
+  {
+    "case": [
+      "N45_reader_owner"
+    ],
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-9xbl7mbc/RESULT.json",
+    "state": "FAIL",
+    "classification": "DETECTED",
+    "rollback_diff_bytes": {
+      "baseline.diff": 0,
+      "g3-baseline.diff": 0
+    },
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    }
+  },
+  {
+    "case": [
+      "N46_stop_priority"
+    ],
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-tsl9ou5p/RESULT.json",
+    "state": "FAIL",
+    "classification": "DETECTED",
+    "rollback_diff_bytes": {
+      "baseline.diff": 0,
+      "g3-baseline.diff": 0
+    },
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    }
+  },
+  {
+    "case": [
+      "N47_show_generating"
+    ],
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-qwgipblt/RESULT.json",
+    "state": "FAIL",
+    "classification": "DETECTED",
+    "rollback_diff_bytes": {
+      "baseline.diff": 0,
+      "g3-baseline.diff": 0
+    },
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    }
+  },
+  {
+    "case": [
+      "N48_busy_failed-initial"
+    ],
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-2lhnpt2k/RESULT.json",
+    "state": "FAIL",
+    "classification": "DETECTED",
+    "rollback_diff_bytes": {},
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    }
+  },
+  {
+    "case": [
+      "N48_busy_failed"
+    ],
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-d9lfeozr/RESULT.json",
+    "state": "FAIL",
+    "classification": "DETECTED",
+    "rollback_diff_bytes": {
+      "baseline.diff": 0,
+      "g3-baseline.diff": 0
+    },
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    }
+  },
+  {
+    "case": [
+      "acl-grants-diagnostic",
+      "acl"
+    ],
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-05rd_fj7/RESULT.json",
+    "state": "PASS",
+    "classification": "PASS",
+    "rollback_diff_bytes": {
+      "baseline.diff": 0,
+      "g3-baseline.diff": 0
+    },
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    }
+  },
+  {
+    "case": [
+      "acl-strict"
+    ],
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-b4s6y8u3/RESULT.json",
+    "state": "FAIL",
+    "classification": "STRICT_CONFIG_FINDING",
+    "rollback_diff_bytes": {},
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    }
+  },
+  {
+    "case": [
+      "complete_loss"
+    ],
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-t__h0mkc/RESULT.json",
+    "state": "PASS",
+    "classification": "PASS",
+    "rollback_diff_bytes": {
+      "baseline.diff": 0,
+      "g3-baseline.diff": 0
+    },
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    }
+  },
+  {
+    "case": [
+      "due_fairness"
+    ],
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-pg168t0m/RESULT.json",
+    "state": "PASS",
+    "classification": "PASS",
+    "rollback_diff_bytes": {
+      "baseline.diff": 0,
+      "g3-baseline.diff": 0
+    },
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    }
+  },
+  {
+    "case": [
+      "erase_generation_claim"
+    ],
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-gb7q4d60/RESULT.json",
+    "state": "PASS",
+    "classification": "PASS",
+    "rollback_diff_bytes": {
+      "baseline.diff": 0,
+      "g3-baseline.diff": 0
+    },
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    }
+  },
+  {
+    "case": [
+      "generation_all_skipped"
+    ],
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-8ifm_v73/RESULT.json",
+    "state": "PASS",
+    "classification": "PASS",
+    "rollback_diff_bytes": {
+      "baseline.diff": 0,
+      "g3-baseline.diff": 0
+    },
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    }
+  },
+  {
+    "case": [
+      "generation_busy_boundary"
+    ],
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-dwk4pft9/RESULT.json",
+    "state": "PASS",
+    "classification": "PASS",
+    "rollback_diff_bytes": {
+      "baseline.diff": 0,
+      "g3-baseline.diff": 0
+    },
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    }
+  },
+  {
+    "case": [
+      "generation_busy_claim"
+    ],
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-998ktgy8/RESULT.json",
+    "state": "PASS",
+    "classification": "PASS",
+    "rollback_diff_bytes": {
+      "baseline.diff": 0,
+      "g3-baseline.diff": 0
+    },
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    }
+  },
+  {
+    "case": [
+      "generation_busy_retry-original"
+    ],
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-3mg8vn7z/RESULT.json",
+    "state": "PASS",
+    "classification": "PASS",
+    "rollback_diff_bytes": {
+      "baseline.diff": 0,
+      "g3-baseline.diff": 0
+    },
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    }
+  },
+  {
+    "case": [
+      "generation_busy_retry"
+    ],
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-6zjykphj/RESULT.json",
+    "state": "PASS",
+    "classification": "PASS",
+    "rollback_diff_bytes": {
+      "baseline.diff": 0,
+      "g3-baseline.diff": 0
+    },
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    }
+  },
+  {
+    "case": [
+      "generation_consent_change"
+    ],
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-grl72rv2/RESULT.json",
+    "state": "PASS",
+    "classification": "PASS",
+    "rollback_diff_bytes": {
+      "baseline.diff": 0,
+      "g3-baseline.diff": 0
+    },
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    }
+  },
+  {
+    "case": [
+      "generation_lock_timeout"
+    ],
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-sk_yxq2y/RESULT.json",
+    "state": "PASS",
+    "classification": "PASS",
+    "rollback_diff_bytes": {
+      "baseline.diff": 0,
+      "g3-baseline.diff": 0
+    },
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    }
+  },
+  {
+    "case": [
+      "generation_lost_result"
+    ],
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-i_pngzb9/RESULT.json",
+    "state": "PASS",
+    "classification": "PASS",
+    "rollback_diff_bytes": {
+      "baseline.diff": 0,
+      "g3-baseline.diff": 0
+    },
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    }
+  },
+  {
+    "case": [
+      "generation_race"
+    ],
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-yj90npsl/RESULT.json",
+    "state": "PASS",
+    "classification": "PASS",
+    "rollback_diff_bytes": {
+      "baseline.diff": 0,
+      "g3-baseline.diff": 0
+    },
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    }
+  },
+  {
+    "case": [
+      "generation_save_credential_change-initial"
+    ],
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-pjboiygx/RESULT.json",
+    "state": "FAIL",
+    "classification": "FIXTURE_RETRY",
+    "rollback_diff_bytes": {
+      "baseline.diff": 0,
+      "g3-baseline.diff": 0
+    },
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    }
+  },
+  {
+    "case": [
+      "generation_save_credential_change-retry1"
+    ],
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-6ublehle/RESULT.json",
+    "state": "FAIL",
+    "classification": "FIXTURE_RETRY",
+    "rollback_diff_bytes": {
+      "baseline.diff": 0,
+      "g3-baseline.diff": 0
+    },
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    }
+  },
+  {
+    "case": [
+      "generation_save_credential_change"
+    ],
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-yvhyyhx9/RESULT.json",
+    "state": "PASS",
+    "classification": "PASS",
+    "rollback_diff_bytes": {
+      "baseline.diff": 0,
+      "g3-baseline.diff": 0
+    },
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    }
+  },
+  {
+    "case": [
+      "generation_save_replay"
+    ],
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-6m5tosr7/RESULT.json",
+    "state": "PASS",
+    "classification": "PASS",
+    "rollback_diff_bytes": {
+      "baseline.diff": 0,
+      "g3-baseline.diff": 0
+    },
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    }
+  },
+  {
+    "case": [
+      "generation_stop_partial"
+    ],
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-dj25kxsg/RESULT.json",
+    "state": "PASS",
+    "classification": "PASS",
+    "rollback_diff_bytes": {
+      "baseline.diff": 0,
+      "g3-baseline.diff": 0
+    },
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    }
+  },
+  {
+    "case": [
+      "generation_unique-retry1",
+      "generation_unique"
+    ],
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-xwblqnga/RESULT.json",
+    "state": "PASS",
+    "classification": "PASS",
+    "rollback_diff_bytes": {
+      "baseline.diff": 0,
+      "g3-baseline.diff": 0
+    },
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    }
+  },
+  {
+    "case": [
+      "overview_states-initial"
+    ],
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-7dr5gd56/RESULT.json",
+    "state": "FAIL",
+    "classification": "FIXTURE_RETRY",
+    "rollback_diff_bytes": {
+      "baseline.diff": 0,
+      "g3-baseline.diff": 0
+    },
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    }
+  },
+  {
+    "case": [
+      "overview_states"
+    ],
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-d7rc96ko/RESULT.json",
+    "state": "PASS",
+    "classification": "PASS",
+    "rollback_diff_bytes": {
+      "baseline.diff": 0,
+      "g3-baseline.diff": 0
+    },
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    }
+  },
+  {
+    "case": [
+      "publish_fence"
+    ],
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-amzo9235/RESULT.json",
+    "state": "PASS",
+    "classification": "PASS",
+    "rollback_diff_bytes": {
+      "baseline.diff": 0,
+      "g3-baseline.diff": 0
+    },
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    }
+  },
+  {
+    "case": [
+      "reader_api-initial"
+    ],
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-h8o4frwf/RESULT.json",
+    "state": "FAIL",
+    "classification": "FIXTURE_RETRY",
+    "rollback_diff_bytes": {
+      "baseline.diff": 0,
+      "g3-baseline.diff": 0
+    },
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    }
+  },
+  {
+    "case": [
+      "reader_api-pass1"
+    ],
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-mf6s5f47/RESULT.json",
+    "state": "PASS",
+    "classification": "PASS",
+    "rollback_diff_bytes": {
+      "baseline.diff": 0,
+      "g3-baseline.diff": 0
+    },
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    }
+  },
+  {
+    "case": [
+      "reader_api-pass2"
+    ],
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-ev72dimp/RESULT.json",
+    "state": "PASS",
+    "classification": "PASS",
+    "rollback_diff_bytes": {
+      "baseline.diff": 0,
+      "g3-baseline.diff": 0
+    },
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    }
+  },
+  {
+    "case": [
+      "reader_api-retry1"
+    ],
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-icuf08ki/RESULT.json",
+    "state": "FAIL",
+    "classification": "FIXTURE_RETRY",
+    "rollback_diff_bytes": {
+      "baseline.diff": 0,
+      "g3-baseline.diff": 0
+    },
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    }
+  },
+  {
+    "case": [
+      "reader_api-retry2"
+    ],
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-xofya0wa/RESULT.json",
+    "state": "FAIL",
+    "classification": "FIXTURE_RETRY",
+    "rollback_diff_bytes": {
+      "baseline.diff": 0,
+      "g3-baseline.diff": 0
+    },
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    }
+  },
+  {
+    "case": [
+      "reader_api"
+    ],
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-1w09dy3a/RESULT.json",
+    "state": "PASS",
+    "classification": "PASS",
+    "rollback_diff_bytes": {
+      "baseline.diff": 0,
+      "g3-baseline.diff": 0
+    },
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    }
+  },
+  {
+    "case": [
+      "reader_limits"
+    ],
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-yc0ignex/RESULT.json",
+    "state": "PASS",
+    "classification": "PASS",
+    "rollback_diff_bytes": {
+      "baseline.diff": 0,
+      "g3-baseline.diff": 0
+    },
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    }
+  },
+  {
+    "case": [
+      "reader_owner-initial"
+    ],
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-qtk0btph/RESULT.json",
+    "state": "FAIL",
+    "classification": "FIXTURE_RETRY",
+    "rollback_diff_bytes": {
+      "baseline.diff": 0,
+      "g3-baseline.diff": 0
+    },
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    }
+  },
+  {
+    "case": [
+      "reader_owner"
+    ],
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-nzuxrc3b/RESULT.json",
+    "state": "PASS",
+    "classification": "PASS",
+    "rollback_diff_bytes": {
+      "baseline.diff": 0,
+      "g3-baseline.diff": 0
+    },
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    }
+  },
+  {
+    "case": [
+      "reader_posts"
+    ],
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-0sxjm7xs/RESULT.json",
+    "state": "PASS",
+    "classification": "PASS",
+    "rollback_diff_bytes": {
+      "baseline.diff": 0,
+      "g3-baseline.diff": 0
+    },
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    }
+  },
+  {
+    "case": [
+      "reader_read_only"
+    ],
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-mm_8ndyv/RESULT.json",
+    "state": "PASS",
+    "classification": "PASS",
+    "rollback_diff_bytes": {
+      "baseline.diff": 0,
+      "g3-baseline.diff": 0
+    },
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    }
+  },
+  {
+    "case": [
+      "reader_reservation_states"
+    ],
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-s6tlt12d/RESULT.json",
+    "state": "PASS",
+    "classification": "PASS",
+    "rollback_diff_bytes": {
+      "baseline.diff": 0,
+      "g3-baseline.diff": 0
+    },
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    }
+  },
+  {
+    "case": [
+      "send_loss"
+    ],
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-t2gwa3fd/RESULT.json",
+    "state": "PASS",
+    "classification": "PASS",
+    "rollback_diff_bytes": {
+      "baseline.diff": 0,
+      "g3-baseline.diff": 0
+    },
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    }
+  },
+  {
+    "case": [
+      "slot_times"
+    ],
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-1a1we2ff/RESULT.json",
+    "state": "PASS",
+    "classification": "PASS",
+    "rollback_diff_bytes": {
+      "baseline.diff": 0,
+      "g3-baseline.diff": 0
+    },
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    }
+  },
+  {
+    "case": [
+      "generation_unique-original"
+    ],
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-k5lywqg2/RESULT.json",
+    "state": "PASS",
+    "classification": "PASS",
+    "rollback_diff_bytes": {
+      "baseline.diff": 0,
+      "g3-baseline.diff": 0
+    },
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    }
+  }
+]

@@ -1,7 +1,6 @@
 // G3 TASK 12/50: U8 fail-closed gate (postona_threads_u8_gate_run.sh only, disposable LOCAL PostgreSQL). The REAL 2a-2 CHECK
-// social_accounts_meta_publish_disabled stays in force: no test here lifts it. G3's 007 (unchanged) must then create nothing and send
-// nothing, whatever else holds -- a verified account with a G4 credential row available included. Rows that bypass create (TEST DATA
-// inserted by the owner, standing for legacy / migrated rows) must also be stopped before any Graph request, and nothing is retried.
+// social_accounts_meta_publish_disabled stays in force: no test here lifts it. M3c permits reservation under U8.
+// The static dispatcher release gate stays OFF; explicit test-only delivery checks G4/G5 refusals and no retries.
 // Network: 127.0.0.1 only; "Threads" is a FAKE Graph. Neither U8 candidate (a: lift 2a-2 + a person's writer; b: a separate
 // scheduled-publish permission) is adopted or modelled here.
 import assert from "node:assert/strict";
@@ -114,7 +113,7 @@ const deliver = (g: ReturnType<typeof fakeGraph>, extra: { store?: ThreadsDispat
     sender: G4.createGatedThreadsSendPort(true, "simulated", g.fetchImpl, { containerChecks: 1, containerCheckDelayMs: 0 }), worker: "u8-w1", leaseSeconds: 60, limit: 50 });
 
 // ---- tests -----------------------------------------------------------------------------------------------------------------
-Deno.test("U0 the world: the 2a-2 CHECK is in force, no Threads switch is ON, yet G4's credential row IS available -- the switch is the only gate under test", async () => {
+Deno.test("U0 the world: the 2a-2 CHECK is in force, no Threads switch is ON, yet G4's credential row IS available -- reservation eligibility is independent of the switch", async () => {
   const [[check]] = await owner<[string]>("select pg_get_constraintdef(oid) from pg_constraint where conrelid = 'public.social_accounts'::regclass and conname = 'social_accounts_meta_publish_disabled'");
   assert.match(check, /publish_enabled/u);
   assert.equal(await switchesOn(), 0);
@@ -135,21 +134,22 @@ Deno.test("U1 the switch cannot be turned ON: the owner hits the CHECK (23514); 
   assert.equal(await switchesOn(), 0);
 });
 
-Deno.test("U2 create is refused for verified, credentialed accounts (HTTP and straight at 007), repeats included: no row, no G5 counter moved", async () => {
+Deno.test("U2 create succeeds for verified accounts under U8, repeat is idempotent, no G5 counter moved", async () => {
   for (const n of [101, 102, 103]) {
     const before = await counters(n);
     const t = await tokenOf(n);
     const id = crypto.randomUUID();
-    for (let i = 0; i < 2; i += 1) {
-      const r = await req(t, createBody(P(n).threads, `U2 ${n}`, id));
-      assert.deepEqual([r.status === 200, r.body.code], [false, "PUBLISH_DISABLED"], `${n} try ${i}`);
-    }
+    const body = createBody(P(n).threads, `U2 ${n}`, id);
+    const first = await req(t, body);
+    const again = await req(t, body);
+    assert.deepEqual([first.status, first.body.created, again.status, again.body.created, again.body.reservationId], [200, true, 200, false, first.body.reservationId]);
     const direct = await sqlState(API_URL, "select * from postona_threads_resv.create_reservation($1, gen_random_uuid(), 'U2 direct', $2, now() + interval '10 minutes')",
       [P(n).threads, sha("U2 direct")], ["set local role postona_resv_api", `select set_config('request.jwt.claims', '${claims(P(n).user, await session(P(n).user))}', true)`]);
-    assert.equal(direct, "POSTONA_THREADS_RESV_PUBLISH_DISABLED", `${n} direct`);
+    assert.equal(direct, "ran", `${n} direct (rolled back by sqlState)`);
+    assert.equal((await req(t, { op: "cancel", reservationId: first.body.reservationId })).status, 200);
     assert.deepEqual(await counters(n), before, `${n}: no G5 counter moved`);
   }
-  assert.equal(await reservations(), 0);
+  assert.equal(await reservations(), 3);
 });
 
 Deno.test("U3 other states also create nothing: G4 verification removed, an account still authorization_pending (never connected), entitlement ended, deletion started", async () => {
@@ -180,7 +180,7 @@ Deno.test("U3 other states also create nothing: G4 verification removed, an acco
     assert.equal(r.status === 200, false, label);
     console.log(`U3 ${label}: ${r.status} ${String(r.body.code)}`);
   }
-  assert.equal(await reservations(), 0);
+  assert.equal(await reservations(), 3);
 });
 
 Deno.test("U4 no existence leak: another person's 'sa_' account and an account that does not exist get the SAME answer", async () => {
@@ -189,11 +189,12 @@ Deno.test("U4 no existence leak: another person's 'sa_' account and an account t
   const none = await req(t, createBody("sa_ffffffffffffffffffffffff", "U4 none"));
   assert.deepEqual([theirs.status, theirs.body.code], [none.status, none.body.code]);
   assert.notEqual(theirs.body.code, "PUBLISH_DISABLED", "the switch of another person's account is not revealed");
-  assert.equal(await reservations(), 0);
+  assert.equal(await reservations(), 3);
 });
 
-Deno.test("U5 rows that bypassed create are stopped before any Graph request (switch OFF at preflight; G5's W1 at claim), and never retried", async () => {
-  const off = await plant(108, "U5 switch off");
+Deno.test("U5 rows that bypassed create are stopped before any Graph request (G4 verification removed at preflight; G5's W1 at claim), and never retried", async () => {
+  const off = await plant(108, "U5 G4 removed");
+  await owner("delete from t_threads.verified where social_account_id = $1", [P(108).threads]);
   const stale = await plant(109, "U5 stale generation");
   await restartService(109);
   const deleting = await plant(110, "U5 deletion");
@@ -204,7 +205,7 @@ Deno.test("U5 rows that bypassed create are stopped before any Graph request (sw
   const g = fakeGraph();
   const r = await deliver(g);
   assert.deepEqual([g.events.length, r.sends, r.published, r.uncertain], [0, 0, 0, 0]);
-  assert.deepEqual(await row(off.id), ["failed", "NOT_PUBLISHABLE_AT_SEND"], "007's fence at preflight: switch OFF");
+  assert.deepEqual(await row(off.id), ["failed", "NOT_PUBLISHABLE_AT_SEND"], "007's fence at preflight: G4 verification removed");
   assert.deepEqual(await row(stale.id), ["failed", "SERVICE_GENERATION_CHANGED"]);
   assert.deepEqual(await row(deleting.id), ["failed", "ACCOUNT_DELETION_IN_PROGRESS"]);
   assert.deepEqual(await row(aba.id), ["failed", "OWNER_EPOCH_CHANGED"]);
@@ -225,13 +226,14 @@ Deno.test("U6 unknown answers (credential statement throws, preflight unreadable
   assert.deepEqual([r1.claimed, r1.released, r1.sends], [1, 1, 0], "an unreadable preflight hands the row back (nothing was sent)");
   const r2 = await deliver(g, { creds: throwing });
   assert.deepEqual([r2.claimed, r2.sends], [1, 0]);
-  assert.deepEqual(await row(planted.id), ["failed", "NOT_PUBLISHABLE_AT_SEND"]);
+  assert.deepEqual(await row(planted.id), ["failed", "THREADS_CREDENTIALS_UNAVAILABLE"]);
   const r3 = await deliver(g);
   assert.deepEqual([r3.claimed, g.events.length], [0, 0]);
 });
 
 Deno.test("U7 receipts: the owner sees failed / action none / no post id / no text; another person gets the constant 404", async () => {
   const planted = await plant(113, "U7 receipt text");
+  await owner("delete from t_threads.verified where social_account_id = $1", [P(113).threads]);
   await deliver(fakeGraph());
   const mine = await req(await tokenOf(113), { op: "receipt", socialAccountId: P(113).threads, clientRequestId: planted.clientId });
   assert.deepEqual([mine.status, mine.body.state, mine.body.action, "xPostId" in mine.body], [200, "failed", "none", false]);
@@ -240,12 +242,12 @@ Deno.test("U7 receipts: the owner sees failed / action none / no post id / no te
   assert.equal(theirs.status, 404);
 });
 
-Deno.test("U8 neither U8 candidate is adopted here: 007's fence still reads publish_enabled and no other permission table exists; the dispatcher OFF claims nothing", async () => {
+Deno.test("U8 neither U8 candidate is adopted here: 007's fence ignores publish_enabled and no other permission table exists; the dispatcher OFF claims nothing", async () => {
   const [[fence, permissionTable]] = await owner<[string, string]>(`select
     (select p.prosrc from pg_proc p where p.oid = 'postona_threads_resv.fence(uuid,text)'::regprocedure),
     (select count(*)::text from pg_class c join pg_namespace n on n.oid = c.relnamespace
       where c.relkind = 'r' and c.relname ~ '(manual|scheduled)_publish_permission')`);
-  assert.ok(fence.includes("publish_enabled is not true"));
+  assert.ok(!fence.includes("publish_enabled"));
   assert.equal(permissionTable, "0");
   const planted = await plant(115, "U8 OFF");
   const g = fakeGraph();

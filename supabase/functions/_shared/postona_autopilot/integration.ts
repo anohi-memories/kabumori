@@ -5,7 +5,10 @@ import type { PgConnect } from "../postona_reservations/postgres_db.ts";
 import { createDbSession } from "./db.ts";
 import { generationLane } from "./generation_lane.ts";
 import { sendLane } from "./send_lane.ts";
+import { createThreadsSender } from "./threads_sender.ts";
+import { createGenerateHandler, createSendHandler, createMaintenanceHandler, WORKER_SECRET_HEADER } from "./worker_http.ts";
 import { refreshLane } from "./refresh_lane.ts";
+import { maintenanceLane } from "./maintenance_lane.ts";
 import { mockGenerator, mockThreadsSender, mockXSender } from "./fakes.ts";
 import type { DbSession, Body, Provider } from "./contracts.ts";
 
@@ -424,4 +427,236 @@ try {
   releaseAI();releaseProvider();
 }
 pass("actual refresh and generation overlap at save, first BUSY then both saved with one AI call");
+// Exercise CREDENTIAL_CHANGED_DURING_SAVE at its actual late L9 check.
+// In a disposable transaction only, a synthetic trigger modifies the
+// connection lineage immediately after a run is inserted. The save's
+// existing subtransaction must undo those writes on P2203.
+await expireTestRows(who);
+for (const changed of ["x","threads","both"] as const) {
+  const c=await additionalClaim(["x","threads"],false,who);
+  const session=await connect("postgres")();
+  const sql=(text:string,args:unknown[]=[])=>session.client.queryArray({text,args});
+  try {
+    await sql("BEGIN");
+    await sql(`CREATE FUNCTION pg_temp.m5_change_generation() RETURNS trigger
+      LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+      BEGIN
+        IF NEW.provider='x' AND TG_ARGV[0] IN ('x','both') THEN
+          UPDATE postona_g4_x_oauth.connections SET connection_epoch=connection_epoch+1 WHERE social_account_id=NEW.social_account_id;
+        ELSIF NEW.provider='threads' AND TG_ARGV[0] IN ('threads','both') THEN
+          UPDATE postona_threads_binding.bindings SET oauth_state_id=gen_random_uuid() WHERE social_account_id=NEW.social_account_id;
+        END IF;
+        RETURN NEW;
+      END $$`);
+    // 'changed' is selected exclusively from the three fixture constants.
+    await sql(`CREATE TRIGGER m5_synthetic_change AFTER INSERT ON postona_ai.runs_v2
+      FOR EACH ROW EXECUTE FUNCTION pg_temp.m5_change_generation('${changed}')`);
+    await sql("SET LOCAL ROLE postona_ai_daily_runner");
+    const save=async(final:boolean)=>(await sql("SELECT postona_ai.generation_save_v2($1,$2::jsonb,$3)",[c.id,JSON.stringify(c.bodies),final])).rows[0][0] as {code:string};
+    assert.equal((await save(false)).code,"BUSY");
+    const final=await save(true);
+    await sql("RESET ROLE");
+    const [state,items]=(await sql("SELECT state,items FROM postona_ai.generation_claims_v2 WHERE id=$1",[c.id])).rows[0];
+    const actual=(await sql("SELECT provider FROM postona_ai.runs_v2 WHERE id=ANY($1::uuid[]) ORDER BY provider",[c.items.map(i=>i.runId)])).rows;
+    if(changed==="both") {
+      assert.equal(final.code,"BUSY");
+      assert.equal(state,"claimed");
+      assert.deepEqual(items,c.items,"second refusal preserves original claim");
+      assert.deepEqual(actual,[]);
+      assert.equal(Number((await sql("SELECT count(*) FROM postona_ai.generation_receipts_v2 r JOIN postona_ai.generation_claims_v2 c ON (r.user_id,r.brand_id,r.slot_at)=(c.user_id,c.brand_id,c.slot_at) WHERE c.id=$1",[c.id])).rows[0][0]),0);
+    } else {
+      assert.equal(final.code,"ok");
+      assert.equal(state,"saved");
+      assert.deepEqual(actual,[[changed==="x"?"threads":"x"]]);
+      const skipped=(items as {provider:string;skip?:string;bodySha256?:string}[]).find(i=>i.provider===changed);
+      assert.equal(skipped?.skip,"CREDENTIAL_CHANGED_DURING_SAVE");
+      assert.match(skipped?.bodySha256??"",/^[0-9a-f]{64}$/);
+    }
+    // Replaying a saved claim must remain the same; the trigger is still
+    // installed and would corrupt a duplicate insert if it were attempted.
+    if(changed!=="both") {
+      await sql("SET LOCAL ROLE postona_ai_daily_runner");
+      assert.deepEqual(await save(true),final);
+      await sql("RESET ROLE");
+    }
+    await sql("ROLLBACK");
+  } finally { await session.release(); }
+  pass("late generation change "+changed+": final partial save or unchanged BUSY");
+}
+// Enabled handlers without explicitly supplied adapters must be read-only,
+// including when an actual disposable DB connector is available.
+const fixtureSecret = "synthetic-worker-secret-32-characters-only";
+const request = () => new Request("https://local.invalid", {
+  method: "POST", headers: { [WORKER_SECRET_HEADER]: fixtureSecret },
+});
+const env = { get: () => fixtureSecret };
+let factoryCalls = 0;
+const dbFactory = () => { factoryCalls++; return db; };
+const recordedCounts = async () => await query(`SELECT
+  (SELECT count(*) FROM postona_ai.generation_claims_v2),
+  (SELECT count(*) FROM postona_ai.runs_v2),
+  (SELECT count(*) FROM postona_ai.daily_starts_v2)`);
+const beforeMissing = await recordedCounts();
+for (const realSendEnabled of [false, true]) {
+  const gate = { enabled: true, realSendEnabled };
+  assert.equal((await createGenerateHandler(env, {db:dbFactory}, gate)(request())).status, 503);
+  assert.equal((await createSendHandler(env, {db:dbFactory}, gate)(request())).status, 503);
+}
+assert.equal(factoryCalls, 0);
+assert.deepEqual(await recordedCounts(), beforeMissing);
+pass("enabled unconfigured handlers cannot change disposable DB");
+
+// Catalog read-back plus actual lock contention through the existing worker role.
+const [[configured]] = await query("SELECT proconfig @> ARRAY['lock_timeout=3s'] FROM pg_proc WHERE oid='postona_ai.due_runs_v2(integer)'::regprocedure");
+assert.equal(configured, true);
+const holder = await connect("postgres")();
+const waiting = await worker();
+try {
+  await holder.client.queryArray({text:"BEGIN"});
+  await holder.client.queryArray({text:"LOCK TABLE postona_threads_resv.reservations IN ACCESS EXCLUSIVE MODE"});
+  await waiting.client.queryArray({text:"BEGIN"});
+  await waiting.client.queryArray({text:"SET LOCAL ROLE postona_resv_worker"});
+  const started = performance.now();
+  await assert.rejects(waiting.client.queryArray({text:"SELECT * FROM postona_ai.due_runs_v2(1)"}), /lock timeout/i);
+  assert.ok(performance.now() - started >= 2500 && performance.now() - started < 6000);
+} finally {
+  await waiting.client.queryArray({text:"ROLLBACK"});
+  await holder.client.queryArray({text:"ROLLBACK"});
+  await waiting.release();
+  await holder.release();
+}
+pass("due_runs_v2 lock_timeout=3s catalog and blocking-table proof");
+
+// Exercise the exact sender + sendLane + candidate start/credential/check/complete
+// contracts. Every provider response is synthetic and no network transport is used.
+const [[threadsUserId]] = await query("SELECT platform_user_id FROM public.social_accounts WHERE id=$1", [fixture.threads]);
+assert.equal(typeof threadsUserId, "string");
+for (const name of ["confirmed", "disconnect", "timeout", "5xx", "malformed", "different-id", "different-owner", "lost-publish"] as const) {
+  const c = await additionalClaim(["threads"]);
+  assert.equal((await db.save(c.id,c.bodies)).code,"ok");
+  const target = c.items[0];
+  let publications = 0, reads = 0, containers = 0;
+  const mediaId = String(98000 + offset);
+  const sender = createThreadsSender(async (input, init) => {
+    const path = new URL(input).pathname;
+    if (init?.method === "POST" && path.endsWith("/threads")) {
+      containers++;
+      return Response.json({id:"88000"});
+    }
+    if (init?.method === "GET" && path.endsWith("/88000")) return Response.json({id:"88000",status:"FINISHED"});
+    if (init?.method === "POST" && path.endsWith("/threads_publish")) {
+      publications++;
+      if (name === "lost-publish") throw new Error("synthetic lost publication response");
+      return Response.json({id:mediaId});
+    }
+    assert.equal(init?.method,"GET");
+    assert.ok(path.endsWith("/"+mediaId));
+    reads++;
+    if (name === "disconnect") throw new Error("synthetic readback loss");
+    if (name === "timeout") return await new Promise<Response>(()=>{});
+    if (name === "5xx") return new Response("synthetic failure",{status:503});
+    if (name === "malformed") return new Response("not json");
+    return Response.json({id:name === "different-id" ? "77000" : mediaId,
+      owner:{id:name === "different-owner" ? "77000" : threadsUserId},
+      permalink:"https://www.threads.net/@synthetic/post/xxx"});
+  });
+  // Read the real due list, limiting this lane execution to the current fixture.
+  const targetDb:DbSession = {...db, async due(limit) {
+    const entries = await db.due(limit);
+    const selected = entries.filter(entry => entry.runId === target.runId);
+    assert.equal(selected.length,1);
+    return selected;
+  }};
+  const lane = await sendLane(targetDb, noX, sender);
+  assert.deepEqual(lane,{processed:1,errors:0});
+  assert.deepEqual([containers,publications,reads],[1,1,name === "lost-publish" ? 0 : 1]);
+  const uncertain = ["different-id","different-owner","lost-publish"].includes(name);
+  assert.deepEqual(await query("SELECT outcome,provider_post_id FROM postona_ai.daily_starts_v2 WHERE reservation_id=$1",[target.reservationId]),
+    [[uncertain ? "unknown" : "sent_confirmed",uncertain ? null : mediaId]]);
+  assert.deepEqual(await query("SELECT status,provider_post_id FROM postona_threads_resv.reservations WHERE id=$1",[target.reservationId]),
+    [[uncertain ? "uncertain" : "published",uncertain ? null : mediaId]]);
+  assert.equal(await count("SELECT count(*) FROM postona_ai.daily_starts_v2 WHERE reservation_id=$1",[target.reservationId]),1);
+  pass("Threads sender + DB receipt: "+name);
+}
+// Actual 90-day evidence expiry, existing RPC grants, and independent entry gate.
+await query(`INSERT INTO postona_ai.unconfirmed_posts_v2
+  (reservation_id,provider,subject_sha256,origin,scheduled_at,outcome_code,recorded_at,expires_at)
+  SELECT gen_random_uuid(),'threads',repeat('b',64),'ai',clock_timestamp()-interval '91 days',
+    'SYNTHETIC_EXPIRED',clock_timestamp()-interval '91 days',clock_timestamp()-interval '1 day'
+  FROM generate_series(1,250)`);
+await query(`INSERT INTO postona_ai.unconfirmed_posts_v2
+  (reservation_id,provider,subject_sha256,origin,scheduled_at,outcome_code,recorded_at,expires_at)
+  SELECT gen_random_uuid(),'threads',repeat('c',64),'ai',clock_timestamp(),
+    'SYNTHETIC_FUTURE',clock_timestamp(),clock_timestamp()+interval '90 days'
+  FROM generate_series(1,3)`);
+const futureEvidence = await query("SELECT reservation_id FROM postona_ai.unconfirmed_posts_v2 WHERE outcome_code='SYNTHETIC_FUTURE' ORDER BY reservation_id");
+const expiredGeneration = await additionalClaim(["threads"],true);
+const expiredSend = await additionalClaim(["threads"]);
+assert.equal((await db.save(expiredSend.id,expiredSend.bodies)).code,"ok");
+const oldAttempt = crypto.randomUUID();
+assert.equal((await db.start(expiredSend.items[0].runId,oldAttempt)).code,"ok");
+// Advance only the synthetic fixture's lease using the same test owner role
+// that normally owns AI reservation transitions; keep the row guard intact.
+const clockFixture=await connect("postgres")();
+try {
+  await clockFixture.client.queryArray({text:"BEGIN"});
+  await clockFixture.client.queryArray({text:"SET LOCAL ROLE postona_ai_g3_owner"});
+  await clockFixture.client.queryArray({text:"UPDATE postona_threads_resv.reservations SET lease_expires_at=clock_timestamp()-interval '1 second' WHERE id=$1",args:[expiredSend.items[0].reservationId]});
+  await clockFixture.client.queryArray({text:"UPDATE postona_ai.daily_starts_v2 SET lease_expires_at=clock_timestamp()-interval '1 second' WHERE reservation_id=$1",args:[expiredSend.items[0].reservationId]});
+  await clockFixture.client.queryArray({text:"COMMIT"});
+} finally {await clockFixture.release();}
+const maintenanceBatches:number[]=[];
+const maintenanceEntry = createMaintenanceHandler(env,{db:()=>({...db.maintenance,
+  async purgeExpiredEvidence() {const n=await db.maintenance.purgeExpiredEvidence();maintenanceBatches.push(n);return n;},
+})},true);
+const maintenanceReply=await maintenanceEntry(request());
+assert.equal(maintenanceReply.status,200);
+const maintenanceCounts=await maintenanceReply.json();
+assert.deepEqual(maintenanceBatches,[100,100,50]);
+assert.ok(maintenanceCounts.processed>=252);
+assert.equal(maintenanceCounts.errors,0);
+assert.deepEqual(Object.keys(maintenanceCounts).sort(),["errors","processed"]);
+assert.equal(await count("SELECT count(*) FROM postona_ai.unconfirmed_posts_v2 WHERE outcome_code='SYNTHETIC_EXPIRED'"),0);
+assert.deepEqual(await query("SELECT reservation_id FROM postona_ai.unconfirmed_posts_v2 WHERE outcome_code='SYNTHETIC_FUTURE' ORDER BY reservation_id"),futureEvidence);
+assert.equal(await count("SELECT count(*) FROM postona_ai.generation_claims_v2 WHERE id=$1 AND state='failed' AND reason_code='GENERATION_RESULT_LOST'",[expiredGeneration.id]),1);
+assert.deepEqual(await query("SELECT outcome FROM postona_ai.daily_starts_v2 WHERE reservation_id=$1",[expiredSend.items[0].reservationId]),[["unknown"]]);
+pass("maintenance entry purges 250 in 100/100/50, preserves future, sweeps expired claim and send");
+
+// Run maintenance while an actual generation lane and send lane each await
+// their explicitly injected provider. Verify both DB leases survive and both
+// work items complete once after the maintenance transaction.
+const liveClaim=await additionalClaim(["threads"]);
+const liveSend=await additionalClaim(["threads"]);
+assert.equal((await db.save(liveSend.id,liveSend.bodies)).code,"ok");
+let generatorStarted!:()=>void, senderStarted!:()=>void, releaseGeneration!:()=>void, releaseSend!:()=>void;
+const generationReady=new Promise<void>(r=>{generatorStarted=r;});
+const sendReady=new Promise<void>(r=>{senderStarted=r;});
+const generationHold=new Promise<void>(r=>{releaseGeneration=r;});
+const sendHold=new Promise<void>(r=>{releaseSend=r;});
+let generatedOnce=0, publishedOnce=0, returnedClaim=false;
+const activeGeneration=generationLane({...db,claim:()=>Promise.resolve(returnedClaim?[]:(returnedClaim=true,[{
+  claimId:liveClaim.id,slotAt:minute,items:[{provider:"threads",theme:"synthetic",tone:"plain"}],
+}]))},{async generate(c,signal){generatedOnce++;generatorStarted();await generationHold;return await mockGenerator().generate(c,signal);}});
+const activeSend=sendLane({...db,async due(limit){return (await db.due(limit)).filter(i=>i.runId===liveSend.items[0].runId);}},noX,{
+  ...threads,async publish(input,signal){publishedOnce++;senderStarted();await sendHold;return await threads.publish(input,signal);},
+});
+try {
+  await Promise.all([
+    Promise.race([generationReady,activeGeneration.then(()=>{throw new Error("live generation not reached");})]),
+    Promise.race([sendReady,activeSend.then(()=>{throw new Error("live send not reached");})]),
+  ]);
+  const beforeActive = await query("SELECT outcome,attempt_token,lease_expires_at FROM postona_ai.daily_starts_v2 WHERE reservation_id=$1",[liveSend.items[0].reservationId]);
+  assert.equal(beforeActive[0][0],"started");
+  const beforeClaim = await query("SELECT state,lease_expires_at FROM postona_ai.generation_claims_v2 WHERE id=$1",[liveClaim.id]);
+  assert.equal(beforeClaim[0][0],"claimed");
+  assert.equal((await maintenanceLane(db.maintenance)).errors,0);
+  assert.deepEqual(await query("SELECT outcome,attempt_token,lease_expires_at FROM postona_ai.daily_starts_v2 WHERE reservation_id=$1",[liveSend.items[0].reservationId]),beforeActive);
+  assert.deepEqual(await query("SELECT state,lease_expires_at FROM postona_ai.generation_claims_v2 WHERE id=$1",[liveClaim.id]),beforeClaim);
+} finally {releaseGeneration();releaseSend();}
+assert.deepEqual(await Promise.all([activeGeneration,activeSend]),[{processed:1,errors:0},{processed:1,errors:0}]);
+assert.deepEqual([generatedOnce,publishedOnce],[1,1]);
+assert.deepEqual(await query("SELECT state FROM postona_ai.generation_claims_v2 WHERE id=$1",[liveClaim.id]),[["saved"]]);
+assert.deepEqual(await query("SELECT outcome FROM postona_ai.daily_starts_v2 WHERE reservation_id=$1",[liveSend.items[0].reservationId]),[["sent_confirmed"]]);
+assert.deepEqual(await query("SELECT reservation_id FROM postona_ai.unconfirmed_posts_v2 WHERE outcome_code='SYNTHETIC_FUTURE' ORDER BY reservation_id"),futureEvidence);
+pass("maintenance overlaps active generation and send lanes without changing active leases or duplicating calls");
 console.log(JSON.stringify({state:"PASS",cases}));

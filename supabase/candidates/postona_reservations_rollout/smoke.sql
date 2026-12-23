@@ -1,7 +1,7 @@
 -- G3-51 (TEST ONLY, fake data): smoke of the rollout bundle right after `rollout.sh install`, in G4's PERSONAL world (rollout_test_run.sh,
 -- phase RS). Helpers are G3-48's g4_verdict/behavior.sql helpers (renamed g51). X connects through G4's REAL X SQL; the Threads binding /
--- custody rows are SYNTHETIC (labelled, G4's binding_row shape). U8 is in force (the bundle refuses to install without it), so Threads
--- create is refused. No provider is called anywhere.
+-- custody rows are SYNTHETIC (labelled, G4's binding_row shape). U8 is in force (the bundle refuses to install without it), and Threads
+-- create/cancel is eligible while the dispatcher release gate stays OFF. No provider is called anywhere.
 \set ON_ERROR_STOP 1
 set timezone = 'UTC';
 create schema g51;
@@ -146,10 +146,12 @@ select g51.check_('S3 bound check', 'OK|pinned', g51.as_role('postona_resv_worke
   g51.xpin('r2'), g51.id('r2'), (select lease_token from postona_x_resv.reservations where id = g51.id('r2')))));
 select g51.check_('S3 finish', 'published', g51.as_role('postona_resv_worker', null, format('select postona_x_resv.finish(%L, %L, ''published'', ''1851000'', null)',
   g51.id('r2'), (select lease_token from postona_x_resv.reservations where id = g51.id('r2')))));
--- S4 Threads: G4 verified, but U8 keeps the account publish-disabled -> create refused (the product state; the CHECK's owner decides)
+-- S4 Threads: G4 verified and U8 stays publish-disabled; reserve and cancel with the release gate OFF
 select g51.tconnect(5111, '00000051-0000-4000-8000-000000000001');
 select g51.check_('S4 Threads G4 verdict', 'true|VERIFIED', g51.tv(5111));
-select g51.check_('S4 Threads create (U8)', 'ERR:POSTONA_THREADS_RESV_PUBLISH_DISABLED', g51.tcreate(5111, 't1', 300));
+select g51.tcreate(5111, 't1', 300) as t1 \gset
+select g51.check_('S4 Threads create (U8)', 'ok', case when g51.id('t1') is not null then 'ok' else 'err' end);
+select g51.check_('S4 Threads cancel (U8)', 'cancelled', g51.as_role('postona_resv_api', 5111, format('select postona_threads_resv.cancel_reservation(%L)', g51.id('t1'))));
 -- S5 default deny: authenticated / anon reach nothing of G3's
 select g51.check_('S5 authenticated create', 'denied', case when g51.as_role('authenticated', 5101, format('select count(*)::text from postona_x_resv.list_reservations(%L)', g51.xacct(5101))) ~ '^ERR:permission denied for (function|schema|table|relation)' then 'denied' else 'reached' end);
 select g51.check_('S5 anon threads', 'denied', case when g51.as_role('anon', null, 'select count(*)::text from postona_threads_resv.reservations') ~ '^ERR:permission denied for (function|schema|table|relation)' then 'denied' else 'reached' end);

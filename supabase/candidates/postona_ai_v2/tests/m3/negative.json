@@ -1,0 +1,106 @@
+{
+  "N37_consent_instance": {
+    "design": "26 \u00a72.1",
+    "file": "postona_ai_v2/03_g5.sql",
+    "before": "    ELSIF v_consent.service_started_at IS DISTINCT FROM postona_ai.service_instance_v2(p_user) THEN v_reason:='CONSENT_REVOKED';\n",
+    "after": "",
+    "case": "consent_instance",
+    "expected": "old consent save refusal"
+  },
+  "N38_claimed_delete": {
+    "design": "26 \u00a72.2",
+    "file": "postona_ai_v2/10_m3a_service_end.sql",
+    "before": "  WHEN (OLD.status='claimed' AND OLD.ai_run_id IS NOT NULL) EXECUTE FUNCTION postona_ai.claimed_delete_guard_v2();",
+    "after": "  WHEN (false) EXECUTE FUNCTION postona_ai.claimed_delete_guard_v2();",
+    "case": "deletion_guards",
+    "expected": "x claimed delete refusal"
+  },
+  "N39_residual_guard": {
+    "design": "26 \u00a72.4",
+    "file": "postona_ai_v2/10_m3a_service_end.sql",
+    "before": "  IF postona_ai.service_end_remains_v2(OLD.user_id)<>0 THEN\n    RAISE EXCEPTION 'POSTONA_AI_DATA_REMAINS' USING ERRCODE='P0001';\n  END IF;",
+    "after": "  IF false THEN\n    RAISE EXCEPTION 'POSTONA_AI_DATA_REMAINS' USING ERRCODE='P0001';\n  END IF;",
+    "case": "erase_all",
+    "expected": "finish must refuse leftovers"
+  },
+  "N40_claim_slot_unique": {
+    "design": "29 \u00a7\u00a71\u20132 / 26 \u00a73",
+    "file": "postona_ai_v2/11_m3b_runtime.sql",
+    "before": "  UNIQUE(user_id,brand_id,slot_at),\n",
+    "after": "",
+    "case": "generation_unique",
+    "expected": "expected 23505 on duplicate user/brand/slot"
+  },
+  "N41_publish_fence": {
+    "design": "29 \u00a7\u00a71\u20132 / 26 \u00a73",
+    "file": "postona_ai_v2/11_m3b_runtime.sql",
+    "before": "  IF (v_stop->>'stopped')::boolean IS DISTINCT FROM false OR (v_stop->>'epochAll')::bigint IS DISTINCT FROM v_start.stop_epoch_all\n    OR (v_stop->>'epochProvider')::bigint IS DISTINCT FROM v_start.stop_epoch_provider THEN RETURN jsonb_build_object('code','STOPPED_AFTER_START'); END IF;",
+    "after": "  IF false THEN RETURN jsonb_build_object('code','STOPPED_AFTER_START'); END IF;",
+    "case": "publish_fence",
+    "expected": "publication forbidden after stop"
+  },
+  "N42_evidence_trigger": {
+    "design": "26a",
+    "file": "postona_ai_v2/10_m3a_service_end.sql",
+    "before": "WHEN (OLD.status='uncertain') EXECUTE FUNCTION postona_ai.unconfirmed_keep_v2('x');",
+    "after": "WHEN (false) EXECUTE FUNCTION postona_ai.unconfirmed_keep_v2('x');",
+    "case": "evidence_transactions",
+    "expected": "one evidence row"
+  },
+  "N43_raw_user": {
+    "design": "26a",
+    "file": "postona_ai_v2/10_m3a_service_end.sql",
+    "before": "public.social_mobile_account_deletion_subject(OLD.user_id)",
+    "after": "replace(OLD.user_id::text,'-','')||replace(OLD.user_id::text,'-','')",
+    "case": "evidence_transactions",
+    "expected": "subject pseudonym"
+  },
+  "N44_purge_early": {
+    "design": "26a",
+    "file": "postona_ai_v2/10_m3a_service_end.sql",
+    "before": "WHERE expires_at<=clock_timestamp() ORDER BY expires_at,reservation_id",
+    "after": "ORDER BY expires_at,reservation_id",
+    "case": "evidence_transactions",
+    "expected": "before expiry no purge"
+  },
+  "N45_reader_owner": {
+    "design": "29 \u00a7\u00a71\u20132 / 26 \u00a73",
+    "file": "postona_ai_v2/12_m4b_readers.sql",
+    "before": "  IF v_user IS NULL OR p_brand IS DISTINCT FROM 'u_'||substr(md5(v_user::text),1,24) THEN RETURN NULL; END IF;\n  IF postona_ai.brand_owner_v2(p_brand) IS DISTINCT FROM v_user THEN RETURN NULL; END IF;",
+    "after": "  IF v_user IS NULL THEN RETURN NULL; END IF;",
+    "case": "reader_owner",
+    "expected": "other brand overview denied"
+  },
+  "N46_stop_priority": {
+    "design": "29 \u00a7\u00a71\u20132 / 26 \u00a73",
+    "file": "postona_ai_v2/12_m4b_readers.sql",
+    "before": "      WHEN v_stop_all OR v_stopped THEN 'paused'",
+    "after": "      WHEN false THEN 'paused'",
+    "case": "overview_states",
+    "expected": "all STOP priority"
+  },
+  "N47_show_generating": {
+    "design": "29 \u00a7\u00a71\u20132 / 26 \u00a73",
+    "file": "postona_ai_v2/12_m4b_readers.sql",
+    "before": "      AND g.state IN ('saved','skipped','failed') AND i.value->>'provider' IN ('x','threads')\n      AND (g.state IN ('skipped','failed') OR i.value ? 'skip')",
+    "after": "      AND g.state IN ('claimed','saved','skipped','failed') AND i.value->>'provider' IN ('x','threads')\n      AND (g.state IN ('claimed','skipped','failed') OR i.value ? 'skip')",
+    "case": "reader_posts",
+    "expected": "generating hidden"
+  },
+  "N48_busy_failed": {
+    "design": "29 \u00a7\u00a71\u20132 / 26 \u00a73",
+    "file": "postona_ai_v2/11_m3b_runtime.sql",
+    "before": "    WHEN SQLSTATE 'P2212' OR lock_not_available OR deadlock_detected THEN\n      RETURN jsonb_build_object('code','BUSY');",
+    "after": "    WHEN SQLSTATE 'P2212' OR lock_not_available OR deadlock_detected THEN\n      UPDATE postona_ai.generation_claims_v2 SET state='failed',reason_code='GENERATION_SAVE_FAILED',finished_at=clock_timestamp() WHERE id=p_claim_id;\n      RETURN jsonb_build_object('code','GENERATION_SAVE_FAILED');",
+    "case": "generation_busy_retry",
+    "expected": "retryable state"
+  },
+  "N49_evidence_reader": {
+    "design": "37",
+    "file": "postona_ai_v2/13_m5_generation_context.sql",
+    "before": "REVOKE postona_ai_g5_owner FROM CURRENT_USER GRANTED BY CURRENT_USER;\nCOMMIT;",
+    "after": "REVOKE postona_ai_g5_owner FROM CURRENT_USER GRANTED BY CURRENT_USER;\nCREATE FUNCTION postona_ai.h3_mutant_read_evidence() RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$ SELECT coalesce(jsonb_agg(to_jsonb(e)),'[]') FROM postona_ai.unconfirmed_posts_v2 e $$;\nREVOKE ALL ON FUNCTION postona_ai.h3_mutant_read_evidence() FROM PUBLIC;\nCOMMIT;",
+    "case": "m5_evidence_access",
+    "expected": "only approved evidence access routines"
+  }
+}

@@ -99,11 +99,11 @@ Deno.test("H2 another person / account / brand: 404 on create; the receipt of an
   assert.equal((await req(null, { op: "receipt", socialAccountId: P(63).threads, clientRequestId: mine.id })).status, 401);
 });
 
-Deno.test("H3 fail-closed at create (nothing written): G4 not verified, switch OFF, entitlement ended, account deleting, unknown session", async () => {
+Deno.test("H3 fail-closed at create (nothing written): G4 not verified, connection failed, entitlement ended, account deleting, unknown session", async () => {
   const before = await rows();
   const cases: [number, string, string, string][] = [
     [64, "delete from t_threads.verified where social_account_id = $1", "insert into t_threads.verified values ($1)", "ACCOUNT_NOT_VERIFIED"],
-    [65, "update public.social_accounts set publish_enabled = false where id = $1", "update public.social_accounts set publish_enabled = true where id = $1", "PUBLISH_DISABLED"],
+    [65, "update public.social_accounts set connection_status = 'failed' where id = $1", "update public.social_accounts set connection_status = 'identity_verified' where id = $1", "ACCOUNT_NOT_VERIFIED"],
     [66, "update public.service_entitlements set status = 'ended', ended_at = now() where service_key = 'x_autopost' and user_id = (select user_id from t_ids.people where threads_account = $1)",
       "update public.service_entitlements set status = 'active', ended_at = null where service_key = 'x_autopost' and user_id = (select user_id from t_ids.people where threads_account = $1)", "SERVICE_NOT_ACTIVE"],
     [67, "update public.common_accounts set status = 'deleting' where user_id = (select user_id from t_ids.people where threads_account = $1)",
@@ -182,10 +182,10 @@ Deno.test("W2 TOCTOU in the container wait: without the hook (PR #337 today) a f
   assert.equal((await receipt(t, 72, after.id)).body.state, "failed");
 });
 
-Deno.test("W3 with the hook: credential rotated / switch OFF / second owner during the wait -> 0 publishes; refresh in progress -> handed back, published once later", async () => {
+Deno.test("W3 with the hook: credential rotated / connection failed / second owner during the wait -> 0 publishes; refresh in progress -> handed back, published once later", async () => {
   const cases: [number, string, () => Promise<unknown>, [string, string]][] = [
     [73, "rotation", () => owner("update public.threads_account_credential_custody set vault_secret_id = gen_random_uuid(), recorded_at = now() where social_account_id = $1", [P(73).threads]), ["failed", "CREDENTIAL_CHANGED"]],
-    [74, "switch OFF", () => owner("update public.social_accounts set publish_enabled = false where id = $1", [P(74).threads]), ["failed", "NOT_PUBLISHABLE_AT_SEND"]],
+    [74, "connection failed", () => owner("update public.social_accounts set connection_status = 'failed' where id = $1", [P(74).threads]), ["failed", "NOT_PUBLISHABLE_AT_SEND"]],
     [75, "second owner", () => owner("insert into public.brand_memberships (brand_id, user_id, role) values ($1, $2::uuid, 'owner')", [P(75).brand, P(99).user]), ["failed", "NOT_PUBLISHABLE_AT_SEND"]],
   ];
   for (const [n, label, change, expected] of cases) {
