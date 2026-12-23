@@ -381,12 +381,16 @@ test("single requested provider respects context and never fabricates the other"
   assert.equal(s.provider.calls.length, 1);
 });
 
-// Designs 35 §2.4 and 39 §2.1: one acceptance/rejection table exercised through the
+// Designs 35 §2.4, 39 §2.1 and 42 §1: one acceptance/rejection table exercised through the
 // actual generator, including normalization and Japanese punctuation.
 const urlCases = [
   ["1.AIを使う", true],
   ["2.TVを見る", true],
   ["3.App", true],
+  ["今日のメモ2.Appを試す", true],
+  ["Vol.2", true],
+  ["①AI", true],
+  ["今日は .AIの話", true],
   ["今日は休み.AIの話をします", true],
   ["１．ＡＩを使う", true],
   ["1.朝ごはん", true],
@@ -400,6 +404,20 @@ const urlCases = [
   ["ftp://example.net/file", false],
   ["www.example.org", false],
   ["mailto:someone@example.jp", false],
+  ["詳しくはexample.aiへ", false],
+  ["公式はfoo.ioです", false],
+  ["新しいmyapp.appを公開", false],
+  ["163.comを見る", false],
+  ["youtu.beの動画", false],
+  ["amzn.to/3x", false],
+  ["discord.ggに集合", false],
+  ["lin.ee/abc", false],
+  ["OK.AIの話", false],
+  ["café.ai", false],
+  ["пример.ai", false],
+  ["😀.ai", false],
+  ["日本語.link", true],
+  ["example.storeで購入", false],
   ["example.com", false],
   ["x.com", false],
   ["t.co/abc", false],
