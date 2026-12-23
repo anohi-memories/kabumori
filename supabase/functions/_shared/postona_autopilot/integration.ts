@@ -424,4 +424,60 @@ try {
   releaseAI();releaseProvider();
 }
 pass("actual refresh and generation overlap at save, first BUSY then both saved with one AI call");
+// Exercise CREDENTIAL_CHANGED_DURING_SAVE at its actual late L9 check.
+// In a disposable transaction only, a synthetic trigger modifies the
+// connection lineage immediately after a run is inserted. The save's
+// existing subtransaction must undo those writes on P2203.
+await expireTestRows(who);
+for (const changed of ["x","threads","both"] as const) {
+  const c=await additionalClaim(["x","threads"],false,who);
+  const session=await connect("postgres")();
+  const sql=(text:string,args:unknown[]=[])=>session.client.queryArray({text,args});
+  try {
+    await sql("BEGIN");
+    await sql(`CREATE FUNCTION pg_temp.m5_change_generation() RETURNS trigger
+      LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+      BEGIN
+        IF NEW.provider='x' AND TG_ARGV[0] IN ('x','both') THEN
+          UPDATE postona_g4_x_oauth.connections SET connection_epoch=connection_epoch+1 WHERE social_account_id=NEW.social_account_id;
+        ELSIF NEW.provider='threads' AND TG_ARGV[0] IN ('threads','both') THEN
+          UPDATE postona_threads_binding.bindings SET oauth_state_id=gen_random_uuid() WHERE social_account_id=NEW.social_account_id;
+        END IF;
+        RETURN NEW;
+      END $$`);
+    // 'changed' is selected exclusively from the three fixture constants.
+    await sql(`CREATE TRIGGER m5_synthetic_change AFTER INSERT ON postona_ai.runs_v2
+      FOR EACH ROW EXECUTE FUNCTION pg_temp.m5_change_generation('${changed}')`);
+    await sql("SET LOCAL ROLE postona_ai_daily_runner");
+    const save=async(final:boolean)=>(await sql("SELECT postona_ai.generation_save_v2($1,$2::jsonb,$3)",[c.id,JSON.stringify(c.bodies),final])).rows[0][0] as {code:string};
+    assert.equal((await save(false)).code,"BUSY");
+    const final=await save(true);
+    await sql("RESET ROLE");
+    const [state,items]=(await sql("SELECT state,items FROM postona_ai.generation_claims_v2 WHERE id=$1",[c.id])).rows[0];
+    const actual=(await sql("SELECT provider FROM postona_ai.runs_v2 WHERE id=ANY($1::uuid[]) ORDER BY provider",[c.items.map(i=>i.runId)])).rows;
+    if(changed==="both") {
+      assert.equal(final.code,"BUSY");
+      assert.equal(state,"claimed");
+      assert.deepEqual(items,c.items,"second refusal preserves original claim");
+      assert.deepEqual(actual,[]);
+      assert.equal(Number((await sql("SELECT count(*) FROM postona_ai.generation_receipts_v2 r JOIN postona_ai.generation_claims_v2 c ON (r.user_id,r.brand_id,r.slot_at)=(c.user_id,c.brand_id,c.slot_at) WHERE c.id=$1",[c.id])).rows[0][0]),0);
+    } else {
+      assert.equal(final.code,"ok");
+      assert.equal(state,"saved");
+      assert.deepEqual(actual,[[changed==="x"?"threads":"x"]]);
+      const skipped=(items as {provider:string;skip?:string;bodySha256?:string}[]).find(i=>i.provider===changed);
+      assert.equal(skipped?.skip,"CREDENTIAL_CHANGED_DURING_SAVE");
+      assert.match(skipped?.bodySha256??"",/^[0-9a-f]{64}$/);
+    }
+    // Replaying a saved claim must remain the same; the trigger is still
+    // installed and would corrupt a duplicate insert if it were attempted.
+    if(changed!=="both") {
+      await sql("SET LOCAL ROLE postona_ai_daily_runner");
+      assert.deepEqual(await save(true),final);
+      await sql("RESET ROLE");
+    }
+    await sql("ROLLBACK");
+  } finally { await session.release(); }
+  pass("late generation change "+changed+": final partial save or unchanged BUSY");
+}
 console.log(JSON.stringify({state:"PASS",cases}));
