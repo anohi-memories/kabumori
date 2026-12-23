@@ -11,3 +11,27 @@ Local integration uses the existing pinned W-G4R manifest and test fixtures, a n
     /usr/bin/python3 -B supabase/functions/_shared/postona_autopilot/run_local.py
 
 The 409 reason-code expectations are updated. A save uses the same bodies on BUSY, with two-second intervals, a 25-second maximum retry window and a final attempt. A provider-local skip retains the body digest and its reason, allowing conflict detection without storing the skipped text. The test suite includes real wall-clock deadline tests for adapters that ignore the abort signal.
+
+## M5 source candidates (design 31 v1.0)
+
+- Final save handles a single late credential-change refusal by excluding only
+  its returned provider. A second busy/change leaves the original claim claimed.
+- X sender follows the classification in `postona_reservations/x_publisher.ts`.
+  Threads follows accepted G4 source `59b5e2453bcc733ddfb218be40fb583bb7668694`
+  (PR #381; Issue #319 comment 6289771039). Its transport helpers are byte-identical
+  at the M5 base and that source (SHA256
+  `7affc7de69afd19488bd65fcba952073c98a00823807a3a5d178634f17ec1b7d`).
+  No newer revision of the send port was found in the local Git refs or the current
+  G4 successor issue. Only the transport helpers are reused; G4 credential wiring
+  is unaffected. The send lane supplies the DB publish check between stages.
+- The three new entries use independent handlers, POST and a constant-time digest
+  comparison of `x-postona-autopilot-worker-secret` with the server-side
+  `POSTONA_AUTOPILOT_WORKER_SECRET` (name only). Both static gates are false.
+  The shipped entries have no live connectors or transport factories. Enabled
+  test handlers accept injected mock dependencies, including TextGenerator.
+  Real factory construction requires both gates and an explicitly supplied
+  transport; there is no ambient network fallback.
+- Full local integration exercises late L9 credential change via a synthetic
+  trigger inside a rolled back transaction in the disposable DB. No production
+  or shared mutation, real provider credential, Cron, login provisioning or
+  deployment is part of M5.

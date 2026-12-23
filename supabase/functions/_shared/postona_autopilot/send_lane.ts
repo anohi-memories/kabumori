@@ -1,3 +1,4 @@
+import { ThreadsPreparationError } from "./threads_sender.ts";
 import {
   budget, type DbSession, failed, type LaneResult, normalizeOutcome, type Outcome,
   type ThreadsSender, unknownOutcome, type XSender,
@@ -58,8 +59,10 @@ export async function sendLane(
             outcome = normalizeOutcome(await time.run((signal) => threads.publish({ ...target, containerId }, signal), 5_000));
           }
         }
-      } catch {
-        outcome = publishing ? unknownOutcome() : failed("THREADS_PREPUBLISH_FAILED");
+      } catch (error) {
+        // The provider may report an already-published container before our own publish.
+        outcome = publishing || (error instanceof ThreadsPreparationError && error.code === "THREADS_CONTAINER_ALREADY_PUBLISHED")
+          ? unknownOutcome() : failed("THREADS_PREPUBLISH_FAILED");
       }
     }
     // Initial completion plus at most two repeats of the identical result.

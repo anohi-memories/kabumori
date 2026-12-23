@@ -82,6 +82,19 @@ export async function until<T>(ms: number, work: (signal: AbortSignal) => Promis
   }
 }
 
+// Bound even a transport that ignores AbortSignal without leaving a pending timer.
+export function abortable<T>(signal: AbortSignal, work: () => Promise<T>): Promise<T> {
+  if (signal.aborted) return Promise.reject(new Error("SEND_ABORTED"));
+  return new Promise((resolve, reject) => {
+    const abort = () => { signal.removeEventListener("abort", abort); reject(new Error("SEND_ABORTED")); };
+    signal.addEventListener("abort", abort, { once: true });
+    Promise.resolve().then(() => { signal.throwIfAborted(); return work(); }).then(
+      (value) => { signal.removeEventListener("abort", abort); resolve(value); },
+      () => { signal.removeEventListener("abort", abort); reject(new Error("SEND_RESULT_UNKNOWN")); },
+    );
+  });
+}
+
 export function budget(now: () => number) {
   // Monotonic wall time is a backstop if the supplied clock moves backwards.
   const deadline = now() + LANE_MS;
