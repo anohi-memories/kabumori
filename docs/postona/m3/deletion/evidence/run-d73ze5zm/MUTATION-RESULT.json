@@ -1,0 +1,7 @@
+{
+  "mutation": "N11",
+  "detected": true,
+  "expected_error": "start service gate",
+  "witness": "[{\"case\": \"service_gate\", \"status\": \"FAIL\", \"error\": \"start service gate: expected 'SERVICE_NOT_ACTIVE', got 'ok'\", \"error_type\": \"AssertionError\"}]",
+  "run_id": "run-d73ze5zm"
+}

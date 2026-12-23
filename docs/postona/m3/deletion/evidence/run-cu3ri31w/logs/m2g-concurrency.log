@@ -1,0 +1,12 @@
+Traceback (most recent call last):
+  File "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/tests/concurrency/m2g_cases.py", line 464, in <module>
+    test.run_case(args.cases)
+  File "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/tests/concurrency/m2g_cases.py", line 425, in run_case
+    getattr(self,name)(o)
+  File "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/tests/concurrency/m2g_cases.py", line 451, in <lambda>
+    setattr(RefreshTests,'reconnect_'+outcome,lambda self,o,k=outcome:self.reconnect_terminal(o,k))
+  File "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/tests/concurrency/m2g_cases.py", line 301, in reconnect_terminal
+    eq((final['status'],final['error'],final['account_error'],final['kind']),('idle',None,None,None),'replaced connection healthy')
+  File "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/tests/concurrency/run.py", line 37, in eq
+    raise AssertionError(f'{label}: expected {want!r}, got {got!r}')
+AssertionError: replaced connection healthy: expected ('idle', None, None, None), got ('reauth_required', 'X_REFRESH_INVALID_GRANT', 'X_REFRESH_INVALID_GRANT', None)

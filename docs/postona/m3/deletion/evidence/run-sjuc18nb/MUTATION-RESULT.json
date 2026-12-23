@@ -1,0 +1,7 @@
+{
+  "mutation": "N4",
+  "detected": true,
+  "expected_error": "server retry while in progress",
+  "witness": "[{\"case\": \"C8\", \"status\": \"FAIL\", \"error\": \"server retry while in progress: expected 'RETRY_NOT_ABORTED', got 'UNSAFE_RETRY_LOCK_WAIT'\", \"error_type\": \"AssertionError\"}]",
+  "run_id": "run-sjuc18nb"
+}

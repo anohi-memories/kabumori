@@ -79,6 +79,7 @@ SET LOCAL ROLE postona_ai_g5_owner;
 GRANT EXECUTE ON FUNCTION postona_ai.generate_save_v2(uuid,text,timestamptz,jsonb),postona_ai.generate_save_retry_v2(uuid,text,timestamptz,jsonb,xid8) TO postona_ai_daily_runner;
 RESET ROLE;
 REVOKE postona_ai_g5_owner FROM CURRENT_USER GRANTED BY CURRENT_USER;
+GRANT EXECUTE ON FUNCTION postona_ai.service_instance_v2(uuid) TO postona_ai_g5_owner;
 GRANT EXECUTE ON FUNCTION postona_ai.service_verdict_v2(uuid,text,text,bigint)
   TO postona_ai_g5_owner,postona_ai_g3_owner;
 GRANT USAGE ON SCHEMA postona_ai TO postona_resv_worker;

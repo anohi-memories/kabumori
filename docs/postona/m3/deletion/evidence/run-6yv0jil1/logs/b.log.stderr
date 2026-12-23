@@ -1,0 +1,7 @@
+ERROR:  canceling statement due to lock timeout
+CONTEXT:  while locking tuple (0,4) in relation "common_accounts"
+SQL statement "select *            from public.common_accounts where user_id = p_user_id for update"
+PL/pgSQL function private.account_lifecycle_lock(uuid,boolean,boolean) line 24 at SQL statement
+SQL function "lifecycle_lock_v2" statement 1
+PL/pgSQL function postona_ai.save_internal_v2(uuid,text,timestamp with time zone,jsonb,xid8) line 46 at assignment
+SQL function "generate_save_v2" statement 1

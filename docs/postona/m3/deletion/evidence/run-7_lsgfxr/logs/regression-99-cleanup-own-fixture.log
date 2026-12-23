@@ -1,0 +1,5 @@
+psql:/private/tmp/h4-m3a-work/runs/run-7_lsgfxr/regression-99-cleanup-own-fixture.sql:1: NOTICE:  drop cascades to 3 other objects
+DETAIL:  drop cascades to table t39.ids
+drop cascades to table t39.lv
+drop cascades to table t39.sp
+DROP SCHEMA

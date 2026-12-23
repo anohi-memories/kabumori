@@ -1,0 +1,222 @@
+BEGIN
+CREATE FUNCTION
+GRANT
+SET
+ fixture_login 
+---------------
+ 
+(1 row)
+
+INSERT 0 1
+                                                                      set_config                                                                       |              set_config              |  set_config   |              set_config              | set_config 
+-------------------------------------------------------------------------------------------------------------------------------------------------------+--------------------------------------+---------------+--------------------------------------+------------
+ {"sub": "00000000-0000-4000-8000-000000000081", "role": "authenticated", "session_id": "00000000-0000-4000-8000-000000000082", "is_anonymous": false} | 00000000-0000-4000-8000-000000000081 | authenticated | 00000000-0000-4000-8000-000000000082 | false
+(1 row)
+
+                                start_kabumori_service                                 
+---------------------------------------------------------------------------------------
+ {"status": "active", "service": "kabumori", "started": true, "shared_account": false}
+(1 row)
+
+                                start_x_autopost_service                                
+----------------------------------------------------------------------------------------
+ {"status": "active", "service": "x_autopost", "started": true, "shared_account": true}
+(1 row)
+
+ social_mobile_ensure_personal_workspace 
+-----------------------------------------
+ u_bf5cd1f9f0b56e149a7c48ee
+(1 row)
+
+INSERT 0 3
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+RESET
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-_hu80gpt/refusals.sql:28: NOTICE:  PASS X consent
+ eq 
+----
+ 
+(1 row)
+
+psql:/private/tmp/h4-m3a-work/runs/run-_hu80gpt/refusals.sql:29: NOTICE:  PASS Threads consent (publish_enabled=false)
+ eq 
+----
+ 
+(1 row)
+
+psql:/private/tmp/h4-m3a-work/runs/run-_hu80gpt/refusals.sql:30: NOTICE:  PASS X enable
+ eq 
+----
+ 
+(1 row)
+
+psql:/private/tmp/h4-m3a-work/runs/run-_hu80gpt/refusals.sql:31: NOTICE:  PASS Threads enable
+ eq 
+----
+ 
+(1 row)
+
+RESET
+INSERT 0 1
+Output format is unaligned.
+psql:/private/tmp/h4-m3a-work/runs/run-_hu80gpt/refusals.sql:35: NOTICE:  PASS fixture keeps the common login
+
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-_hu80gpt/refusals.sql:40: NOTICE:  PASS dual provider save
+
+RESET
+CREATE FUNCTION
+catalog:postona_ai.runs_v2 -> postona_ai.consents_v2/a
+catalog:postona_ai.runs_v2 -> postona_ai.generation_receipts_v2/a
+catalog:postona_threads_resv.reservations -> social_accounts/c
+catalog:postona_x_resv.reservations -> brands/c
+catalog:postona_x_resv.reservations -> postona_x_resv.batches/c
+catalog:postona_x_resv.reservations -> social_accounts/c
+catalog_inbound_v2:0
+CREATE FUNCTION
+CREATE FUNCTION
+psql:/private/tmp/h4-m3a-work/runs/run-_hu80gpt/refusals.sql:103: NOTICE:  PASS DELETION_NOT_IN_PROGRESS
+psql:/private/tmp/h4-m3a-work/runs/run-_hu80gpt/refusals.sql:103: NOTICE:  PASS DELETION_NOT_IN_PROGRESS leaves all user rows identical
+
+SAVEPOINT
+UPDATE 1
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-_hu80gpt/refusals.sql:108: NOTICE:  PASS inactive service cannot grant consent
+
+RESET
+psql:/private/tmp/h4-m3a-work/runs/run-_hu80gpt/refusals.sql:110: NOTICE:  PASS no data change on inactive grant
+
+ROLLBACK
+RELEASE
+SAVEPOINT
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-_hu80gpt/refusals.sql:115: NOTICE:  PASS claimed fixture
+
+psql:/private/tmp/h4-m3a-work/runs/run-_hu80gpt/refusals.sql:116: NOTICE:  PASS claimed X fixture
+
+RESET
+CREATE FUNCTION
+psql:/private/tmp/h4-m3a-work/runs/run-_hu80gpt/refusals.sql:125: NOTICE:  PASS claimed AI X protected
+
+psql:/private/tmp/h4-m3a-work/runs/run-_hu80gpt/refusals.sql:126: NOTICE:  PASS claimed X survives
+
+SET
+RESET
+psql:/private/tmp/h4-m3a-work/runs/run-_hu80gpt/refusals.sql:131: NOTICE:  PASS POSTONA_POST_IN_FLIGHT
+psql:/private/tmp/h4-m3a-work/runs/run-_hu80gpt/refusals.sql:131: NOTICE:  PASS POSTONA_POST_IN_FLIGHT leaves all user rows identical
+
+ROLLBACK
+RELEASE
+SAVEPOINT
+SET
+RESET
+psql:/private/tmp/h4-m3a-work/runs/run-_hu80gpt/refusals.sql:139: NOTICE:  PASS POSTONA_RESERVATIONS_REMAIN
+psql:/private/tmp/h4-m3a-work/runs/run-_hu80gpt/refusals.sql:139: NOTICE:  PASS POSTONA_RESERVATIONS_REMAIN leaves all user rows identical
+
+ROLLBACK
+RELEASE
+SAVEPOINT
+UPDATE 1
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-_hu80gpt/refusals.sql:145: NOTICE:  PASS refresh request created
+
+RESET
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-_hu80gpt/refusals.sql:148: NOTICE:  PASS refresh operation started
+
+RESET
+DELETE 1
+DELETE 1
+SET
+RESET
+psql:/private/tmp/h4-m3a-work/runs/run-_hu80gpt/refusals.sql:157: NOTICE:  PASS CREDENTIAL_REFRESH_IN_PROGRESS
+psql:/private/tmp/h4-m3a-work/runs/run-_hu80gpt/refusals.sql:157: NOTICE:  PASS CREDENTIAL_REFRESH_IN_PROGRESS leaves all user rows identical
+
+SAVEPOINT
+DELETE 1
+psql:/private/tmp/h4-m3a-work/runs/run-_hu80gpt/refusals.sql:160: NOTICE:  PASS CREDENTIAL_REFRESH_IN_PROGRESS
+psql:/private/tmp/h4-m3a-work/runs/run-_hu80gpt/refusals.sql:160: NOTICE:  PASS CREDENTIAL_REFRESH_IN_PROGRESS leaves all user rows identical
+
+UPDATE 1
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-_hu80gpt/refusals.sql:163: NOTICE:  PASS expired orphan refresh erased
+
+RESET
+psql:/private/tmp/h4-m3a-work/runs/run-_hu80gpt/refusals.sql:165: NOTICE:  PASS orphan refresh data erased
+
+ROLLBACK
+RELEASE
+UPDATE 1
+UPDATE 1
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-_hu80gpt/refusals.sql:170: NOTICE:  PASS expired refresh erased
+
+RESET
+psql:/private/tmp/h4-m3a-work/runs/run-_hu80gpt/refusals.sql:172: NOTICE:  PASS actual sweep resolved expired lease
+
+psql:/private/tmp/h4-m3a-work/runs/run-_hu80gpt/refusals.sql:173: NOTICE:  PASS expired refresh leaves no v2 rows
+
+ROLLBACK
+RELEASE
+SAVEPOINT
+DELETE 1
+DELETE 1
+SET
+RESET
+CREATE FUNCTION
+CREATE TRIGGER
+psql:/private/tmp/h4-m3a-work/runs/run-_hu80gpt/refusals.sql:185: NOTICE:  PASS POSTONA_AI_DATA_REMAINS
+psql:/private/tmp/h4-m3a-work/runs/run-_hu80gpt/refusals.sql:185: NOTICE:  PASS POSTONA_AI_DATA_REMAINS leaves all user rows identical
+
+ROLLBACK
+RELEASE
+SAVEPOINT
+DELETE 1
+DELETE 1
+SET
+RESET
+CREATE FUNCTION
+CREATE TRIGGER
+UPDATE 1
+psql:/private/tmp/h4-m3a-work/runs/run-_hu80gpt/refusals.sql:200: NOTICE:  PASS DELETION_NOT_IN_PROGRESS
+psql:/private/tmp/h4-m3a-work/runs/run-_hu80gpt/refusals.sql:200: NOTICE:  PASS DELETION_NOT_IN_PROGRESS leaves all user rows identical
+
+ROLLBACK
+RELEASE
+SAVEPOINT
+DELETE 1
+DELETE 1
+CREATE TABLE
+ALTER TABLE
+INSERT 0 2
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-_hu80gpt/refusals.sql:212: NOTICE:  PASS optional claim erased
+
+RESET
+psql:/private/tmp/h4-m3a-work/runs/run-_hu80gpt/refusals.sql:214: NOTICE:  PASS own claims zero
+
+psql:/private/tmp/h4-m3a-work/runs/run-_hu80gpt/refusals.sql:215: NOTICE:  PASS other user claims preserved
+
+ROLLBACK
+RELEASE
+SAVEPOINT
+SET
+
+INSERT 0 1
+{"sub": "00000000-0000-4000-8000-00000000cc01", "role": "authenticated", "session_id": "00000000-0000-4000-8000-00000000cc02", "is_anonymous": false}|00000000-0000-4000-8000-00000000cc01|authenticated|00000000-0000-4000-8000-00000000cc02|false
+{"status": "active", "service": "kabumori", "started": true, "shared_account": false}
+RESET
+DELETE 1
+psql:/private/tmp/h4-m3a-work/runs/run-_hu80gpt/refusals.sql:229: NOTICE:  PASS Kabumori-only auth deletion unaffected
+
+ROLLBACK
+RELEASE
+ROLLBACK

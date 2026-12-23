@@ -1,0 +1,7 @@
+{
+  "mutation": "N14",
+  "detected": true,
+  "expected_error": "quota moved to today",
+  "witness": "[{\"case\": \"manual_retry_day\", \"status\": \"FAIL\", \"error\": \"quota moved to today: expected '2026-12-23', got '2026-12-22'\", \"error_type\": \"AssertionError\"}]",
+  "run_id": "run-icnonw3e"
+}

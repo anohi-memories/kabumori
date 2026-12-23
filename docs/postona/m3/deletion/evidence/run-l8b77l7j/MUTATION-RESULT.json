@@ -1,0 +1,7 @@
+{
+  "mutation": "N30",
+  "detected": true,
+  "expected_error": "x_refresh_begin_v2: execute expected",
+  "witness": "[\"x_refresh_begin_v2: execute expected=['postona_x_refresh_runner'] actual=['postona_resv_worker', 'postona_x_refresh_runner']\", \"x_refresh_begin_v2: direct EXECUTE grants [['postona_x_refresh_runner', False], ['postona_resv_worker', False]]\", \"unexpected refresh credential EXECUTE: ['postona_resv_worker']\"]",
+  "run_id": "run-l8b77l7j"
+}

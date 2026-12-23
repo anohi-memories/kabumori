@@ -1,0 +1,7 @@
+BEGIN
+SET
+SET
+DO
+LOCK TABLE
+psql:/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/down/10_m3a_service_end_down.sql:24: ERROR:  POSTONA_UNCONFIRMED_EVIDENCE_PRESENT
+CONTEXT:  PL/pgSQL function inline_code_block line 4 at RAISE

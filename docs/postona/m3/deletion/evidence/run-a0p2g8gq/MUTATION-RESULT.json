@@ -1,0 +1,7 @@
+{
+  "mutation": "N1",
+  "detected": true,
+  "expected_error": "start: expected 'STOPPED', got 'ok'",
+  "witness": "[{\"case\": \"C1\", \"status\": \"FAIL\", \"error\": \"start: expected 'STOPPED', got 'ok'\", \"error_type\": \"AssertionError\"}]",
+  "run_id": "run-a0p2g8gq"
+}

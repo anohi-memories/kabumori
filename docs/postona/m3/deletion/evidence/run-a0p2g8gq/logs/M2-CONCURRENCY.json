@@ -1,0 +1,8 @@
+[
+  {
+    "case": "C1",
+    "status": "FAIL",
+    "error": "start: expected 'STOPPED', got 'ok'",
+    "error_type": "AssertionError"
+  }
+]

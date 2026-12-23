@@ -1,0 +1,68 @@
+You are now connected to database "postgres" as user "postgres".
+BEGIN
+CREATE FUNCTION
+SET
+ fixture_user_with_workspace 
+-----------------------------
+ u_918eb03c359174b5fe037d10
+(1 row)
+
+ fixture_login 
+---------------
+ 
+(1 row)
+
+INSERT 0 1
+                                                                      set_config                                                                       
+-------------------------------------------------------------------------------------------------------------------------------------------------------
+ {"sub": "00000000-0000-4000-8000-00000000f203", "role": "authenticated", "session_id": "00000000-0000-4000-8000-00000000f213", "is_anonymous": false}
+(1 row)
+
+RESET
+SET
+ assert_code 
+-------------
+ 
+(1 row)
+
+RESET
+SET
+UPDATE 1
+RESET
+SET
+ assert_code 
+-------------
+ 
+(1 row)
+
+ assert_code 
+-------------
+ 
+(1 row)
+
+RESET
+INSERT 0 1
+SET
+ assert_code 
+-------------
+ 
+(1 row)
+
+ assert_code 
+-------------
+ 
+(1 row)
+
+ assert_code 
+-------------
+ 
+(1 row)
+
+RESET
+DO
+ROLLBACK
+      ?column?       
+---------------------
+ M2_SAVE_ATOMIC_PASS
+(1 row)
+

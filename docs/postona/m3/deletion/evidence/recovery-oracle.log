@@ -1,0 +1,10 @@
+test_aborted_once (__main__.RecoveryTest) ... ok
+test_committed (__main__.RecoveryTest) ... ok
+test_in_progress (__main__.RecoveryTest) ... ok
+test_n4_mutant_detected (__main__.RecoveryTest) ... ok
+test_unknown (__main__.RecoveryTest) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.000s
+
+OK

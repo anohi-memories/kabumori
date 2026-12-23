@@ -1,0 +1,144 @@
+SET
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE SCHEMA
+CREATE TABLE
+CREATE FUNCTION
+CREATE FUNCTION
+ fixture_user_with_workspace | fixture_login 
+-----------------------------+---------------
+ u_52a7e5c27777637c0d6a1095  | 
+ u_45d79aeb0d1a5125c6e18017  | 
+(2 rows)
+
+INSERT 0 2
+ expect 
+--------
+ 
+ 
+(2 rows)
+
+UPDATE 2
+UPDATE 2
+ expect 
+--------
+ 
+ 
+(2 rows)
+
+ ?column? 
+----------
+ t
+ t
+ t
+ t
+ t
+ t
+ t
+ t
+(8 rows)
+
+ ?column? 
+----------
+ t
+(1 row)
+
+CREATE FUNCTION
+ expect 
+--------
+ 
+(1 row)
+
+ make_due 
+----------
+ 
+ 
+ 
+(3 rows)
+
+ expect 
+--------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+UPDATE 1
+ ?column? 
+----------
+ t
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+UPDATE 1
+ expect 
+--------
+ 
+(1 row)
+
+UPDATE 1
+ make_due 
+----------
+ 
+(1 row)
+
+UPDATE 1
+ claim 
+-------
+ 
+(1 row)
+
+ make_due 
+----------
+ 
+ 
+(2 rows)
+
+UPDATE 1
+ expect 
+--------
+ 
+(1 row)
+
+UPDATE 1
+UPDATE 1
+ expect 
+--------
+ 
+(1 row)
+
+        ?column?         
+-------------------------
+ G3_LIVE_ROWS_SETUP_PASS
+(1 row)
+

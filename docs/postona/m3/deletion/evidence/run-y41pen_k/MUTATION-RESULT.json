@@ -1,0 +1,7 @@
+{
+  "mutation": "N36",
+  "detected": true,
+  "expected_error": "replaced connection healthy",
+  "witness": "[{\"case\": \"reconnect_commit\", \"status\": \"FAIL\", \"error_type\": \"AssertionError\", \"error\": \"replaced connection healthy: expected ('idle', None, None, None), got ('uncertain', 'X_REFRESH_ACCOUNT_CHANGED', 'X_REFRESH_ACCOUNT_CHANGED', None)\", \"deadlocks_before\": \"0\", \"deadlocks_after\": \"0\"}]",
+  "run_id": "run-y41pen_k"
+}

@@ -1,0 +1,8 @@
+[
+  {
+    "case": "C10",
+    "status": "FAIL",
+    "error": "consent unexpected code SERVICE_NOT_ACTIVE",
+    "error_type": "AssertionError"
+  }
+]
