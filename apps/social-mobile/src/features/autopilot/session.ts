@@ -6,6 +6,7 @@ import {
   type PostsResult,
   type Provider,
   type Settings,
+  slotTimesPreview,
   type StopScope,
 } from './wire.ts';
 import type { AutopilotPort } from './port.ts';
@@ -31,10 +32,13 @@ export function resultFeedback(result: StartResult): string | null {
     case 'read_failed':
       return '状態を確認できませんでした。読み直してください。';
     case 'enable_failed':
-      return `設定と同意は保存されました。オンにできませんでした。${reasonLabel(result.code)}`;
+      return `設定と同意は保存されました。オンにできませんでした。${reasonLabel(result.code)}${
+        result.overview === null ? ' 状態を確認できませんでした。' : ''
+      }`;
     case 'save_failed':
     case 'write_failed':
-      return reasonLabel(result.code);
+      return reasonLabel(result.code) +
+        (result.overview === null ? ' 状態を確認できませんでした。' : '');
   }
 }
 
@@ -60,6 +64,7 @@ export function useAutopilotSession(
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const busyRef = useRef(false);
+  const draftEdited = useRef(false);
   const alive = useRef(true);
   useEffect(() => {
     alive.current = true;
@@ -78,19 +83,22 @@ export function useAutopilotSession(
       if (alive.current) setBusy(false);
     }
   }
-  function applyOverview(next: Overview | null) {
+  function applyOverview(next: Overview | null, preserveDraft = false) {
     if (!alive.current) return;
     setOverview(next);
-    setDraft(draftFor(next, provider, initial));
+    if (!preserveDraft) {
+      setDraft(draftFor(next, provider, initial));
+      draftEdited.current = false;
+    }
     setAgreed(false);
   }
   async function refresh() {
     await guarded(async () => {
       try {
-        applyOverview(await port.readOverview());
+        applyOverview(await port.readOverview(), draftEdited.current);
         setFeedback(null);
       } catch {
-        applyOverview(null);
+        applyOverview(null, true);
         setFeedback('状態を確認できませんでした。');
       }
     });
@@ -118,8 +126,9 @@ export function useAutopilotSession(
     };
   }, [page, overview, port]);
   function chooseProvider(next: Provider) {
-    if (busyRef.current) return;
+    if (busyRef.current || next === provider) return;
     setProvider(next);
+    draftEdited.current = false;
     setDraft(draftFor(overview, next, initial));
     setAgreed(false);
     setFeedback(null);
@@ -132,11 +141,15 @@ export function useAutopilotSession(
   function updateDraft(next: Settings) {
     if (busyRef.current) return;
     setDraft(next);
+    draftEdited.current = true;
     setAgreed(false);
     setFeedback(null);
   }
-  function finish(result: StartResult) {
-    applyOverview(result.overview);
+  function finish(result: StartResult, savedSettings = false) {
+    if (!alive.current) return;
+    const preserveDraft = result.kind !== 'read_back' || !savedSettings;
+    if (result.kind !== 'read_back') draftEdited.current = true;
+    applyOverview(result.overview, preserveDraft);
     setFeedback(resultFeedback(result));
   }
   async function start() {
@@ -154,6 +167,7 @@ export function useAutopilotSession(
           expectedSettingsVersion: selected.settingsVersion,
           termsVersion: overview.terms.version,
         }, selected.state === 'running'),
+        true,
       )
     );
   }
@@ -170,9 +184,7 @@ export function useAutopilotSession(
   function consent() {
     if (!busyRef.current && overview) setAgreed((value) => !value);
   }
-  const selected = overview?.providers.find((row) => row.provider === provider);
-  const sameWindow = selected?.settings?.start === draft.start &&
-    selected?.settings?.end === draft.end && selected?.settings?.perDay === draft.perDay;
+
   return {
     overview,
     posts,
@@ -182,7 +194,7 @@ export function useAutopilotSession(
     agreed,
     busy,
     feedback,
-    slotTimes: sameWindow ? selected?.slotTimes ?? [] : [],
+    slotTimes: slotTimesPreview(draft.perDay, draft.start, draft.end) ?? [],
     chooseProvider,
     navigate,
     updateDraft,

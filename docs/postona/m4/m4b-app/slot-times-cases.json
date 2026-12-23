@@ -1,0 +1,587 @@
+{
+  "source": "26-M3-M4-design.md §3.1 / 31-M4-integration-and-M5-adapters.md §2.3",
+  "formula": "n=1: start; n>=2: start+floor((end-start)*i/(n-1)) minutes; invalid or interval <30 => null; same-day JST. n=1 and start=end is interpreted as non-wrapping. Compare with the real slot_times_v2 in the next integration task.",
+  "cases": [
+    {
+      "case": "09:00-21:00-1",
+      "frequency": {
+        "perDay": 1
+      },
+      "posting_window": {
+        "start": "09:00",
+        "end": "21:00"
+      },
+      "expected": [
+        "09:00"
+      ]
+    },
+    {
+      "case": "09:00-21:00-2",
+      "frequency": {
+        "perDay": 2
+      },
+      "posting_window": {
+        "start": "09:00",
+        "end": "21:00"
+      },
+      "expected": [
+        "09:00",
+        "21:00"
+      ]
+    },
+    {
+      "case": "09:00-21:00-3",
+      "frequency": {
+        "perDay": 3
+      },
+      "posting_window": {
+        "start": "09:00",
+        "end": "21:00"
+      },
+      "expected": [
+        "09:00",
+        "15:00",
+        "21:00"
+      ]
+    },
+    {
+      "case": "09:00-21:00-4",
+      "frequency": {
+        "perDay": 4
+      },
+      "posting_window": {
+        "start": "09:00",
+        "end": "21:00"
+      },
+      "expected": [
+        "09:00",
+        "13:00",
+        "17:00",
+        "21:00"
+      ]
+    },
+    {
+      "case": "09:00-21:00-5",
+      "frequency": {
+        "perDay": 5
+      },
+      "posting_window": {
+        "start": "09:00",
+        "end": "21:00"
+      },
+      "expected": [
+        "09:00",
+        "12:00",
+        "15:00",
+        "18:00",
+        "21:00"
+      ]
+    },
+    {
+      "case": "10:01-11:23-1",
+      "frequency": {
+        "perDay": 1
+      },
+      "posting_window": {
+        "start": "10:01",
+        "end": "11:23"
+      },
+      "expected": [
+        "10:01"
+      ]
+    },
+    {
+      "case": "10:01-11:23-2",
+      "frequency": {
+        "perDay": 2
+      },
+      "posting_window": {
+        "start": "10:01",
+        "end": "11:23"
+      },
+      "expected": [
+        "10:01",
+        "11:23"
+      ]
+    },
+    {
+      "case": "10:01-11:23-3",
+      "frequency": {
+        "perDay": 3
+      },
+      "posting_window": {
+        "start": "10:01",
+        "end": "11:23"
+      },
+      "expected": [
+        "10:01",
+        "10:42",
+        "11:23"
+      ]
+    },
+    {
+      "case": "10:01-11:23-4",
+      "frequency": {
+        "perDay": 4
+      },
+      "posting_window": {
+        "start": "10:01",
+        "end": "11:23"
+      },
+      "expected": null
+    },
+    {
+      "case": "10:01-11:23-5",
+      "frequency": {
+        "perDay": 5
+      },
+      "posting_window": {
+        "start": "10:01",
+        "end": "11:23"
+      },
+      "expected": null
+    },
+    {
+      "case": "08:01-12:24-1",
+      "frequency": {
+        "perDay": 1
+      },
+      "posting_window": {
+        "start": "08:01",
+        "end": "12:24"
+      },
+      "expected": [
+        "08:01"
+      ]
+    },
+    {
+      "case": "08:01-12:24-2",
+      "frequency": {
+        "perDay": 2
+      },
+      "posting_window": {
+        "start": "08:01",
+        "end": "12:24"
+      },
+      "expected": [
+        "08:01",
+        "12:24"
+      ]
+    },
+    {
+      "case": "08:01-12:24-3",
+      "frequency": {
+        "perDay": 3
+      },
+      "posting_window": {
+        "start": "08:01",
+        "end": "12:24"
+      },
+      "expected": [
+        "08:01",
+        "10:12",
+        "12:24"
+      ]
+    },
+    {
+      "case": "08:01-12:24-4",
+      "frequency": {
+        "perDay": 4
+      },
+      "posting_window": {
+        "start": "08:01",
+        "end": "12:24"
+      },
+      "expected": [
+        "08:01",
+        "09:28",
+        "10:56",
+        "12:24"
+      ]
+    },
+    {
+      "case": "08:01-12:24-5",
+      "frequency": {
+        "perDay": 5
+      },
+      "posting_window": {
+        "start": "08:01",
+        "end": "12:24"
+      },
+      "expected": [
+        "08:01",
+        "09:06",
+        "10:12",
+        "11:18",
+        "12:24"
+      ]
+    },
+    {
+      "case": "00:00-23:59-1",
+      "frequency": {
+        "perDay": 1
+      },
+      "posting_window": {
+        "start": "00:00",
+        "end": "23:59"
+      },
+      "expected": [
+        "00:00"
+      ]
+    },
+    {
+      "case": "00:00-23:59-2",
+      "frequency": {
+        "perDay": 2
+      },
+      "posting_window": {
+        "start": "00:00",
+        "end": "23:59"
+      },
+      "expected": [
+        "00:00",
+        "23:59"
+      ]
+    },
+    {
+      "case": "00:00-23:59-3",
+      "frequency": {
+        "perDay": 3
+      },
+      "posting_window": {
+        "start": "00:00",
+        "end": "23:59"
+      },
+      "expected": [
+        "00:00",
+        "11:59",
+        "23:59"
+      ]
+    },
+    {
+      "case": "00:00-23:59-4",
+      "frequency": {
+        "perDay": 4
+      },
+      "posting_window": {
+        "start": "00:00",
+        "end": "23:59"
+      },
+      "expected": [
+        "00:00",
+        "07:59",
+        "15:59",
+        "23:59"
+      ]
+    },
+    {
+      "case": "00:00-23:59-5",
+      "frequency": {
+        "perDay": 5
+      },
+      "posting_window": {
+        "start": "00:00",
+        "end": "23:59"
+      },
+      "expected": [
+        "00:00",
+        "05:59",
+        "11:59",
+        "17:59",
+        "23:59"
+      ]
+    },
+    {
+      "case": "12:00-14:00-1",
+      "frequency": {
+        "perDay": 1
+      },
+      "posting_window": {
+        "start": "12:00",
+        "end": "14:00"
+      },
+      "expected": [
+        "12:00"
+      ]
+    },
+    {
+      "case": "12:00-14:00-2",
+      "frequency": {
+        "perDay": 2
+      },
+      "posting_window": {
+        "start": "12:00",
+        "end": "14:00"
+      },
+      "expected": [
+        "12:00",
+        "14:00"
+      ]
+    },
+    {
+      "case": "12:00-14:00-3",
+      "frequency": {
+        "perDay": 3
+      },
+      "posting_window": {
+        "start": "12:00",
+        "end": "14:00"
+      },
+      "expected": [
+        "12:00",
+        "13:00",
+        "14:00"
+      ]
+    },
+    {
+      "case": "12:00-14:00-4",
+      "frequency": {
+        "perDay": 4
+      },
+      "posting_window": {
+        "start": "12:00",
+        "end": "14:00"
+      },
+      "expected": [
+        "12:00",
+        "12:40",
+        "13:20",
+        "14:00"
+      ]
+    },
+    {
+      "case": "12:00-14:00-5",
+      "frequency": {
+        "perDay": 5
+      },
+      "posting_window": {
+        "start": "12:00",
+        "end": "14:00"
+      },
+      "expected": [
+        "12:00",
+        "12:30",
+        "13:00",
+        "13:30",
+        "14:00"
+      ]
+    },
+    {
+      "case": "12:00-13:59-1",
+      "frequency": {
+        "perDay": 1
+      },
+      "posting_window": {
+        "start": "12:00",
+        "end": "13:59"
+      },
+      "expected": [
+        "12:00"
+      ]
+    },
+    {
+      "case": "12:00-13:59-2",
+      "frequency": {
+        "perDay": 2
+      },
+      "posting_window": {
+        "start": "12:00",
+        "end": "13:59"
+      },
+      "expected": [
+        "12:00",
+        "13:59"
+      ]
+    },
+    {
+      "case": "12:00-13:59-3",
+      "frequency": {
+        "perDay": 3
+      },
+      "posting_window": {
+        "start": "12:00",
+        "end": "13:59"
+      },
+      "expected": [
+        "12:00",
+        "12:59",
+        "13:59"
+      ]
+    },
+    {
+      "case": "12:00-13:59-4",
+      "frequency": {
+        "perDay": 4
+      },
+      "posting_window": {
+        "start": "12:00",
+        "end": "13:59"
+      },
+      "expected": [
+        "12:00",
+        "12:39",
+        "13:19",
+        "13:59"
+      ]
+    },
+    {
+      "case": "12:00-13:59-5",
+      "frequency": {
+        "perDay": 5
+      },
+      "posting_window": {
+        "start": "12:00",
+        "end": "13:59"
+      },
+      "expected": null
+    },
+    {
+      "case": "boundary-31",
+      "frequency": {
+        "perDay": 1
+      },
+      "posting_window": {
+        "start": "09:00",
+        "end": "09:00"
+      },
+      "expected": [
+        "09:00"
+      ]
+    },
+    {
+      "case": "boundary-32",
+      "frequency": {
+        "perDay": 2
+      },
+      "posting_window": {
+        "start": "09:00",
+        "end": "09:30"
+      },
+      "expected": [
+        "09:00",
+        "09:30"
+      ]
+    },
+    {
+      "case": "boundary-33",
+      "frequency": {
+        "perDay": 2
+      },
+      "posting_window": {
+        "start": "09:00",
+        "end": "09:29"
+      },
+      "expected": null
+    },
+    {
+      "case": "boundary-34",
+      "frequency": {
+        "perDay": 1
+      },
+      "posting_window": {
+        "start": "22:00",
+        "end": "01:00"
+      },
+      "expected": null
+    },
+    {
+      "case": "boundary-35",
+      "frequency": {
+        "perDay": 3
+      },
+      "posting_window": {
+        "start": "23:00",
+        "end": "01:00"
+      },
+      "expected": null
+    },
+    {
+      "case": "boundary-36",
+      "frequency": {
+        "perDay": 0
+      },
+      "posting_window": {
+        "start": "09:00",
+        "end": "21:00"
+      },
+      "expected": null
+    },
+    {
+      "case": "boundary-37",
+      "frequency": {
+        "perDay": 6
+      },
+      "posting_window": {
+        "start": "09:00",
+        "end": "21:00"
+      },
+      "expected": null
+    },
+    {
+      "case": "boundary-38",
+      "frequency": {
+        "perDay": 2.5
+      },
+      "posting_window": {
+        "start": "09:00",
+        "end": "21:00"
+      },
+      "expected": null
+    },
+    {
+      "case": "boundary-39",
+      "frequency": {
+        "perDay": "3"
+      },
+      "posting_window": {
+        "start": "09:00",
+        "end": "21:00"
+      },
+      "expected": null
+    },
+    {
+      "case": "boundary-40",
+      "frequency": {
+        "perDay": null
+      },
+      "posting_window": {
+        "start": "09:00",
+        "end": "21:00"
+      },
+      "expected": null
+    },
+    {
+      "case": "boundary-41",
+      "frequency": {
+        "perDay": 3
+      },
+      "posting_window": {
+        "start": "9:00",
+        "end": "21:00"
+      },
+      "expected": null
+    },
+    {
+      "case": "boundary-42",
+      "frequency": {
+        "perDay": 3
+      },
+      "posting_window": {
+        "start": "09:00",
+        "end": "24:00"
+      },
+      "expected": null
+    },
+    {
+      "case": "boundary-43",
+      "frequency": {
+        "perDay": 3
+      },
+      "posting_window": {
+        "start": null,
+        "end": "21:00"
+      },
+      "expected": null
+    }
+  ]
+}

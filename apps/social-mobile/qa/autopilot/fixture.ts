@@ -1,5 +1,5 @@
 import type { Overview, Post, Provider, ProviderOverview, Settings, PostsResult } from '../../src/features/autopilot/contract.ts';
-import { isValidRange } from '../../src/features/autopilot/wire.ts';
+import { isValidRange, slotTimesPreview } from '../../src/features/autopilot/wire.ts';
 import type { StartInput, AutopilotPort, MutationResult } from '../../src/features/autopilot/port.ts';
 
 export const QA_TERMS = Object.freeze({
@@ -21,11 +21,9 @@ export const initialSettings: Settings = {
   perDay: 3, start: '09:00', end: '21:00',
 };
 
-// Fixed samples of the server slot_times_v2 output, not a second scheduler.
+// Same approved minute formula as the editable preview; does not schedule posts.
 export function sampleSlotTimes(settings: Settings): string[] {
-  const window = windows.find(({ start, end }) => start === settings.start && end === settings.end);
-  return window && Number.isInteger(settings.perDay) && settings.perDay >= 1 && settings.perDay <= 5
-    ? [...window.slots[settings.perDay - 1]] : [];
+  return slotTimesPreview(settings.perDay,settings.start,settings.end)??[];
 }
 
 const date = '2026-12-23';
@@ -122,8 +120,8 @@ export class AutopilotFixture implements AutopilotPort {
 
   async readPosts(from: string, to: string):Promise<PostsResult> {
     if(this.scenario==='unknown'||!isValidRange(from,to)) throw new Error('simulated read failure');
-    return {posts:samplePosts.filter(r=>Date.parse(r.at)>=Date.parse(from)&&Date.parse(r.at)<Date.parse(to))
-      .sort((a,b)=>Date.parse(b.at)-Date.parse(a.at)).map(r=>({...r})),truncated:false};
+    return {posts:samplePosts.filter(r=>r.at!==null&&Date.parse(r.at)>=Date.parse(from)&&Date.parse(r.at)<Date.parse(to))
+      .sort((a,b)=>Date.parse(b.at??'')-Date.parse(a.at??'')).map(r=>({...r})),truncated:false};
   }
 
   async setStopped(scope: StopScope, stopped: boolean): Promise<MutationResult> {

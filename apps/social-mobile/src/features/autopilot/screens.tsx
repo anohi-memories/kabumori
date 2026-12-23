@@ -43,9 +43,9 @@ function Choice({ label, selected, onPress }: { label: string; selected: boolean
   </Pressable>;
 }
 
-function ProviderMark({ provider }: { provider: Provider }) {
+function ProviderMark({ provider }: { provider: Provider | null }) {
   return <View style={[styles.mark, provider === 'threads' && styles.markThreads]}>
-    <Text style={styles.markText}>{provider === 'x' ? 'X' : '@'}</Text>
+    <Text style={styles.markText}>{provider === null ? '?' : provider === 'x' ? 'X' : '@'}</Text>
   </View>;
 }
 
@@ -140,10 +140,14 @@ export function AutopilotSettings({
       <Text style={styles.label}>1日の回数</Text>
       <View style={styles.choices}>{[1, 2, 3, 4, 5].map((perDay) => <Choice key={perDay} label={`${perDay}回`} selected={draft.perDay === perDay} onPress={() => onDraft({ ...draft, perDay })} />)}</View>
       <Text style={styles.label}>投稿時間帯</Text>
-      <View style={styles.choices}>{windowOptions.map(({ start, end }) => <Choice key={start} label={`${start}〜${end}`} selected={draft.start === start && draft.end === end} onPress={() => onDraft({ ...draft, start, end })} />)}</View>
+      <View style={styles.choices}>{windowOptions.map(({ start, end }) => <Choice key={`${start}-${end}`} label={`${start}〜${end}`} selected={draft.start === start && draft.end === end} onPress={() => onDraft({ ...draft, start, end })} />)}</View>
+      <View style={styles.row}>
+        <View style={styles.grow}><Text style={styles.label}>開始（HH:MM）</Text><TextInput accessibilityLabel="投稿開始時刻" style={styles.input} value={draft.start} editable={!busy} maxLength={5} onChangeText={start=>onDraft({...draft,start})} /></View>
+        <View style={styles.grow}><Text style={styles.label}>終了（HH:MM）</Text><TextInput accessibilityLabel="投稿終了時刻" style={styles.input} value={draft.end} editable={!busy} maxLength={5} onChangeText={end=>onDraft({...draft,end})} /></View>
+      </View>
       <View style={styles.callout}>
         <Text style={styles.label}>投稿時刻の見本</Text>
-        <Text style={styles.body}>{slotTimes.length ? slotTimes.join('　/　') : '時刻を確認できていません'}</Text>
+        <Text style={styles.body}>{slotTimes.length ? slotTimes.join('　/　') : '時間帯と回数を確認してください（30分以上の間隔が必要です）'}</Text>
       </View>
     </Card>
     <Card>
