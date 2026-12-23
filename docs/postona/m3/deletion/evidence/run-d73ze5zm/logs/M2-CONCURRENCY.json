@@ -1,0 +1,8 @@
+[
+  {
+    "case": "service_gate",
+    "status": "FAIL",
+    "error": "start service gate: expected 'SERVICE_NOT_ACTIVE', got 'ok'",
+    "error_type": "AssertionError"
+  }
+]

@@ -1,0 +1,9 @@
+Traceback (most recent call last):
+  File "/private/tmp/h4-m3a-work/ir12-contract.py", line 33, in <module>
+    test.run([case])
+  File "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/tests/concurrency/run.py", line 541, in run
+    result=getattr(self,name)(o)
+  File "<string>", line 26, in service_gate
+  File "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/tests/concurrency/v23_cases.py", line 24, in eq
+    raise AssertionError(f'{label}: expected {expected!r}, got {actual!r}')
+AssertionError: start service gate: expected 'SERVICE_NOT_ACTIVE', got 'ok'

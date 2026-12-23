@@ -1,0 +1,18 @@
+Traceback (most recent call last):
+  File "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/tests/concurrency/run.py", line 575, in <module>
+    tests.run(args.cases)
+  File "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/tests/concurrency/run.py", line 541, in run
+    result=getattr(self,name)(o)
+  File "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/tests/concurrency/run.py", line 392, in C10
+    future.result(timeout=45)
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/concurrent/futures/_base.py", line 445, in result
+    return self.__get_result()
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/concurrent/futures/_base.py", line 390, in __get_result
+    raise self._exception
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/concurrent/futures/thread.py", line 52, in run
+    result = self.fn(*self.args, **self.kwargs)
+  File "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/tests/concurrency/run.py", line 387, in execute
+    self.check_writer_response(name,result)
+  File "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/tests/concurrency/run.py", line 427, in check_writer_response
+    raise AssertionError(f'{operation} unexpected code {actual}')
+AssertionError: consent unexpected code SERVICE_NOT_ACTIVE

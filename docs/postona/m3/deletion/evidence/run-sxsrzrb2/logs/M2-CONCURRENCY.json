@@ -1,0 +1,8 @@
+[
+  {
+    "case": "begin_instant",
+    "status": "PASS",
+    "deadlocks_before": "0",
+    "deadlocks_after": "0"
+  }
+]

@@ -1,0 +1,2673 @@
+[
+  {
+    "id": "run-hdi01tf6",
+    "suite": "ir12",
+    "state": "FAIL",
+    "started_at": "2026-12-23T05:35:48.947739+00:00",
+    "finished_at": "2026-12-23T05:36:17.546265+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": null,
+    "failed_stages": [
+      "functional"
+    ],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-nph2u997",
+    "suite": "g4r",
+    "state": "FAIL",
+    "started_at": "2026-12-23T05:35:59.822923+00:00",
+    "finished_at": "2026-12-23T05:36:36.811853+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": null,
+    "failed_stages": [
+      "m2f-proof"
+    ],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-2m6myex0",
+    "suite": "deletion",
+    "state": "FAIL",
+    "started_at": "2026-12-23T05:37:22.734196+00:00",
+    "finished_at": "2026-12-23T05:37:39.238873+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": null,
+    "failed_stages": [
+      "deletion-probe"
+    ],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-n7cuvwvs",
+    "suite": "ir12-contract",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:37:33.781423+00:00",
+    "finished_at": "2026-12-23T05:37:43.983857+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-d6vmdz1c",
+    "suite": "g4r",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:37:36.167963+00:00",
+    "finished_at": "2026-12-23T05:37:51.759406+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-4dxn6k_f",
+    "suite": "deletion",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:38:09.519395+00:00",
+    "finished_at": "2026-12-23T05:38:24.115530+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-ycglhyq4",
+    "suite": "deletion-refusals",
+    "state": "FAIL",
+    "started_at": "2026-12-23T05:39:06.548770+00:00",
+    "finished_at": "2026-12-23T05:39:46.105235+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": null,
+    "failed_stages": [
+      "refusals"
+    ],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-gkbw20ng",
+    "suite": "deletion-refusals",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:39:59.369278+00:00",
+    "finished_at": "2026-12-23T05:40:24.320220+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-d549p86q",
+    "suite": "deletion-evidence",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:41:56.506871+00:00",
+    "finished_at": "2026-12-23T05:42:06.657113+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-bv1xvvc5",
+    "suite": "deletion-concurrency",
+    "state": "FAIL",
+    "started_at": "2026-12-23T05:42:53.358630+00:00",
+    "finished_at": "2026-12-23T05:43:18.057569+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": null,
+    "failed_stages": [
+      "concurrency"
+    ],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-6yv0jil1",
+    "suite": "deletion-concurrency",
+    "state": "FAIL",
+    "started_at": "2026-12-23T05:43:58.683900+00:00",
+    "finished_at": "2026-12-23T05:44:17.674934+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": null,
+    "failed_stages": [
+      "concurrency"
+    ],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-obk6kg2s",
+    "suite": "deletion",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:44:24.650644+00:00",
+    "finished_at": "2026-12-23T05:44:30.566843+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-he5vkwkx",
+    "suite": "ir12-threads-behavior",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:44:24.650663+00:00",
+    "finished_at": "2026-12-23T05:44:27.909657+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-4yyp2_zu",
+    "suite": "ir12-threads-cancel",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:44:24.650700+00:00",
+    "finished_at": "2026-12-23T05:44:27.855820+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-_cixhtkz",
+    "suite": "ir12-threads-live-rows",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:44:27.899629+00:00",
+    "finished_at": "2026-12-23T05:44:31.335735+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-7_lsgfxr",
+    "suite": "ir12-x-behavior",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:44:27.950985+00:00",
+    "finished_at": "2026-12-23T05:44:31.452591+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-jji5cusv",
+    "suite": "ir12-x-cancel",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:44:30.625134+00:00",
+    "finished_at": "2026-12-23T05:44:34.414484+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-2w0s630s",
+    "suite": "ir12-x-live-rows",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:44:31.380192+00:00",
+    "finished_at": "2026-12-23T05:44:35.458123+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-uvvd4277",
+    "suite": "ir12-x-read",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:44:31.500655+00:00",
+    "finished_at": "2026-12-23T05:44:35.710552+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-472ip6d1",
+    "suite": "g4r-case-begin_begin",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:44:34.489439+00:00",
+    "finished_at": "2026-12-23T05:44:45.555042+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-m48k7vpi",
+    "suite": "g4r-case-begin_start",
+    "state": "FAIL",
+    "started_at": "2026-12-23T05:44:35.542802+00:00",
+    "finished_at": "2026-12-23T05:44:45.081697+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": null,
+    "failed_stages": [
+      "m2g-concurrency"
+    ],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-m_tl37yd",
+    "suite": "g4r-case-begin_claim",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:44:35.774160+00:00",
+    "finished_at": "2026-12-23T05:44:47.478560+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-691xgovb",
+    "suite": "g4r-case-begin_instant",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:44:45.156689+00:00",
+    "finished_at": "2026-12-23T05:45:04.527416+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-kuna9e1d",
+    "suite": "g4r-case-begin_save",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:44:45.657223+00:00",
+    "finished_at": "2026-12-23T05:45:05.048449+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-x7_2j6em",
+    "suite": "g4r-case-commit_reconnect",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:44:47.575060+00:00",
+    "finished_at": "2026-12-23T05:45:08.340165+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-m1whe7mf",
+    "suite": "g4r-case-commit_disconnect",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:45:04.700431+00:00",
+    "finished_at": "2026-12-23T05:45:24.913906+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-etdmpft5",
+    "suite": "g4r-case-commit_publish",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:45:05.176381+00:00",
+    "finished_at": "2026-12-23T05:45:25.608079+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-9_zhmgfy",
+    "suite": "g4r-case-commit_stop",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:45:08.467166+00:00",
+    "finished_at": "2026-12-23T05:45:29.863789+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-ut8wjr7a",
+    "suite": "deletion-concurrency",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:45:16.079672+00:00",
+    "finished_at": "2026-12-23T05:45:44.604730+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-8e4rmz2t",
+    "suite": "g4r-case-reconnect_start",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:45:25.391724+00:00",
+    "finished_at": "2026-12-23T05:45:44.296984+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-d7k1dxve",
+    "suite": "g4r-case-reconnect_claim",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:45:26.176875+00:00",
+    "finished_at": "2026-12-23T05:45:47.062489+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-2yromplb",
+    "suite": "g4r-case-reconnect_instant",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:45:30.074161+00:00",
+    "finished_at": "2026-12-23T05:45:49.497010+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-izq13io4",
+    "suite": "g4r-case-reconnect_save",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:45:44.405022+00:00",
+    "finished_at": "2026-12-23T05:45:55.357519+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-us77ozsn",
+    "suite": "g4r-case-disconnect_start",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:45:47.161052+00:00",
+    "finished_at": "2026-12-23T05:45:58.259912+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-msnwv_d8",
+    "suite": "g4r-case-disconnect_claim",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:45:49.571782+00:00",
+    "finished_at": "2026-12-23T05:46:02.616365+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-4e1tcm3s",
+    "suite": "g4r-case-disconnect_instant",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:45:55.435250+00:00",
+    "finished_at": "2026-12-23T05:46:11.330221+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-99nrh8zt",
+    "suite": "g4r-case-disconnect_save",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:45:58.343165+00:00",
+    "finished_at": "2026-12-23T05:46:14.220228+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-hkyab3ra",
+    "suite": "g4r-case-legacy_begin",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:46:02.742891+00:00",
+    "finished_at": "2026-12-23T05:46:18.821823+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-v9xqvrk2",
+    "suite": "g4r-case-legacy_commit",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:46:11.437528+00:00",
+    "finished_at": "2026-12-23T05:46:26.599603+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-tia8bni1",
+    "suite": "g4r-case-sweep_commit",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:46:14.433356+00:00",
+    "finished_at": "2026-12-23T05:46:30.172771+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-4vu9w8od",
+    "suite": "g4r-case-reconnect_commit",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:46:18.973364+00:00",
+    "finished_at": "2026-12-23T05:46:34.806929+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-bdpjv4rc",
+    "suite": "g4r-case-reconnect_invalid_grant",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:46:26.721337+00:00",
+    "finished_at": "2026-12-23T05:46:44.924649+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-rs952zta",
+    "suite": "g4r-case-reconnect_uncertain",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:46:30.317163+00:00",
+    "finished_at": "2026-12-23T05:46:48.516609+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-lfy1hj3x",
+    "suite": "g4r-case-reconnect_not_rotated",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:46:34.929449+00:00",
+    "finished_at": "2026-12-23T05:46:52.224682+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-8639tub9",
+    "suite": "g4r-case-reconnect_sweep",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:46:45.046430+00:00",
+    "finished_at": "2026-12-23T05:46:58.519676+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-_1zedsjm",
+    "suite": "deletion-evidence",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:46:47.240471+00:00",
+    "finished_at": "2026-12-23T05:47:00.171490+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-kapsveda",
+    "suite": "g4r-case-disconnect_release",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:46:48.664254+00:00",
+    "finished_at": "2026-12-23T05:47:01.352604+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-f7thzo3d",
+    "suite": "g4r-case-same_invalid_grant",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:46:52.336899+00:00",
+    "finished_at": "2026-12-23T05:47:04.185701+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-8q946ucj",
+    "suite": "g4r-case-same_identity_changed",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:46:58.623436+00:00",
+    "finished_at": "2026-12-23T05:47:09.297229+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-l_irksg6",
+    "suite": "g4r-case-expiry",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:47:01.438493+00:00",
+    "finished_at": "2026-12-23T05:47:12.147246+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-qoyq22ze",
+    "suite": "g4r-case-op_reuse",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:47:04.298342+00:00",
+    "finished_at": "2026-12-23T05:47:15.871757+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-6c1z5cdn",
+    "suite": "g4r-case-release_error",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:47:09.367421+00:00",
+    "finished_at": "2026-12-23T05:47:24.205267+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-lc7gm4b_",
+    "suite": "g4r-case-stop_missing",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:47:12.259483+00:00",
+    "finished_at": "2026-12-23T05:47:32.372874+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-kpt7__3w",
+    "suite": "g4r-case-stop_candidates",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:47:15.961932+00:00",
+    "finished_at": "2026-12-23T05:47:47.331059+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-hbmx6jv6",
+    "suite": "g4r-case-epoch_only",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:47:24.350976+00:00",
+    "finished_at": "2026-12-23T05:48:13.559151+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-30jbyxtk",
+    "suite": "deletion-refusals",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:49:27.472510+00:00",
+    "finished_at": "2026-12-23T05:49:40.222083+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-x7bsk7oi",
+    "suite": "deletion-concurrency",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:49:27.472823+00:00",
+    "finished_at": "2026-12-23T05:49:50.787854+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-1se59dz3",
+    "suite": "deletion",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:49:27.473661+00:00",
+    "finished_at": "2026-12-23T05:49:40.267964+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-bkhywrcv",
+    "suite": "deletion-evidence",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:49:27.474601+00:00",
+    "finished_at": "2026-12-23T05:49:40.369650+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-2dy9m42j",
+    "suite": "g4r",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:49:40.299397+00:00",
+    "finished_at": "2026-12-23T05:49:50.858251+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-ebs2eo6q",
+    "suite": "g4r-cleanup-control",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:49:40.337840+00:00",
+    "finished_at": "2026-12-23T05:49:52.068639+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-xtk8u5se",
+    "suite": "ir12-contract",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:49:40.444874+00:00",
+    "finished_at": "2026-12-23T05:49:46.984420+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-w5c79tsm",
+    "suite": "ir12-threads-behavior",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:49:47.067041+00:00",
+    "finished_at": "2026-12-23T05:49:53.734547+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-165wu6u1",
+    "suite": "ir12-threads-cancel",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:49:50.897816+00:00",
+    "finished_at": "2026-12-23T05:49:57.333764+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-l52dgeoe",
+    "suite": "ir12-threads-live-rows",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:49:50.955365+00:00",
+    "finished_at": "2026-12-23T05:49:57.391230+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-ddr47uuy",
+    "suite": "ir12-x-behavior",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:49:52.156215+00:00",
+    "finished_at": "2026-12-23T05:49:58.885249+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-u73hu9di",
+    "suite": "ir12-x-cancel",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:49:53.829708+00:00",
+    "finished_at": "2026-12-23T05:50:00.561145+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-fskqapyc",
+    "suite": "ir12-x-live-rows",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:49:57.468156+00:00",
+    "finished_at": "2026-12-23T05:50:04.067772+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-2mr5eylz",
+    "suite": "ir12-x-read",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:49:57.520190+00:00",
+    "finished_at": "2026-12-23T05:50:04.118352+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-0nx9i1o5",
+    "suite": "g4r-case-begin_begin",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:49:59.000983+00:00",
+    "finished_at": "2026-12-23T05:50:10.348506+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-jjvxkpio",
+    "suite": "g4r-case-begin_start",
+    "state": "FAIL",
+    "started_at": "2026-12-23T05:50:00.669176+00:00",
+    "finished_at": "2026-12-23T05:50:10.448141+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": null,
+    "failed_stages": [
+      "m2g-concurrency"
+    ],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-f5tcih_c",
+    "suite": "g4r-case-begin_claim",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:50:04.149833+00:00",
+    "finished_at": "2026-12-23T05:50:15.403483+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-sxsrzrb2",
+    "suite": "g4r-case-begin_instant",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:50:04.199644+00:00",
+    "finished_at": "2026-12-23T05:50:15.325152+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-lps698ek",
+    "suite": "g4r-case-begin_save",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:50:10.425251+00:00",
+    "finished_at": "2026-12-23T05:50:22.155122+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-ms1hvt6i",
+    "suite": "g4r-case-commit_reconnect",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:50:10.522036+00:00",
+    "finished_at": "2026-12-23T05:50:22.322575+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-kr5wt40z",
+    "suite": "g4r-case-commit_disconnect",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:50:15.407949+00:00",
+    "finished_at": "2026-12-23T05:50:26.854941+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-76hf8elx",
+    "suite": "g4r-case-commit_publish",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:50:15.481086+00:00",
+    "finished_at": "2026-12-23T05:50:26.966244+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-uwvpl7cc",
+    "suite": "g4r-case-commit_stop",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:50:22.240324+00:00",
+    "finished_at": "2026-12-23T05:50:34.126496+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-tc1j88py",
+    "suite": "g4r-case-reconnect_start",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:50:22.422832+00:00",
+    "finished_at": "2026-12-23T05:50:34.498340+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-2s_9vjzx",
+    "suite": "g4r-case-reconnect_claim",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:50:26.922645+00:00",
+    "finished_at": "2026-12-23T05:50:41.974789+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-czs5w22x",
+    "suite": "g4r-case-reconnect_instant",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:50:27.039342+00:00",
+    "finished_at": "2026-12-23T05:50:41.840743+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-6fbmh83m",
+    "suite": "g4r-case-reconnect_save",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:50:34.209143+00:00",
+    "finished_at": "2026-12-23T05:50:44.990782+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-7s__bh9c",
+    "suite": "g4r-case-disconnect_start",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:50:34.592503+00:00",
+    "finished_at": "2026-12-23T05:50:45.539281+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-38jcswb6",
+    "suite": "g4r-case-disconnect_claim",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:50:41.929026+00:00",
+    "finished_at": "2026-12-23T05:50:52.544184+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-ug0y6vik",
+    "suite": "g4r-case-disconnect_instant",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:50:42.067351+00:00",
+    "finished_at": "2026-12-23T05:50:52.425731+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-tubzj8c5",
+    "suite": "g4r-case-disconnect_save",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:50:45.084018+00:00",
+    "finished_at": "2026-12-23T05:50:55.799364+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-ofkgu4k1",
+    "suite": "g4r-case-legacy_begin",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:50:45.625548+00:00",
+    "finished_at": "2026-12-23T05:50:56.615686+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-l0fyhj9i",
+    "suite": "g4r-case-legacy_commit",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:50:52.505595+00:00",
+    "finished_at": "2026-12-23T05:51:03.963600+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-d76cf4c0",
+    "suite": "g4r-case-sweep_commit",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:50:52.628942+00:00",
+    "finished_at": "2026-12-23T05:51:04.085017+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-pi2f4fx5",
+    "suite": "g4r-case-reconnect_commit",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:50:55.895918+00:00",
+    "finished_at": "2026-12-23T05:51:07.880930+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-1y2um_rx",
+    "suite": "g4r-case-reconnect_invalid_grant",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:50:56.712960+00:00",
+    "finished_at": "2026-12-23T05:51:08.867904+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-5j8y9p6v",
+    "suite": "g4r-case-reconnect_uncertain",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:51:04.073813+00:00",
+    "finished_at": "2026-12-23T05:51:15.559055+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-bn9iffir",
+    "suite": "g4r-case-reconnect_not_rotated",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:51:04.185711+00:00",
+    "finished_at": "2026-12-23T05:51:15.694025+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-i8j31p1z",
+    "suite": "g4r-case-reconnect_sweep",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:51:08.011391+00:00",
+    "finished_at": "2026-12-23T05:51:18.411387+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-f5g31p7a",
+    "suite": "g4r-case-disconnect_release",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:51:08.966221+00:00",
+    "finished_at": "2026-12-23T05:51:19.524115+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-4k_gcbrr",
+    "suite": "g4r-case-same_invalid_grant",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:51:15.645831+00:00",
+    "finished_at": "2026-12-23T05:51:28.019987+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-6vet1z00",
+    "suite": "g4r-case-same_identity_changed",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:51:15.779397+00:00",
+    "finished_at": "2026-12-23T05:51:28.462421+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-zs3y3mnz",
+    "suite": "g4r-case-expiry",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:51:18.509396+00:00",
+    "finished_at": "2026-12-23T05:51:32.584314+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-93c862mf",
+    "suite": "g4r-case-op_reuse",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:51:19.620014+00:00",
+    "finished_at": "2026-12-23T05:51:34.786683+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-ddjywb0e",
+    "suite": "g4r-case-release_error",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:51:28.134319+00:00",
+    "finished_at": "2026-12-23T05:51:47.498229+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-v4rby2fx",
+    "suite": "g4r-case-stop_missing",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:51:28.577169+00:00",
+    "finished_at": "2026-12-23T05:51:47.454425+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-xz4_3v5e",
+    "suite": "g4r-case-stop_candidates",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:51:32.758538+00:00",
+    "finished_at": "2026-12-23T05:51:50.520237+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-llbntn9m",
+    "suite": "g4r-case-epoch_only",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:51:34.979602+00:00",
+    "finished_at": "2026-12-23T05:51:51.035090+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-bbxpu4mo",
+    "suite": "ir12-case-C1",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:51:47.572370+00:00",
+    "finished_at": "2026-12-23T05:51:54.644445+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-4wqqbsj2",
+    "suite": "ir12-case-C2",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:51:47.616551+00:00",
+    "finished_at": "2026-12-23T05:51:54.450275+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-wfbq_rxa",
+    "suite": "ir12-case-C3",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:51:50.618724+00:00",
+    "finished_at": "2026-12-23T05:51:57.641478+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-gwft6_ts",
+    "suite": "ir12-case-C4",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:51:51.131102+00:00",
+    "finished_at": "2026-12-23T05:51:58.137156+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-rysy48qx",
+    "suite": "ir12-case-C5",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:51:54.531275+00:00",
+    "finished_at": "2026-12-23T05:52:02.134633+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-_lpnqqjl",
+    "suite": "ir12-case-C6",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:51:54.757176+00:00",
+    "finished_at": "2026-12-23T05:52:01.769789+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-3t6b4ulm",
+    "suite": "ir12-case-C7",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:51:57.746727+00:00",
+    "finished_at": "2026-12-23T05:52:05.323985+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-nmx8gbb2",
+    "suite": "ir12-case-C8",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:51:58.239882+00:00",
+    "finished_at": "2026-12-23T05:52:05.326850+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-rgu91toz",
+    "suite": "ir12-case-C9",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:52:01.858006+00:00",
+    "finished_at": "2026-12-23T05:52:09.933981+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-rr7oobnt",
+    "suite": "ir12-case-C10",
+    "state": "FAIL",
+    "started_at": "2026-12-23T05:52:02.240924+00:00",
+    "finished_at": "2026-12-23T05:52:09.960017+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": null,
+    "failed_stages": [
+      "ir12-concurrency"
+    ],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-88g5dx9d",
+    "suite": "ir12-case-C11",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:52:05.417020+00:00",
+    "finished_at": "2026-12-23T05:52:13.691961+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-g9n7bk1e",
+    "suite": "ir12-case-C12",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:52:05.417726+00:00",
+    "finished_at": "2026-12-23T05:52:15.207431+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-k4c2wpri",
+    "suite": "ir12-case-C13",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:52:10.091826+00:00",
+    "finished_at": "2026-12-23T05:52:18.124769+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-sctbbrc_",
+    "suite": "ir12-case-reconnect",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:52:10.132116+00:00",
+    "finished_at": "2026-12-23T05:52:17.900556+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-yb4dryeh",
+    "suite": "ir12-case-legacy_ai_slot",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:52:13.782818+00:00",
+    "finished_at": "2026-12-23T05:52:21.304040+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-o42_lvbo",
+    "suite": "ir12-case-manual_claim_exclusion",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:52:15.321941+00:00",
+    "finished_at": "2026-12-23T05:52:22.326023+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-3b2q00en",
+    "suite": "ir12-case-service_gate",
+    "state": "FAIL",
+    "started_at": "2026-12-23T05:52:18.004563+00:00",
+    "finished_at": "2026-12-23T05:52:24.334722+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": null,
+    "failed_stages": [
+      "ir12-concurrency"
+    ],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-4whmr7eg",
+    "suite": "ir12-case-quota_slots",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:52:18.244509+00:00",
+    "finished_at": "2026-12-23T05:52:25.760895+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-g46rieiu",
+    "suite": "ir12-case-credential_once",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:52:21.398332+00:00",
+    "finished_at": "2026-12-23T05:52:28.681003+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-12lrvile",
+    "suite": "ir12-case-partial_provider_save",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:52:22.422616+00:00",
+    "finished_at": "2026-12-23T05:52:29.729479+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-5pf3barr",
+    "suite": "ir12-case-manual_row_guard",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:52:24.429089+00:00",
+    "finished_at": "2026-12-23T05:52:31.931278+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-wo_k7mjj",
+    "suite": "ir12-case-late_completion",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:52:25.848597+00:00",
+    "finished_at": "2026-12-23T05:52:33.365887+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-662xovxx",
+    "suite": "ir12-case-expired_planned",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:52:28.798075+00:00",
+    "finished_at": "2026-12-23T05:52:35.266966+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-d3kqlvzb",
+    "suite": "ir12-case-save_isolation",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:52:29.832077+00:00",
+    "finished_at": "2026-12-23T05:52:36.078336+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-q9pr97se",
+    "suite": "ir12-case-credential_commit_lost",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:52:32.030495+00:00",
+    "finished_at": "2026-12-23T05:52:38.280331+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-01xzzev3",
+    "suite": "ir12-case-ledger_reservation_unique",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:52:33.446026+00:00",
+    "finished_at": "2026-12-23T05:52:40.006493+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-pn4e03nw",
+    "suite": "ir12-case-down_refuses_live",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:52:35.345713+00:00",
+    "finished_at": "2026-12-23T05:52:42.344334+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-jik_rmre",
+    "suite": "ir12-case-lock_order",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:52:36.159692+00:00",
+    "finished_at": "2026-12-23T05:52:43.441766+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-ik7mapv2",
+    "suite": "ir12-case-manual_manual_race",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:52:38.390868+00:00",
+    "finished_at": "2026-12-23T05:52:47.093573+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-6dpolfra",
+    "suite": "ir12-case-manual_full",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:52:40.107820+00:00",
+    "finished_at": "2026-12-23T05:52:47.939061+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-34frshk2",
+    "suite": "ir12-case-manual_retry_day",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:52:42.451223+00:00",
+    "finished_at": "2026-12-23T05:52:50.037446+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-h7ic5752",
+    "suite": "ir12-case-manual_release_and_failure",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:52:43.536917+00:00",
+    "finished_at": "2026-12-23T05:52:52.277868+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-y6i4mqe3",
+    "suite": "ir12-case-manual_ai_row_refusal",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:52:47.185738+00:00",
+    "finished_at": "2026-12-23T05:52:54.146046+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-q4udm6st",
+    "suite": "ir12-case-manual_stop_threads",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:52:48.068967+00:00",
+    "finished_at": "2026-12-23T05:52:55.276688+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-3t8jsr66",
+    "suite": "ir12-case-failed_save_exclusion",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:52:50.150173+00:00",
+    "finished_at": "2026-12-23T05:52:57.533499+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-fc1dhmrn",
+    "suite": "ir12-case-instant_full_race",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:52:52.358645+00:00",
+    "finished_at": "2026-12-23T05:52:58.777682+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-9qiwuuy7",
+    "suite": "ir12-case-manual_retry_full_day",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:52:54.244247+00:00",
+    "finished_at": "2026-12-23T05:52:59.958046+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-imek2kvu",
+    "suite": "deletion-refusals",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:53:21.818437+00:00",
+    "finished_at": "2026-12-23T05:53:31.260134+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-gr9qqfnb",
+    "suite": "ir12-adjusted-service_gate",
+    "state": "FAIL",
+    "started_at": "2026-12-23T05:53:21.818439+00:00",
+    "finished_at": "2026-12-23T05:53:25.485869+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": null,
+    "failed_stages": [
+      "ir12-adjusted"
+    ],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-_1ze81rj",
+    "suite": "ir12-adjusted-C10",
+    "state": "FAIL",
+    "started_at": "2026-12-23T05:53:21.818474+00:00",
+    "finished_at": "2026-12-23T05:53:25.398248+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": null,
+    "failed_stages": [
+      "ir12-adjusted"
+    ],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-h1zpbsq2",
+    "suite": "deletion-evidence",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:53:21.818482+00:00",
+    "finished_at": "2026-12-23T05:53:30.009304+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-4xnhm5i1",
+    "suite": "g4r-mutant-N26",
+    "state": "FAIL",
+    "started_at": "2026-12-23T05:53:25.483337+00:00",
+    "finished_at": "2026-12-23T05:53:33.847475+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": null,
+    "failed_stages": [
+      "m2g-concurrency"
+    ],
+    "mutation_detected": true
+  },
+  {
+    "id": "run-ldo8purp",
+    "suite": "g4r-mutant-N27",
+    "state": "FAIL",
+    "started_at": "2026-12-23T05:53:25.569378+00:00",
+    "finished_at": "2026-12-23T05:53:33.549594+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": null,
+    "failed_stages": [
+      "m2g-concurrency"
+    ],
+    "mutation_detected": true
+  },
+  {
+    "id": "run-iz3fbqsu",
+    "suite": "g4r-mutant-N28",
+    "state": "FAIL",
+    "started_at": "2026-12-23T05:53:30.067166+00:00",
+    "finished_at": "2026-12-23T05:53:37.903032+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": null,
+    "failed_stages": [
+      "m2g-concurrency"
+    ],
+    "mutation_detected": true
+  },
+  {
+    "id": "run-dok5ws4a",
+    "suite": "g4r-mutant-N29",
+    "state": "FAIL",
+    "started_at": "2026-12-23T05:53:31.333132+00:00",
+    "finished_at": "2026-12-23T05:53:39.330313+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": null,
+    "failed_stages": [
+      "m2g-concurrency"
+    ],
+    "mutation_detected": true
+  },
+  {
+    "id": "run-l8b77l7j",
+    "suite": "g4r-mutant-N30",
+    "state": "FAIL",
+    "started_at": "2026-12-23T05:53:33.623159+00:00",
+    "finished_at": "2026-12-23T05:53:40.832372+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": null,
+    "failed_stages": [
+      "audit"
+    ],
+    "mutation_detected": true
+  },
+  {
+    "id": "run-zhpbazlo",
+    "suite": "g4r-mutant-N31",
+    "state": "FAIL",
+    "started_at": "2026-12-23T05:53:33.921238+00:00",
+    "finished_at": "2026-12-23T05:53:41.858527+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": null,
+    "failed_stages": [
+      "m2g-concurrency"
+    ],
+    "mutation_detected": true
+  },
+  {
+    "id": "run-363hqt9i",
+    "suite": "g4r-mutant-N32",
+    "state": "FAIL",
+    "started_at": "2026-12-23T05:53:37.967120+00:00",
+    "finished_at": "2026-12-23T05:53:48.992251+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": null,
+    "failed_stages": [
+      "m2g-concurrency"
+    ],
+    "mutation_detected": true
+  },
+  {
+    "id": "run-eblmp_bi",
+    "suite": "g4r-mutant-N33",
+    "state": "FAIL",
+    "started_at": "2026-12-23T05:53:39.397881+00:00",
+    "finished_at": "2026-12-23T05:53:50.734713+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": null,
+    "failed_stages": [
+      "m2g-concurrency"
+    ],
+    "mutation_detected": true
+  },
+  {
+    "id": "run-c70n6iym",
+    "suite": "g4r-mutant-N34",
+    "state": "FAIL",
+    "started_at": "2026-12-23T05:53:40.904243+00:00",
+    "finished_at": "2026-12-23T05:53:52.029112+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": null,
+    "failed_stages": [
+      "audit"
+    ],
+    "mutation_detected": true
+  },
+  {
+    "id": "run-cu3ri31w",
+    "suite": "g4r-mutant-N35",
+    "state": "FAIL",
+    "started_at": "2026-12-23T05:53:41.968423+00:00",
+    "finished_at": "2026-12-23T05:53:54.630533+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": null,
+    "failed_stages": [
+      "m2g-concurrency"
+    ],
+    "mutation_detected": true
+  },
+  {
+    "id": "run-y41pen_k",
+    "suite": "g4r-mutant-N36",
+    "state": "FAIL",
+    "started_at": "2026-12-23T05:53:49.094666+00:00",
+    "finished_at": "2026-12-23T05:53:58.346248+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": null,
+    "failed_stages": [
+      "m2g-concurrency"
+    ],
+    "mutation_detected": true
+  },
+  {
+    "id": "run-40klhjkl",
+    "suite": "ir12-adjusted-C10",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:54:23.143215+00:00",
+    "finished_at": "2026-12-23T05:54:40.478164+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-orv52xie",
+    "suite": "ir12-adjusted-service_gate",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:54:23.143222+00:00",
+    "finished_at": "2026-12-23T05:54:27.642440+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-a0p2g8gq",
+    "suite": "ir12-mutant-N1",
+    "state": "FAIL",
+    "started_at": "2026-12-23T05:54:23.143311+00:00",
+    "finished_at": "2026-12-23T05:54:26.167392+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": null,
+    "failed_stages": [
+      "ir12-concurrency"
+    ],
+    "mutation_detected": true
+  },
+  {
+    "id": "run-iw9yzgkc",
+    "suite": "ir12-mutant-N2",
+    "state": "FAIL",
+    "started_at": "2026-12-23T05:54:23.143318+00:00",
+    "finished_at": "2026-12-23T05:54:26.406773+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": null,
+    "failed_stages": [
+      "ir12-concurrency"
+    ],
+    "mutation_detected": true
+  },
+  {
+    "id": "run-hblp_y44",
+    "suite": "ir12-mutant-N3",
+    "state": "FAIL",
+    "started_at": "2026-12-23T05:54:26.212298+00:00",
+    "finished_at": "2026-12-23T05:54:29.620376+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": null,
+    "failed_stages": [
+      "ir12-concurrency"
+    ],
+    "mutation_detected": true
+  },
+  {
+    "id": "run-sjuc18nb",
+    "suite": "ir12-mutant-N4",
+    "state": "FAIL",
+    "started_at": "2026-12-23T05:54:26.451545+00:00",
+    "finished_at": "2026-12-23T05:54:32.959701+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": null,
+    "failed_stages": [
+      "ir12-concurrency"
+    ],
+    "mutation_detected": true
+  },
+  {
+    "id": "run-93xce7hb",
+    "suite": "ir12-mutant-N5",
+    "state": "FAIL",
+    "started_at": "2026-12-23T05:54:27.695106+00:00",
+    "finished_at": "2026-12-23T05:54:30.649308+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": null,
+    "failed_stages": [
+      "audit"
+    ],
+    "mutation_detected": true
+  },
+  {
+    "id": "run-pc3ze2o6",
+    "suite": "ir12-mutant-N6",
+    "state": "FAIL",
+    "started_at": "2026-12-23T05:54:29.677274+00:00",
+    "finished_at": "2026-12-23T05:54:32.755452+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": null,
+    "failed_stages": [
+      "ir12-concurrency"
+    ],
+    "mutation_detected": true
+  },
+  {
+    "id": "run-jrolmvgy",
+    "suite": "ir12-mutant-N8",
+    "state": "FAIL",
+    "started_at": "2026-12-23T05:54:30.695275+00:00",
+    "finished_at": "2026-12-23T05:54:33.779416+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": null,
+    "failed_stages": [
+      "ir12-concurrency"
+    ],
+    "mutation_detected": true
+  },
+  {
+    "id": "run-pxdmaz_k",
+    "suite": "ir12-mutant-N9",
+    "state": "FAIL",
+    "started_at": "2026-12-23T05:54:32.800247+00:00",
+    "finished_at": "2026-12-23T05:54:36.106846+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": null,
+    "failed_stages": [
+      "ir12-concurrency"
+    ],
+    "mutation_detected": true
+  },
+  {
+    "id": "run-zcegs64h",
+    "suite": "ir12-mutant-N10",
+    "state": "FAIL",
+    "started_at": "2026-12-23T05:54:33.006748+00:00",
+    "finished_at": "2026-12-23T05:54:38.385360+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": null,
+    "failed_stages": [
+      "ir12-concurrency"
+    ],
+    "mutation_detected": true
+  },
+  {
+    "id": "run-d73ze5zm",
+    "suite": "ir12-mutant-N11",
+    "state": "FAIL",
+    "started_at": "2026-12-23T05:54:33.830360+00:00",
+    "finished_at": "2026-12-23T05:54:37.794075+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": null,
+    "failed_stages": [
+      "ir12-concurrency"
+    ],
+    "mutation_detected": true
+  },
+  {
+    "id": "run-muqk_8jx",
+    "suite": "ir12-mutant-N12",
+    "state": "FAIL",
+    "started_at": "2026-12-23T05:54:36.161504+00:00",
+    "finished_at": "2026-12-23T05:54:39.363114+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": null,
+    "failed_stages": [
+      "ir12-concurrency"
+    ],
+    "mutation_detected": true
+  },
+  {
+    "id": "run-1sfq_osk",
+    "suite": "ir12-mutant-N13",
+    "state": "FAIL",
+    "started_at": "2026-12-23T05:54:37.837830+00:00",
+    "finished_at": "2026-12-23T05:54:41.379648+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": null,
+    "failed_stages": [
+      "ir12-concurrency"
+    ],
+    "mutation_detected": true
+  },
+  {
+    "id": "run-icnonw3e",
+    "suite": "ir12-mutant-N14",
+    "state": "FAIL",
+    "started_at": "2026-12-23T05:54:38.432087+00:00",
+    "finished_at": "2026-12-23T05:54:42.070536+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": null,
+    "failed_stages": [
+      "ir12-concurrency"
+    ],
+    "mutation_detected": true
+  },
+  {
+    "id": "run-sag6lkfg",
+    "suite": "ir12-mutant-N15",
+    "state": "FAIL",
+    "started_at": "2026-12-23T05:54:39.415170+00:00",
+    "finished_at": "2026-12-23T05:54:42.560304+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": null,
+    "failed_stages": [
+      "ir12-concurrency"
+    ],
+    "mutation_detected": true
+  },
+  {
+    "id": "run-yc9g6q36",
+    "suite": "ir12-mutant-N16",
+    "state": "FAIL",
+    "started_at": "2026-12-23T05:54:40.527035+00:00",
+    "finished_at": "2026-12-23T05:54:43.807429+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": null,
+    "failed_stages": [
+      "ir12-concurrency"
+    ],
+    "mutation_detected": true
+  },
+  {
+    "id": "run-_hu80gpt",
+    "suite": "deletion-refusals",
+    "state": "PASS",
+    "started_at": "2026-12-23T05:55:16.036353+00:00",
+    "finished_at": "2026-12-23T05:55:22.228343+00:00",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0,
+    "failed_stages": [],
+    "mutation_detected": null
+  }
+]

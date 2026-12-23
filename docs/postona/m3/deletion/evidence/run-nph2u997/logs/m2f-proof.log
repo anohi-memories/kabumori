@@ -1,0 +1,49 @@
+BEGIN
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2f-proof.sql:26: NOTICE:  PASS connect profile after M2
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2f-proof.sql:27: NOTICE:  PASS precheck after M2
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2f-proof.sql:30: NOTICE:  PASS manual 003 after M2
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2f-proof.sql:32: NOTICE:  PASS X consent
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2f-proof.sql:33: NOTICE:  PASS Threads consent (publish_enabled=false)
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2f-proof.sql:34: NOTICE:  PASS X enable
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2f-proof.sql:35: NOTICE:  PASS Threads enable
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2f-proof.sql:112: NOTICE:  PASS X normal save
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2f-proof.sql:112: NOTICE:  PASS X normal start
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2f-proof.sql:112: NOTICE:  PASS X normal credential result
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2f-proof.sql:112: NOTICE:  PASS X normal ledger
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2f-proof.sql:112: NOTICE:  PASS X normal synthetic value matches
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2f-proof.sql:112: NOTICE:  PASS X normal refresh generation
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2f-proof.sql:112: NOTICE:  PASS X normal second issuance refused
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2f-proof.sql:112: NOTICE:  PASS X normal second issuance empty
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2f-proof.sql:112: NOTICE:  PASS X normal complete
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2f-proof.sql:112: NOTICE:  PASS X normal completed ledger
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2f-proof.sql:112: NOTICE:  PASS X normal sent quota held
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2f-proof.sql:113: NOTICE:  PASS Threads normal save
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2f-proof.sql:113: NOTICE:  PASS Threads normal start
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2f-proof.sql:113: NOTICE:  PASS Threads normal credential result
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2f-proof.sql:113: NOTICE:  PASS Threads normal ledger
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2f-proof.sql:113: NOTICE:  PASS Threads normal synthetic value matches
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2f-proof.sql:113: NOTICE:  PASS Threads normal refresh generation
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2f-proof.sql:113: NOTICE:  PASS Threads normal second issuance refused
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2f-proof.sql:113: NOTICE:  PASS Threads normal second issuance empty
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2f-proof.sql:113: NOTICE:  PASS Threads normal complete
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2f-proof.sql:113: NOTICE:  PASS Threads normal completed ledger
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2f-proof.sql:114: NOTICE:  PASS X switch OFF save
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2f-proof.sql:114: NOTICE:  PASS X switch OFF start
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2f-proof.sql:114: NOTICE:  PASS X switch OFF credential result
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2f-proof.sql:114: NOTICE:  PASS X switch OFF ledger
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2f-proof.sql:114: NOTICE:  PASS X switch OFF no credential
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2f-proof.sql:114: NOTICE:  PASS X switch OFF failed reservation
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2f-proof.sql:114: NOTICE:  PASS X switch OFF quota released
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2f-proof.sql:115: NOTICE:  PASS X authority revoked save
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2f-proof.sql:115: NOTICE:  PASS X authority revoked start
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2f-proof.sql:115: NOTICE:  PASS X authority revoked credential result
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2f-proof.sql:115: NOTICE:  PASS X authority revoked ledger
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2f-proof.sql:115: NOTICE:  PASS X authority revoked no credential
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2f-proof.sql:115: NOTICE:  PASS X authority revoked failed reservation
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2f-proof.sql:115: NOTICE:  PASS X authority revoked quota released
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2f-proof.sql:116: NOTICE:  PASS X expires within 60 seconds save
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2f-proof.sql:116: NOTICE:  PASS X expires within 60 seconds start
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2f-proof.sql:116: ERROR:  FAIL X expires within 60 seconds credential result
+CONTEXT:  PL/pgSQL function pg_temp_90.eq(text,text,text) line 1 at RAISE
+SQL statement "SELECT pg_temp.eq(credential.code,want,case_name||' credential result')"
+PL/pgSQL function pg_temp_90.run_case(uuid,text,text,text,text,text) line 35 at PERFORM

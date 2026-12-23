@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/tests/concurrency/run.py", line 575, in <module>
+    tests.run(args.cases)
+  File "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/tests/concurrency/run.py", line 541, in run
+    result=getattr(self,name)(o)
+  File "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/tests/concurrency/v23_cases.py", line 124, in manual_claim_exclusion
+    eq(count,'0',provider+' manual claim excludes v2')
+  File "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/tests/concurrency/v23_cases.py", line 24, in eq
+    raise AssertionError(f'{label}: expected {expected!r}, got {actual!r}')
+AssertionError: threads manual claim excludes v2: expected '0', got 'POSTONA_AI_V2_ROW_PROTECTED'

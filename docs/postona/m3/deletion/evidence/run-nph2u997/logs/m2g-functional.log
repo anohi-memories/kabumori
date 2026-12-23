@@ -1,0 +1,1091 @@
+BEGIN
+CREATE FUNCTION
+GRANT
+SET
+ fixture_login 
+---------------
+ 
+(1 row)
+
+INSERT 0 1
+                                                                      set_config                                                                       |              set_config              |  set_config   |              set_config              | set_config 
+-------------------------------------------------------------------------------------------------------------------------------------------------------+--------------------------------------+---------------+--------------------------------------+------------
+ {"sub": "00000000-0000-4000-8000-000000000081", "role": "authenticated", "session_id": "00000000-0000-4000-8000-000000000082", "is_anonymous": false} | 00000000-0000-4000-8000-000000000081 | authenticated | 00000000-0000-4000-8000-000000000082 | false
+(1 row)
+
+                                start_x_autopost_service                                 
+-----------------------------------------------------------------------------------------
+ {"status": "active", "service": "x_autopost", "started": true, "shared_account": false}
+(1 row)
+
+ social_mobile_ensure_personal_workspace 
+-----------------------------------------
+ u_bf5cd1f9f0b56e149a7c48ee
+(1 row)
+
+INSERT 0 3
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:23: NOTICE:  PASS precheck
+ eq 
+----
+ 
+(1 row)
+
+INSERT 0 1
+INSERT 0 1
+RESET
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:29: NOTICE:  PASS X consent
+ eq 
+----
+ 
+(1 row)
+
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:30: NOTICE:  PASS X enable
+ eq 
+----
+ 
+(1 row)
+
+RESET
+INSERT 0 1
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:34: NOTICE:  PASS save planned
+ eq 
+----
+ 
+(1 row)
+
+RESET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:40: NOTICE:  PASS only the runner may begin
+ eq 
+----
+ 
+(1 row)
+
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:41: NOTICE:  PASS world owner still cannot read STOP rows
+ eq 
+----
+ 
+(1 row)
+
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:42: NOTICE:  PASS STOP answer: world owner only
+ eq 
+----
+ 
+(1 row)
+
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:46: NOTICE:  PASS new tables have no product runtime non-owner grants
+ eq 
+----
+ 
+(1 row)
+
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:49: NOTICE:  PASS new tables have only owner ACLs
+ eq 
+----
+ 
+(1 row)
+
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:51: NOTICE:  PASS new tables use RLS
+ eq 
+----
+ 
+(1 row)
+
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:53: NOTICE:  PASS runner role flags
+ eq 
+----
+ 
+(1 row)
+
+SAVEPOINT
+UPDATE 1
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:57: NOTICE:  PASS stopped: no candidate
+ eq 
+----
+ 
+(1 row)
+
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:58: NOTICE:  PASS stopped: begin refused
+ eq 
+----
+ 
+(1 row)
+
+ROLLBACK
+RELEASE
+SAVEPOINT
+UPDATE 1
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:60: NOTICE:  PASS Threads stop does not stop X
+ eq 
+----
+ 
+(1 row)
+
+ROLLBACK
+RELEASE
+SAVEPOINT
+DELETE 1
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:62: NOTICE:  PASS missing STOP row: closed
+ eq 
+----
+ 
+(1 row)
+
+ROLLBACK
+RELEASE
+SAVEPOINT
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:64: NOTICE:  PASS start claims
+ eq 
+----
+ 
+(1 row)
+
+RESET
+INSERT 0 1
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:66: NOTICE:  PASS send in flight
+ eq 
+----
+ 
+(1 row)
+
+ROLLBACK
+RELEASE
+SAVEPOINT
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:70: NOTICE:  PASS begin a1
+ eq 
+----
+ 
+(1 row)
+
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:71: NOTICE:  PASS release 429
+ eq 
+----
+ 
+(1 row)
+
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:72: NOTICE:  PASS backoff after 429
+ eq 
+----
+ 
+(1 row)
+
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:73: NOTICE:  PASS op reuse
+ eq 
+----
+ 
+(1 row)
+
+RESET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:74: NOTICE:  PASS 429 leaves G4 verdict open
+ eq 
+----
+ 
+(1 row)
+
+ROLLBACK
+RELEASE
+SAVEPOINT
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:79: NOTICE:  PASS client rejection settled
+ eq 
+----
+ 
+(1 row)
+
+RESET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:80: NOTICE:  PASS client rejection leaves account usable
+ eq 
+----
+ 
+(1 row)
+
+ROLLBACK
+RELEASE
+SAVEPOINT
+SET
+RESET
+UPDATE 1
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:85: NOTICE:  PASS epoch moved: not stored
+ eq 
+----
+ 
+(1 row)
+
+ROLLBACK
+RELEASE
+SAVEPOINT
+UPDATE 1
+                                                                      set_config                                                                       |              set_config              |  set_config   |              set_config              | set_config 
+-------------------------------------------------------------------------------------------------------------------------------------------------------+--------------------------------------+---------------+--------------------------------------+------------
+ {"sub": "00000000-0000-4000-8000-000000000081", "role": "authenticated", "session_id": "00000000-0000-4000-8000-000000000082", "is_anonymous": false} | 00000000-0000-4000-8000-000000000081 | authenticated | 00000000-0000-4000-8000-000000000082 | false
+(1 row)
+
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:89: NOTICE:  PASS person request
+ eq 
+----
+ 
+(1 row)
+
+RESET
+UPDATE 1
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:91: NOTICE:  PASS begin from request
+ eq 
+----
+ 
+(1 row)
+
+RESET
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:92: NOTICE:  PASS request while refreshing
+ eq 
+----
+ 
+(1 row)
+
+ROLLBACK
+RELEASE
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:118: NOTICE:  PASS STOP null user
+ eq 
+----
+ 
+(1 row)
+
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:119: NOTICE:  PASS STOP unknown provider
+ eq 
+----
+ 
+(1 row)
+
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:120: NOTICE:  PASS gate ready
+ eq 
+----
+ 
+(1 row)
+
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:122: NOTICE:  PASS same connection expiry
+ eq 
+----
+ 
+(1 row)
+
+SAVEPOINT
+UPDATE 1
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:125: NOTICE:  PASS reconnect ignores stale expiry
+ eq 
+----
+ 
+(1 row)
+
+UPDATE 1
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:127: NOTICE:  PASS missing refreshed expiry fallback
+ eq 
+----
+ 
+(1 row)
+
+UPDATE 1
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:129: NOTICE:  PASS unknown verification expiry NULL
+ eq 
+----
+ 
+(1 row)
+
+ROLLBACK
+RELEASE
+SET
+RESET
+UPDATE 1
+UPDATE 1
+SAVEPOINT
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:144: NOTICE:  PASS ready save
+ eq 
+----
+ 
+(1 row)
+
+RESET
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:146: NOTICE:  PASS ready AI start
+ eq 
+----
+ 
+(1 row)
+
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:147: NOTICE:  PASS ready claim due
+ eq 
+----
+ 
+(1 row)
+
+RESET
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:149: NOTICE:  PASS single post result
+ expect_single 
+---------------
+ 
+(1 row)
+
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:150: NOTICE:  PASS single post result
+ expect_single 
+---------------
+ 
+(1 row)
+
+RESET
+ROLLBACK
+RELEASE
+SAVEPOINT
+UPDATE 1
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:155: NOTICE:  PASS gate boundary 180s
+ eq 
+----
+ 
+(1 row)
+
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:157: NOTICE:  PASS refresh save proceeds
+ eq 
+----
+ 
+(1 row)
+
+RESET
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:160: NOTICE:  PASS refresh AI start refuses
+ eq 
+----
+ 
+(1 row)
+
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:161: NOTICE:  PASS refresh claim skips
+ eq 
+----
+ 
+(1 row)
+
+RESET
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:163: NOTICE:  PASS single post refusal POSTONA_RESV_X_REFRESH_REQUIRED
+ expect_single 
+---------------
+ 
+(1 row)
+
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:164: NOTICE:  PASS single post refusal POSTONA_RESV_X_REFRESH_REQUIRED
+ expect_single 
+---------------
+ 
+(1 row)
+
+RESET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:166: NOTICE:  PASS refresh refusals have zero side effects
+ eq 
+----
+ 
+(1 row)
+
+ROLLBACK
+RELEASE
+SAVEPOINT
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:171: NOTICE:  PASS begin for busy gates
+ eq 
+----
+ 
+(1 row)
+
+RESET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:173: NOTICE:  PASS gate busy
+ eq 
+----
+ 
+(1 row)
+
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:176: NOTICE:  PASS busy save refuses
+ eq 
+----
+ 
+(1 row)
+
+RESET
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:178: NOTICE:  PASS busy AI start refuses
+ eq 
+----
+ 
+(1 row)
+
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:179: NOTICE:  PASS busy claim skips
+ eq 
+----
+ 
+(1 row)
+
+RESET
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:181: NOTICE:  PASS single post refusal POSTONA_RESV_SERVICE_BUSY
+ expect_single 
+---------------
+ 
+(1 row)
+
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:182: NOTICE:  PASS single post refusal POSTONA_RESV_SERVICE_BUSY
+ expect_single 
+---------------
+ 
+(1 row)
+
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:183: NOTICE:  PASS refresh request busy
+ eq 
+----
+ 
+(1 row)
+
+RESET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:185: NOTICE:  PASS busy refusals have zero side effects
+ eq 
+----
+ 
+(1 row)
+
+ROLLBACK
+RELEASE
+SAVEPOINT
+UPDATE 1
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:190: NOTICE:  PASS gate blocked
+ eq 
+----
+ 
+(1 row)
+
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:192: NOTICE:  PASS blocked save existing skip behavior
+ eq 
+----
+ 
+(1 row)
+
+RESET
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:194: NOTICE:  PASS blocked starts existing credential path
+ eq 
+----
+ 
+(1 row)
+
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:195: NOTICE:  PASS blocked credential refuses
+ eq 
+----
+ 
+(1 row)
+
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:196: NOTICE:  PASS blocked claim existing refusal
+ eq 
+----
+ 
+(1 row)
+
+RESET
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:198: NOTICE:  PASS single post refusal POSTONA_RESV_X_ACCOUNT_NOT_VERIFIED
+ expect_single 
+---------------
+ 
+(1 row)
+
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:199: NOTICE:  PASS single post refusal POSTONA_RESV_X_ACCOUNT_NOT_VERIFIED
+ expect_single 
+---------------
+ 
+(1 row)
+
+RESET
+ROLLBACK
+RELEASE
+SAVEPOINT
+SET
+RESET
+UPDATE 1
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:208: NOTICE:  PASS worker disappearance sweep
+ eq 
+----
+ 
+(1 row)
+
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:209: NOTICE:  PASS sweep op marked uncertain
+ eq 
+----
+ 
+(1 row)
+
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:210: NOTICE:  PASS late swept response not stored
+ eq 
+----
+ 
+(1 row)
+
+RESET
+ROLLBACK
+RELEASE
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+SAVEPOINT
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:271: NOTICE:  PASS reconnect_commit: old refresh began
+ eq 
+----
+ 
+(1 row)
+
+RESET
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:274: NOTICE:  PASS reconnect_commit: same account at reconnect
+ reconnect_fixture 
+-------------------
+ 
+(1 row)
+
+RESET
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:277: NOTICE:  PASS reconnect_commit: old operation return
+ eq 
+----
+ 
+(1 row)
+
+RESET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:279: NOTICE:  PASS reconnect_commit: original operation outcome and lineage retained
+ assert_old_operation 
+----------------------
+ 
+(1 row)
+
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:280: NOTICE:  PASS reconnect_commit: health idle|-|identity_verified|-|7|3
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:280: NOTICE:  PASS reconnect_commit: healthy new connection and unchanged generation
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:280: NOTICE:  PASS reconnect_commit: G4 precheck
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:280: NOTICE:  PASS reconnect_commit: access gate
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:280: NOTICE:  PASS reconnect_commit: new token pair retained
+ assert_reconnect_health 
+-------------------------
+ 
+(1 row)
+
+UPDATE 1
+SET
+RESET
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:290: NOTICE:  PASS reconnect_commit: manual posting receives the new credential
+ eq 
+----
+ 
+(1 row)
+
+RESET
+ROLLBACK
+RELEASE
+SAVEPOINT
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:299: NOTICE:  PASS reconnect_invalid_grant: old refresh began
+ eq 
+----
+ 
+(1 row)
+
+RESET
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:302: NOTICE:  PASS reconnect_invalid_grant: same account at reconnect
+ reconnect_fixture 
+-------------------
+ 
+(1 row)
+
+RESET
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:305: NOTICE:  PASS reconnect_invalid_grant: old operation return
+ eq 
+----
+ 
+(1 row)
+
+RESET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:307: NOTICE:  PASS reconnect_invalid_grant: original operation outcome and lineage retained
+ assert_old_operation 
+----------------------
+ 
+(1 row)
+
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:308: NOTICE:  PASS reconnect_invalid_grant: health idle|-|identity_verified|-|7|3
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:308: NOTICE:  PASS reconnect_invalid_grant: healthy new connection and unchanged generation
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:308: NOTICE:  PASS reconnect_invalid_grant: G4 precheck
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:308: NOTICE:  PASS reconnect_invalid_grant: access gate
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:308: NOTICE:  PASS reconnect_invalid_grant: new token pair retained
+ assert_reconnect_health 
+-------------------------
+ 
+(1 row)
+
+UPDATE 1
+SET
+RESET
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:318: NOTICE:  PASS reconnect_invalid_grant: manual posting receives the new credential
+ eq 
+----
+ 
+(1 row)
+
+RESET
+ROLLBACK
+RELEASE
+SAVEPOINT
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:327: NOTICE:  PASS reconnect_uncertain: old refresh began
+ eq 
+----
+ 
+(1 row)
+
+RESET
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:330: NOTICE:  PASS reconnect_uncertain: same account at reconnect
+ reconnect_fixture 
+-------------------
+ 
+(1 row)
+
+RESET
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:333: NOTICE:  PASS reconnect_uncertain: old operation return
+ eq 
+----
+ 
+(1 row)
+
+RESET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:335: NOTICE:  PASS reconnect_uncertain: original operation outcome and lineage retained
+ assert_old_operation 
+----------------------
+ 
+(1 row)
+
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:336: NOTICE:  PASS reconnect_uncertain: health idle|-|identity_verified|-|7|3
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:336: NOTICE:  PASS reconnect_uncertain: healthy new connection and unchanged generation
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:336: NOTICE:  PASS reconnect_uncertain: G4 precheck
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:336: NOTICE:  PASS reconnect_uncertain: access gate
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:336: NOTICE:  PASS reconnect_uncertain: new token pair retained
+ assert_reconnect_health 
+-------------------------
+ 
+(1 row)
+
+UPDATE 1
+SET
+RESET
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:346: NOTICE:  PASS reconnect_uncertain: manual posting receives the new credential
+ eq 
+----
+ 
+(1 row)
+
+RESET
+ROLLBACK
+RELEASE
+SAVEPOINT
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:355: NOTICE:  PASS reconnect_rejected_400: old refresh began
+ eq 
+----
+ 
+(1 row)
+
+RESET
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:358: NOTICE:  PASS reconnect_rejected_400: same account at reconnect
+ reconnect_fixture 
+-------------------
+ 
+(1 row)
+
+RESET
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:361: NOTICE:  PASS reconnect_rejected_400: old operation return
+ eq 
+----
+ 
+(1 row)
+
+RESET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:363: NOTICE:  PASS reconnect_rejected_400: original operation outcome and lineage retained
+ assert_old_operation 
+----------------------
+ 
+(1 row)
+
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:364: NOTICE:  PASS reconnect_rejected_400: health idle|-|identity_verified|-|7|3
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:364: NOTICE:  PASS reconnect_rejected_400: healthy new connection and unchanged generation
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:364: NOTICE:  PASS reconnect_rejected_400: G4 precheck
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:364: NOTICE:  PASS reconnect_rejected_400: access gate
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:364: NOTICE:  PASS reconnect_rejected_400: new token pair retained
+ assert_reconnect_health 
+-------------------------
+ 
+(1 row)
+
+UPDATE 1
+SET
+RESET
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:374: NOTICE:  PASS reconnect_rejected_400: manual posting receives the new credential
+ eq 
+----
+ 
+(1 row)
+
+RESET
+ROLLBACK
+RELEASE
+SAVEPOINT
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:383: NOTICE:  PASS reconnect_sweep: old refresh began
+ eq 
+----
+ 
+(1 row)
+
+RESET
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:386: NOTICE:  PASS reconnect_sweep: same account at reconnect
+ reconnect_fixture 
+-------------------
+ 
+(1 row)
+
+RESET
+UPDATE 1
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:390: NOTICE:  PASS reconnect_sweep: old operation return
+ eq 
+----
+ 
+(1 row)
+
+RESET
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:393: NOTICE:  PASS reconnect_sweep: old operation return
+ eq 
+----
+ 
+(1 row)
+
+RESET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:395: NOTICE:  PASS reconnect_sweep: original operation outcome and lineage retained
+ assert_old_operation 
+----------------------
+ 
+(1 row)
+
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:396: NOTICE:  PASS reconnect_sweep: health idle|-|identity_verified|-|7|3
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:396: NOTICE:  PASS reconnect_sweep: healthy new connection and unchanged generation
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:396: NOTICE:  PASS reconnect_sweep: G4 precheck
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:396: NOTICE:  PASS reconnect_sweep: access gate
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:396: NOTICE:  PASS reconnect_sweep: new token pair retained
+ assert_reconnect_health 
+-------------------------
+ 
+(1 row)
+
+UPDATE 1
+SET
+RESET
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:406: NOTICE:  PASS reconnect_sweep: manual posting receives the new credential
+ eq 
+----
+ 
+(1 row)
+
+RESET
+ROLLBACK
+RELEASE
+SAVEPOINT
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:415: NOTICE:  PASS disconnect_invalid_grant: old refresh began
+ eq 
+----
+ 
+(1 row)
+
+RESET
+ set_x_disconnect_enabled 
+--------------------------
+ 
+(1 row)
+
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:420: NOTICE:  PASS disconnect_invalid_grant: user disconnected
+ eq 
+----
+ 
+(1 row)
+
+RESET
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:423: NOTICE:  PASS disconnect_invalid_grant: old operation return
+ eq 
+----
+ 
+(1 row)
+
+RESET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:425: NOTICE:  PASS disconnect_invalid_grant: original operation outcome and lineage retained
+ assert_old_operation 
+----------------------
+ 
+(1 row)
+
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:432: NOTICE:  PASS disconnect_invalid_grant: disconnected without stale error
+ eq 
+----
+ 
+(1 row)
+
+ROLLBACK
+RELEASE
+SAVEPOINT
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:440: NOTICE:  PASS same_connection_invalid_grant: old refresh began
+ eq 
+----
+ 
+(1 row)
+
+RESET
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:443: NOTICE:  PASS same_connection_invalid_grant: old operation return
+ eq 
+----
+ 
+(1 row)
+
+RESET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:445: NOTICE:  PASS same_connection_invalid_grant: original operation outcome and lineage retained
+ assert_old_operation 
+----------------------
+ 
+(1 row)
+
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:452: NOTICE:  PASS same_connection_invalid_grant: same connection still requires reauthorization
+ eq 
+----
+ 
+(1 row)
+
+ROLLBACK
+RELEASE
+SAVEPOINT
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:460: NOTICE:  PASS same_lineage_identity_changed: old refresh began
+ eq 
+----
+ 
+(1 row)
+
+RESET
+UPDATE 1
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:464: NOTICE:  PASS same_lineage_identity_changed: old operation return
+ eq 
+----
+ 
+(1 row)
+
+RESET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:466: NOTICE:  PASS same_lineage_identity_changed: original operation outcome and lineage retained
+ assert_old_operation 
+----------------------
+ 
+(1 row)
+
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:476: NOTICE:  PASS same_lineage_identity_changed: identity mismatch still uncertain with original tokens
+ eq 
+----
+ 
+(1 row)
+
+ROLLBACK
+RELEASE
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:484: NOTICE:  PASS reconnect helper owner, language, stability and search_path
+ eq 
+----
+ 
+(1 row)
+
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:488: NOTICE:  PASS reconnect helper has no non-owner direct grants
+ eq 
+----
+ 
+(1 row)
+
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:492: NOTICE:  PASS reconnect helper has no non-owner effective grants
+ eq 
+----
+ 
+(1 row)
+
+SAVEPOINT
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:499: NOTICE:  PASS lineage_comparison: old refresh began
+ eq 
+----
+ 
+(1 row)
+
+RESET
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:502: NOTICE:  PASS same lineage returns false
+ eq 
+----
+ 
+(1 row)
+
+RESET
+UPDATE 1
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:507: NOTICE:  PASS verified_at alone detects replacement
+ eq 
+----
+ 
+(1 row)
+
+RESET
+UPDATE 1
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:511: NOTICE:  PASS NULL verified_at detects replacement
+ eq 
+----
+ 
+(1 row)
+
+RESET
+ROLLBACK
+RELEASE
+SAVEPOINT
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:521: NOTICE:  PASS begin gives the refresh credential once
+ eq 
+----
+ 
+(1 row)
+
+RESET
+UPDATE 1
+UPDATE 1
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:525: NOTICE:  PASS STOP and publish OFF during refresh: rotated credential is kept
+ eq 
+----
+ 
+(1 row)
+
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:526: NOTICE:  PASS commit repeated: same answer
+ eq 
+----
+ 
+(1 row)
+
+RESET
+UPDATE 1
+UPDATE 1
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:528: NOTICE:  PASS generation moved once
+ eq 
+----
+ 
+(1 row)
+
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:529: NOTICE:  PASS both stored
+ eq 
+----
+ 
+(1 row)
+
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:530: NOTICE:  PASS connection epoch unchanged
+ eq 
+----
+ 
+(1 row)
+
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:531: NOTICE:  PASS consent unchanged
+ eq 
+----
+ 
+(1 row)
+
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:532: NOTICE:  PASS AI settings unchanged
+ eq 
+----
+ 
+(1 row)
+
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:533: NOTICE:  PASS usable after refresh
+ eq 
+----
+ 
+(1 row)
+
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:535: NOTICE:  PASS AI start after refresh
+ eq 
+----
+ 
+(1 row)
+
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:536: NOTICE:  PASS AI start receives the new credential
+ eq 
+----
+ 
+(1 row)
+
+RESET
+SET
+RESET
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:542: NOTICE:  PASS manual now gets new credential
+ eq 
+----
+ 
+(1 row)
+
+RESET
+SET
+RESET
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-nph2u997/m2g-functional.sql:546: NOTICE:  PASS manual scheduled gets new credential
+ eq 
+----
+ 
+(1 row)
+
+RESET
+ROLLBACK

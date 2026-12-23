@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/tests/concurrency/run.py", line 575, in <module>
+    tests.run(args.cases)
+  File "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/tests/concurrency/run.py", line 541, in run
+    result=getattr(self,name)(o)
+  File "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/tests/concurrency/v23_cases.py", line 209, in quota_slots
+    eq(self.quota_count(o),'5','atomic five-slot cap')
+  File "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/tests/concurrency/v23_cases.py", line 24, in eq
+    raise AssertionError(f'{label}: expected {expected!r}, got {actual!r}')
+AssertionError: atomic five-slot cap: expected '5', got '6'

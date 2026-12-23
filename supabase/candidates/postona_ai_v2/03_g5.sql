@@ -38,6 +38,7 @@ CREATE TABLE postona_ai.consents_v2 (
   settings_version bigint NOT NULL CHECK (settings_version >= 1),
   social_account_id text NOT NULL,
   credential_generation text NOT NULL CHECK (credential_generation ~ '^[0-9a-f]{64}$'),
+  service_started_at timestamptz NOT NULL,
   terms_sha256 text NOT NULL CHECK (terms_sha256 ~ '^[0-9a-f]{64}$'),
   granted_at timestamptz NOT NULL DEFAULT clock_timestamp(),
   revoked_at timestamptz,
@@ -117,7 +118,8 @@ BEGIN
   IF (v_stop->>'stopped')::boolean IS DISTINCT FROM false THEN RETURN jsonb_build_object('code','STOPPED'); END IF;
   SELECT * INTO v_consent FROM postona_ai.consents_v2 WHERE id=v_run.consent_id FOR SHARE;
   IF NOT FOUND THEN RETURN jsonb_build_object('code','CONSENT_MISSING'); END IF;
-  IF v_consent.revoked_at IS NOT NULL THEN RETURN jsonb_build_object('code','CONSENT_REVOKED'); END IF;
+  IF v_consent.revoked_at IS NOT NULL OR v_consent.service_started_at IS DISTINCT FROM postona_ai.service_instance_v2(v_run.user_id)
+    THEN RETURN jsonb_build_object('code','CONSENT_REVOKED'); END IF;
   IF (v_consent.user_id,v_consent.brand_id,v_consent.provider,v_consent.social_account_id,v_consent.credential_generation,v_consent.consent_generation)
       IS DISTINCT FROM (v_run.user_id,v_run.brand_id,v_run.provider,v_run.social_account_id,v_run.credential_generation,v_run.consent_generation)
     THEN RETURN jsonb_build_object('code','CONSENT_GENERATION_MISMATCH'); END IF;
@@ -253,6 +255,7 @@ DECLARE
   v_generation text;
   v_next bigint;
   v_id uuid;
+  v_instance timestamptz;
 BEGIN
   IF p_provider IS NULL OR p_provider NOT IN ('x','threads') OR p_terms_sha256 IS NULL OR p_terms_sha256 !~ '^[0-9a-f]{64}$'
     THEN RETURN jsonb_build_object('code','INVALID_ARGUMENT'); END IF;
@@ -260,6 +263,8 @@ BEGIN
   v_account:=postona_ai.lifecycle_lock_v2(v_user);
   IF postona_ai.brand_owner_v2(p_brand) IS DISTINCT FROM v_user THEN RETURN jsonb_build_object('code','NOT_OWNER'); END IF;
   IF v_account.status IS DISTINCT FROM 'active' THEN RETURN jsonb_build_object('code','ACCOUNT_NOT_ACTIVE'); END IF;
+  v_instance:=postona_ai.service_instance_v2(v_user);
+  IF v_instance IS NULL THEN RETURN jsonb_build_object('code','SERVICE_NOT_ACTIVE'); END IF;
   PERFORM postona_ai.initialize_controls_v2(v_user,p_brand);
   v_stop:=postona_ai.stop_lock_v2(v_user,p_brand,p_provider);
   IF (v_stop->>'stopped')::boolean IS DISTINCT FROM false THEN RETURN jsonb_build_object('code','STOPPED'); END IF;
@@ -287,8 +292,8 @@ BEGIN
     WHERE user_id=v_user AND brand_id=p_brand AND provider=p_provider;
   UPDATE postona_ai.consents_v2 SET revoked_at=clock_timestamp(),revoke_reason='user_revoked'
     WHERE user_id=v_user AND brand_id=p_brand AND provider=p_provider AND revoked_at IS NULL;
-  INSERT INTO postona_ai.consents_v2(user_id,brand_id,provider,consent_generation,settings_version,social_account_id,credential_generation,terms_sha256)
-  VALUES(v_user,p_brand,p_provider,v_next,v_settings.settings_version,v_social,v_generation,p_terms_sha256) RETURNING id INTO v_id;
+  INSERT INTO postona_ai.consents_v2(user_id,brand_id,provider,consent_generation,settings_version,social_account_id,credential_generation,service_started_at,terms_sha256)
+  VALUES(v_user,p_brand,p_provider,v_next,v_settings.settings_version,v_social,v_generation,v_instance,p_terms_sha256) RETURNING id INTO v_id;
   RETURN jsonb_build_object('code','ok','consentId',v_id,'consentGeneration',v_next,'settingsVersion',v_settings.settings_version);
 END;
 $$;
@@ -396,6 +401,7 @@ BEGIN
     SELECT * INTO v_settings FROM postona_ai.settings_v2 WHERE user_id=p_user AND brand_id=p_brand AND provider=v_provider FOR KEY SHARE;
     IF (v_stop_by_provider->v_provider->>'stopped')::boolean IS DISTINCT FROM false THEN v_reason:='STOPPED';
     ELSIF v_consent.id IS NULL THEN v_reason:='CONSENT_MISSING';
+    ELSIF v_consent.service_started_at IS DISTINCT FROM postona_ai.service_instance_v2(p_user) THEN v_reason:='CONSENT_REVOKED';
     ELSIF v_settings.enabled IS DISTINCT FROM true OR v_settings.settings_version IS DISTINCT FROM v_consent.settings_version THEN v_reason:='SETTINGS_VERSION_MISMATCH';
     ELSIF v_provider='x' AND NOT v_plan.x_allowed THEN v_reason:='PLAN_X_NOT_ALLOWED';
     ELSIF v_provider='threads' AND NOT v_plan.threads_allowed THEN v_reason:='PLAN_THREADS_NOT_ALLOWED';

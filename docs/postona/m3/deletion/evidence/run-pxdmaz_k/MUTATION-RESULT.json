@@ -1,0 +1,7 @@
+{
+  "mutation": "N9",
+  "detected": true,
+  "expected_error": "threads legacy mutation refused",
+  "witness": "[{\"case\": \"manual_row_guard\", \"status\": \"FAIL\", \"error\": \"threads legacy mutation refused: expected 'POSTONA_AI_V2_ROW_PROTECTED', got 'unexpected_success'\", \"error_type\": \"AssertionError\"}]",
+  "run_id": "run-pxdmaz_k"
+}

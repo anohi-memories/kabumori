@@ -1,0 +1,2 @@
+psql:/private/tmp/h4-m3a-work/runs/run-165wu6u1/regression-99-cleanup-own-fixture.sql:1: NOTICE:  drop cascades to table t43.ids
+DROP SCHEMA

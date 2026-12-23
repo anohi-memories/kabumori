@@ -1,0 +1,7 @@
+{
+  "mutation": "N34",
+  "detected": true,
+  "expected_error": "ai_not_stopped_v2: execute expected",
+  "witness": "[\"ai_not_stopped_v2: execute expected=['postona_ai_stop_owner'] actual=['authenticated', 'postona_ai_stop_owner']\", \"ai_not_stopped_v2: direct EXECUTE grants [['kb_postona_rb41_owner', False], ['authenticated', False]]\"]",
+  "run_id": "run-c70n6iym"
+}

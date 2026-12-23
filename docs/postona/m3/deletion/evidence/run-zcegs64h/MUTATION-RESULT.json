@@ -1,0 +1,7 @@
+{
+  "mutation": "N10",
+  "detected": true,
+  "expected_error": "atomic five-slot cap",
+  "witness": "[{\"case\": \"quota_slots\", \"status\": \"FAIL\", \"error\": \"atomic five-slot cap: expected '5', got '6'\", \"error_type\": \"AssertionError\"}]",
+  "run_id": "run-zcegs64h"
+}

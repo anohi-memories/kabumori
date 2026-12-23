@@ -1,0 +1,798 @@
+{
+  "run_id": "run-y41pen_k",
+  "state": "FAIL",
+  "started_at": "2026-12-23T05:53:49.094666+00:00",
+  "fixture": "SYNTHETIC_SUPABASE_STUBS; NOT_REAL_GOTRUE_OR_VAULT",
+  "data_directory": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/data",
+  "socket": "/private/tmp/pgh-yewckm8z",
+  "tcp_listen_addresses": "",
+  "port": "5432",
+  "stages": [
+    {
+      "name": "init",
+      "status": "PASS",
+      "started_at": "2026-12-23T05:53:49.095858+00:00",
+      "finished_at": "2026-12-23T05:53:50.732895+00:00"
+    },
+    {
+      "name": "world",
+      "status": "PASS",
+      "started_at": "2026-12-23T05:53:50.736207+00:00",
+      "finished_at": "2026-12-23T05:53:57.095729+00:00"
+    },
+    {
+      "name": "baseline",
+      "status": "PASS",
+      "started_at": "2026-12-23T05:53:57.096532+00:00",
+      "finished_at": "2026-12-23T05:53:57.228976+00:00"
+    },
+    {
+      "name": "mutation",
+      "status": "PASS",
+      "started_at": "2026-12-23T05:53:57.229803+00:00",
+      "finished_at": "2026-12-23T05:53:57.230651+00:00"
+    },
+    {
+      "name": "up",
+      "status": "PASS",
+      "started_at": "2026-12-23T05:53:57.231188+00:00",
+      "finished_at": "2026-12-23T05:53:57.491978+00:00"
+    },
+    {
+      "name": "audit",
+      "status": "PASS",
+      "started_at": "2026-12-23T05:53:57.492794+00:00",
+      "finished_at": "2026-12-23T05:53:57.671939+00:00"
+    },
+    {
+      "name": "public-acl",
+      "status": "PASS",
+      "started_at": "2026-12-23T05:53:57.672865+00:00",
+      "finished_at": "2026-12-23T05:53:57.693930+00:00"
+    },
+    {
+      "name": "m2g-concurrency",
+      "status": "FAIL",
+      "started_at": "2026-12-23T05:53:57.694692+00:00",
+      "error": "Command '['/Applications/Xcode.app/Contents/Developer/usr/bin/python3', '/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/tests/concurrency/m2g_cases.py', '/private/tmp/pgh-yewckm8z', '5432', '/private/tmp/h4-m3a-work/runs/run-y41pen_k/logs', '--cases', 'reconnect_commit', '--expect-contract', '/private/tmp/h4-m3a-work/expected-acl-m3a.json']' returned non-zero exit status 1.",
+      "finished_at": "2026-12-23T05:53:58.145114+00:00"
+    },
+    {
+      "name": "stop",
+      "status": "PASS",
+      "started_at": "2026-12-23T05:53:58.146857+00:00",
+      "finished_at": "2026-12-23T05:53:58.288231+00:00"
+    },
+    {
+      "name": "destroy",
+      "status": "PASS",
+      "started_at": "2026-12-23T05:53:58.289149+00:00",
+      "finished_at": "2026-12-23T05:53:58.345651+00:00"
+    }
+  ],
+  "cleanup": {
+    "stopped": true,
+    "data_removed": true,
+    "socket_removed": true
+  },
+  "inputs": {
+    "up": [
+      "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/01_schema_roles.sql",
+      "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/02_stop.sql",
+      "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/03_g5.sql",
+      "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/04_g3.sql",
+      "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/05_g4.sql",
+      "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/06_grants.sql",
+      "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/07_m2e_manual_quota.sql",
+      "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/08_m2f_credential_source.sql",
+      "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/09_m2g_x_refresh.sql",
+      "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/10_m3a_service_end.sql"
+    ],
+    "down": [
+      "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/down/10_m3a_service_end_down.sql",
+      "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/down/09_m2g_x_refresh_down.sql",
+      "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/down/08_m2f_credential_source_down.sql",
+      "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/down/07_m2e_manual_quota_down.sql",
+      "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/down/06_grants_down.sql",
+      "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/down/05_g4_down.sql",
+      "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/down/04_g3_down.sql",
+      "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/down/03_g5_down.sql",
+      "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/down/02_stop_down.sql",
+      "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/down/01_schema_roles_down.sql"
+    ],
+    "tests": [],
+    "expectations": "/private/tmp/h4-m3a-work/expected-acl-m3a.json",
+    "concurrency": null,
+    "prereq": [],
+    "catalog_audit": "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/tests/concurrency/acl.py",
+    "bootstrap": "None",
+    "prereq_role": null,
+    "concurrency_args": [],
+    "mutation_spec": "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/tests/negative/N36.json",
+    "world_manifest": "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/world/W-G4R.tsv",
+    "world_reference": null,
+    "world_only": false
+  },
+  "postmaster_pid": 80148,
+  "server_version_num": 170011,
+  "suite": "g4r-mutant-N36",
+  "input_sha256": {
+    "supabase/candidates/postona_ai_v2/01_schema_roles.sql": "49b0cdc8c35e19b7b427302362a7c77154df5887d7adbe2ca9797ed126e040fa",
+    "supabase/candidates/postona_ai_v2/02_stop.sql": "ef535eabdaf0127882cf0a54d5e1d07fbaeacc6d20450b3908cd0ffbf2eb8a28",
+    "supabase/candidates/postona_ai_v2/03_g5.sql": "40e3fa5fb1fcf6c2549d77dce11ac5386c2b7b34cc2101af32ae7191a4382235",
+    "supabase/candidates/postona_ai_v2/04_g3.sql": "faa431d6e43bb068b7506fcab41617da1f75e002742f984fcc28eb8cde14f478",
+    "supabase/candidates/postona_ai_v2/05_g4.sql": "96388286cc06168bf84260327c4c8d56ea818d3cfeb7301ae3bb1673961e27d6",
+    "supabase/candidates/postona_ai_v2/06_grants.sql": "f70203cb4ffc415b38c59fe21206e0f0ce2ef81c517e2dddf46562bf8d9e2bf5",
+    "supabase/candidates/postona_ai_v2/07_m2e_manual_quota.sql": "a077b73e6f7fef7b2515bfd28b5fcb8937566cd7e46a75ddb96d477fe1545c6f",
+    "supabase/candidates/postona_ai_v2/08_m2f_credential_source.sql": "44e1f9beb3d879bde0d1a33e77a4e33b337c2f35af8ab13f0186eb731e3b2ce1",
+    "supabase/candidates/postona_ai_v2/09_m2g_x_refresh.sql": "6beb3126abfe1ec0f542fb12ffe475c37ca9d023afc91e91ed297ec04da2de8c",
+    "supabase/candidates/postona_ai_v2/10_m3a_service_end.sql": "d51de361d70ea149b115b70f9f00770ba1ccd0b841986853c620324b8fdb9b2a",
+    "supabase/candidates/postona_ai_v2/down/10_m3a_service_end_down.sql": "8d300574433e887d06ef077c1e2dc76eded3ea36556f10dc99114645a1c192a7",
+    "supabase/candidates/postona_ai_v2/down/09_m2g_x_refresh_down.sql": "723dff0c75019287425042a91d15de7f76991dcc3b6e682cdee1d23e068055ab",
+    "supabase/candidates/postona_ai_v2/down/08_m2f_credential_source_down.sql": "8a071c68b93d3204c86e7c4806f967f7863ecae724cc65b70311587cf5ac3f9b",
+    "supabase/candidates/postona_ai_v2/down/07_m2e_manual_quota_down.sql": "b6b02a7f25bdb85eae7748a5bc3a265a59df50f54e7d123541821105932dd356",
+    "supabase/candidates/postona_ai_v2/down/06_grants_down.sql": "7ce7d2d1b5ffbce44815418b8deb5f9b73aa80130c330643e156f750c0f3456c",
+    "supabase/candidates/postona_ai_v2/down/05_g4_down.sql": "6244fc8b64b8c1b8fb2d9c47884cfb1f7a07426e11fb14c8a728e030e88fb9ef",
+    "supabase/candidates/postona_ai_v2/down/04_g3_down.sql": "95877c6b54d4295a6e7fee9cd58cfc3814c0a0ea70f05ed7315aa51b1758dd67",
+    "supabase/candidates/postona_ai_v2/down/03_g5_down.sql": "c23cc8f60c945fa8121ec0ca0acf37e8a52afc48ac52897e2048f042bf2fd4c5",
+    "supabase/candidates/postona_ai_v2/down/02_stop_down.sql": "ad6efb72b533559e0ddc7c07e76113d39cd513c66a8080054f7ef91f8fd58b6b",
+    "supabase/candidates/postona_ai_v2/down/01_schema_roles_down.sql": "ee4e986445473b4404c90b15d46e0640730a9c56c7d9f4e7a498df5dae797f97",
+    "supabase/candidates/postona_ai_v2/world/W-G4R.tsv": "4e852d412486f5673b366942e110bb3e3e067585f77a132e437a0d5ec3015a29"
+  },
+  "world_steps": [
+    {
+      "step": "01",
+      "identity": "owner",
+      "source": "pin:21a5cad4b71de63265db8517da93c6efc60cdde8:supabase/tests/social_mobile_account_deletion_fixture.sql",
+      "sha256": "55614dac385fd616bf36aac73a3d1187a36b17b4a5200f2d09d55e9384dcae39",
+      "blob": "ab0034c40e616fb85d1a8a75aac978e5a4761cbf",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/01-social_mobile_account_deletion_fixture.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "02",
+      "identity": "owner",
+      "source": "pin:21a5cad4b71de63265db8517da93c6efc60cdde8:supabase/migrations/20260919120000_social_mobile_x_oauth_onboarding.sql",
+      "sha256": "b778e142d6efb07a6239958a3edf38d08a2e1a07f0c58beab8298a2bd204bcab",
+      "blob": "4a5792f33cdce571ec04f6b27742ff952445096f",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/02-20260919120000_social_mobile_x_oauth_onboarding.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "03",
+      "identity": "owner",
+      "source": "pin:21a5cad4b71de63265db8517da93c6efc60cdde8:supabase/migrations/20260922003101_social_mobile_x_oauth_reconnect_preserve_verified.sql",
+      "sha256": "5a63f8c3a7a4dc606845dfb5ce4e8ee23bea8d0572ff07fb434d0890ba678462",
+      "blob": "cda599d9b98bf1e44b449a3e294e2f2d27f4d9e3",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/03-20260922003101_social_mobile_x_oauth_reconnect_preserve_verified.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "04",
+      "identity": "owner",
+      "source": "pin:21a5cad4b71de63265db8517da93c6efc60cdde8:supabase/migrations/20260928160000_social_mobile_account_deletion_candidate.sql",
+      "sha256": "7481078f91e87447216a2ae93e0c12b78ce6a68801205f4fdd74bb9bd6588657",
+      "blob": "88a92989c12cc738efc12a548f1276536ec07833",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/04-20260928160000_social_mobile_account_deletion_candidate.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "05",
+      "identity": "owner",
+      "source": "inline:world/g4r-remove-standins.sql",
+      "sha256": "403ec8d43628478c6a3c21667d2bcb664df5a62866324305a09e342541d06323",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/05-g4r-remove-standins.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "06",
+      "identity": "owner",
+      "source": "pin:b109be0df9342d772875f365a870ab4484623d5a:supabase/migrations/20260925140000_x_account_credential_refresh_core.sql",
+      "sha256": "5839cf4f7ac7d2ff8f58bd75eace9a7eb20b409f2408ff49017f7aea655f2755",
+      "blob": "fb98301949b075fafc83592703ebbf3c1adaf107",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/06-20260925140000_x_account_credential_refresh_core.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "07",
+      "identity": "owner",
+      "source": "pin:b109be0df9342d772875f365a870ab4484623d5a:supabase/migrations/20260926032054_x_account_refresh_rollout_authority.sql",
+      "sha256": "75eb5f855eed84e28a09e89ea6decf6d352c9fed2a08b0790a53582eebd2b5e9",
+      "blob": "b49eaba93681fd2ce1bb220098f286fbe6e86658",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/07-20260926032054_x_account_refresh_rollout_authority.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "08",
+      "identity": "owner",
+      "source": "pin:21a5cad4b71de63265db8517da93c6efc60cdde8:supabase/tests/common_account_lifecycle_fixture.sql",
+      "sha256": "754d33fdff94c2b7dd23dbb9f9d8c494f28a3ac90549ea33ea8f57f3313f7d60",
+      "blob": "e25fe454754010833e601503f3b9320fa33630d0",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/08-common_account_lifecycle_fixture.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "09",
+      "identity": "owner",
+      "source": "pin:21a5cad4b71de63265db8517da93c6efc60cdde8:supabase/tests/common_account_phase9_auth_fixture.sql",
+      "sha256": "2a904a1c79bb089824f3542284e1ac252d5d6a065e996ef761f08e3aab36e781",
+      "blob": "a82e9d4a2f4f091db566d3960567f87f101746da",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/09-common_account_phase9_auth_fixture.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "10",
+      "identity": "owner",
+      "source": "pin:8ce89d3a25fc5b0705ebfa7ca898cdd9db497036:supabase/candidates/postona_ai_v2/world/auth-sessions.sql",
+      "sha256": "bf1d63c74f0a58ac756c52509e5dbc246943b559d208707eac9b2645e51e2004",
+      "blob": "b15e3f3f227ebf89eca76f1340d680cf7f5cf501",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/10-auth-sessions.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "11",
+      "identity": "owner",
+      "source": "pin:21a5cad4b71de63265db8517da93c6efc60cdde8:supabase/migrations/20261001150000_common_account_lifecycle_foundation.sql",
+      "sha256": "e632214b5602c12ee73d9a7475af36791138099a1a7fdba7e8fb521afc01cde3",
+      "blob": "203574b8db1a454b96b694272a6e2e7efe40145e",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/11-20261001150000_common_account_lifecycle_foundation.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "12",
+      "identity": "owner",
+      "source": "pin:21a5cad4b71de63265db8517da93c6efc60cdde8:supabase/migrations/20261006230000_common_account_service_start_intent.sql",
+      "sha256": "2c736e5aa70c61bf5563eee185d226fbde2c7f37f034c262f5e4b31f81888fa4",
+      "blob": "269131a2c063d1b79b0c688a5c0a0d13d17f5f91",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/12-20261006230000_common_account_service_start_intent.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "13",
+      "identity": "owner",
+      "source": "pin:21a5cad4b71de63265db8517da93c6efc60cdde8:supabase/migrations/20261009120000_common_account_deletion_completion.sql",
+      "sha256": "fd340765dd1aa8891b4391573568c36741701b762be928964e19d020aee3b68c",
+      "blob": "d1e7c6933e9cc58bbf80ba0f7091cc98bb1949ae",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/13-20261009120000_common_account_deletion_completion.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "14",
+      "identity": "owner",
+      "source": "pin:21a5cad4b71de63265db8517da93c6efc60cdde8:supabase/migrations/20261010051938_common_account_service_write_guard.sql",
+      "sha256": "d6db1c1343a409ab169c4c4821ca8b6f1159621a80dd8544bda21c7efc2f5e4a",
+      "blob": "da587631cfe8872e3ccf6fd521b919a5439c6574",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/14-20261010051938_common_account_service_write_guard.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "15",
+      "identity": "owner",
+      "source": "pin:21a5cad4b71de63265db8517da93c6efc60cdde8:supabase/migrations/20261012130000_common_account_core_service_fence.sql",
+      "sha256": "88dd4507b9b2c2d07d9c9d03fd1853d470fcbedf2c06d778a0d94a5d2e8a40e0",
+      "blob": "455b9a6c13beaab8a25dc018d25d966d6e77a240",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/15-20261012130000_common_account_core_service_fence.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "16",
+      "identity": "owner",
+      "source": "pin:21a5cad4b71de63265db8517da93c6efc60cdde8:supabase/migrations/20261012230000_common_account_service_brand_state.sql",
+      "sha256": "3131444556e5d56f54e476cf2e428f176a2099abcdd342b36642a659327f6efd",
+      "blob": "54b3a7cc390857d458e5f957476dd070a3984aac",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/16-20261012230000_common_account_service_brand_state.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "17",
+      "identity": "owner",
+      "source": "pin:b6efb9940d51643f486427bffcf9ceeb40ae1c09:supabase/tests/postona_social_accounts_multi_provider_fixture.sql",
+      "sha256": "02f77d92be2a05df02fc78a3984a4af7031c3e5d74cde16f521ee93c48896f18",
+      "blob": "9f42c457e794c403a00520429dc223b445227162",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/17-postona_social_accounts_multi_provider_fixture.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "18",
+      "identity": "owner",
+      "source": "inline:world/g4r-account-defaults.sql",
+      "sha256": "0ccd1b4f09f571d418e4b6d89cf662d7cf100a283aa69d05d4b52bbfcbacb4a4",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/18-g4r-account-defaults.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "19",
+      "identity": "owner",
+      "source": "pin:b6efb9940d51643f486427bffcf9ceeb40ae1c09:supabase/migrations/20261007150000_postona_social_accounts_multi_provider.sql",
+      "sha256": "0eb641350199ff1f5d0d34b899861127430db2671964b4a34747cea84015a9c9",
+      "blob": "948ff5b29aab81650e077dba502118200c0ae032",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/19-20261007150000_postona_social_accounts_multi_provider.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "20",
+      "identity": "owner",
+      "source": "pin:b109be0df9342d772875f365a870ab4484623d5a:supabase/migrations/20260924023133_x_autopost_phase1b_account_bound_queue.sql",
+      "sha256": "e52566a8295b1b99832add070b76826e64ce9a78e2e797ee9dba300409692981",
+      "blob": "645fceddf5347d7becdbdf018ebb2079f68f0eb4",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/20-20260924023133_x_autopost_phase1b_account_bound_queue.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "21",
+      "identity": "owner",
+      "source": "pin:b109be0df9342d772875f365a870ab4484623d5a:supabase/migrations/20260924170000_x_autopost_phase1e_claim_bound_credential_reader.sql",
+      "sha256": "5e530043bd37ca13b0e49926beff39199ef70b08677e61223cc2ff774e0ddc63",
+      "blob": "707048672d7d59454b5fc0e8d631b9af2f3bd8a4",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/21-20260924170000_x_autopost_phase1e_claim_bound_credential_reader.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "22",
+      "identity": "owner",
+      "source": "pin:b109be0df9342d772875f365a870ab4484623d5a:supabase/migrations/20260924180000_x_autopost_phase1f_atomic_completion.sql",
+      "sha256": "7a44cb4a94c61789ea68dedc2a3f2c0f2a51e4a528d0ecdd05a8e3366d294bbe",
+      "blob": "4e39b59073848161656f5ae1ba5cf13aca768e6a",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/22-20260924180000_x_autopost_phase1f_atomic_completion.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "23",
+      "identity": "owner",
+      "source": "pin:b109be0df9342d772875f365a870ab4484623d5a:supabase/migrations/20260925090000_x_autopost_phase1g_multistep_completion.sql",
+      "sha256": "c50e32eef2621b33700e7fefd6d3e46f5816bb0af6e832e4f99f0f4cdb3d47d7",
+      "blob": "9487fb184930ff84cf874d8eff2e1e2e0abafd4a",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/23-20260925090000_x_autopost_phase1g_multistep_completion.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "24",
+      "identity": "owner",
+      "source": "pin:b109be0df9342d772875f365a870ab4484623d5a:supabase/migrations/20260925120000_x_autopost_phase1h_dispatch_resume.sql",
+      "sha256": "b821cd88339e1645032bd751a897619314067b8f492d44935d9f8a58fa1b8021",
+      "blob": "ec89bc748fb63dfaf4abcb56667f8b444fab2cc9",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/24-20260925120000_x_autopost_phase1h_dispatch_resume.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "25",
+      "identity": "owner",
+      "source": "pin:b109be0df9342d772875f365a870ab4484623d5a:supabase/migrations/20260925150000_x_autopost_phase1i_account_refresh.sql",
+      "sha256": "68843df769d66a29ccf790b3cbce6ca8176ca77ca25cea01db5e4b5e75778eed",
+      "blob": "9ba495ef9d7281c76b522e0447733e8f382d4e1f",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/25-20260925150000_x_autopost_phase1i_account_refresh.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "26",
+      "identity": "owner",
+      "source": "pin:21a5cad4b71de63265db8517da93c6efc60cdde8:supabase/migrations/20261013120000_common_account_service_deletion_ownership.sql",
+      "sha256": "ce10e9736812292630b99da7d2636a1d9d48b11cddbbd1701dd5919c26ad5f68",
+      "blob": "fc41b711463e83da70b8f5f1746211d493eb0431",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/26-20261013120000_common_account_service_deletion_ownership.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "27",
+      "identity": "super",
+      "source": "inline:world/g4-extension-fixture.sql",
+      "sha256": "0385347abe7ea14b2a23a1b9ebee318eb73499df7ca7705b0ed9570454854158",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/27-g4-extension-fixture.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "28",
+      "identity": "owner",
+      "source": "pin:b6efb9940d51643f486427bffcf9ceeb40ae1c09:supabase/tests/postona_threads_oauth_test_fixture.sql",
+      "sha256": "7a212ccae18183cd6b10a3613768253339b2a55c9b6308fe76ea7638eb431cc0",
+      "blob": "20890b867c078ea0b4f224918588728bfe6d24f8",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/28-postona_threads_oauth_test_fixture.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "29",
+      "identity": "owner",
+      "source": "pin:21a5cad4b71de63265db8517da93c6efc60cdde8:supabase/migrations/20260918120000_social_mobile_brand_memberships.sql",
+      "sha256": "a74e70c42d0b10bd773dd614c70f59e807e6b08a8da90afaa05dee2fd09321fd",
+      "blob": "bdb262579e9d68599c9736d669891b17ffe45e85",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/29-20260918120000_social_mobile_brand_memberships.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "30",
+      "identity": "owner",
+      "source": "pin:21a5cad4b71de63265db8517da93c6efc60cdde8:supabase/migrations/20261013140000_common_account_service_reconciliation_facts.sql",
+      "sha256": "5745621a188f30ec3ff6c40ca8bebb2b450b0bc2dba53d94a62fc4aebfe3ad9f",
+      "blob": "9f3304d8ab706a23aae240db611b8fdace2d9d1f",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/30-20261013140000_common_account_service_reconciliation_facts.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "31",
+      "identity": "owner",
+      "source": "pin:21a5cad4b71de63265db8517da93c6efc60cdde8:supabase/migrations/20261015090000_common_account_enrollment_session_fence.sql",
+      "sha256": "129d8b803bb375435d3fdc307ff844acb0a5e31df4021ee3d8c5be8239b81060",
+      "blob": "fabeac585f9eae1da165ad1eb14eee9130a0c4eb",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/31-20261015090000_common_account_enrollment_session_fence.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "32",
+      "identity": "owner",
+      "source": "pin:21a5cad4b71de63265db8517da93c6efc60cdde8:supabase/migrations/20261015120000_common_account_x_unconfirmed_snapshot_record.sql",
+      "sha256": "766e6fce56ef56c2ede40f77b870bcef7600f83701130ba6324dbc0fc2ff0a27",
+      "blob": "3c47e21abc5d465f9c89d634371682f580e9b160",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/32-20261015120000_common_account_x_unconfirmed_snapshot_record.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "33",
+      "identity": "owner",
+      "source": "pin:8ce89d3a25fc5b0705ebfa7ca898cdd9db497036:supabase/candidates/postona_ai_v2/world/memberships-revoke.sql",
+      "sha256": "974802a7153c8fe5e3146816b44bae13b543107f91f3d59f9e23d427264485f4",
+      "blob": "1ea584c66dc3e44aa56f834cad9dc0067b12a810",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/33-memberships-revoke.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "34",
+      "identity": "owner",
+      "source": "pin:8ce89d3a25fc5b0705ebfa7ca898cdd9db497036:supabase/candidates/postona_ai_v2/world/auth-uid.sql",
+      "sha256": "0569ae390271361e180c603471a53ac76bec03a192d5338f417056e90975e90b",
+      "blob": "3f80b12e026647dd0b6ace3b6a403ea5fd0150a5",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/34-auth-uid.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "35",
+      "identity": "owner",
+      "source": "pin:4c97140a6f1f2e09da387ec66cf234633d9afdd0:supabase/candidates/postona_personal_mvp_auth/MVP_INSTALL.sql",
+      "sha256": "e7294e84f3a62fbe17cd6d94fed989f13f03ce6b6f7fafa0fe86e9c318e277b2",
+      "blob": "eebaabf2629575901947c0664d6f0002526d3273",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/35-MVP_INSTALL.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "36",
+      "identity": "owner",
+      "source": "pin:b6efb9940d51643f486427bffcf9ceeb40ae1c09:supabase/candidates/postona_threads_oauth_workspace_candidate.sql",
+      "sha256": "079182cf3336de8f8f0b4ac45d635efe355ede7ced27fb9c2bf29d0ff0ec9ddf",
+      "blob": "7e7fce8b17dda37cf58bc3d64c6c69f2aec9173b",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/36-postona_threads_oauth_workspace_candidate.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "37",
+      "identity": "owner",
+      "source": "pin:b6efb9940d51643f486427bffcf9ceeb40ae1c09:supabase/candidates/postona_threads_publish/threads_credential_custody_candidate.sql",
+      "sha256": "da37c07f1673c47ca1d7ba1436003d4fffda3e088dd9991587b00735896db127",
+      "blob": "8adcac7a80540c46755b5c77aa01bd21a47bafa8",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/37-threads_credential_custody_candidate.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "38",
+      "identity": "owner",
+      "source": "pin:b6efb9940d51643f486427bffcf9ceeb40ae1c09:supabase/candidates/postona_g4_threads_personal_mvp/001_threads_binding_g5pv.sql",
+      "sha256": "9e1adc98462c2485c1f9d4c40e100f60b702e7ce5a53f061ea206cf0e9740674",
+      "blob": "c24b171d01822b6f4617fe274dbf06d0015b9076",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/38-001_threads_binding_g5pv.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "39",
+      "identity": "owner",
+      "source": "pin:b6efb9940d51643f486427bffcf9ceeb40ae1c09:supabase/candidates/postona_threads_binding_epoch/002_custody_connect_proof.sql",
+      "sha256": "ff8950d0680900c5aa938e01d04c695df4d4685051cca0e8f497604f136c0884",
+      "blob": "5cdeca59eed33cdc1d122d5ebd2befeb74f97785",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/39-002_custody_connect_proof.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "40",
+      "identity": "owner",
+      "source": "pin:b6efb9940d51643f486427bffcf9ceeb40ae1c09:supabase/candidates/postona_threads_auth_runtime/claim_candidate.sql",
+      "sha256": "635c11175aeef5b7eee8a435c3abca7f66818d9d0956e6c823f4f95e365675e3",
+      "blob": "c4003bbe65de75e9ee0ab160dec1066d5a11165f",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/40-claim_candidate.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "41",
+      "identity": "owner",
+      "source": "pin:b6efb9940d51643f486427bffcf9ceeb40ae1c09:supabase/candidates/postona_threads_publish/threads_manual_publish_candidate.sql",
+      "sha256": "4273e32e3c2ce5a693bb5aee26ffbddd22d025eac086518edaf8b9c67cd3fcef",
+      "blob": "c464858d414d5ec6046594695460405690c118e5",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/41-threads_manual_publish_candidate.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "42",
+      "identity": "owner",
+      "source": "pin:b6efb9940d51643f486427bffcf9ceeb40ae1c09:supabase/candidates/postona_threads_publish/threads_publish_release_candidate.sql",
+      "sha256": "813df71dded735091feaef1da42b0b76b1fd23dd85cf935b545ebaf27a09c16c",
+      "blob": "93d8e158bf2592352cd76bbfcaf5b5342faffb5b",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/42-threads_publish_release_candidate.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "43",
+      "identity": "owner",
+      "source": "pin:b6efb9940d51643f486427bffcf9ceeb40ae1c09:supabase/candidates/postona_threads_cleanup/threads_provider_cleanup_candidate.sql",
+      "sha256": "36f36a9c53abc0d6c413d9cdb5963584b867799190fb4c9fb4c6ef6f62d58bae",
+      "blob": "c9b8c338ed9d0b4c7e41ef6fe347817368ee56a6",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/43-threads_provider_cleanup_candidate.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "44",
+      "identity": "owner",
+      "source": "pin:b6efb9940d51643f486427bffcf9ceeb40ae1c09:supabase/candidates/postona_threads_disconnect/threads_disconnect_candidate.sql",
+      "sha256": "670ef6f29f54e868af894a73b28cc497e30f846604d1bf1040d0bd2e78a6bd0c",
+      "blob": "61efd1120a18129d52ce3f1be3163297c3a617f6",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/44-threads_disconnect_candidate.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "45",
+      "identity": "owner",
+      "source": "pin:b6efb9940d51643f486427bffcf9ceeb40ae1c09:supabase/candidates/postona_g4_x_oauth_personal_mvp/001_x_oauth_g5pv.sql",
+      "sha256": "1279386aea12b875054162fc53537f85b9fdeb87cc33ae1727fabb76dec2cfaf",
+      "blob": "df9af40e619b5561c952544d7f651d67cbb121bf",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/45-001_x_oauth_g5pv.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "46",
+      "identity": "owner",
+      "source": "pin:b6efb9940d51643f486427bffcf9ceeb40ae1c09:supabase/candidates/postona_g4_x_oauth_personal_epoch/002_x_oauth_product_wiring.sql",
+      "sha256": "5674a1bbe6fdafac591f851d9777a5bf7a6c4c6e2bfd12e29b7f03f455ed4486",
+      "blob": "fdd231b312f0b4ae00cb576d50c8e0e80baf0413",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/46-002_x_oauth_product_wiring.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "47",
+      "identity": "owner",
+      "source": "pin:b6efb9940d51643f486427bffcf9ceeb40ae1c09:supabase/candidates/postona_g4_x_oauth_personal_epoch/003_x_disconnect_user_rpc.sql",
+      "sha256": "600794dffbfff27454ea12687f24878f750d236fa8fa0d95dcb9c3dda348223d",
+      "blob": "2b60e48a906ae6cd1caeb3fc6e4f44bd21f6e4e9",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/47-003_x_disconnect_user_rpc.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "48",
+      "identity": "owner",
+      "source": "pin:b6efb9940d51643f486427bffcf9ceeb40ae1c09:supabase/candidates/postona_g4_x_oauth_personal_epoch/004_x_consume_preexchange_recheck.sql",
+      "sha256": "f8dbe5251d6570b7fbad159ce6e51308dda3f64e20c275a2f93a75b816f56ffe",
+      "blob": "41017b789dd248eee2685622773eedef7455176b",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/48-004_x_consume_preexchange_recheck.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "49",
+      "identity": "owner",
+      "source": "pin:b6efb9940d51643f486427bffcf9ceeb40ae1c09:supabase/candidates/postona_g4_x_oauth_personal_mvp/005_x_connect_lifecycle_t13_g5pv.sql",
+      "sha256": "03f2a458f5b470d6fcc4f9f3a82c7e4f96f5a3e82d9188adada839723bd2c3e8",
+      "blob": "ddfb3d17a07883e7b88b56bf7b3ebb39553b560b",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/49-005_x_connect_lifecycle_t13_g5pv.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "50",
+      "identity": "owner",
+      "source": "pin:b6efb9940d51643f486427bffcf9ceeb40ae1c09:supabase/candidates/postona_g4_x_oauth_personal_mvp/006_x_connect_profile_fence.sql",
+      "sha256": "6911d3ac6a09beb6f6e1d2aa6255b37fa51bf99e996acc5fb5b2a968dc050679",
+      "blob": "cd6c5b66eea1269befb43838b22fd523417b9bbc",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/50-006_x_connect_profile_fence.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "51",
+      "identity": "owner",
+      "source": "pin:b6efb9940d51643f486427bffcf9ceeb40ae1c09:supabase/candidates/postona_x_reservations/001_postona_x_reservations.sql",
+      "sha256": "accca8569a17ffe7d09ddd31edce080be6b8ac0b692ca3f61a311b28a416f1d1",
+      "blob": "6f1a4da381a495676283b4277608b868bebb9b83",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/51-001_postona_x_reservations.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "52",
+      "identity": "owner",
+      "source": "pin:b6efb9940d51643f486427bffcf9ceeb40ae1c09:supabase/candidates/postona_x_reservations/002_postona_x_resv_api_role.sql",
+      "sha256": "7d62fd1113221012f0baf1e4ec1852f3f8ca93012afffc7f66808c7bb213bedd",
+      "blob": "06e70a17eb332845a886998a762691afb93ed7c6",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/52-002_postona_x_resv_api_role.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "53",
+      "identity": "owner",
+      "source": "pin:b6efb9940d51643f486427bffcf9ceeb40ae1c09:supabase/candidates/postona_x_reservations/003_postona_x_resv_g5_binding.sql",
+      "sha256": "0e709731c24fbfb5cec820178a26e835444f7c894692e443f3a690471de96d19",
+      "blob": "dd848a0747bf8bddef204e141aeb306e2a40c214",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/53-003_postona_x_resv_g5_binding.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "54",
+      "identity": "owner",
+      "source": "pin:b6efb9940d51643f486427bffcf9ceeb40ae1c09:supabase/candidates/postona_x_reservations/004_postona_x_resv_dispatch.sql",
+      "sha256": "b803cb58212d6a6cd9c9f189c6faf1f36f3ce53fca08ae6d12541e0435930061",
+      "blob": "c5a5a95e551a892ae5f47d985852006d9a741c66",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/54-004_postona_x_resv_dispatch.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "55",
+      "identity": "owner",
+      "source": "pin:b6efb9940d51643f486427bffcf9ceeb40ae1c09:supabase/candidates/postona_x_reservations/005_postona_x_single_post.sql",
+      "sha256": "eccae69d13ab84f2f2262b1dd7b716f3634b6ce5d94a85aeed09d9c175f19751",
+      "blob": "8eb4293d2e96fd41fe68daa4ba7f3f4ad8ea8141",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/55-005_postona_x_single_post.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "56",
+      "identity": "owner",
+      "source": "pin:b6efb9940d51643f486427bffcf9ceeb40ae1c09:supabase/candidates/postona_x_reservations/006_postona_x_single_post_live_fence.sql",
+      "sha256": "b71f699ef77a8b68f38d295e62468fc7f3d19bf3e495638238ec9db9375dbcd6",
+      "blob": "773eba65f67123da125ccf2fe0c130dffcfa3d21",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/56-006_postona_x_single_post_live_fence.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "57",
+      "identity": "super",
+      "source": "pin:8ce89d3a25fc5b0705ebfa7ca898cdd9db497036:supabase/candidates/postona_ai_v2/world/grant-reservation-roles.sql",
+      "sha256": "2f247c0dc98b45e675a3f4630ffd393e7cd03a289583fdc69ec679573e86465d",
+      "blob": "a03d058e5b83f7cdb3c37eced0ccf64f3b518b9c",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/57-grant-reservation-roles.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "58",
+      "identity": "owner",
+      "source": "pin:b6efb9940d51643f486427bffcf9ceeb40ae1c09:supabase/candidates/postona_x_reservations/008_postona_x_resv_personal_mvp.sql",
+      "sha256": "b3d06be14b4d4512a9104f6dc916f2caa240c613268c5d694813dfa15aafb19d",
+      "blob": "eaa258c447dc9eb59f2461ce5a942972c97380a9",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/58-008_postona_x_resv_personal_mvp.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "59",
+      "identity": "owner",
+      "source": "pin:b6efb9940d51643f486427bffcf9ceeb40ae1c09:supabase/candidates/postona_threads_reservations/007_postona_threads_reservations.sql",
+      "sha256": "0e51005dbb5e6d2c442175fe2460925bb6416ccccf78da1f7433f3b7a113dbd3",
+      "blob": "b323fc260d6587dca9b8240013111c513b2d7b29",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/59-007_postona_threads_reservations.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "60",
+      "identity": "owner",
+      "source": "pin:b6efb9940d51643f486427bffcf9ceeb40ae1c09:supabase/candidates/postona_threads_reservations/009_postona_threads_resv_personal_mvp.sql",
+      "sha256": "8acddbcf2ce85a6f18cbea0c56084addcfc8563a1967927d9006c9e8de4961af",
+      "blob": "628549e5ba9927eb4ff847b96bc4ed98cc3a87d5",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/60-009_postona_threads_resv_personal_mvp.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "61",
+      "identity": "owner",
+      "source": "pin:b6efb9940d51643f486427bffcf9ceeb40ae1c09:supabase/candidates/postona_x_reservations/010_postona_x_resv_owner_cancel.sql",
+      "sha256": "b9d7cdba289faf9f7e566de26422c4072dd10c10b1e2a2217ddad0de1f5d63bc",
+      "blob": "2801a66b7256742246c4b094486938e7a55c3c1c",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/61-010_postona_x_resv_owner_cancel.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "62",
+      "identity": "owner",
+      "source": "pin:b6efb9940d51643f486427bffcf9ceeb40ae1c09:supabase/candidates/postona_threads_reservations/011_postona_threads_resv_uncertain_audit.sql",
+      "sha256": "e42a779aac8e7c7e5679548b3c1bf17017451716dcfe8ae54b370f6ebed1cb53",
+      "blob": "319ca572352f41e3aac79ae152dd1b601ccaaf98",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/62-011_postona_threads_resv_uncertain_audit.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "63",
+      "identity": "owner",
+      "source": "pin:b6efb9940d51643f486427bffcf9ceeb40ae1c09:supabase/candidates/postona_x_reservations/012_postona_x_resv_owner_read.sql",
+      "sha256": "cfbb2953995239059aa14378fba9e2472243315b586aa3cf89ade242641ac6f0",
+      "blob": "3d1ef7d569b5989f81f1405abe803d2297d4ae3b",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/63-012_postona_x_resv_owner_read.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "64",
+      "identity": "owner",
+      "source": "pin:b6efb9940d51643f486427bffcf9ceeb40ae1c09:supabase/candidates/postona_g4_credential_verdict/001_threads_publish_credential_verdict.sql",
+      "sha256": "b2adce21a0edb219f44ad5e0b98a5b38de2c5fffeba618ab3bb760a2366e1ae0",
+      "blob": "3171dda32250adc34bb358c2890d023a337f624f",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/64-001_threads_publish_credential_verdict.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "65",
+      "identity": "owner",
+      "source": "pin:b6efb9940d51643f486427bffcf9ceeb40ae1c09:supabase/candidates/postona_g4_credential_verdict/002_x_publish_credential_verdict.sql",
+      "sha256": "a824fc858a2852a8a293ab9a0278657a2e8b2599d59426b6ea039fbb98f9d21e",
+      "blob": "3fd8db61477ba5a331c9cac674616996d5511d8f",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/65-002_x_publish_credential_verdict.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "66",
+      "identity": "owner",
+      "source": "pin:b6efb9940d51643f486427bffcf9ceeb40ae1c09:supabase/candidates/postona_g4_x_oauth_personal_mvp/007_x_refresh_precheck.sql",
+      "sha256": "8d75bc0a7e3f02a65d9cd79633610a1af26785d0bc0a4ad71511e5436863257c",
+      "blob": "de506b274d83971bb4963a96160d4a1600fbe241",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/66-007_x_refresh_precheck.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "67",
+      "identity": "owner",
+      "source": "pin:b6efb9940d51643f486427bffcf9ceeb40ae1c09:supabase/candidates/postona_threads_reservations/013_postona_threads_resv_g4_verdict.sql",
+      "sha256": "4c8f636662f0f5ddf10eb44cb19b59b46411acfad7f36468f5c270e4b780fd88",
+      "blob": "5be5e49a78805f791afbceb842c14b81af22b87e",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/67-013_postona_threads_resv_g4_verdict.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "68",
+      "identity": "owner",
+      "source": "pin:b6efb9940d51643f486427bffcf9ceeb40ae1c09:supabase/candidates/postona_x_reservations/014_postona_x_resv_g4_verdict.sql",
+      "sha256": "27c1bbd46a48c932b39d3d3e8ba30838351e471757623caad3f17de6519f9789",
+      "blob": "a551424ab0e53655c0edff035a70a20409d2fc8f",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/68-014_postona_x_resv_g4_verdict.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "69",
+      "identity": "owner",
+      "source": "pin:b6efb9940d51643f486427bffcf9ceeb40ae1c09:supabase/candidates/postona_g4_credential_verdict/003_x_send_credential_read.sql",
+      "sha256": "0739196aebc28e34df608710dbc80cce194d4cecf207eb84e644d5e8583cbfec",
+      "blob": "7d55bc65b3e60b324d8f3c70a0a46c7407124f78",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/69-003_x_send_credential_read.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "70",
+      "identity": "owner",
+      "source": "pin:b6efb9940d51643f486427bffcf9ceeb40ae1c09:supabase/candidates/postona_g4_threads_manual_publish_verdict/001_manual_publish_requires_credential_verdict.sql",
+      "sha256": "333844ac13546456598b3e9510d69d71f356640a5779fc3a28b04763ceaae10a",
+      "blob": "fd8a29d06b2e23373a5a67d21dc17c2a3706d9b0",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/70-001_manual_publish_requires_credential_verdict.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "71",
+      "identity": "owner",
+      "source": "pin:b6efb9940d51643f486427bffcf9ceeb40ae1c09:supabase/candidates/postona_g4_threads_manual_publish_verdict/002_manual_publish_attempt_credential_generation.sql",
+      "sha256": "3a308a3116c0a9d863bd27c10290a4e00159df6405ccf772a234e0eab6e3c57e",
+      "blob": "a26383cb571481342e0ef806daffe107c47a84a0",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/71-002_manual_publish_attempt_credential_generation.sql",
+      "status": "PASS"
+    },
+    {
+      "step": "72",
+      "identity": "owner",
+      "source": "inline:world/g4-publish-authority-fixture.sql",
+      "sha256": "b40efe284c574f2e69ef086646202bb1d83e01e4c26c84cb95f939edc6fdbfb0",
+      "staged": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/world/72-g4-publish-authority-fixture.sql",
+      "status": "PASS"
+    }
+  ],
+  "world_catalog": "5764f18618ef9c8a5324f11cb024e8ec",
+  "world_source_head": "e9c8451e29e61fa02974428cb41e1b0cdb2cc46a",
+  "mutation": {
+    "source": "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/09_m2g_x_refresh.sql",
+    "mutated": "/private/tmp/h4-m3a-work/runs/run-y41pen_k/mutation/09_m2g_x_refresh.sql",
+    "original_sha256": "6beb3126abfe1ec0f542fb12ffe475c37ca9d023afc91e91ed297ec04da2de8c",
+    "mutated_sha256": "eff1072156052e0bb2dcec4a459f498ee5e53a241bba5836b426a312e367aab4"
+  },
+  "error": "Command '['/Applications/Xcode.app/Contents/Developer/usr/bin/python3', '/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/tests/concurrency/m2g_cases.py', '/private/tmp/pgh-yewckm8z', '5432', '/private/tmp/h4-m3a-work/runs/run-y41pen_k/logs', '--cases', 'reconnect_commit', '--expect-contract', '/private/tmp/h4-m3a-work/expected-acl-m3a.json']' returned non-zero exit status 1.",
+  "finished_at": "2026-12-23T05:53:58.346248+00:00"
+}

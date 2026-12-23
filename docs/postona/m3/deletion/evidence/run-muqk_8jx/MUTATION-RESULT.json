@@ -1,0 +1,7 @@
+{
+  "mutation": "N12",
+  "detected": true,
+  "expected_error": "second credential refused",
+  "witness": "[{\"case\": \"credential_once\", \"status\": \"FAIL\", \"error\": \"second credential refused: expected 'CREDENTIAL_ALREADY_ISSUED', got 'ok'\", \"error_type\": \"AssertionError\"}]",
+  "run_id": "run-muqk_8jx"
+}

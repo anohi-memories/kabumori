@@ -1,0 +1,7 @@
+{
+  "mutation": "N6",
+  "detected": true,
+  "expected_error": "credential after L9 wait",
+  "witness": "[{\"case\": \"reconnect\", \"status\": \"FAIL\", \"error\": \"credential after L9 wait: expected 'CREDENTIAL_GENERATION_CHANGED', got 'ok'\", \"error_type\": \"AssertionError\"}]",
+  "run_id": "run-pc3ze2o6"
+}

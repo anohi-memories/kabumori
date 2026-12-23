@@ -1,0 +1,10 @@
+[
+  {
+    "case": "begin_start",
+    "status": "FAIL",
+    "error_type": "AssertionError",
+    "error": "refresh begin refusal: expected {'code': 'X_SEND_IN_FLIGHT', 'lease_present': False, 'token_match': False, 'empty': True}, got {'code': 'ok', 'empty': False, 'token_match': True, 'lease_present': True}",
+    "deadlocks_before": "0",
+    "deadlocks_after": "0"
+  }
+]
