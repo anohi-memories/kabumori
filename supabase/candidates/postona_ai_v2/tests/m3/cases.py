@@ -37,7 +37,11 @@ from m5_ledger_cases import LedgerCases
 
 from m6_maintenance import MaintenanceCases
 
-class Cases(MaintenanceCases,LedgerCases,M5Cases,ReaderCases,EvidenceCases,RuntimeCases,BoundaryCases,M2fTests):
+from m6_threads_driver import ThreadsCases
+
+from m6_x_regression import XRegression
+
+class Cases(XRegression,ThreadsCases,MaintenanceCases,LedgerCases,M5Cases,ReaderCases,EvidenceCases,RuntimeCases,BoundaryCases,M2fTests):
     def seed_identity(self,owner):
         ids=super().seed_identity(owner)
         # Before X enrolment and credential fixture (no unrelated epoch change).

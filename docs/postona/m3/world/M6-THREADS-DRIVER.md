@@ -113,3 +113,13 @@ be copied into the actual trace. Run complete existing X tests unmodified.
 The final verdict requires real SQL/handler execution of each scenario,
 not the self-test. Missing 15, missing interface or unavailable transport
 must remain NOT_RUN, with the reason recorded.
+
+## Bound driver (task 10)
+
+The initial manifest was kept byte-for-byte. The driver is now
+`m6_threads_driver.py` plus `m6_threads_probe.ts` and the unchanged X
+method wrapper. Use the 15-aware M3 runner for catalog drift/up/down;
+use `m6_verify_runs.py` for the complete 71-case verdict. The exact
+fixed candidate, per-group invocation, limitations and raw evidence
+are in M6-TRUNK-INDEPENDENT-REPORT.md and M6-TRUNK-INDEPENDENT-RUNS.json.
+The earlier NOT_RUN wording describes the prior task 09.
