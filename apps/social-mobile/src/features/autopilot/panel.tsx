@@ -84,6 +84,7 @@ export function AutopilotPanel(
               onProvider={s.chooseProvider}
               onDraft={s.updateDraft}
               onConsent={s.consent}
+              onConnection={onConnection}
               onStart={() => void s.start()}
               onRefresh={() => void s.refresh()}
               onStop={() => s.navigate('stop')}
