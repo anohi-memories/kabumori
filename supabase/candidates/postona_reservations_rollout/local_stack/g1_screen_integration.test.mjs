@@ -424,7 +424,8 @@ test('an uncertain row (SYNTHETIC): "check X", no edit offered; a released send-
   assert.ok(has(tree, view.actionView('final', 'x').message), texts(tree).join(' / '));
 });
 
-test('Threads, as pressed: U8 -> "not available", no row, no 予約済み, the create sent once, writes off', async () => {
+test('Threads, as pressed: U8 -> saved, one row and 予約済み, the create sent once', async () => {
+  const before = Number(await psql("select count(*) from postona_threads_resv.reservations where social_account_id = :'t'", { t: thAccount }));
   const h = aScreen();
   await h.render();
   chip(h.renderOnce(), 'Threads').onPress();
@@ -433,8 +434,7 @@ test('Threads, as pressed: U8 -> "not available", no row, no 予約済み, the c
   field(h.renderOnce(), 'Threadsの日時').onChangeText(view.formatJst(at(5)));
   tree = await press(h, 'Threadsに予約する');
   assert.deepEqual(writes(), 'create');
-  assert.ok(has(tree, view.actionView('not_available', 'threads').message), texts(tree).join(' / '));
-  assert.ok(!texts(tree).includes('予約済み'));
-  assert.equal(await psql("select count(*) from postona_threads_resv.reservations where social_account_id = :'t'", { t: thAccount }), '0');
-  assert.equal(button(tree, 'Threadsに予約する')?.disabled, true, 'writes off');
+  assert.ok(texts(tree).includes('予約済み'), texts(tree).join(' / '));
+  assert.equal(Number(await psql("select count(*) from postona_threads_resv.reservations where social_account_id = :'t'", { t: thAccount })), before + 1);
+
 });

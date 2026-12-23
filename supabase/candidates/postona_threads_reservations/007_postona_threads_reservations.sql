@@ -10,8 +10,8 @@
 --
 -- Rules (the same as the X paths; PR #224 worker, PR #278 single post, PR #334 Threads dispatcher):
 --   create      the verified caller, a Threads account of a social_mobile_user_v1 workspace whose SINGLE owner (F5's
---               private.account_lifecycle_brand_owner) is the caller, connected + identity verified + publish switch
---               ON, G4 says verified, G5 says the Threads service is usable -- per-action consent = SHA-256 of the text;
+--               private.account_lifecycle_brand_owner) is the caller, connected + identity verified,
+--               G4 says verified, G5 says the Threads service is usable -- per-action consent = SHA-256 of the text;
 --               idempotent per (caller, account, client_request_id); same id + other text = conflict.
 --   receipt     text-free read of the caller's own row by (account, client_request_id): state, Threads media id,
 --               outcome, after_freeze, simulated. Read only. Another person / account / id = the same NOT_FOUND.
@@ -218,8 +218,9 @@ begin
   return v;
 end $$;
 
-/** The fence: Threads account of a user workspace whose single owner is the person, connected, verified, switch ON,
- *  G4 verified. Returns the workspace; raises a fixed code otherwise. G5 is asked by the callers (R1 at create, W1 with the
+/** The fence: Threads account of a user workspace whose single owner is the person, connected, verified,
+ *  G4 verified. Reservation eligibility is independent of U8; the dispatcher release gate remains separate.
+ *  Returns the workspace; raises a fixed code otherwise. G5 is asked by the callers (R1 at create, W1 with the
  *  bound pair afterwards). Internal. */
 create function postona_threads_resv.fence(p_user_id uuid, p_social_account_id text) returns text
 language plpgsql stable security definer set search_path = '' as $$
@@ -235,9 +236,6 @@ begin
      or v_sa.last_connection_error_code is not null or v_sa.vault_access_token_secret_id is null
      or postona_threads_resv.g4_threads_account_verified(p_user_id, p_social_account_id) is not true then
     raise exception 'POSTONA_THREADS_RESV_ACCOUNT_NOT_VERIFIED' using errcode = 'P0001';
-  end if;
-  if v_sa.publish_enabled is not true then
-    raise exception 'POSTONA_THREADS_RESV_PUBLISH_DISABLED' using errcode = 'P0001';
   end if;
   return v_sa.brand_id;
 end $$;

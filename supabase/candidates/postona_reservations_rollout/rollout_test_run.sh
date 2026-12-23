@@ -9,7 +9,7 @@
 #   RI  install (17 steps) + postcheck; a second install / preflight refused, nothing changed; postcheck refuses an exposed function / a
 #       LOGIN worker role;
 #   RS  smoke.sql (person reserve / read / cancel, another person sees nothing, claim pins G4's generation, bound check, outcome; Threads
-#       create refused by U8; authenticated / anon reach nothing);
+#       create and cancel under U8; authenticated / anon reach nothing);
 #   RB  rollback refusals with nothing changed (a live row; finished rows not stated / wrongly stated; consumers not stated; Threads rows
 #       wrongly stated; a member that can SET the API / worker roles), then the full rollback: G3's catalog equals the fresh one; a second rollback refused;
 #   RF  a step failing mid-install (a manifest whose 015 fails): the 14 applied steps are rolled back, G3's catalog equals the fresh one;
@@ -249,7 +249,7 @@ out="$(own -f "$here/smoke.sql" 2>&1)" || { printf '%s\n' "$out" | grep -E 'FAIL
 printf '%s\n' "$out" | grep -qx G3_ROLLOUT_SMOKE_PASS || { printf '%s\n' "$out" | grep FAIL | head -10 >&2; fail "RS: no PASS line"; }
 n="$(printf '%s\n' "$out" | grep -cE '^[0-9]+\|.*\|ok$')"
 sval -c "revoke authenticated, anon from $owner" >/dev/null
-echo "OK RS: $n smoke checks -- reserve / read back / cancel by the person, another person sees nothing, claim pins G3's value of G4's generation, the bound check answers it, outcome recorded; Threads create refused by U8; authenticated / anon reach nothing"
+echo "OK RS: $n smoke checks -- reserve / read back / cancel by the person, another person sees nothing, claim pins G3's value of G4's generation, the bound check answers it, outcome recorded; Threads create and cancel under U8; authenticated / anon reach nothing"
 
 # --- RB -------------------------------------------------------------------------------------------------------------------------------
 own -c "select g51.xreserve(5101, 'r3', 7)" >/dev/null
@@ -261,7 +261,9 @@ consumers="$(sval -c "select coalesce(string_agg(p.oid::regprocedure::text, ',' 
 [ -n "$consumers" ] || fail "RB: the smoke helpers should be consumers"
 expect_ro "RB2 finished X rows not stated" "G3_ROLLOUT_ROLLBACK_X_ROWS_NOT_STATED: G3RO_X_DISCARD_ROWS must be $xrows" rollback
 expect_ro "RB2b finished X rows wrongly stated" G3_ROLLOUT_ROLLBACK_X_ROWS_NOT_STATED rollback G3RO_X_DISCARD_ROWS=0:0:0
-expect_ro "RB3 Threads rows wrongly stated" "G3_ROLLOUT_ROLLBACK_THREADS_ROWS_NOT_STATED: G3RO_THREADS_DISCARD_ROWS must be 0:0" rollback G3RO_X_DISCARD_ROWS="$xrows" G3RO_THREADS_DISCARD_ROWS=1:0
+trows="$(sval -c "select (select count(*) from postona_threads_resv.reservations)::text || ':' || (select count(*) from postona_threads_resv.audit)::text")"
+expect_ro "RB3 Threads rows wrongly stated" "G3_ROLLOUT_ROLLBACK_THREADS_ROWS_NOT_STATED: G3RO_THREADS_DISCARD_ROWS must be $trows" rollback G3RO_X_DISCARD_ROWS="$xrows" G3RO_THREADS_DISCARD_ROWS=0:0
+export G3RO_THREADS_DISCARD_ROWS="$trows"
 expect_ro "RB4 consumers not stated" "G3_ROLLOUT_ROLLBACK_CONSUMERS_NOT_STATED" rollback G3RO_X_DISCARD_ROWS="$xrows"
 # G3-02 #4: the body-only Threads consumers (the smoke helpers) must be stated too
 tconsumers="$(sval -c "select coalesce(string_agg(p.oid::regprocedure::text, ',' order by p.oid::regprocedure::text), '') from pg_proc p join pg_namespace n on n.oid = p.pronamespace
@@ -295,6 +297,7 @@ echo "OK RX: rollback refused before any step, nothing changed, the external obj
 o="$(ro rollback G3RO_X_DISCARD_ROWS="$xrows" G3RO_ACK_CONSUMERS="$consumers" G3RO_ACK_THREADS_CONSUMERS="$tconsumers" 2>&1)" || fail "RB5 rollback: $o"
 printf '%s\n' "$o" | grep -q '^G3_ROLLOUT_ROLLED_BACK steps=17$' || fail "RB5: $o"
 [ "$(g3fp)" = "$fresh_g3" ] || fail "RB5 G3's catalog is not the fresh one"
+unset G3RO_THREADS_DISCARD_ROWS
 expect_ro "RB6 rollback twice" "G3_ROLLOUT_PREFLIGHT_NOT_INSTALLED: fresh" rollback
 echo "OK RB: rollback refused with a live row, unstated / wrong finished-row counts, unstated X / Threads consumers, a member that can SET the roles (nothing changed); full rollback = G3's fresh catalog; twice refused"
 
