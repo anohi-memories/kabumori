@@ -1,0 +1,8 @@
+[
+  {
+    "case": "reconnect",
+    "status": "FAIL",
+    "error": "credential after L9 wait: expected 'CREDENTIAL_GENERATION_CHANGED', got 'ok'",
+    "error_type": "AssertionError"
+  }
+]

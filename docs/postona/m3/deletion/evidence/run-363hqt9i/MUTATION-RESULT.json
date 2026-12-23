@@ -1,0 +1,7 @@
+{
+  "mutation": "N32",
+  "detected": true,
+  "expected_error": "client failure cleared",
+  "witness": "[{\"case\": \"release_error\", \"status\": \"FAIL\", \"error_type\": \"AssertionError\", \"error\": \"client failure cleared: expected None, got 'X_REFRESH_RATE_LIMITED'\", \"deadlocks_before\": \"0\", \"deadlocks_after\": \"0\"}]",
+  "run_id": "run-363hqt9i"
+}

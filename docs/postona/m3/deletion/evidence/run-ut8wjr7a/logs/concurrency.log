@@ -1,0 +1,23 @@
+PASS erase vs start holder
+PASS erase vs start fixed timeout
+PASS erase transaction rollback
+PASS erase vs save holder
+PASS erase vs save fixed timeout
+PASS erase transaction rollback
+PASS X start committed before deletion
+PASS Threads start before concurrent cleanup
+PASS Threads credential before cleanup
+PASS Threads cleanup cannot remove claimed reservation
+PASS Threads claim survived cleanup
+PASS erase deadlock fixed BUSY
+PASS other side released after deadlock
+PASS deadlock rolled back STOP deletes
+PASS credential blocked after deletion began
+PASS erase vs credential fixed timeout
+PASS no X credential issuance
+PASS Threads completion after blocked cleanup
+PASS Threads cleanup retry
+PASS erase succeeds before competing start and save
+PASS save waiting on completed erase cannot create work
+PASS start waiting on completed erase: STOPPED
+PASS no v2 user data after competing work

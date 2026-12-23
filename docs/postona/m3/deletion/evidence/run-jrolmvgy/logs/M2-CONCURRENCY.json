@@ -1,0 +1,8 @@
+[
+  {
+    "case": "manual_claim_exclusion",
+    "status": "FAIL",
+    "error": "threads manual claim excludes v2: expected '0', got 'POSTONA_AI_V2_ROW_PROTECTED'",
+    "error_type": "AssertionError"
+  }
+]

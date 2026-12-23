@@ -1,0 +1,350 @@
+You are now connected to database "postgres" as user "postgres".
+BEGIN
+CREATE FUNCTION
+CREATE FUNCTION
+SET
+ fixture_user_with_workspace 
+-----------------------------
+ u_f652da8d23df2cbb57963799
+(1 row)
+
+ fixture_login 
+---------------
+ 
+(1 row)
+
+INSERT 0 1
+                                                                      set_config                                                                       
+-------------------------------------------------------------------------------------------------------------------------------------------------------
+ {"sub": "00000000-0000-4000-8000-00000000f205", "role": "authenticated", "session_id": "00000000-0000-4000-8000-00000000f215", "is_anonymous": false}
+(1 row)
+
+RESET
+SET
+ assert_code 
+-------------
+ 
+(1 row)
+
+RESET
+SET
+UPDATE 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+RESET
+SET
+ assert_code 
+-------------
+ 
+(1 row)
+
+ assert_code 
+-------------
+ 
+(1 row)
+
+ assert_code 
+-------------
+ 
+(1 row)
+
+ assert_code 
+-------------
+ 
+(1 row)
+
+RESET
+INSERT 0 1
+SAVEPOINT
+UPDATE 1
+SET
+ assert_true 
+-------------
+ 
+(1 row)
+
+RESET
+ROLLBACK
+SAVEPOINT
+UPDATE 1
+SET
+ assert_true 
+-------------
+ 
+(1 row)
+
+RESET
+ROLLBACK
+SET
+ assert_code 
+-------------
+ 
+(1 row)
+
+RESET
+SAVEPOINT
+SET
+ assert_code 
+-------------
+ 
+(1 row)
+
+RESET
+SET
+ assert_code 
+-------------
+ 
+(1 row)
+
+RESET
+ROLLBACK
+SAVEPOINT
+SET
+ assert_code 
+-------------
+ 
+(1 row)
+
+RESET
+SET
+ assert_code 
+-------------
+ 
+(1 row)
+
+RESET
+ROLLBACK
+SAVEPOINT
+SET
+ assert_code 
+-------------
+ 
+(1 row)
+
+RESET
+SET
+ assert_code 
+-------------
+ 
+(1 row)
+
+RESET
+ROLLBACK
+SAVEPOINT
+UPDATE 1
+SET
+ assert_code 
+-------------
+ 
+(1 row)
+
+RESET
+ROLLBACK
+SAVEPOINT
+SET
+ assert_code 
+-------------
+ 
+(1 row)
+
+RESET
+SET
+ assert_code 
+-------------
+ 
+(1 row)
+
+RESET
+SET
+ assert_code 
+-------------
+ 
+(1 row)
+
+RESET
+ROLLBACK
+SAVEPOINT
+SET
+ fixture_login 
+---------------
+ 
+(1 row)
+
+UPDATE 1
+RESET
+SET
+ assert_code 
+-------------
+ 
+(1 row)
+
+RESET
+ROLLBACK
+SAVEPOINT
+SET
+ assert_true 
+-------------
+ 
+(1 row)
+
+RESET
+SET
+ assert_code 
+-------------
+ 
+(1 row)
+
+RESET
+ROLLBACK
+SAVEPOINT
+SET
+ assert_code 
+-------------
+ 
+ 
+ 
+ 
+ 
+(5 rows)
+
+RESET
+SET
+ assert_code 
+-------------
+ 
+(1 row)
+
+RESET
+ assert_true 
+-------------
+ 
+(1 row)
+
+ assert_true 
+-------------
+ 
+(1 row)
+
+ROLLBACK
+SAVEPOINT
+SET
+ assert_code 
+-------------
+ 
+(1 row)
+
+RESET
+SET
+ assert_code 
+-------------
+ 
+(1 row)
+
+RESET
+SET
+ assert_true 
+-------------
+ 
+(1 row)
+
+RESET
+ assert_true 
+-------------
+ 
+(1 row)
+
+ROLLBACK
+SAVEPOINT
+SET
+ assert_code 
+-------------
+ 
+(1 row)
+
+RESET
+SET
+ assert_code 
+-------------
+ 
+(1 row)
+
+RESET
+SET
+ assert_true 
+-------------
+ 
+(1 row)
+
+RESET
+ assert_true 
+-------------
+ 
+(1 row)
+
+ assert_true 
+-------------
+ 
+(1 row)
+
+ROLLBACK
+SAVEPOINT
+SET
+ assert_code 
+-------------
+ 
+(1 row)
+
+RESET
+UPDATE 1
+SET
+ assert_true 
+-------------
+ 
+(1 row)
+
+RESET
+ROLLBACK
+SET
+ assert_code 
+-------------
+ 
+(1 row)
+
+ assert_code 
+-------------
+ 
+(1 row)
+
+ assert_code 
+-------------
+ 
+(1 row)
+
+ assert_code 
+-------------
+ 
+(1 row)
+
+RESET
+ assert_true 
+-------------
+ 
+(1 row)
+
+ assert_true 
+-------------
+ 
+(1 row)
+
+ assert_true 
+-------------
+ 
+(1 row)
+
+ROLLBACK
+           ?column?           
+------------------------------
+ M2_REFUSALS_QUOTA_SWEEP_PASS
+(1 row)
+

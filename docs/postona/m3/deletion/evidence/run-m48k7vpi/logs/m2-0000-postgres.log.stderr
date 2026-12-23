@@ -1,0 +1,2 @@
+ERROR:  POSTONA_POST_IN_FLIGHT
+CONTEXT:  PL/pgSQL function postona_ai.claimed_delete_guard_v2() line 3 at RAISE

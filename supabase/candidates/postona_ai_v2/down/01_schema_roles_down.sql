@@ -13,7 +13,7 @@ END;
 $$;
 
 DROP FUNCTION postona_ai.social_account_ready_v2(text,text,text),postona_ai.social_account_find_v2(text,text,text),postona_ai.service_verdict_v2(uuid,text,text,bigint),postona_ai.brand_owner_v2(text),postona_ai.lifecycle_lock_v2(uuid);
-DROP FUNCTION postona_ai.x_access_gate_v2(text);
+DROP FUNCTION postona_ai.x_access_gate_v2(text),postona_ai.service_instance_v2(uuid);
 DROP SCHEMA postona_ai;
 DROP ROLE postona_ai_daily_runner,postona_ai_g4_owner,postona_ai_g3_owner,postona_ai_stop_owner,postona_ai_g5_owner;
 COMMIT;

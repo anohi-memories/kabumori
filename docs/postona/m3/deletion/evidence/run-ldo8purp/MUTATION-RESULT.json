@@ -1,0 +1,7 @@
+{
+  "mutation": "N27",
+  "detected": true,
+  "expected_error": "start begin-first",
+  "witness": "[{\"case\": \"begin_start\", \"status\": \"FAIL\", \"error_type\": \"AssertionError\", \"error\": \"start begin-first: expected 'CREDENTIAL_BUSY', got 'ok'\", \"deadlocks_before\": \"0\", \"deadlocks_after\": \"0\"}]",
+  "run_id": "run-ldo8purp"
+}

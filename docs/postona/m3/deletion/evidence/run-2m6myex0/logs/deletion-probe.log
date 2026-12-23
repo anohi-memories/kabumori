@@ -1,0 +1,107 @@
+BEGIN
+CREATE FUNCTION
+GRANT
+SET
+ fixture_login 
+---------------
+ 
+(1 row)
+
+INSERT 0 1
+                                                                      set_config                                                                       |              set_config              |  set_config   |              set_config              | set_config 
+-------------------------------------------------------------------------------------------------------------------------------------------------------+--------------------------------------+---------------+--------------------------------------+------------
+ {"sub": "00000000-0000-4000-8000-000000000081", "role": "authenticated", "session_id": "00000000-0000-4000-8000-000000000082", "is_anonymous": false} | 00000000-0000-4000-8000-000000000081 | authenticated | 00000000-0000-4000-8000-000000000082 | false
+(1 row)
+
+                                start_kabumori_service                                 
+---------------------------------------------------------------------------------------
+ {"status": "active", "service": "kabumori", "started": true, "shared_account": false}
+(1 row)
+
+                                start_x_autopost_service                                
+----------------------------------------------------------------------------------------
+ {"status": "active", "service": "x_autopost", "started": true, "shared_account": true}
+(1 row)
+
+ social_mobile_ensure_personal_workspace 
+-----------------------------------------
+ u_bf5cd1f9f0b56e149a7c48ee
+(1 row)
+
+INSERT 0 3
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+RESET
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-2m6myex0/deletion-probe.sql:28: NOTICE:  PASS X consent
+ eq 
+----
+ 
+(1 row)
+
+psql:/private/tmp/h4-m3a-work/runs/run-2m6myex0/deletion-probe.sql:29: NOTICE:  PASS Threads consent (publish_enabled=false)
+ eq 
+----
+ 
+(1 row)
+
+psql:/private/tmp/h4-m3a-work/runs/run-2m6myex0/deletion-probe.sql:30: NOTICE:  PASS X enable
+ eq 
+----
+ 
+(1 row)
+
+psql:/private/tmp/h4-m3a-work/runs/run-2m6myex0/deletion-probe.sql:31: NOTICE:  PASS Threads enable
+ eq 
+----
+ 
+(1 row)
+
+RESET
+INSERT 0 1
+Output format is unaligned.
+psql:/private/tmp/h4-m3a-work/runs/run-2m6myex0/deletion-probe.sql:35: NOTICE:  PASS fixture keeps the common login
+
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-2m6myex0/deletion-probe.sql:40: NOTICE:  PASS dual provider save
+
+RESET
+CREATE FUNCTION
+catalog:postona_ai.runs_v2 -> postona_ai.consents_v2/a
+catalog:postona_ai.runs_v2 -> postona_ai.generation_receipts_v2/a
+catalog:postona_threads_resv.reservations -> social_accounts/c
+catalog:postona_x_resv.reservations -> brands/c
+catalog:postona_x_resv.reservations -> postona_x_resv.batches/c
+catalog:postona_x_resv.reservations -> social_accounts/c
+catalog_inbound_v2:0
+SAVEPOINT
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-2m6myex0/deletion-probe.sql:71: NOTICE:  PASS X refresh started
+
+RESET
+X_REFRESH_BLOCKER:CREDENTIAL_REFRESH_IN_PROGRESS
+SET
+X_REFRESH_ACQUIRE:CREDENTIAL_REFRESH_IN_PROGRESS
+RESET
+ROLLBACK
+RELEASE
+SAVEPOINT
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-2m6myex0/deletion-probe.sql:82: NOTICE:  PASS Threads claimed
+
+psql:/private/tmp/h4-m3a-work/runs/run-2m6myex0/deletion-probe.sql:83: NOTICE:  PASS Threads credential issued
+
+RESET
+SET
+RESET
+SET
+THREADS_CLAIMED_CLEANUP:{"code": "BUSY", "outcome": "blocked"}
+psql:/private/tmp/h4-m3a-work/runs/run-2m6myex0/deletion-probe.sql:90: ERROR:  FAIL claimed cleanup blocked
+CONTEXT:  PL/pgSQL function pg_temp_97.eq(text,text,text) line 1 at RAISE

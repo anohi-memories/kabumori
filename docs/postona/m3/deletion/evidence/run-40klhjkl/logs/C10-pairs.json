@@ -1,0 +1,639 @@
+[
+  {
+    "pair": [
+      "deletion",
+      "deletion"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "deletion",
+      "stop"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "deletion",
+      "consent"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "deletion",
+      "off"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "deletion",
+      "on"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "deletion",
+      "settings"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "deletion",
+      "reconnect"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "deletion",
+      "generate"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "deletion",
+      "start"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "deletion",
+      "credential"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "deletion",
+      "complete"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "deletion",
+      "cancel"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "deletion",
+      "sweep"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "stop",
+      "stop"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "stop",
+      "consent"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "stop",
+      "off"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "stop",
+      "on"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "stop",
+      "settings"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "stop",
+      "reconnect"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "stop",
+      "generate"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "stop",
+      "start"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "stop",
+      "credential"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "stop",
+      "complete"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "stop",
+      "cancel"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "stop",
+      "sweep"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "consent",
+      "consent"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "consent",
+      "off"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "consent",
+      "on"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "consent",
+      "settings"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "consent",
+      "reconnect"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "consent",
+      "generate"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "consent",
+      "start"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "consent",
+      "credential"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "consent",
+      "complete"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "consent",
+      "cancel"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "consent",
+      "sweep"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "off",
+      "off"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "off",
+      "on"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "off",
+      "settings"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "off",
+      "reconnect"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "off",
+      "generate"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "off",
+      "start"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "off",
+      "credential"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "off",
+      "complete"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "off",
+      "cancel"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "off",
+      "sweep"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "on",
+      "on"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "on",
+      "settings"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "on",
+      "reconnect"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "on",
+      "generate"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "on",
+      "start"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "on",
+      "credential"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "on",
+      "complete"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "on",
+      "cancel"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "on",
+      "sweep"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "settings",
+      "settings"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "settings",
+      "reconnect"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "settings",
+      "generate"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "settings",
+      "start"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "settings",
+      "credential"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "settings",
+      "complete"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "settings",
+      "cancel"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "settings",
+      "sweep"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "reconnect",
+      "reconnect"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "reconnect",
+      "generate"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "reconnect",
+      "start"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "reconnect",
+      "credential"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "reconnect",
+      "complete"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "reconnect",
+      "cancel"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "reconnect",
+      "sweep"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "generate",
+      "generate"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "generate",
+      "start"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "generate",
+      "credential"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "generate",
+      "complete"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "generate",
+      "cancel"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "generate",
+      "sweep"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "start",
+      "start"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "start",
+      "credential"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "start",
+      "complete"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "start",
+      "cancel"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "start",
+      "sweep"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "credential",
+      "credential"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "credential",
+      "complete"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "credential",
+      "cancel"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "credential",
+      "sweep"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "complete",
+      "complete"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "complete",
+      "cancel"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "complete",
+      "sweep"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "cancel",
+      "cancel"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "cancel",
+      "sweep"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "sweep",
+      "sweep"
+    ],
+    "status": "PASS"
+  }
+]

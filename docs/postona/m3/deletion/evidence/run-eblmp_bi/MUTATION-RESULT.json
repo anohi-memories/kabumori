@@ -1,0 +1,7 @@
+{
+  "mutation": "N33",
+  "detected": true,
+  "expected_error": "missing STOP row",
+  "witness": "[{\"case\": \"stop_missing\", \"status\": \"FAIL\", \"error_type\": \"AssertionError\", \"error\": \"missing STOP row: expected 'f', got 't'\", \"deadlocks_before\": \"0\", \"deadlocks_after\": \"0\"}]",
+  "run_id": "run-eblmp_bi"
+}

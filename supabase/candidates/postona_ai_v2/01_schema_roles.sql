@@ -35,6 +35,12 @@ CREATE FUNCTION postona_ai.service_verdict_v2(p_user uuid,p_brand text,p_service
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' SET lock_timeout = '3s' AS $$
   SELECT private.postona_personal_worker_verdict(p_user,p_brand,p_service,p_lifecycle_version);
 $$;
+-- M3a: one enrollment of the service. It never repeats: an ended service reopens with a new activated_at.
+CREATE FUNCTION postona_ai.service_instance_v2(p_user uuid) RETURNS timestamptz
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' SET lock_timeout = '3s' AS $$
+  SELECT e.activated_at FROM public.service_entitlements e WHERE e.user_id=p_user AND e.service_key='x_autopost' AND e.status='active';
+$$;
+REVOKE ALL ON FUNCTION postona_ai.service_instance_v2(uuid) FROM PUBLIC,anon,authenticated,service_role;
 -- public.social_accounts has RLS and no policy for the M2 roles: read it only through the table owner.
 CREATE FUNCTION postona_ai.social_account_find_v2(p_brand text,p_provider text,p_preferred text) RETURNS text
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' SET lock_timeout = '3s' AS $$
