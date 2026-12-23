@@ -1,0 +1,6 @@
+{
+  "file": "09_m2g_x_refresh.sql",
+  "before": "ELSIF EXISTS(SELECT 1 FROM postona_x_resv.reservations r WHERE r.social_account_id=v_account.id\n      AND r.status='claimed' AND r.lease_expires_at>clock_timestamp()) THEN v_code:='X_SEND_IN_FLIGHT';",
+  "after": "ELSIF false THEN v_code:='X_SEND_IN_FLIGHT';",
+  "expected_error": "refresh begin refusal"
+}

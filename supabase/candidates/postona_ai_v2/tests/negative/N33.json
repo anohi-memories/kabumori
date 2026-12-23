@@ -1,0 +1,6 @@
+{
+  "file": "09_m2g_x_refresh.sql",
+  "before": "AND count(*)=2",
+  "after": "AND true",
+  "expected_error": "missing STOP row"
+}

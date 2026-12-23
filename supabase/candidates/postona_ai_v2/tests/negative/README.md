@@ -35,3 +35,11 @@ Use `--m2f g4` with W-G4 and 01–08 for N17–N24. Each spec removes a
 design guard; the runner requires a passing positive control and
 a matching behavioral/ACL witness. N19 checks the exact table permission
 denial introduced by the direct SELECT fault.
+
+## M2g
+Use `--m2g ir12` for 01–07, `--m2g g4` for 01–08, and
+`--m2g g4r` for 01–09 with the corresponding manifest/ACL.
+N22 in `m2g/N22.json` is the new expiry guard context; use the prior
+`m2f-ir12` N6/N11/N12 contexts. N26–N36 require W-G4R. N35/N36
+target the v2.8 replacement checks. See MATRIX for independent positives
+and exact witnesses.

@@ -34,16 +34,19 @@ def main():
     parser.add_argument('--world-manifest', required=True,type=Path)
     parser.add_argument('--m2e',action='store_true')
     parser.add_argument('--m2f',choices=['ir12','g4'],help='M2f world and ACL contract')
+    parser.add_argument('--m2g',choices=['ir12','g4','g4r'],help='M2g world and ACL contract')
     parser.add_argument('--spec',required=True,type=Path,help='Exact file, before, after, and expected_error for this mutant')
     args=parser.parse_args()
     mutant=MANIFEST[args.mutant]
     if mutant['stage']=='retired':
         print(json.dumps({'mutant':'N7','status':'NOT_RUN','reason':'v2.3 removed the L2 proof contract; N10 replaces it. C12 waits for M2e.'}))
         return 0
-    if mutant.get('requires_m2f') and args.m2f!='g4':
+    if mutant.get('requires_m2g') and args.m2g!='g4r':
+        parser.error('M2g mutation requires W-G4R')
+    if mutant.get('requires_m2f') and args.m2f!='g4' and args.m2g!='g4':
         print(json.dumps({'mutant':args.mutant,'status':'NOT_RUN','reason':'M2f W-G4 candidate required'}))
         return 0
-    if args.m2f=='ir12':
+    if args.m2f=='ir12' or args.m2g=='ir12':
         args.m2e=True
     if mutant.get('requires_m2e') and not args.m2e:
         print(json.dumps({'mutant':args.mutant,'status':'NOT_RUN','reason':'M2e candidate required'}))
@@ -53,18 +56,26 @@ def main():
     # bootstrap, compile, connect, or configure the fixture.
     if not isinstance(spec.get('expected_error'),str) or not spec['expected_error']:
         parser.error('provide the independent expected assertion witness')
+    if args.m2g and args.m2f:
+        parser.error('choose one contract version')
+    if args.m2g:
+        wanted={'ir12':'W-IR12.tsv','g4':'W-G4-M2g.tsv','g4r':'W-G4R.tsv'}[args.m2g]
+        if args.world_manifest.name!=wanted:
+            parser.error('M2g contract requires matching world manifest')
     if args.m2f:
         wanted='W-G4.tsv' if args.m2f=='g4' else 'W-IR12.tsv'
         if args.world_manifest.name!=wanted:
             parser.error('M2f contract requires matching world manifest')
-    expectation=TESTS/('expected-acl-m2f-'+args.m2f+'.json' if args.m2f else 'expected-acl-m2e.json' if args.m2e else 'expected-acl.json')
+    expectation=TESTS/('expected-acl-m2g-'+args.m2g+'.json' if args.m2g else 'expected-acl-m2f-'+args.m2f+'.json' if args.m2f else 'expected-acl-m2e.json' if args.m2e else 'expected-acl.json')
     command=[str(HARNESS),str(args.up),'--down',str(args.down),'--world-manifest',str(args.world_manifest),
              '--expect',str(expectation),'--catalog-audit',str(TESTS/'concurrency/acl.py'),'--cleanup']
     if mutant['stage']=='concurrency':
-        driver='m2f_cases.py' if args.m2f=='g4' else 'run.py'
+        driver={'ir12':'run.py','g4':'m2f_cases.py','g4r':'m2g_cases.py'}[args.m2g] if args.m2g else 'm2f_cases.py' if args.m2f=='g4' else 'run.py'
         command+=['--concurrency',str(TESTS/'concurrency'/driver),
                   '--concurrency-arg=--cases',f'--concurrency-arg={mutant["case"]}']
-        if args.m2f=='ir12':
+        if args.m2g:
+            command+=['--concurrency-arg=--expect-contract',f'--concurrency-arg={expectation}']
+        if args.m2f=='ir12' or args.m2g=='ir12':
             command+=['--concurrency-arg=--m2f']
         elif args.m2e and not args.m2f:
             command+=['--concurrency-arg=--m2e']

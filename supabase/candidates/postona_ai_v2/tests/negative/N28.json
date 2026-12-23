@@ -1,0 +1,6 @@
+{
+  "file": "08_m2f_credential_source.sql",
+  "before": "WHEN r.last_refreshed_at>=s.verified_at THEN",
+  "after": "WHEN true THEN",
+  "expected_error": "ignore stale expiry"
+}

@@ -521,7 +521,7 @@ class Tests(M2eCases,V23Cases):
             local_minute=int(scalar(o,"SELECT extract(hour FROM now() AT TIME ZONE 'Asia/Tokyo')::int*60+extract(minute FROM now() AT TIME ZONE 'Asia/Tokyo')::int"))
             if local_minute<10 or local_minute>=1430:
                 raise RuntimeError('JST day boundary: run outside 23:50–00:09')
-            expectation=HERE.parent/('expected-acl-m2f-ir12.json' if self.m2f else 'expected-acl-m2e.json' if self.m2e else 'expected-acl.json')
+            expectation=getattr(self,'expectation',None) or HERE.parent/('expected-acl-m2f-ir12.json' if self.m2f else 'expected-acl-m2e.json' if self.m2e else 'expected-acl.json')
             audit_result=audit(o,expectation); (self.logs/'m2-acl.json').write_text(json.dumps(audit_result,indent=2))
             if not audit_result['ok'] or not audit_result['contract_complete']: raise AssertionError('design ACL audit incomplete or failed')
             world_fixture.install_actors(o)
@@ -561,6 +561,7 @@ if __name__=='__main__':
     parser.add_argument('--down-guard',type=Path,help='Exact pinned H2 04_g3_down.sql for the standalone refusal case')
     cases = [f'C{i}' for i in range(1,14)]+['reconnect']+list(EXTRA_CASES)+list(M2E_CASES)
     parser.add_argument('--cases',nargs='+',choices=cases,default=cases)
+    parser.add_argument('--expect-contract',type=Path,help='Explicit versioned ACL expectation')
     args = parser.parse_args()
     if args.m2f:
         args.m2e=True
@@ -570,4 +571,5 @@ if __name__=='__main__':
         parser.error('down_refuses_live requires --down-guard')
     tests=Tests(args.socket,args.port,args.logs,args.m2e,args.m2f)
     tests.down_guard=args.down_guard
+    tests.expectation=args.expect_contract
     tests.run(args.cases)

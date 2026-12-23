@@ -1,0 +1,6 @@
+{
+  "file": "09_m2g_x_refresh.sql",
+  "before": "AND (SELECT c.connection_epoch FROM postona_g4_x_oauth.connections c WHERE c.social_account_id=v_account.id)=v_op.connection_epoch",
+  "after": "AND true",
+  "expected_error": "epoch fence"
+}

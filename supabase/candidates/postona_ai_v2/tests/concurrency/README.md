@@ -64,3 +64,16 @@ verdicts. Reconnect and refresh commit are synthetic row-state
 transactions; disconnect uses the existing RPC. The source timeout and
 outer L9 timeout are checked for each provider, including ledger/row/quota
 readback if an exception escapes. See MATRIX for the current failure.
+
+## M2g (v2.8)
+For W-IR12 01–07, W-G4-M2g 01–08 or W-G4R 01–09, select the
+corresponding `expected-acl-m2g-{ir12,g4,g4r}.json` as the harness
+expectation and pass it with `--expect-contract` to the case driver.
+Use the existing drivers for the first two worlds; use
+`m2g_cases.py --cases <case>` for W-G4R. Run independently with
+a fresh PG17 Unix socket; never begin DB tests between JST 23:50 and 00:09.
+W-G4R includes the real pinned refresh migrations. Reconnect/disconnect
+exercise actual G4 SQL with synthetic transport results. The test actor
+runner is an isolated LOGIN member of the new NOLOGIN runner role.
+Each case checks deadlock counters before and after; commit and sweep
+are serialized or skipped according to the actual locking contract.

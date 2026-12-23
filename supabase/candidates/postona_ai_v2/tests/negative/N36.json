@@ -1,0 +1,6 @@
+{
+  "file": "09_m2g_x_refresh.sql",
+  "before": "    v_replaced:=postona_ai.x_refresh_connection_replaced_v2(p_op_id);\n    UPDATE public.x_account_refresh_state_v2 r\n    SET status=CASE WHEN v_replaced THEN 'idle' ELSE 'uncertain' END,",
+  "after": "    v_replaced:=false;\n    UPDATE public.x_account_refresh_state_v2 r\n    SET status=CASE WHEN v_replaced THEN 'idle' ELSE 'uncertain' END,",
+  "expected_error": "replaced connection healthy"
+}
