@@ -1,4 +1,5 @@
 import type { PgConnect, PgQueryClient } from "../postona_reservations/postgres_db.ts";
+import { boundedConnect } from "./db_connection.ts";
 import { type Answer, type Claim, type DbSession, isProvider, isUuid } from "./contracts.ts";
 
 // No SQL, role name, or function name is supplied by callers.
@@ -44,7 +45,7 @@ export function createDbSession(connections: { daily: PgConnect; worker: PgConne
   async function call(role: Role, sql: string, args: unknown[] = []): Promise<unknown> {
     let session;
     try {
-      session = await (role === daily ? connections.daily : connections.worker)();
+      session = await boundedConnect(role === daily ? connections.daily : connections.worker)();
     } catch {
       throw new Error("AUTOPILOT_DB_UNAVAILABLE");
     }
@@ -75,14 +76,18 @@ export function createDbSession(connections: { daily: PgConnect; worker: PgConne
       if (found.length > limit) throw new Error("AUTOPILOT_DB_ANSWER");
       return found;
     },
-    async save(id, bodies) {
-      return answer(await call(daily, "SELECT postona_ai.generation_save_v2($1::uuid,$2::jsonb)::text", [id, JSON.stringify(bodies)]));
+    async save(id, bodies, final = false) {
+      return answer(await call(daily, "SELECT postona_ai.generation_save_v2($1::uuid,$2::jsonb,$3::boolean)::text", [id, JSON.stringify(bodies), final]));
     },
     async fail(id, code) {
       return answer(await call(daily, "SELECT postona_ai.generation_fail_v2($1::uuid,$2::text)::text", [id, code]));
     },
     async sendSweep() {
       ok(await call(worker, "SELECT postona_ai.sweep_v2(clock_timestamp())::text"));
+    },
+    async purgeUnconfirmed() {
+      const value = await call(worker, "SELECT to_jsonb(postona_ai.unconfirmed_purge_v2(100))::text");
+      if (typeof value !== "number") throw new Error("AUTOPILOT_DB_ANSWER");
     },
     async due(limit) {
       const rows = await call(worker,
