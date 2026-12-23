@@ -1,0 +1,6 @@
+{
+  "mutant": "lease",
+  "expected": "FAIL expired claim",
+  "detected": true,
+  "run_id": "run-q949jok0"
+}

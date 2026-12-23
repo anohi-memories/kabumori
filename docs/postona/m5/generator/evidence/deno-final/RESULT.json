@@ -1,0 +1,8 @@
+{
+  "suite": "M5, H2, shared initial",
+  "state": "FAIL",
+  "passed": 84,
+  "failed": 27,
+  "permissions": "no env or net permission; old Anthropic SDK env access denied",
+  "log_sha256": "8519d129a1d4302107cd1ae0e9c17a1d38406f3acce9643100a7a14328805bf6"
+}

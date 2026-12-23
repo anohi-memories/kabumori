@@ -1,0 +1,518 @@
+Check supabase/functions/_shared/postona_autopilot/generator_test.ts
+Check supabase/functions/_shared/postona_autopilot/generation_context_db_test.ts
+Check supabase/functions/_shared/postona_autopilot/lane_test.ts
+Check supabase/functions/_shared/postona_autopilot/single_post_reason_test.ts
+Check supabase/functions/_shared/ai_provider/ambiguous_retry_test.ts
+Check supabase/functions/_shared/ai_provider/ledger_guard_test.ts
+Check supabase/functions/_shared/ai_provider/execute_test.ts
+Check supabase/functions/_shared/ai_provider/budget_test.ts
+Check supabase/functions/_shared/ai_provider/openai_adapter_test.ts
+Check supabase/functions/_shared/ai_provider/cost_test.ts
+running 32 tests from ./supabase/functions/_shared/postona_autopilot/generator_test.ts
+static disabled path and disabled policy never access env, context, ledger or transport ... ok (1ms)
+two providers single call; instructions separated; one-time reserve, mark, send, settle and replay denial ... ok (9ms)
+concurrent duplicate across generator instances obtains only one one-time send permit ... ok (700µs)
+known 429 permits one retry, another 429 terminates, replay cannot send ... ok (1ms)
+HTTP 400 does not retry or send on replay ... ok (539µs)
+HTTP 401 does not retry or send on replay ... ok (389µs)
+HTTP 403 does not retry or send on replay ... ok (353µs)
+HTTP 500 does not retry or send on replay ... ok (581µs)
+HTTP 502 does not retry or send on replay ... ok (330µs)
+HTTP 503 does not retry or send on replay ... ok (429µs)
+HTTP 504 does not retry or send on replay ... ok (291µs)
+network failure, timeout ignoring abort and explicit cancellation do not retry ... ok (1s)
+ledger reserve, mark, lost mark, and cost failure require zero new provider sends ... ok (3ms)
+settlement failure refuses output and further attempts after either success or 429 ... ok (2ms)
+missing, foreign or malformed context rejected before ledger or provider ... ok (1ms)
+X weighted boundaries and Threads Unicode codepoint boundary ... ok (6ms)
+reject invalid generated result without paid retry: X ASCII 281 ... ok (1ms)
+reject invalid generated result without paid retry: X full width 282 ... ok (887µs)
+reject invalid generated result without paid retry: Threads 501 ... ok (803µs)
+reject invalid generated result without paid retry: empty ... ok (539µs)
+reject invalid generated result without paid retry: URL scheme ... ok (627µs)
+reject invalid generated result without paid retry: URL bare domain ... ok (438µs)
+reject invalid generated result without paid retry: URL fullwidth/invisible ... ok (384µs)
+reject invalid generated result without paid retry: duplicate provider ... ok (350µs)
+reject invalid generated result without paid retry: missing provider ... ok (436µs)
+reject invalid generated result without paid retry: unexpected provider ... ok (318µs)
+reject invalid generated result without paid retry: prior same ... ok (455µs)
+reject invalid generated result without paid retry: prior whitespace variation ... ok (516µs)
+single requested provider respects context and never fabricates the other ... ok (580µs)
+other explicit URL schemes rejected ... ok (1ms)
+lost mark response stays counted and replay cannot obtain send permit ... ok (445µs)
+logs and error contain no synthetic key, theme, previous or generated text ... ok (1ms)
+running 4 tests from ./supabase/functions/_shared/postona_autopilot/generation_context_db_test.ts
+context adapter uses daily runner read-only transaction and bound UUID only ... ok (1ms)
+SQL null preserved, extra keys/malformed rows rejected, rollback/release ... ok (787µs)
+query or lost commit fails closed; invalid UUID and pre-abort use no connection ... ok (356µs)
+context shape array cap, blank body, unexpected key ... ok (226µs)
+running 10 tests from ./supabase/functions/_shared/postona_autopilot/lane_test.ts
+reject disabled Edge before any runtime work ... ok (3ms)
+lanes are independent, including a rejected lane ... ok (153µs)
+double save loss does not regenerate, fail or write a third time ... ok (849µs)
+complete retries same result at most three times, one send ... ok (393µs)
+remaining time less than 30 seconds stops before start ... ok (73µs)
+unresponsive AI and SNS return before 45s, one publication, unknown recorded ... ok (39s)
+a timed-out Threads container never proceeds to public publish ... ok (763µs)
+stuck connection times out in 5 seconds and late result closes once ... ok (5s)
+refresh lane with an unresponsive connection exits within its budget ... ok (5s)
+purge refusal does not stop sending ... ok (408µs)
+running 3 tests from ./supabase/functions/_shared/postona_autopilot/single_post_reason_test.ts
+POSTONA_RESV_SERVICE_BUSY returns 409 before credential/send ... ok (2ms)
+POSTONA_RESV_X_REFRESH_REQUIRED returns 409 before credential/send ... ok (404µs)
+POSTONA_RESV_X_DAILY_LIMIT returns 409 before credential/send ... ok (560µs)
+running 10 tests from ./supabase/functions/_shared/ai_provider/ambiguous_retry_test.ts
+R2: a 504 / timeout_error or a connection lost after send is sent once, even with maxAttempts 3; settled unknown at the upper bound ... FAILED (20ms)
+R2 / A1: other server errors (500, 502, Anthropic 503) are sent once and settled unknown at the upper bound, never $0 ... FAILED (3ms)
+A1: repeated operations answered by a 5xx cannot slip past a shared cost cap (each is held at its upper bound) ... FAILED (1ms)
+A1: a known refusal stays $0 and measured usage is kept; missing usage is charged at the upper bound ... FAILED (1ms)
+R2: a client timeout is sent once; asking to retry after a timeout is refused before any key read, reservation or request ... FAILED (1ms)
+R2: known-unsent 429 / 529 / OpenAI 503 are retried only within maxAttempts; each attempt is reserved, sent once and settled at zero ... FAILED (1ms)
+R2: after a known-unsent retry, an ambiguous attempt still ends the call (at most one possibly billed attempt) ... FAILED (1ms)
+R2: mark_sent committed but its response was lost: nothing is sent, the sent row is kept, and a replay gets no second permit ... ok (1ms)
+R2: replaying a call whose attempt settled unknown sends nothing (ATTEMPT_FINALIZED) ... FAILED (1ms)
+R2: aggregate: every attempt is reserved first; a shared cap stops further calls before anything is sent ... FAILED (2ms)
+running 9 tests from ./supabase/functions/_shared/ai_provider/ledger_guard_test.ts
+reserve: exact RPC payload, service-key headers, user subject with brand ... ok (9ms)
+reserve: denials map to the guard's reasons; missing call id is refused before any RPC ... ok (1ms)
+18./19. RPC failures throw a sanitised error: no key, no body, no payload ... ok (1ms)
+1./29. executeAiRequest with the ledger guard: reserve -> mark_sent -> provider -> settle with full details ... FAILED (17ms)
+19. no send when mark_sent refuses or fails; the unsent reservation is released ... ok (1ms)
+19. reserve failure: nothing is sent ... ok (910µs)
+16./17./18. failures are settled with their outcome; a settle failure does not change the result ... FAILED (1ms)
+30. ledger payloads carry identifiers and counts only: no prompt, output or provider key ... ok (1ms)
+subject and callId are validated before any RPC ... ok (468µs)
+running 24 tests from ./supabase/functions/_shared/ai_provider/execute_test.ts
+1. OpenAI: parsed and schema-checked payload with usage, cache, cost and usage key ... ok (15ms)
+2. Anthropic: parsed and schema-checked payload with usage, thinking tokens and cost ... FAILED (15ms)
+actualModel is null when the response does not name a model ... FAILED (760µs)
+4-8. schema violations and invalid JSON are failures, never passed on, and never retried here ... FAILED (1ms)
+9. 429 is retried after the provider's retry-after ... FAILED (894µs)
+10. 529 is retried with backoff ... FAILED (1ms)
+11. among 5xx only an overload (OpenAI 503) is retried; 500 / 502 / 504 end the call after one request (J1 R2) ... ok (6ms)
+12. authentication failure is not retried ... FAILED (1ms)
+13. exhausted credit is not retried (Anthropic and OpenAI) ... FAILED (1ms)
+14./26. timeout: not retried by default, charged at the upper bound, usage marked unknown ... FAILED (1ms)
+14. asking to retry after a timeout is refused before any key read or request (J1 R2: no opt-in) ... ok (507µs)
+15. a network failure is not retried (it may have reached the provider); its attempt is charged at the upper bound ... ok (931µs)
+16. a refusal is returned as a failure and never re-run ... FAILED (1ms)
+17. an incomplete (cut-off) output is a failure with its usage ... ok (1ms)
+18. retries stop at the attempt limit, and more than 3 attempts cannot be requested ... FAILED (1ms)
+19. maxAttempts 1 means exactly one HTTP request (no SDK retry, no provider retry) ... FAILED (846µs)
+20. no implicit fallback: a failing provider is never replaced by the other one ... ok (1ms)
+21. usage totals add known attempts and count the unknown one; cost adds measured and upper bound ... FAILED (2ms)
+22. cache usage is reported and priced (Anthropic reads / writes, OpenAI cached input) ... FAILED (9ms)
+24. budget: an exhausted guard stops the request before any HTTP call, and stops retries too ... FAILED (1ms)
+25. concurrent calls sharing one guard never exceed its call cap ... FAILED (10ms)
+27. no key, prompt text or provider message leaks into results or telemetry ... ok (1s)
+28. unknown models and unsupported settings are rejected before any key read, reservation or request ... ok (5ms)
+the deadline stops attempts that cannot fit, and a throwing telemetry hook changes nothing ... FAILED (1ms)
+running 6 tests from ./supabase/functions/_shared/ai_provider/budget_test.ts
+24. call cap, cost cap and per-call cap deny before anything is committed ... ok (1ms)
+24. scopes: provider, application and feature limits all apply; no matching limit is a denial ... ok (353µs)
+settlement replaces the reservation with the estimated cost once; unknown cost keeps the upper bound ... ok (536µs)
+25. concurrent reservations on one guard never exceed the cap ... ok (361µs)
+guards do not share state (no module-level budget) ... ok (702µs)
+misconfigured limits are refused at construction ... ok (1ms)
+running 6 tests from ./supabase/functions/_shared/ai_provider/openai_adapter_test.ts
+request: Responses API, bearer key, store:false, strict json_schema, effort and output cap only ... ok (23ms)
+1. response: output_text joined, actual model, request id and usage normalised ... ok (1ms)
+a response without a model name gives actualModel null (never the configured model) ... ok (911µs)
+22. usage without counts is unknown; cached tokens never exceed input ... ok (624µs)
+16. refusal content and content_filter, 17. max_output_tokens, and failed status keep usage ... ok (354µs)
+HTTP errors carry no usage charge; transport failures are possibly billed ... ok (1s)
+running 7 tests from ./supabase/functions/_shared/ai_provider/cost_test.ts
+catalog: pinned official prices per 1M tokens (verified 2026-10-10) ... ok (2ms)
+catalog: only documented capabilities; no unknown model; frozen ... ok (1ms)
+23. cost: uncached input, cache read, cache writes and output priced separately ... ok (589µs)
+23. cost: long-context tiers count the whole prompt including cache, and apply to the whole request ... ok (331µs)
+upper bound: never below the measured cost of a realistic Japanese request ... ok (730µs)
+totals: unknown usage is counted as unknown, never added as zero ... ok (271µs)
+usage month is the JST calendar month ... ok (213µs)
+
+ ERRORS 
+
+R2: a 504 / timeout_error or a connection lost after send is sent once, even with maxAttempts 3; settled unknown at the upper bound => ./supabase/functions/_shared/ai_provider/ambiguous_retry_test.ts:143:1
+error: AssertionError: Anthropic 504 timeout_error
+
+0 !== 1
+
+    assert.equal(calls.length, 1, label);
+           ^
+    at NodeTestContext.<anonymous> (file:///Users/yuya/Developer/postona-m4b-db/supabase/functions/_shared/ai_provider/ambiguous_retry_test.ts:149:12)
+
+R2 / A1: other server errors (500, 502, Anthropic 503) are sent once and settled unknown at the upper bound, never $0 => ./supabase/functions/_shared/ai_provider/ambiguous_retry_test.ts:159:1
+error: AssertionError: anthropic 500
++ actual - expected
+
+  [
++   'PROTOCOL',
++   0
+-   'SERVER_ERROR',
+-   1
+  ]
+
+    assert.deepEqual([value.errorCode, calls.length], ["SERVER_ERROR", 1], label);
+           ^
+    at NodeTestContext.<anonymous> (file:///Users/yuya/Developer/postona-m4b-db/supabase/functions/_shared/ai_provider/ambiguous_retry_test.ts:172:12)
+
+A1: repeated operations answered by a 5xx cannot slip past a shared cost cap (each is held at its upper bound) => ./supabase/functions/_shared/ai_provider/ambiguous_retry_test.ts:181:1
+error: AssertionError: anthropic 500: only the first operation is sent
+
+0 !== 1
+
+    assert.equal(net.calls.length, 1, `${provider} ${code}: only the first operation is sent`);
+           ^
+    at NodeTestContext.<anonymous> (file:///Users/yuya/Developer/postona-m4b-db/supabase/functions/_shared/ai_provider/ambiguous_retry_test.ts:193:12)
+
+A1: a known refusal stays $0 and measured usage is kept; missing usage is charged at the upper bound => ./supabase/functions/_shared/ai_provider/ambiguous_retry_test.ts:203:1
+error: AssertionError: Expected values to be strictly equal:
+
+0 !== 1
+
+    assert.equal(calls.length, 1);
+           ^
+    at NodeTestContext.<anonymous> (file:///Users/yuya/Developer/postona-m4b-db/supabase/functions/_shared/ai_provider/ambiguous_retry_test.ts:212:12)
+
+R2: a client timeout is sent once; asking to retry after a timeout is refused before any key read, reservation or request => ./supabase/functions/_shared/ai_provider/ambiguous_retry_test.ts:230:1
+error: AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   'PROTOCOL',
++   0
+-   'TIMEOUT',
+-   1
+  ]
+
+  assert.deepEqual([failure(timedOut.result).errorCode, timedOut.calls.length], ["TIMEOUT", 1]);
+         ^
+    at NodeTestContext.<anonymous> (file:///Users/yuya/Developer/postona-m4b-db/supabase/functions/_shared/ai_provider/ambiguous_retry_test.ts:233:10)
+
+R2: known-unsent 429 / 529 / OpenAI 503 are retried only within maxAttempts; each attempt is reserved, sent once and settled at zero => ./supabase/functions/_shared/ai_provider/ambiguous_retry_test.ts:244:1
+error: AssertionError: Expected values to be strictly equal:
+
+false !== true
+
+  assert.equal(retried.result.ok, true);
+         ^
+    at NodeTestContext.<anonymous> (file:///Users/yuya/Developer/postona-m4b-db/supabase/functions/_shared/ai_provider/ambiguous_retry_test.ts:250:10)
+
+R2: after a known-unsent retry, an ambiguous attempt still ends the call (at most one possibly billed attempt) => ./supabase/functions/_shared/ai_provider/ambiguous_retry_test.ts:272:1
+error: AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   'PROTOCOL',
++   1,
++   0
+-   'SERVER_ERROR',
+-   2,
+-   2
+  ]
+
+  assert.deepEqual([value.errorCode, value.transportAttempts, calls.length], ["SERVER_ERROR", 2, 2]);
+         ^
+    at NodeTestContext.<anonymous> (file:///Users/yuya/Developer/postona-m4b-db/supabase/functions/_shared/ai_provider/ambiguous_retry_test.ts:279:10)
+
+R2: replaying a call whose attempt settled unknown sends nothing (ATTEMPT_FINALIZED) => ./supabase/functions/_shared/ai_provider/ambiguous_retry_test.ts:299:1
+error: AssertionError: Expected values to be strictly equal:
+
+0 !== 1
+
+  assert.equal(first.calls.length, 1);
+         ^
+    at NodeTestContext.<anonymous> (file:///Users/yuya/Developer/postona-m4b-db/supabase/functions/_shared/ai_provider/ambiguous_retry_test.ts:303:10)
+
+R2: aggregate: every attempt is reserved first; a shared cap stops further calls before anything is sent => ./supabase/functions/_shared/ai_provider/ambiguous_retry_test.ts:310:1
+error: AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    'BUDGET_DENIED',
+    'BUDGET_DENIED',
++   'PROTOCOL',
++   'PROTOCOL'
+-   'SERVER_ERROR',
+-   'SERVER_ERROR'
+  ]
+
+  assert.deepEqual(codes, ["BUDGET_DENIED", "BUDGET_DENIED", "SERVER_ERROR", "SERVER_ERROR"]);
+         ^
+    at NodeTestContext.<anonymous> (file:///Users/yuya/Developer/postona-m4b-db/supabase/functions/_shared/ai_provider/ambiguous_retry_test.ts:319:10)
+
+2. Anthropic: parsed and schema-checked payload with usage, thinking tokens and cost => ./supabase/functions/_shared/ai_provider/execute_test.ts:74:1
+error: AssertionError: PROTOCOL sdk_error
+
+false !== true
+
+  assert.equal(result.ok, true, result.ok ? "" : `${(result as AiFailure).errorCode} ${(result as AiFailure).detail}`);
+         ^
+    at success (file:///Users/yuya/Developer/postona-m4b-db/supabase/functions/_shared/ai_provider/execute_test.ts:39:10)
+    at NodeTestContext.<anonymous> (file:///Users/yuya/Developer/postona-m4b-db/supabase/functions/_shared/ai_provider/execute_test.ts:76:17)
+
+actualModel is null when the response does not name a model => ./supabase/functions/_shared/ai_provider/execute_test.ts:88:1
+error: AssertionError: PROTOCOL sdk_error
+
+false !== true
+
+  assert.equal(result.ok, true, result.ok ? "" : `${(result as AiFailure).errorCode} ${(result as AiFailure).detail}`);
+         ^
+    at success (file:///Users/yuya/Developer/postona-m4b-db/supabase/functions/_shared/ai_provider/execute_test.ts:39:10)
+    at NodeTestContext.<anonymous> (file:///Users/yuya/Developer/postona-m4b-db/supabase/functions/_shared/ai_provider/execute_test.ts:89:17)
+
+4-8. schema violations and invalid JSON are failures, never passed on, and never retried here => ./supabase/functions/_shared/ai_provider/execute_test.ts:94:1
+error: AssertionError: Expected values to be strictly equal:
++ actual - expected
+
++ 'PROTOCOL'
+- 'SCHEMA_VIOLATION'
+
+    assert.equal(value.errorCode, "SCHEMA_VIOLATION");
+           ^
+    at NodeTestContext.<anonymous> (file:///Users/yuya/Developer/postona-m4b-db/supabase/functions/_shared/ai_provider/execute_test.ts:105:12)
+
+9. 429 is retried after the provider's retry-after => ./supabase/functions/_shared/ai_provider/execute_test.ts:116:1
+error: AssertionError: PROTOCOL sdk_error
+
+false !== true
+
+  assert.equal(result.ok, true, result.ok ? "" : `${(result as AiFailure).errorCode} ${(result as AiFailure).detail}`);
+         ^
+    at success (file:///Users/yuya/Developer/postona-m4b-db/supabase/functions/_shared/ai_provider/execute_test.ts:39:10)
+    at NodeTestContext.<anonymous> (file:///Users/yuya/Developer/postona-m4b-db/supabase/functions/_shared/ai_provider/execute_test.ts:121:17)
+
+10. 529 is retried with backoff => ./supabase/functions/_shared/ai_provider/execute_test.ts:129:1
+error: AssertionError: PROTOCOL sdk_error
+
+false !== true
+
+  assert.equal(result.ok, true, result.ok ? "" : `${(result as AiFailure).errorCode} ${(result as AiFailure).detail}`);
+         ^
+    at success (file:///Users/yuya/Developer/postona-m4b-db/supabase/functions/_shared/ai_provider/execute_test.ts:39:10)
+    at NodeTestContext.<anonymous> (file:///Users/yuya/Developer/postona-m4b-db/supabase/functions/_shared/ai_provider/execute_test.ts:131:3)
+
+12. authentication failure is not retried => ./supabase/functions/_shared/ai_provider/execute_test.ts:150:1
+error: AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   'PROTOCOL',
+-   'AUTH',
+    false,
++   null,
++   0
+-   401,
+-   1
+  ]
+
+  assert.deepEqual([value.errorCode, value.retryable, value.httpStatus, calls.length], ["AUTH", false, 401, 1]);
+         ^
+    at NodeTestContext.<anonymous> (file:///Users/yuya/Developer/postona-m4b-db/supabase/functions/_shared/ai_provider/execute_test.ts:153:10)
+
+13. exhausted credit is not retried (Anthropic and OpenAI) => ./supabase/functions/_shared/ai_provider/execute_test.ts:156:1
+error: AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   'PROTOCOL',
++   0
+-   'CREDIT_EXHAUSTED',
+-   1
+  ]
+
+  assert.deepEqual([failure(claude.result).errorCode, claude.calls.length], ["CREDIT_EXHAUSTED", 1]);
+         ^
+    at NodeTestContext.<anonymous> (file:///Users/yuya/Developer/postona-m4b-db/supabase/functions/_shared/ai_provider/execute_test.ts:158:10)
+
+14./26. timeout: not retried by default, charged at the upper bound, usage marked unknown => ./supabase/functions/_shared/ai_provider/execute_test.ts:163:1
+error: AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   'PROTOCOL',
++   false,
++   0
+-   'TIMEOUT',
+-   true,
+-   1
+  ]
+
+  assert.deepEqual([value.errorCode, value.retryable, calls.length], ["TIMEOUT", true, 1]);
+         ^
+    at NodeTestContext.<anonymous> (file:///Users/yuya/Developer/postona-m4b-db/supabase/functions/_shared/ai_provider/execute_test.ts:169:10)
+
+16. a refusal is returned as a failure and never re-run => ./supabase/functions/_shared/ai_provider/execute_test.ts:195:1
+error: AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   'PROTOCOL',
+-   'REFUSAL',
+    false,
++   'sdk_error',
++   0
+-   'general_harms',
+-   1
+  ]
+
+  assert.deepEqual([value.errorCode, value.retryable, value.detail, calls.length], ["REFUSAL", false, "general_harms", 1]);
+         ^
+    at NodeTestContext.<anonymous> (file:///Users/yuya/Developer/postona-m4b-db/supabase/functions/_shared/ai_provider/execute_test.ts:201:10)
+
+18. retries stop at the attempt limit, and more than 3 attempts cannot be requested => ./supabase/functions/_shared/ai_provider/execute_test.ts:213:1
+error: AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   'PROTOCOL',
++   false,
++   1,
++   0
+-   'OVERLOADED',
+-   true,
+-   3,
+-   3
+  ]
+
+  assert.deepEqual([value.errorCode, value.retryable, value.transportAttempts, calls.length], ["OVERLOADED", true, 3, 3]);
+         ^
+    at NodeTestContext.<anonymous> (file:///Users/yuya/Developer/postona-m4b-db/supabase/functions/_shared/ai_provider/execute_test.ts:216:10)
+
+19. maxAttempts 1 means exactly one HTTP request (no SDK retry, no provider retry) => ./supabase/functions/_shared/ai_provider/execute_test.ts:221:1
+error: AssertionError: Expected values to be strictly equal:
++ actual - expected
+
++ 'PROTOCOL'
+- 'OVERLOADED'
+
+  assert.equal(failure(result).errorCode, "OVERLOADED");
+         ^
+    at NodeTestContext.<anonymous> (file:///Users/yuya/Developer/postona-m4b-db/supabase/functions/_shared/ai_provider/execute_test.ts:223:10)
+
+21. usage totals add known attempts and count the unknown one; cost adds measured and upper bound => ./supabase/functions/_shared/ai_provider/execute_test.ts:238:1
+error: AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   'PROTOCOL',
++   1,
++   0
+-   'NETWORK',
+-   2,
+-   2
+  ]
+
+  assert.deepEqual([value.errorCode, value.transportAttempts, calls.length], ["NETWORK", 2, 2]);
+         ^
+    at NodeTestContext.<anonymous> (file:///Users/yuya/Developer/postona-m4b-db/supabase/functions/_shared/ai_provider/execute_test.ts:246:10)
+
+22. cache usage is reported and priced (Anthropic reads / writes, OpenAI cached input) => ./supabase/functions/_shared/ai_provider/execute_test.ts:257:1
+error: AssertionError: PROTOCOL sdk_error
+
+false !== true
+
+  assert.equal(result.ok, true, result.ok ? "" : `${(result as AiFailure).errorCode} ${(result as AiFailure).detail}`);
+         ^
+    at success (file:///Users/yuya/Developer/postona-m4b-db/supabase/functions/_shared/ai_provider/execute_test.ts:39:10)
+    at NodeTestContext.<anonymous> (file:///Users/yuya/Developer/postona-m4b-db/supabase/functions/_shared/ai_provider/execute_test.ts:259:17)
+
+24. budget: an exhausted guard stops the request before any HTTP call, and stops retries too => ./supabase/functions/_shared/ai_provider/execute_test.ts:265:1
+error: AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   'PROTOCOL',
++   'sdk_error',
++   0,
+-   'BUDGET_DENIED',
+-   'CALL_LIMIT',
+    1,
+-   1
+  ]
+
+  assert.deepEqual([stopped.errorCode, stopped.detail, retry.calls.length, stopped.transportAttempts], ["BUDGET_DENIED", "CALL_LIMIT", 1, 1]);
+         ^
+    at NodeTestContext.<anonymous> (file:///Users/yuya/Developer/postona-m4b-db/supabase/functions/_shared/ai_provider/execute_test.ts:273:10)
+
+25. concurrent calls sharing one guard never exceed its call cap => ./supabase/functions/_shared/ai_provider/execute_test.ts:281:1
+error: AssertionError: Expected values to be strictly equal:
+
+0 !== 2
+
+  assert.equal(results.filter((result) => result.ok).length, 2);
+         ^
+    at NodeTestContext.<anonymous> (file:///Users/yuya/Developer/postona-m4b-db/supabase/functions/_shared/ai_provider/execute_test.ts:285:10)
+
+the deadline stops attempts that cannot fit, and a throwing telemetry hook changes nothing => ./supabase/functions/_shared/ai_provider/execute_test.ts:336:1
+error: AssertionError: 15 s wait + 5 s minimum attempt exceeds the deadline
++ actual - expected
+
+  [
++   'PROTOCOL',
++   0
+-   'RATE_LIMITED',
+-   1
+  ]
+
+    at NodeTestContext.<anonymous> (file:///Users/yuya/Developer/postona-m4b-db/supabase/functions/_shared/ai_provider/execute_test.ts:341:10)
+
+1./29. executeAiRequest with the ledger guard: reserve -> mark_sent -> provider -> settle with full details => ./supabase/functions/_shared/ai_provider/ledger_guard_test.ts:90:1
+error: AssertionError: The expression evaluated to a falsy value:
+
+  assert.ok(result.ok)
+
+  assert.ok(result.ok);
+         ^
+    at NodeTestContext.<anonymous> (file:///Users/yuya/Developer/postona-m4b-db/supabase/functions/_shared/ai_provider/ledger_guard_test.ts:104:10)
+
+16./17./18. failures are settled with their outcome; a settle failure does not change the result => ./supabase/functions/_shared/ai_provider/ledger_guard_test.ts:150:1
+error: AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   'unknown',
++   'upper_bound',
++   'PROTOCOL'
+-   'failed',
+-   'measured',
+-   'REFUSAL'
+  ]
+
+  assert.deepEqual([settles[0].outcome, settles[0].cost_basis, settles[0].error_code], ["failed", "measured", "REFUSAL"]);
+         ^
+    at NodeTestContext.<anonymous> (file:///Users/yuya/Developer/postona-m4b-db/supabase/functions/_shared/ai_provider/ledger_guard_test.ts:158:10)
+
+ FAILURES 
+
+R2: a 504 / timeout_error or a connection lost after send is sent once, even with maxAttempts 3; settled unknown at the upper bound => ./supabase/functions/_shared/ai_provider/ambiguous_retry_test.ts:143:1
+R2 / A1: other server errors (500, 502, Anthropic 503) are sent once and settled unknown at the upper bound, never $0 => ./supabase/functions/_shared/ai_provider/ambiguous_retry_test.ts:159:1
+A1: repeated operations answered by a 5xx cannot slip past a shared cost cap (each is held at its upper bound) => ./supabase/functions/_shared/ai_provider/ambiguous_retry_test.ts:181:1
+A1: a known refusal stays $0 and measured usage is kept; missing usage is charged at the upper bound => ./supabase/functions/_shared/ai_provider/ambiguous_retry_test.ts:203:1
+R2: a client timeout is sent once; asking to retry after a timeout is refused before any key read, reservation or request => ./supabase/functions/_shared/ai_provider/ambiguous_retry_test.ts:230:1
+R2: known-unsent 429 / 529 / OpenAI 503 are retried only within maxAttempts; each attempt is reserved, sent once and settled at zero => ./supabase/functions/_shared/ai_provider/ambiguous_retry_test.ts:244:1
+R2: after a known-unsent retry, an ambiguous attempt still ends the call (at most one possibly billed attempt) => ./supabase/functions/_shared/ai_provider/ambiguous_retry_test.ts:272:1
+R2: replaying a call whose attempt settled unknown sends nothing (ATTEMPT_FINALIZED) => ./supabase/functions/_shared/ai_provider/ambiguous_retry_test.ts:299:1
+R2: aggregate: every attempt is reserved first; a shared cap stops further calls before anything is sent => ./supabase/functions/_shared/ai_provider/ambiguous_retry_test.ts:310:1
+2. Anthropic: parsed and schema-checked payload with usage, thinking tokens and cost => ./supabase/functions/_shared/ai_provider/execute_test.ts:74:1
+actualModel is null when the response does not name a model => ./supabase/functions/_shared/ai_provider/execute_test.ts:88:1
+4-8. schema violations and invalid JSON are failures, never passed on, and never retried here => ./supabase/functions/_shared/ai_provider/execute_test.ts:94:1
+9. 429 is retried after the provider's retry-after => ./supabase/functions/_shared/ai_provider/execute_test.ts:116:1
+10. 529 is retried with backoff => ./supabase/functions/_shared/ai_provider/execute_test.ts:129:1
+12. authentication failure is not retried => ./supabase/functions/_shared/ai_provider/execute_test.ts:150:1
+13. exhausted credit is not retried (Anthropic and OpenAI) => ./supabase/functions/_shared/ai_provider/execute_test.ts:156:1
+14./26. timeout: not retried by default, charged at the upper bound, usage marked unknown => ./supabase/functions/_shared/ai_provider/execute_test.ts:163:1
+16. a refusal is returned as a failure and never re-run => ./supabase/functions/_shared/ai_provider/execute_test.ts:195:1
+18. retries stop at the attempt limit, and more than 3 attempts cannot be requested => ./supabase/functions/_shared/ai_provider/execute_test.ts:213:1
+19. maxAttempts 1 means exactly one HTTP request (no SDK retry, no provider retry) => ./supabase/functions/_shared/ai_provider/execute_test.ts:221:1
+21. usage totals add known attempts and count the unknown one; cost adds measured and upper bound => ./supabase/functions/_shared/ai_provider/execute_test.ts:238:1
+22. cache usage is reported and priced (Anthropic reads / writes, OpenAI cached input) => ./supabase/functions/_shared/ai_provider/execute_test.ts:257:1
+24. budget: an exhausted guard stops the request before any HTTP call, and stops retries too => ./supabase/functions/_shared/ai_provider/execute_test.ts:265:1
+25. concurrent calls sharing one guard never exceed its call cap => ./supabase/functions/_shared/ai_provider/execute_test.ts:281:1
+the deadline stops attempts that cannot fit, and a throwing telemetry hook changes nothing => ./supabase/functions/_shared/ai_provider/execute_test.ts:336:1
+1./29. executeAiRequest with the ledger guard: reserve -> mark_sent -> provider -> settle with full details => ./supabase/functions/_shared/ai_provider/ledger_guard_test.ts:90:1
+16./17./18. failures are settled with their outcome; a settle failure does not change the result => ./supabase/functions/_shared/ai_provider/ledger_guard_test.ts:150:1
+
+FAILED | 84 passed | 27 failed (54s)
+
+error: Test failed
