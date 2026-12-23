@@ -1,0 +1,278 @@
+BEGIN
+CREATE FUNCTION
+GRANT
+SET
+ fixture_login 
+---------------
+ 
+(1 row)
+
+INSERT 0 1
+                                                                      set_config                                                                       |              set_config              |  set_config   |              set_config              | set_config 
+-------------------------------------------------------------------------------------------------------------------------------------------------------+--------------------------------------+---------------+--------------------------------------+------------
+ {"sub": "00000000-0000-4000-8000-000000000081", "role": "authenticated", "session_id": "00000000-0000-4000-8000-000000000082", "is_anonymous": false} | 00000000-0000-4000-8000-000000000081 | authenticated | 00000000-0000-4000-8000-000000000082 | false
+(1 row)
+
+                                start_kabumori_service                                 
+---------------------------------------------------------------------------------------
+ {"status": "active", "service": "kabumori", "started": true, "shared_account": false}
+(1 row)
+
+                                start_x_autopost_service                                
+----------------------------------------------------------------------------------------
+ {"status": "active", "service": "x_autopost", "started": true, "shared_account": true}
+(1 row)
+
+ social_mobile_ensure_personal_workspace 
+-----------------------------------------
+ u_bf5cd1f9f0b56e149a7c48ee
+(1 row)
+
+INSERT 0 3
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+UPDATE 1
+UPDATE 1
+RESET
+SET
+psql:/private/tmp/h4-m4b-work/runs/run-r6hfp7p4/functional.sql:30: NOTICE:  PASS X consent
+ eq 
+----
+ 
+(1 row)
+
+psql:/private/tmp/h4-m4b-work/runs/run-r6hfp7p4/functional.sql:31: NOTICE:  PASS Threads consent (publish_enabled=false)
+ eq 
+----
+ 
+(1 row)
+
+psql:/private/tmp/h4-m4b-work/runs/run-r6hfp7p4/functional.sql:32: NOTICE:  PASS X enable
+ eq 
+----
+ 
+(1 row)
+
+psql:/private/tmp/h4-m4b-work/runs/run-r6hfp7p4/functional.sql:33: NOTICE:  PASS Threads enable
+ eq 
+----
+ 
+(1 row)
+
+RESET
+INSERT 0 1
+Output format is unaligned.
+psql:/private/tmp/h4-m4b-work/runs/run-r6hfp7p4/functional.sql:37: NOTICE:  PASS fixture keeps the common login
+
+SET
+psql:/private/tmp/h4-m4b-work/runs/run-r6hfp7p4/functional.sql:42: NOTICE:  PASS dual provider save
+
+RESET
+CREATE FUNCTION
+GRANT
+CREATE FUNCTION
+GRANT
+SET
+psql:/private/tmp/h4-m4b-work/runs/run-r6hfp7p4/functional.sql:68: NOTICE:  PASS X running
+
+psql:/private/tmp/h4-m4b-work/runs/run-r6hfp7p4/functional.sql:69: NOTICE:  PASS Threads running without publish_enabled
+
+psql:/private/tmp/h4-m4b-work/runs/run-r6hfp7p4/functional.sql:71: NOTICE:  PASS overview exact keys
+
+psql:/private/tmp/h4-m4b-work/runs/run-r6hfp7p4/functional.sql:73: NOTICE:  PASS provider exact keys
+psql:/private/tmp/h4-m4b-work/runs/run-r6hfp7p4/functional.sql:73: NOTICE:  PASS provider exact keys
+
+
+psql:/private/tmp/h4-m4b-work/runs/run-r6hfp7p4/functional.sql:75: NOTICE:  PASS settings exact keys
+psql:/private/tmp/h4-m4b-work/runs/run-r6hfp7p4/functional.sql:75: NOTICE:  PASS settings exact keys
+
+
+psql:/private/tmp/h4-m4b-work/runs/run-r6hfp7p4/functional.sql:76: NOTICE:  PASS quota exact keys
+
+psql:/private/tmp/h4-m4b-work/runs/run-r6hfp7p4/functional.sql:77: NOTICE:  PASS slot_times_v2 screen formatting
+
+psql:/private/tmp/h4-m4b-work/runs/run-r6hfp7p4/functional.sql:78: NOTICE:  PASS owned public handle
+
+psql:/private/tmp/h4-m4b-work/runs/run-r6hfp7p4/functional.sql:79: NOTICE:  PASS stopAll false
+
+psql:/private/tmp/h4-m4b-work/runs/run-r6hfp7p4/functional.sql:80: NOTICE:  PASS individual stopped false
+
+psql:/private/tmp/h4-m4b-work/runs/run-r6hfp7p4/functional.sql:81: NOTICE:  PASS known zero quota
+
+RESET
+SAVEPOINT
+SET
+psql:/private/tmp/h4-m4b-work/runs/run-r6hfp7p4/functional.sql:86: NOTICE:  PASS pause all
+
+psql:/private/tmp/h4-m4b-work/runs/run-r6hfp7p4/functional.sql:87: NOTICE:  PASS global pause X
+
+psql:/private/tmp/h4-m4b-work/runs/run-r6hfp7p4/functional.sql:88: NOTICE:  PASS global pause Threads
+
+psql:/private/tmp/h4-m4b-work/runs/run-r6hfp7p4/functional.sql:89: NOTICE:  PASS global pause flag
+
+psql:/private/tmp/h4-m4b-work/runs/run-r6hfp7p4/functional.sql:90: NOTICE:  PASS global pause does not set individual flag
+
+psql:/private/tmp/h4-m4b-work/runs/run-r6hfp7p4/functional.sql:91: NOTICE:  PASS resume all
+
+psql:/private/tmp/h4-m4b-work/runs/run-r6hfp7p4/functional.sql:92: NOTICE:  PASS pause X
+
+psql:/private/tmp/h4-m4b-work/runs/run-r6hfp7p4/functional.sql:93: NOTICE:  PASS individual pause X
+
+psql:/private/tmp/h4-m4b-work/runs/run-r6hfp7p4/functional.sql:94: NOTICE:  PASS Threads independent
+
+psql:/private/tmp/h4-m4b-work/runs/run-r6hfp7p4/functional.sql:95: NOTICE:  PASS individual pause flag
+
+psql:/private/tmp/h4-m4b-work/runs/run-r6hfp7p4/functional.sql:96: NOTICE:  PASS individual pause does not set global flag
+
+RESET
+ROLLBACK
+RELEASE
+SAVEPOINT
+UPDATE 1
+UPDATE 2
+UPDATE 3
+SET
+psql:/private/tmp/h4-m4b-work/runs/run-r6hfp7p4/functional.sql:105: NOTICE:  PASS unavailable outranks off pause and connection
+
+psql:/private/tmp/h4-m4b-work/runs/run-r6hfp7p4/functional.sql:106: NOTICE:  PASS unavailable Threads
+
+psql:/private/tmp/h4-m4b-work/runs/run-r6hfp7p4/functional.sql:107: NOTICE:  PASS unavailable quota is null
+
+psql:/private/tmp/h4-m4b-work/runs/run-r6hfp7p4/functional.sql:109: NOTICE:  PASS inactive no history
+
+RESET
+ROLLBACK
+RELEASE
+SAVEPOINT
+UPDATE 1
+UPDATE 1
+UPDATE 3
+SET
+psql:/private/tmp/h4-m4b-work/runs/run-r6hfp7p4/functional.sql:118: NOTICE:  PASS reauth outranks off pause
+
+RESET
+DELETE 1
+SET
+psql:/private/tmp/h4-m4b-work/runs/run-r6hfp7p4/functional.sql:122: NOTICE:  PASS reauth outranks missing setup
+
+RESET
+ROLLBACK
+RELEASE
+SAVEPOINT
+UPDATE 1
+SET
+psql:/private/tmp/h4-m4b-work/runs/run-r6hfp7p4/functional.sql:129: NOTICE:  PASS expired Threads verification
+
+RESET
+ROLLBACK
+RELEASE
+SAVEPOINT
+DELETE 1
+UPDATE 3
+SET
+psql:/private/tmp/h4-m4b-work/runs/run-r6hfp7p4/functional.sql:137: NOTICE:  PASS missing setup outranks pause
+
+psql:/private/tmp/h4-m4b-work/runs/run-r6hfp7p4/functional.sql:138: NOTICE:  PASS missing settings version zero
+
+psql:/private/tmp/h4-m4b-work/runs/run-r6hfp7p4/functional.sql:139: NOTICE:  PASS missing settings null
+
+RESET
+ROLLBACK
+RELEASE
+SAVEPOINT
+UPDATE 1
+SET
+psql:/private/tmp/h4-m4b-work/runs/run-r6hfp7p4/functional.sql:146: NOTICE:  PASS malformed schedule not configured
+
+psql:/private/tmp/h4-m4b-work/runs/run-r6hfp7p4/functional.sql:147: NOTICE:  PASS invalid slot_times empty
+
+RESET
+ROLLBACK
+RELEASE
+SAVEPOINT
+SET
+psql:/private/tmp/h4-m4b-work/runs/run-r6hfp7p4/functional.sql:153: NOTICE:  PASS pause before off
+
+psql:/private/tmp/h4-m4b-work/runs/run-r6hfp7p4/functional.sql:154: NOTICE:  PASS X off
+
+psql:/private/tmp/h4-m4b-work/runs/run-r6hfp7p4/functional.sql:155: NOTICE:  PASS off outranks revoked consent and pause
+
+RESET
+ROLLBACK
+RELEASE
+SAVEPOINT
+UPDATE 3
+UPDATE 1
+SET
+psql:/private/tmp/h4-m4b-work/runs/run-r6hfp7p4/functional.sql:163: NOTICE:  PASS revoked consent outranks pause
+
+RESET
+ROLLBACK
+RELEASE
+SAVEPOINT
+UPDATE 1
+SET
+psql:/private/tmp/h4-m4b-work/runs/run-r6hfp7p4/functional.sql:169: NOTICE:  PASS different settings version
+
+RESET
+ROLLBACK
+RELEASE
+SAVEPOINT
+UPDATE 1
+SET
+psql:/private/tmp/h4-m4b-work/runs/run-r6hfp7p4/functional.sql:175: NOTICE:  PASS different credential generation
+
+RESET
+ROLLBACK
+RELEASE
+SAVEPOINT
+DELETE 1
+DELETE 1
+SET
+psql:/private/tmp/h4-m4b-work/runs/run-r6hfp7p4/functional.sql:182: NOTICE:  PASS missing consent
+
+RESET
+ROLLBACK
+RELEASE
+SAVEPOINT
+UPDATE 1
+SET
+psql:/private/tmp/h4-m4b-work/runs/run-r6hfp7p4/functional.sql:189: NOTICE:  PASS refresh request
+
+RESET
+SET
+psql:/private/tmp/h4-m4b-work/runs/run-r6hfp7p4/functional.sql:191: NOTICE:  PASS refresh in progress
+
+RESET
+SET
+psql:/private/tmp/h4-m4b-work/runs/run-r6hfp7p4/functional.sql:193: NOTICE:  PASS temporary refresh preserves connected consent
+
+RESET
+ROLLBACK
+RELEASE
+SAVEPOINT
+INSERT 0 5
+SET
+psql:/private/tmp/h4-m4b-work/runs/run-r6hfp7p4/functional.sql:205: NOTICE:  PASS JST today active quota only, including manual
+
+RESET
+ROLLBACK
+RELEASE
+SAVEPOINT
+SET
+
+INSERT 0 1
+{"sub": "00000000-0000-4000-8000-000000000071", "role": "authenticated", "session_id": "00000000-0000-4000-8000-000000000072", "is_anonymous": false}|00000000-0000-4000-8000-000000000071|authenticated|00000000-0000-4000-8000-000000000072|false
+{"status": "active", "service": "x_autopost", "started": true, "shared_account": false}
+u_953b7db60f358e1cca6f2072
+RESET
+SET
+psql:/private/tmp/h4-m4b-work/runs/run-r6hfp7p4/functional.sql:220: ERROR:  FAIL other person overview hidden
+CONTEXT:  PL/pgSQL function pg_temp_96.eq(text,text,text) line 1 at RAISE

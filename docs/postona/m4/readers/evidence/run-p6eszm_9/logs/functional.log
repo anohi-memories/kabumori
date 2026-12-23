@@ -1,0 +1,146 @@
+BEGIN
+CREATE FUNCTION
+GRANT
+SET
+ fixture_login 
+---------------
+ 
+(1 row)
+
+INSERT 0 1
+                                                                      set_config                                                                       |              set_config              |  set_config   |              set_config              | set_config 
+-------------------------------------------------------------------------------------------------------------------------------------------------------+--------------------------------------+---------------+--------------------------------------+------------
+ {"sub": "00000000-0000-4000-8000-000000000081", "role": "authenticated", "session_id": "00000000-0000-4000-8000-000000000082", "is_anonymous": false} | 00000000-0000-4000-8000-000000000081 | authenticated | 00000000-0000-4000-8000-000000000082 | false
+(1 row)
+
+                                start_kabumori_service                                 
+---------------------------------------------------------------------------------------
+ {"status": "active", "service": "kabumori", "started": true, "shared_account": false}
+(1 row)
+
+                                start_x_autopost_service                                
+----------------------------------------------------------------------------------------
+ {"status": "active", "service": "x_autopost", "started": true, "shared_account": true}
+(1 row)
+
+ social_mobile_ensure_personal_workspace 
+-----------------------------------------
+ u_bf5cd1f9f0b56e149a7c48ee
+(1 row)
+
+INSERT 0 3
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+UPDATE 1
+UPDATE 1
+RESET
+SET
+psql:/private/tmp/h4-m4b-work/runs/run-p6eszm_9/functional.sql:30: NOTICE:  PASS X consent
+ eq 
+----
+ 
+(1 row)
+
+psql:/private/tmp/h4-m4b-work/runs/run-p6eszm_9/functional.sql:31: NOTICE:  PASS Threads consent (publish_enabled=false)
+ eq 
+----
+ 
+(1 row)
+
+psql:/private/tmp/h4-m4b-work/runs/run-p6eszm_9/functional.sql:32: NOTICE:  PASS X enable
+ eq 
+----
+ 
+(1 row)
+
+psql:/private/tmp/h4-m4b-work/runs/run-p6eszm_9/functional.sql:33: NOTICE:  PASS Threads enable
+ eq 
+----
+ 
+(1 row)
+
+RESET
+INSERT 0 1
+Output format is unaligned.
+psql:/private/tmp/h4-m4b-work/runs/run-p6eszm_9/functional.sql:37: NOTICE:  PASS fixture keeps the common login
+
+SET
+psql:/private/tmp/h4-m4b-work/runs/run-p6eszm_9/functional.sql:42: NOTICE:  PASS dual provider save
+
+RESET
+CREATE FUNCTION
+GRANT
+CREATE FUNCTION
+GRANT
+SET
+psql:/private/tmp/h4-m4b-work/runs/run-p6eszm_9/functional.sql:68: NOTICE:  PASS X running
+
+psql:/private/tmp/h4-m4b-work/runs/run-p6eszm_9/functional.sql:69: NOTICE:  PASS Threads running without publish_enabled
+
+psql:/private/tmp/h4-m4b-work/runs/run-p6eszm_9/functional.sql:71: NOTICE:  PASS overview exact keys
+
+psql:/private/tmp/h4-m4b-work/runs/run-p6eszm_9/functional.sql:73: NOTICE:  PASS provider exact keys
+psql:/private/tmp/h4-m4b-work/runs/run-p6eszm_9/functional.sql:73: NOTICE:  PASS provider exact keys
+
+
+psql:/private/tmp/h4-m4b-work/runs/run-p6eszm_9/functional.sql:75: NOTICE:  PASS settings exact keys
+psql:/private/tmp/h4-m4b-work/runs/run-p6eszm_9/functional.sql:75: NOTICE:  PASS settings exact keys
+
+
+psql:/private/tmp/h4-m4b-work/runs/run-p6eszm_9/functional.sql:76: NOTICE:  PASS quota exact keys
+
+psql:/private/tmp/h4-m4b-work/runs/run-p6eszm_9/functional.sql:77: NOTICE:  PASS slot_times_v2 screen formatting
+
+psql:/private/tmp/h4-m4b-work/runs/run-p6eszm_9/functional.sql:78: NOTICE:  PASS owned public handle
+
+psql:/private/tmp/h4-m4b-work/runs/run-p6eszm_9/functional.sql:79: NOTICE:  PASS stopAll false
+
+psql:/private/tmp/h4-m4b-work/runs/run-p6eszm_9/functional.sql:80: NOTICE:  PASS individual stopped false
+
+psql:/private/tmp/h4-m4b-work/runs/run-p6eszm_9/functional.sql:81: NOTICE:  PASS known zero quota
+
+RESET
+SAVEPOINT
+SET
+psql:/private/tmp/h4-m4b-work/runs/run-p6eszm_9/functional.sql:86: NOTICE:  PASS pause all
+
+psql:/private/tmp/h4-m4b-work/runs/run-p6eszm_9/functional.sql:87: NOTICE:  PASS global pause X
+
+psql:/private/tmp/h4-m4b-work/runs/run-p6eszm_9/functional.sql:88: NOTICE:  PASS global pause Threads
+
+psql:/private/tmp/h4-m4b-work/runs/run-p6eszm_9/functional.sql:89: NOTICE:  PASS global pause flag
+
+psql:/private/tmp/h4-m4b-work/runs/run-p6eszm_9/functional.sql:90: NOTICE:  PASS global pause does not set individual flag
+
+psql:/private/tmp/h4-m4b-work/runs/run-p6eszm_9/functional.sql:91: NOTICE:  PASS resume all
+
+psql:/private/tmp/h4-m4b-work/runs/run-p6eszm_9/functional.sql:92: NOTICE:  PASS pause X
+
+psql:/private/tmp/h4-m4b-work/runs/run-p6eszm_9/functional.sql:93: NOTICE:  PASS individual pause X
+
+psql:/private/tmp/h4-m4b-work/runs/run-p6eszm_9/functional.sql:94: NOTICE:  PASS Threads independent
+
+psql:/private/tmp/h4-m4b-work/runs/run-p6eszm_9/functional.sql:95: NOTICE:  PASS individual pause flag
+
+psql:/private/tmp/h4-m4b-work/runs/run-p6eszm_9/functional.sql:96: NOTICE:  PASS individual pause does not set global flag
+
+RESET
+ROLLBACK
+RELEASE
+SAVEPOINT
+UPDATE 1
+UPDATE 2
+UPDATE 3
+SET
+psql:/private/tmp/h4-m4b-work/runs/run-p6eszm_9/functional.sql:105: ERROR:  FAIL unavailable outranks off pause and connection
+CONTEXT:  PL/pgSQL function pg_temp_96.eq(text,text,text) line 1 at RAISE
+SQL statement "SELECT pg_temp.eq((SELECT p->>'state' FROM jsonb_array_elements(postona_ai.ai_overview_v2(p_brand)->'providers') p
+    WHERE p->>'provider'=p_provider),p_expected,p_label)"
+PL/pgSQL function pg_temp_96.state(text,text,text,text) line 3 at PERFORM

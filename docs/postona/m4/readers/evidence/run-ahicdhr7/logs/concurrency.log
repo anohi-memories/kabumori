@@ -1,0 +1,68 @@
+PASS save reader first elapsed=0.011s
+PASS save writer not blocked by first reader elapsed=0.009s
+PASS save writer result
+PASS save writer holds actual uncommitted write lock
+PASS save second reader not blocked by writer elapsed=0.010s
+PASS save readers see same committed snapshot
+PASS save readers hold only non-writing relation locks
+PASS save commit not blocked by readers elapsed=0.000s
+PASS save prior snapshot remains readable elapsed=0.003s
+PASS save repeatable read stays coherent
+PASS save fresh snapshot after writer commit elapsed=0.003s
+PASS new saved post visible after commit
+PASS refresh request
+PASS refresh begin reader first elapsed=0.003s
+PASS refresh begin writer not blocked by first reader elapsed=0.003s
+PASS refresh begin writer result
+PASS refresh begin writer holds actual uncommitted write lock
+PASS refresh begin second reader not blocked by writer elapsed=0.003s
+PASS refresh begin readers see same committed snapshot
+PASS refresh begin readers hold only non-writing relation locks
+PASS refresh begin commit not blocked by readers elapsed=0.000s
+PASS refresh begin prior snapshot remains readable elapsed=0.002s
+PASS refresh begin repeatable read stays coherent
+PASS refresh begin fresh snapshot after writer commit elapsed=0.002s
+PASS active refresh is temporarily busy, still connected
+PASS refresh commit reader first elapsed=0.002s
+PASS refresh commit writer not blocked by first reader elapsed=0.001s
+PASS refresh commit writer result
+PASS refresh commit writer holds actual uncommitted write lock
+PASS refresh commit second reader not blocked by writer elapsed=0.002s
+PASS refresh commit readers see same committed snapshot
+PASS refresh commit readers hold only non-writing relation locks
+PASS refresh commit commit not blocked by readers elapsed=0.000s
+PASS refresh commit prior snapshot remains readable elapsed=0.001s
+PASS refresh commit repeatable read stays coherent
+PASS refresh commit fresh snapshot after writer commit elapsed=0.002s
+PASS rotation preserves consent generation
+PASS start reader first elapsed=0.002s
+PASS start writer not blocked by first reader elapsed=0.002s
+PASS start writer result
+PASS start writer holds actual uncommitted write lock
+PASS start second reader not blocked by writer elapsed=0.002s
+PASS start readers see same committed snapshot
+PASS start readers hold only non-writing relation locks
+PASS start commit not blocked by readers elapsed=0.000s
+PASS start prior snapshot remains readable elapsed=0.002s
+PASS start repeatable read stays coherent
+PASS start fresh snapshot after writer commit elapsed=0.002s
+PASS before start
+PASS after start
+PASS quota visible only after start commits
+PASS X issuance
+PASS synthetic X completion
+PASS settings update reader first elapsed=0.002s
+PASS settings update writer not blocked by first reader elapsed=0.001s
+PASS settings update writer result
+PASS settings update writer holds actual uncommitted write lock
+PASS settings update second reader not blocked by writer elapsed=0.002s
+PASS settings update readers see same committed snapshot
+PASS settings update readers hold only non-writing relation locks
+PASS settings update commit not blocked by readers elapsed=0.000s
+PASS settings update prior snapshot remains readable elapsed=0.002s
+PASS settings update repeatable read stays coherent
+PASS settings update fresh snapshot after writer commit elapsed=0.002s
+PASS before settings
+PASS settings change invalidates consent after commit
+PASS fresh settings version
+PASS no evidence discarded in teardown

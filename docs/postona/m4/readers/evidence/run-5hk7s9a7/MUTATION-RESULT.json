@@ -1,0 +1,6 @@
+{
+  "mutant": "claimed",
+  "expected": "FAIL five reservation statuses",
+  "detected": true,
+  "run_id": "run-5hk7s9a7"
+}
