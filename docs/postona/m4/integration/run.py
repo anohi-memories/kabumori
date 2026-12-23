@@ -40,6 +40,9 @@ PROBE = REPO / "supabase/functions/_shared/postona_autopilot/m4_integration.ts"
 
 
 class M4Integration(Run):
+    candidate_count = 12
+    fixture_other = True
+
     def rollout(self, mode):
         env = {**ENV, "G3RO_PGHOST": str(self.socket), "G3RO_PGPORT": harness.PORT,
                "G3RO_DB": "postgres", "G3RO_OWNER": world.OWNER, "G3RO_DB_ATTESTATION": self.attestation}
@@ -70,7 +73,8 @@ class M4Integration(Run):
                 admin.query(f"UPDATE public.x_account_refresh_state_v2 SET access_expires_at=now()+interval '2 hours' WHERE social_account_id={lit(x)};")
                 return {"user": user, "brand": brand, "session": session, "x": x, "threads": threads}
             primary = seed("primary")
-            primary["other"] = seed("other")
+            if self.fixture_other:
+                primary["other"] = seed("other")
         self.fixture_data = primary
 
     def test_api(self):
@@ -119,7 +123,7 @@ ALTER DATABASE postgres SET g3ro.throwaway_attestation = '{self.attestation}';
         self.stage("baseline", lambda: self.snapshot("baseline"))
         up = sorted(CORE.glob("[0-9][0-9]_*.sql"))
         down = sorted((CORE / "down").glob("[0-9][0-9]_*.sql"), reverse=True)
-        assert len(up) == len(down) == 12
+        assert len(up) == len(down) == self.candidate_count
         self.result["product_inputs"] = {str(p.relative_to(CORE)): hashlib.sha256(p.read_bytes()).hexdigest() for p in up + down}
         for p in up:
             self.stage("up-" + p.name, lambda p=p: self.psql("up-" + p.name, "-f", p, role=world.OWNER))
