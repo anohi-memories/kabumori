@@ -1,0 +1,13 @@
+{
+  "status": "NOT_RUN_14_NOT_IN_PINNED_TREE",
+  "binding": "When approved SQL 14 arrives, require exactly one source mutation and original/mutated SHA256. Never modify the ledger prerequisites. Each mutation must fail its listed independent witness on otherwise passing baseline. No exact SQL context is guessed before 14 exists.",
+  "mutations": [
+    {"id":"M5-L1","change":"Remove the mark_sent one-time permit fence (allow a second otherwise identical send).","case":"ledger14_concurrent","witness":"second permit blocked after lost first result"},
+    {"id":"M5-L2","change":"Remove the STOP check in the post-reserve mark_sent authority check.","case":"ledger14_stop","witness":"mark_sent must recheck stop"},
+    {"id":"M5-L3","change":"Permit the second attempt after a settled HTTP500 (omit 429 restriction).","case":"ledger14_500","witness":"only settled HTTP429 permits attempt2"},
+    {"id":"M5-L4","change":"Grant direct ledger reserve EXECUTE to daily runner.","case":"ledger14_direct_denial","witness":"daily cannot directly call ai_ledger_reserve"},
+    {"id":"M5-L5","change":"Replace ledger user attribution with some other fixture user.","case":"ledger14_concurrent","witness":"claim-derived exact attribution"},
+    {"id":"M5-L6","change":"Require the original claim on settlement.","case":"ledger14_end_settle","witness":"settle after service end"},
+    {"id":"M5-L7","change":"Allow reserve despite missing budget policy.","case":"ledger14_no_budget","witness":"no budget no ledger row"}
+  ]
+}

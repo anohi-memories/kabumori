@@ -94,5 +94,13 @@
     "after": "    WHEN SQLSTATE 'P2212' OR lock_not_available OR deadlock_detected THEN\n      UPDATE postona_ai.generation_claims_v2 SET state='failed',reason_code='GENERATION_SAVE_FAILED',finished_at=clock_timestamp() WHERE id=p_claim_id;\n      RETURN jsonb_build_object('code','GENERATION_SAVE_FAILED');",
     "case": "generation_busy_retry",
     "expected": "retryable state"
+  },
+  "N49_evidence_reader": {
+    "design": "37",
+    "file": "postona_ai_v2/13_m5_generation_context.sql",
+    "before": "REVOKE postona_ai_g5_owner FROM CURRENT_USER GRANTED BY CURRENT_USER;\nCOMMIT;",
+    "after": "REVOKE postona_ai_g5_owner FROM CURRENT_USER GRANTED BY CURRENT_USER;\nCREATE FUNCTION postona_ai.h3_mutant_read_evidence() RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$ SELECT coalesce(jsonb_agg(to_jsonb(e)),'[]') FROM postona_ai.unconfirmed_posts_v2 e $$;\nREVOKE ALL ON FUNCTION postona_ai.h3_mutant_read_evidence() FROM PUBLIC;\nCOMMIT;",
+    "case": "m5_evidence_access",
+    "expected": "only approved evidence access routines"
   }
 }

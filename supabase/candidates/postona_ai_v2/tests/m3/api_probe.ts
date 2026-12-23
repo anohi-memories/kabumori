@@ -33,7 +33,7 @@ const time={from:new Date(Date.now()-86400000).toISOString(),to:new Date(Date.no
 const posts=await ok('posts',time);assert.ok(Array.isArray(posts.posts));assert.equal(posts.posts.length,2,'actual persisted AI reservations');assert.ok(posts.posts.every((post:Record<string,unknown>)=>post.state==='scheduled'&&post.body==='synthetic M2 test'));
 for(const action of ['overview','posts']){
  const r=await call(action,action==='posts'?time:{},token(),p.otherBrand);
- assert.deepEqual(r,{status:503,body:{ok:false,code:'STORE_UNAVAILABLE'}});console.log('KNOWN 31 §2.3 other brand '+action+' -> 503');
+ assert.deepEqual(r,{status:403,body:{ok:false,code:'NOT_OWNER'}});console.log('PASS 31 §2.3 other brand '+action+' -> 403');
 }
 const forbiddenWrite=await call('pause',{scope:'all'},token(),p.otherBrand);assert.equal(forbiddenWrite.status,403,'other owner mutation rejected');
 const before=calls;
