@@ -1,0 +1,8 @@
+{
+  "suite": "M5 initial",
+  "state": "PASS",
+  "passed": 32,
+  "failed": 0,
+  "permissions": "no env or net permission",
+  "log_sha256": "cb498857f7ec86bc0ee2f31c3f695a00b62dab2d68a1120ee57613210333ddf6"
+}
