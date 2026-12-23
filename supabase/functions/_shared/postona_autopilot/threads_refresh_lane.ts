@@ -52,16 +52,24 @@ export async function threadsRefreshLane(db: ThreadsRefreshDb, transport: Thread
     }
     if (received.kind === "refreshed") {
       const next = received;
-      try {
-        const saved = await time.run(() => db.commit(operation, claim.lease, next.accessToken, next.expiresAt), 0, 5_000);
-        if (saved !== "committed") result.errors++;
-      } catch {
-        // Check the authoritative operation record after losing a COMMIT response.
-        // No provider retry and no write based on a missing readback.
+      const save = () => db.commit(operation, claim.lease, next.accessToken, next.expiresAt);
+      let committed = false;
+      for (let attempt = 0; attempt < 2 && time.remaining() > 0; attempt++) {
         try {
-          if (await time.run(() => db.outcome(operation), 0, 3_000) !== "refreshed") result.errors++;
-        } catch { result.errors++; }
+          const saved = await time.run(save, 0, 5_000);
+          if (saved === "committed") { committed = true; break; }
+          if (saved !== "busy") break;
+        } catch {
+          // An ambiguous COMMIT must be read back before another write.
+          // Only a known started operation permits the same save again.
+          let outcome;
+          try { outcome = await time.run(() => db.outcome(operation), 0, 3_000); }
+          catch { break; }
+          if (outcome === "refreshed") { committed = true; break; }
+          if (outcome !== "started") break;
+        }
       }
+      if (!committed) result.errors++;
     } else {
       const code = received.code;
       result.errors++;

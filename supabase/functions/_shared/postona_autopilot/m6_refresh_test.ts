@@ -64,3 +64,43 @@ Deno.test("M6 five account cap and no duplicate candidate sends",async()=>{
     assert.equal(api,0);assert.equal(result.errors,1);
   }
 });
+
+for (const scenario of [
+  {name:"busy then success", saves:["busy","committed"], outcomes:[], errors:0},
+  {name:"twice busy", saves:["busy","busy"], outcomes:[], errors:1},
+  {name:"lost reply still started", saves:["throw","committed"], outcomes:["started"], errors:0},
+  {name:"lost reply refreshed", saves:["throw"], outcomes:["refreshed"], errors:0},
+  {name:"lost reply unknown", saves:["throw"], outcomes:[null], errors:1},
+  {name:"readback failed", saves:["throw"], outcomes:["throw"], errors:1},
+  {name:"lost second reply refreshed", saves:["busy","throw"], outcomes:["refreshed"], errors:0},
+  {name:"lease lost", saves:["lease_lost"], outcomes:[], errors:1},
+  {name:"account changed", saves:["account_changed"], outcomes:[], errors:1},
+  {name:"invalid argument", saves:["invalid_argument"], outcomes:[], errors:1},
+  {name:"no remaining time", saves:["busy"], outcomes:[], errors:1, exhausted:true},
+]) {
+  Deno.test("M6 save retry: " + scenario.name, async () => {
+    const {db}=fixture();
+    const saves=[...scenario.saves], outcomes=[...scenario.outcomes];
+    let api=0, saveCount=0, readCount=0, clock=now();
+    db.commit=async(...args)=>{
+      saveCount++;
+      assert.deepEqual(args,[operation,lease,next,now()+60*86400000]);
+      const saved=saves.shift();
+      assert.ok(saved);
+      if(scenario.exhausted) clock+=45_000;
+      if(saved==="throw") throw new Error(next);
+      return saved;
+    };
+    db.outcome=async()=>{
+      readCount++;
+      const state=outcomes.shift();
+      assert.notEqual(state,undefined);
+      if(state==="throw") throw new Error(next);
+      return state!;
+    };
+    const result=await threadsRefreshLane(db,async()=>{api++;return success();},()=>clock,()=>operation);
+    assert.deepEqual(result,{processed:1,errors:scenario.errors});
+    assert.deepEqual([api,saveCount,readCount],[1,scenario.saves.length,scenario.outcomes.length]);
+    assert.equal(saves.length,0);assert.equal(outcomes.length,0);
+  });
+}

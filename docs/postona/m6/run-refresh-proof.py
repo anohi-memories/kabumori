@@ -11,7 +11,7 @@ from session import Session
 import fixture, m2f_fixture as g4
 from acl import lit
 import uuid
-harness.RUNS=Path('/private/tmp/postona-m6-refresh-runs')
+harness.RUNS=Path.home()/'Developer'/'postona-pg17-runs'/'h2-m6-finish-20261223-14'
 args=SimpleNamespace(expect=None,concurrency=None,prereq_files=[],catalog_audit=None,bootstrap_sql=None,prereq_role=None,concurrency_arg=[],mutation_spec=None,world_manifest=c/'world/W-G4R.tsv',world_reference=None,world_only=False,cleanup=True)
 ledger=[next((repo/'supabase/migrations').glob(p+'*.sql')) for p in ('20261010050613','20261017120000','20261017150000')]
 inputs=sorted(c.glob('*.sql')); assert len(inputs)==15
@@ -27,7 +27,7 @@ class Proof(harness.Run):
             fixture.install_actors(db)
             db.query('CREATE ROLE m6_threads_runner LOGIN NOINHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE; GRANT postona_threads_refresh_runner TO m6_threads_runner WITH INHERIT FALSE,SET TRUE;')
             people=[]
-            for i in range(11):
+            for i in range(14):
                 user,session=str(uuid.uuid4()),str(uuid.uuid4())
                 with Session(self.socket,harness.PORT,world.OWNER,self.logs/f'identity-{i}.log') as owner:
                     brand,x,threads=g4.seed_identity(owner,user,session)
@@ -52,9 +52,39 @@ class Proof(harness.Run):
         command=['/opt/homebrew/bin/deno','run','--cached-only','--no-lock','--no-config','--node-modules-dir=none','--allow-net=unix:'+socket,'--allow-read='+str(self.socket),'--allow-write='+socket,str(Path(__file__).with_name('refresh-proof.ts')),str(self.socket),harness.PORT,(self.root/'fixture.json').read_text()]
         with (self.logs/'integration.log').open('w') as log:
             subprocess.run(command,env={**harness.ENV,'HOME':str(Path.home()),'DENO_DIR':str(Path.home()/'Library/Caches/deno')},stdin=subprocess.DEVNULL,stdout=log,stderr=log,timeout=180,check=True)
+    def install_m3c_world(self):
+        _,steps=world.prepare(self,args.world_manifest)
+        # The only prerequisite change needed for the M3c proof. Verify the
+        # already-merged 007 against the approved W-FULL-M3 pin before applying.
+        replacement=repo/'supabase/candidates/postona_threads_reservations/007_postona_threads_reservations.sql'
+        approved='bcbfe29027537dcc718de008e99c5b2dfe881ea255143d94714548f482d290ca'
+        assert hashlib.sha256(replacement.read_bytes()).hexdigest()==approved
+        selected=self.root/'world'/'59-M3c-007.sql'
+        selected.write_bytes(replacement.read_bytes())
+        self.result['m3c_prerequisite']={'path':str(replacement.relative_to(repo)),'sha256':approved,'replaces_step':'59'}
+        self.psql('world-identity','-c',f"""
+CREATE ROLE {world.OWNER} LOGIN NOSUPERUSER NOCREATEDB CREATEROLE;
+CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN;
+CREATE ROLE service_role NOLOGIN BYPASSRLS; CREATE ROLE authenticator NOLOGIN;
+GRANT anon,authenticated,service_role TO {world.OWNER};
+ALTER DATABASE postgres OWNER TO {world.OWNER};
+""")
+        for step in steps:
+            source=selected if step['step']=='59' else step['staged']
+            role=world.OWNER if step['identity']=='owner' else 'postgres'
+            try:
+                self.psql('world-'+step['step'],'-f',str(source),role=role)
+            except subprocess.CalledProcessError:
+                if step['source'].split(':')[-1].split('/')[-1]!=world.OPTIONAL: raise
+                step['status']='REFERENCE_TOLERATED_FAILURE'
+            else: step['status']='PASS_M3C' if step['step']=='59' else 'PASS'
+            self.save()
+        self.psql('world-catalog','-qAt','-f',str(c/'world/catalog.sql'),stdout=self.root/'world-catalog.txt')
+        self.result['world_catalog']=(self.root/'world-catalog.txt').read_text().strip()
+        self.save()
     def execute_contract(self):
         self.result['input_sha256']={str(p.relative_to(repo)):hashlib.sha256(p.read_bytes()).hexdigest() for p in inputs+ledger+[c/'down/15_m6_threads_refresh_down.sql']}; self.save()
-        self.stage('world',lambda:world.install(self,args.world_manifest))
+        self.stage('world',self.install_m3c_world)
         self.stage('local-common-ledger',lambda:self.apply('common-ledger',ledger,login=world.OWNER))
         self.stage('through-14-up',lambda:self.apply('through-14-up',inputs[:-1],login=world.OWNER))
         self.stage('baseline',lambda:self.snapshot('baseline'))

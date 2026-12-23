@@ -6,11 +6,13 @@ import { createThreadsRefreshDb } from "../../../supabase/functions/_shared/post
 import { threadsRefreshLane } from "../../../supabase/functions/_shared/postona_autopilot/threads_refresh_lane.ts";
 import { createDbSession } from "../../../supabase/functions/_shared/postona_autopilot/db.ts";
 import { sendLane } from "../../../supabase/functions/_shared/postona_autopilot/send_lane.ts";
+import { createStore } from "../../../supabase/functions/social-mobile-threads-publish/http.ts";
+import { resumeThreadsAttempt, ThreadsStoreError } from "../../../supabase/functions/_shared/social/threads_manual_publish.ts";
 import { mockXSender,mockThreadsSender } from "../../../supabase/functions/_shared/postona_autopilot/fakes.ts";
 const [socket,port,raw]=Deno.args;
 assert.match(socket,/^\/private\/tmp\/pgh-[A-Za-z0-9_-]+$/);
 type Person={user:string;session:string;brand:string;x:string;threads:string};
-const [a,b,c,d,e,f,g,h,i,j,k]=JSON.parse(raw) as Person[];
+const [a,b,c,d,e,f,g,h,i,j,k,l,m,n]=JSON.parse(raw) as Person[];
 const qid=()=>crypto.randomUUID();
 const connect=(user:string):PgConnect=>async()=>{
   const client=new Client({hostname:socket,host_type:"socket",port:Number(port),database:"postgres",user,connection:{attempts:1}});
@@ -247,6 +249,102 @@ await query("UPDATE public.threads_account_credential_custody SET expires_at=sta
 assert.equal(await cell("SELECT reconnect_soon FROM postona_ai.m4b_connection_v2($1,$2,'threads')",[c.user,c.brand]),true);
 assert.equal(await cell("SELECT reconnect_soon FROM postona_ai.m4b_connection_v2($1,$2,'x')",[c.user,c.brand]),false);
 pass("20h boundary; 190 warning scoped to generation; <=7d warning and X false");
+// M3c changes the actual manual reservation fence while keeping U8 false.
+async function createDueManual(who:Person) {
+  const rows=await roleQuery("postona_resv_api","SELECT reservation_id,status,created FROM postona_threads_resv.create_reservation($1,$2,'synthetic manual M3c',encode(sha256(convert_to('synthetic manual M3c','UTF8')),'hex'),statement_timestamp()+interval '3 minutes')",[who.threads,qid()],who);
+  assert.equal(rows[0][1],"planned");assert.equal(rows[0][2],true);
+  const id=rows[0][0];
+  await query("UPDATE postona_threads_resv.reservations SET scheduled_at=statement_timestamp()-interval '1 second' WHERE id=$1",[id]);
+  assert.equal(await cell("SELECT publish_enabled FROM public.social_accounts WHERE id=$1",[who.threads]),false);
+  return id;
+}
+const lid=await createDueManual(l);
+const claimedL=await roleQuery("postona_resv_worker","SELECT reservation_id,lease_token FROM postona_threads_resv.claim_due('m6_proof',120,50)");
+const claimL=claimedL.find(row=>row[0]===lid);assert.ok(claimL);
+const preflightHolder=await connect("postgres")();
+try {
+  await preflightHolder.client.queryArray({text:"BEGIN"});
+  await preflightHolder.client.queryArray({text:"SET LOCAL ROLE postona_resv_worker"});
+  assert.deepEqual((await preflightHolder.client.queryArray({text:"SELECT verdict FROM postona_threads_resv.preflight($1,$2)",args:[lid,claimL[1]]})).rows,[["OK"]]);
+  const pending=ref.begin(l.threads,qid());
+  await new Promise(resolve=>setTimeout(resolve,100));
+  await preflightHolder.client.queryArray({text:"COMMIT"});
+  assert.equal((await pending).code,"busy");
+} finally {await preflightHolder.release();}
+assert.equal(await cell("SELECT status FROM postona_threads_resv.reservations WHERE id=$1",[lid]),"claimed");
+assert.equal(Number(await cell("SELECT count(*) FROM postona_ai.threads_refresh_ops_v2 WHERE social_account_id=$1",[l.threads])),0);
+await roleQuery("postona_resv_worker","SELECT postona_threads_resv.record($1,$2,'failed_before_send',NULL,'TEST_ONLY','simulated')",[lid,claimL[1]]);
+pass("M3c real manual reservation creation and preflight OK; concurrent refresh refused");
+
+const mid=await createDueManual(m);
+const refreshHolder=await connect("postgres")();
+try {
+  await refreshHolder.client.queryArray({text:"BEGIN"});
+  const id=qid();
+  assert.deepEqual((await refreshHolder.client.queryArray({text:"SELECT code FROM postona_ai.threads_refresh_begin_v2($1,$2)",args:[m.threads,id]})).rows,[["ok"]]);
+  // A real claim cannot coexist; synthesize a claimed row solely to check preflight defense concurrently.
+  const rows=await roleQuery("postona_resv_worker","SELECT reservation_id FROM postona_threads_resv.claim_due('m6_proof',120,50)");
+  assert.equal(rows.some(row=>row[0]===mid),false);
+  const syntheticLease=qid();
+  await query("UPDATE postona_threads_resv.reservations SET status='claimed',lease_token=$2,lease_expires_at=statement_timestamp()+interval '2 minutes' WHERE id=$1",[mid,syntheticLease]);
+  assert.deepEqual(await roleQuery("postona_resv_worker","SELECT verdict FROM postona_threads_resv.preflight($1,$2)",[mid,syntheticLease]),[["RELEASED"]]);
+  await refreshHolder.client.queryArray({text:"COMMIT"});
+}finally{await refreshHolder.release();}
+assert.equal(await cell("SELECT status FROM postona_threads_resv.reservations WHERE id=$1",[mid]),"planned");
+pass("concurrent refresh-first rejects real manual claim; defensive preflight releases, no send");
+
+// Exercise the existing edge store and continuation code through a local in-process RPC adapter.
+// No external fetch: the store's injected fetch maps only four allowlisted RPCs to Unix-socket SQL.
+const syntheticAttestation="synthetic-m6-throwaway-attestation-key-only";
+await query("INSERT INTO vault.secrets(name,secret) VALUES('postona_threads_publish_attestation_v1',$1)",[syntheticAttestation],owner);
+await query("INSERT INTO public.social_account_manual_publish_permissions(social_account_id,brand_id,granted_by) VALUES($1,$2,$3)",[n.threads,n.brand,n.user],owner);
+const rpcMap:Record<string,{sql:string;keys:string[]}>={
+ begin_threads_manual_publish:{sql:"SELECT public.begin_threads_manual_publish($1,$2,$3)",keys:["p_social_account_id","p_idempotency_key","p_text"]},
+ get_threads_manual_publish_attempt:{sql:"SELECT public.get_threads_manual_publish_attempt($1)",keys:["p_attempt_id"]},
+ release_threads_manual_publish_step:{sql:"SELECT public.release_threads_manual_publish_step($1,$2,$3,$4,$5)",keys:["p_attempt_id","p_step","p_issued_at","p_nonce","p_attestation"]},
+ record_threads_manual_publish_result:{sql:"SELECT public.record_threads_manual_publish_result($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)",keys:["p_attempt_id","p_step","p_grant","p_to_status","p_container_id","p_provider_post_id","p_permalink","p_error_code","p_issued_at","p_nonce","p_attestation"]},
+};
+const store=createStore({supabaseUrl:"https://local.invalid",anonKey:"synthetic-anon",attestationKey:syntheticAttestation},async(url,init)=>{
+  const name=new URL(String(url)).pathname.split("/").at(-1)!;
+  const rpc=rpcMap[name];assert.ok(rpc && init?.method==="POST");
+  const args=JSON.parse(String(init?.body)) as Record<string,unknown>;
+  return Response.json((await roleQuery("authenticated",rpc.sql,rpc.keys.map(key=>args[key]),n))[0][0]);
+});
+const caller={userId:n.user,bearerToken:"synthetic-bearer"};
+const attemptN=await store.begin(caller,{socialAccountId:n.threads,idempotencyKey:qid(),text:"synthetic continuation"});
+const releaseN=await store.release(caller,{attemptId:attemptN.attemptId,step:"create_container"});
+const container="17890000000000001";
+const seeded=await store.record(caller,{attemptId:attemptN.attemptId,step:"create_container",grant:releaseN.grant,result:{to:"container_created",containerId:container}});
+assert.equal(seeded.status,"container_created");
+await query("UPDATE public.threads_manual_publish_attempts SET updated_at=statement_timestamp()-interval '11 minutes',created_at=statement_timestamp()-interval '11 minutes' WHERE id=$1",[attemptN.attemptId],owner);
+const stateBefore=await cell("SELECT to_jsonb(t)::text FROM public.threads_manual_publish_attempts t WHERE id=$1",[attemptN.attemptId]);
+const refreshN=await begin(n);
+let providerCalls=0;
+const deps={store,fetch:async()=>{providerCalls++;throw new Error("unexpected transport");},sleep:async()=>{},now:()=>new Date()};
+await assert.rejects(resumeThreadsAttempt(deps,caller,attemptN.attemptId),(error:unknown)=>error instanceof ThreadsStoreError && error.code==="BUSY");
+assert.equal(providerCalls,0);
+assert.equal(await cell("SELECT to_jsonb(t)::text FROM public.threads_manual_publish_attempts t WHERE id=$1",[attemptN.attemptId]),stateBefore);
+assert.equal(await ref.commit(refreshN.id,refreshN.lease,"synthetic-new-continuation-token-123",Date.now()+59*86400000),"committed");
+const mockCalls:string[]=[];
+const media="17890000000000003";
+const platformUser=await cell("SELECT platform_user_id FROM public.social_accounts WHERE id=$1",[n.threads]);
+const after=await resumeThreadsAttempt({...deps,fetch:async(input,init)=>{
+  const url=new URL(String(input));
+  if(url.pathname.endsWith("/threads_publish")){
+    assert.equal(init?.method,"POST");mockCalls.push("publish");return Response.json({id:media});
+  }
+  if(url.pathname.endsWith("/"+container)){
+    mockCalls.push("check");return Response.json({id:container,status:"FINISHED"});
+  }
+  if(url.pathname.endsWith("/"+media)){
+    mockCalls.push("confirm");return Response.json({id:media,owner:{id:platformUser},permalink:"https://www.threads.net/@synthetic/post/abc"});
+  }
+  throw new Error("unexpected mock route");
+}},caller,attemptN.attemptId);
+assert.deepEqual(mockCalls,["check","publish","confirm"]);assert.equal(after.status,"published");
+assert.equal(after.providerPostId,media);
+assert.equal(Number(await cell("SELECT count(*) FROM public.threads_manual_publish_attempts WHERE social_account_id=$1",[n.threads])),1);
+pass("11 minute real attested continuation BUSY with zero transport and unchanged row; after refresh completes once through existing path");
 // Working SQL scope: exact ACL, no cross-application access, no table reads.
 const grants=await query("SELECT p.oid::regprocedure::text FROM pg_proc p WHERE p.pronamespace='postona_ai'::regnamespace AND has_function_privilege('postona_threads_refresh_runner',p.oid,'EXECUTE') ORDER BY 1");
 assert.equal(grants.length,6);
