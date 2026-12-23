@@ -7,7 +7,7 @@ import { createAutopilotApi } from "../../../../supabase/functions/_shared/posto
 import { createAutopilotDb, type AutopilotDb } from "../../../../supabase/functions/_shared/postona_autopilot_api/db.ts";
 import { TEMP_TERMS } from "../../../../supabase/functions/_shared/postona_autopilot_api/terms.ts";
 import { createDbSession } from "../../../../supabase/functions/_shared/../../../supabase/functions/_shared/postona_autopilot/db.ts";
-import { createGenerateHandler, createSendHandler, WORKER_SECRET_HEADER } from "../../../../supabase/functions/_shared/../../../supabase/functions/_shared/postona_autopilot/worker_http.ts";
+import { createGenerateHandler, createSendHandler, createMaintenanceHandler, WORKER_SECRET_HEADER } from "../../../../supabase/functions/_shared/../../../supabase/functions/_shared/postona_autopilot/worker_http.ts";
 import { createGenerationContextReader } from "../../../../supabase/functions/_shared/../../../supabase/functions/_shared/postona_autopilot/generation_context_db.ts";
 import { createGenerationLedgerBudget } from "../../../../supabase/functions/_shared/../../../supabase/functions/_shared/postona_autopilot/generation_ledger_db.ts";
 import { createSyntheticAutopilotGenerator } from "../../../../supabase/functions/_shared/../../../supabase/functions/_shared/postona_autopilot/generator.ts";
@@ -20,7 +20,7 @@ assert(/^\/private\/tmp\/pgh-[A-Za-z0-9_-]+$/u.test(socketDir));
 const port = Number(portString);
 assert.equal(port, 5432);
 type Person = { user: string; brand: string; session: string; x: string; threads: string };
-type Overview = { stopAll: boolean; providers: { provider: Provider; state: string; settingsVersion: number; stopped: boolean }[] };
+type Overview = { stopAll: boolean; providers: { provider: Provider; accountHandle: string | null; state: string; settingsVersion: number; stopped: boolean }[] };
 type Post = { provider: Provider; state: string; body: string | null; reason: string | null };
 const fixture = JSON.parse(raw) as Person & { stop: Person; aiLost: Person; threadsLost: Person };
 
@@ -134,7 +134,7 @@ const ai = recordingFetch(async () => {
   }
   if (stage === "aiLost") throw new TypeError("SYNTHETIC_AI_REPLY_LOST");
   const posts = stage === "normal"
-    ? [{ provider: "x", body: "今日の散歩は風が気持ちよかった。" }, { provider: "threads", body: "夕方の空がきれいでした。" }]
+    ? [{ provider: "x", body: "今日やること\n1.AIを使う\n2.散歩" }, { provider: "threads", body: "夕方の空がきれいでした。" }]
     : stage === "threadsLost" ? [{ provider: "threads", body: "新しい一日を記録します。" }]
     : [{ provider: "x", body: "今日は穏やかな一日です。" }];
   return jsonResponse(200, openAiBody({ posts }, { model: model.id }));
@@ -180,6 +180,15 @@ const claims = (who: Person) => query("SELECT state,reason_code FROM postona_ai.
 const outcomes = (who: Person) => query("SELECT r.provider,s.outcome,s.provider_post_id FROM postona_ai.daily_starts_v2 s JOIN postona_ai.runs_v2 r ON r.reservation_id=s.reservation_id WHERE r.user_id=$1 ORDER BY 1", [who.user]);
 const runs = async (who: Person) => Number(await scalar("SELECT count(*) FROM postona_ai.runs_v2 WHERE user_id=$1", [who.user]));
 
+// Use the existing provider fixture only: the real write guard must
+// remain active. Its default placeholder handle is pending.
+const providerHandles = await query("SELECT platform,handle FROM public.social_accounts WHERE id IN ($1,$2) ORDER BY platform", [fixture.x, fixture.threads]);
+assert.ok(providerHandles.some(([, handle]) => handle === "pending"));
+const display = (await overview()).providers;
+for (const [platform, handle] of providerHandles) {
+  assert.equal(display.find(p => p.provider === platform)?.accountHandle, handle === "pending" || handle === "" ? null : handle);
+}
+pass("pending_handle_hidden_by_real_reader");
 await enable(fixture, ["x", "threads"], "normal path");
 assert.deepEqual(await run(generate), { processed: 1, errors: 0 });
 assert.equal(aiCalls, 1);
@@ -259,6 +268,15 @@ for (const who of people) {
 assert.deepEqual(await query("SELECT provider,origin,expires_at-recorded_at=interval '90 days',subject_sha256=public.social_mobile_account_deletion_subject($1::uuid) FROM postona_ai.unconfirmed_posts_v2 WHERE reservation_id=$2::uuid", [fixture.threadsLost.user, unknownReservation]), [["threads", "ai", true, true]]);
 assert.equal(Number(await scalar("SELECT count(*) FROM postona_ai.unconfirmed_posts_v2")), 1);
 pass("service_end_preserves_minimal_unknown_witness_90_days");
+assert.equal((await createMaintenanceHandler(env, { db: () => { throw new Error("DB should stay untouched"); } })(req())).status, 503);
+// Only expired, wholly synthetic fixtures. The real unexpired witness
+// created by the lost Threads publish must survive actual maintenance.
+await query("INSERT INTO postona_ai.unconfirmed_posts_v2(reservation_id,provider,subject_sha256,origin,scheduled_at,outcome_code,recorded_at,expires_at) SELECT gen_random_uuid(),'threads',repeat('b',64),'ai',now(),'SEND_RESULT_UNKNOWN',now()-interval '91 days',now()-interval '1 day' FROM generate_series(1,250)");
+const maintenance = createMaintenanceHandler(env, { db: () => db.maintenance }, true);
+const cleaned = await run(maintenance);
+assert.deepEqual(cleaned, { processed: 250, errors: 0 });
+assert.deepEqual(await query("SELECT reservation_id::text FROM postona_ai.unconfirmed_posts_v2"), [[unknownReservation]]);
+pass("maintenance_independent_gate_purges_250_preserves_live_witness");
 await run(generate); await run(send);
 assert.deepEqual([aiCalls, xCalls, containers, publishes], [4, 1, 2, 2]);
 pass("real_service_end_erases_product_rows_and_refuses_further_work");
