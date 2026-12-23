@@ -136,29 +136,47 @@ const URL_TLDS = [
   "blog",
   "shop",
   "tokyo",
+  "be",
+  "to",
+  "gg",
+  "ee",
+  "so",
+  "im",
+  "cc",
+  "fm",
+  "eu",
+  "link",
+  "page",
+  "store",
+  "news",
 ];
 const URL_PREFIX = /:\s*\/{2}|www\.|mailto\s*:|xn--[a-z0-9-]+/iu;
-// Look ahead from each complete label so a skipped pair does not hide a
-// later valid domain (e.g. Japanese.ai.com). Match the immediate label
-// before the TLD, without reinterpreting a suffix of a longer label.
-const DOMAIN_PATTERN = new RegExp(
-  "(?<![\\p{L}\\p{N}-])(?=([\\p{L}\\p{N}](?:[\\p{L}\\p{N}-]{0,62}))\\.(" +
-    URL_TLDS.join("|") + ")(?![a-z0-9-]))",
+// Match the ending first. For uncommon endings, only the contiguous ASCII
+// label immediately before the dot determines whether Japanese prose has an
+// attached domain. A non-Japanese Unicode label ending is also a link.
+const DOMAIN_END = new RegExp(
+  "\\.(" + URL_TLDS.join("|") + ")(?![a-z0-9-])",
   "giu",
 );
+const ALWAYS_URL_TLDS = new Set(["com", "net", "org", "jp"]);
 const JAPANESE_LABEL =
   /[\p{Script_Extensions=Han}\p{Script_Extensions=Hiragana}\p{Script_Extensions=Katakana}]/u;
-const JAPANESE_TLDS = new Set(["com", "net", "org", "jp"]);
 const IP_URL =
   /(?:\b(?:\d{1,3}\.){3}\d{1,3}|\[[0-9a-f.]*:[0-9a-f:.]*\])(?:\/|:\d)/iu;
 function containsUrl(text: string): boolean {
   if (URL_PREFIX.test(text) || IP_URL.test(text)) return true;
-  for (const [, label, ending] of text.matchAll(DOMAIN_PATTERN)) {
-    if (/^\p{N}+$/u.test(label)) continue;
-    if (
-      JAPANESE_LABEL.test(label) && !JAPANESE_TLDS.has(ending.toLowerCase())
-    ) continue;
-    return true;
+  for (const ending of text.matchAll(DOMAIN_END)) {
+    if (ALWAYS_URL_TLDS.has(ending[1].toLowerCase())) return true;
+    const preceding = text.slice(0, ending.index);
+    const ascii = /[A-Za-z0-9-]+$/u.exec(preceding)?.[0] ?? "";
+    if (/[A-Za-z]/u.test(ascii)) return true;
+    if (ascii) continue;
+    const last = Array.from(preceding).at(-1) ?? "";
+    // Spaces and punctuation are an empty label. Non-Japanese Unicode
+    // letters, numbers, marks or symbols may be part of an international URL.
+    if (/[\p{L}\p{N}\p{M}\p{S}]/u.test(last) && !JAPANESE_LABEL.test(last)) {
+      return true;
+    }
   }
   return false;
 }
