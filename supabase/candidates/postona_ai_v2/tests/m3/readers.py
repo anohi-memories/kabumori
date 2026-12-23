@@ -165,9 +165,8 @@ class ReaderCases:
         with self.connection(fixture.WORKER) as w:
             eq(code(w.query(rpc('complete_v2',self.reservation('x'),q(self.attempt['x']),"'failed'",'NULL',"'SYNTHETIC_UNKNOWN_CODE'"))),'ok','failed')
         eq(by_ref('x')['state'],'failed','failed mapped')
-        # 31 §2.2 precisely records the open issue; do not accept it as fixed.
-        eq(by_ref('x')['reason'],'SEND_REFUSED','known 31 §2.2 unknown failure mapping')
-        print('KNOWN 31 §2.2: unknown failure -> SEND_REFUSED',flush=True)
+        # 31 §2.2: an unknown failure must not be presented as a refusal.
+        eq(by_ref('x')['reason'],None,'unknown failure stays null')
         self.fixture_update(o,'threads',"status='cancelled'")
         eq(by_ref('threads')['state'],'cancelled','cancelled mapping')
         self.setup(o,'expired and manual exclusion')

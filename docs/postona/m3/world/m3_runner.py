@@ -48,6 +48,22 @@ ALTER DATABASE postgres SET g3ro.throwaway_attestation = '{att}';""")
           'anon_read',has_table_privilege('anon','public.x_account_publish_authority','SELECT'),
           'authenticated_read',has_table_privilege('authenticated','public.x_account_publish_authority','SELECT'))""",stdout=self.root/'authority.json')
         assert json.loads((self.root/'authority.json').read_text())=={'completion':True,'reader':True,'authority':True,'service_read':True,'anon_read':False,'authenticated_read':False}
+        if self.args.ledger:
+            # Install exact shared ledger source before both rollback baselines.
+            # The ledger belongs to the same WORLD_OWNER as the future 14.
+            names=("20261010050613_ai_provider_budget_ledger.sql",
+                   "20261017120000_ai_consumer_call_store.sql",
+                   "20261017150000_ai_ledger_user_erasure.sql")
+            expected=("680aeb3f2e540b184476b0c1e3534d8586b4857ec29856e40793ed44eff35737",
+                      "83348599d46324e797032ee77c3ef4b074b61ab7cfc5aae4cf6675b9e8d75072",
+                      "a9ecd9828cf5e8bd8a3863381e29a9de1c0911dab0dd544cd9cd93e3a9c82166")
+            self.result['ledger_inputs']={}
+            for name,digest in zip(names,expected):
+                p=self.args.product.parent/'migrations'/name
+                actual=hashlib.sha256(p.read_bytes()).hexdigest()
+                assert actual==digest,(name,actual,digest)
+                self.result['ledger_inputs'][name]=actual
+                self.stage('ledger-'+name,lambda p=p:self.psql('ledger-'+p.name,'-f',p,role=world.OWNER))
         self.stage('g3-baseline',lambda:self.snapshot('g3-before'))
         # G3 candidate is supplied by the explicitly approved prototype
         # or the future pinned integration HEAD. Record the actual bytes,
@@ -138,6 +154,7 @@ ALTER DATABASE postgres SET g3ro.throwaway_attestation = '{att}';""")
 if __name__=='__main__':
     p=argparse.ArgumentParser()
     p.add_argument('--product',type=Path,required=True,help='trusted offline candidate tree, supabase/candidates path')
+    p.add_argument('--ledger',action='store_true',help='install three pinned shared ledger migrations before M3 baseline')
     p.add_argument('--down-guard',action='store_true')
     p.add_argument('--audit',action='store_true',help='full M3a independent ACL contract')
     p.add_argument('--expect',type=Path,default=CORE/'tests/expected-acl-m3ac-g4r.json')

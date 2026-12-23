@@ -384,8 +384,47 @@ class RuntimeCases:
                 d.send(rpc('generation_save_v2',q(c),lit(json.dumps(bodies))+'::jsonb',final))
                 wait_for_lock(o,d,blocker)
                 blocker.query(f"UPDATE public.social_accounts SET last_connection_error_code='SYNTHETIC_ERROR' WHERE id={lit(self.threads_account)}; COMMIT;")
-                eq(code(d.receive()),'BUSY','credential changes during save')
-                eq(o.query(f"SELECT state FROM postona_ai.generation_claims_v2 WHERE id={q(c)};"),'claimed','known final behavior retains claim')
-                eq(o.query(f"SELECT count(*) FROM postona_ai.runs_v2 WHERE user_id={q(self.user)};"),'0','all writes rolled back')
-                print('credential change; p_final='+final+' -> BUSY, claimed, zero runs',flush=True)
+                answer=json.loads(d.receive())
+                if final=='false':
+                    eq(answer['code'],'BUSY','credential changes during ordinary save')
+                    eq(o.query(f"SELECT state FROM postona_ai.generation_claims_v2 WHERE id={q(c)};"),'claimed','claimed retained')
+                    eq(o.query(f"SELECT count(*) FROM postona_ai.runs_v2 WHERE user_id={q(self.user)};"),'0','all writes rolled back')
+                else:
+                    eq(answer['code'],'ok','final credential change partial success')
+                    eq(o.query(f"SELECT state FROM postona_ai.generation_claims_v2 WHERE id={q(c)};"),'saved','final saved')
+                    eq(o.query(f"SELECT provider FROM postona_ai.runs_v2 WHERE user_id={q(self.user)};"),'x','X rescued')
+                    import hashlib
+                    eq(answer['skipped'],[{'provider':'threads','status':'skipped','code':'CREDENTIAL_CHANGED_DURING_SAVE'}],'precise skip')
+                    items=json.loads(o.query(f"SELECT items FROM postona_ai.generation_claims_v2 WHERE id={q(c)};"))
+                    eq(next(i for i in items if i['provider']=='threads'),{'provider':'threads','skip':'CREDENTIAL_CHANGED_DURING_SAVE','bodySha256':hashlib.sha256(bodies[1]['body'].encode()).hexdigest()},'skip hash only')
             self.mutate_fixture(f"UPDATE public.social_accounts SET last_connection_error_code=NULL WHERE id={lit(self.threads_account)};")
+
+    def generation_save_twice_changed(self,o):
+        # Test-owned trigger changes each synthetic credential after reservation
+        # insertion, before the genuine L9 recheck. Both writes roll back with
+        # the internal save's subtransaction. No product function is replaced.
+        self.generation_setup(o)
+        with self.connection(fixture.DAILY) as d:
+            eq(len(json.loads(d.query(self.claims_sql()))),1,'one claim')
+        c=self.claim_id(o)
+        with self.connection(fixture.WORLD_OWNER) as w:
+            w.query("""CREATE FUNCTION public.h3_m5_change_credential() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$ BEGIN UPDATE public.social_accounts SET last_connection_error_code='SYNTHETIC_ERROR' WHERE id=NEW.social_account_id; RETURN NEW; END $$;
+            REVOKE ALL ON FUNCTION public.h3_m5_change_credential() FROM PUBLIC;""")
+            for provider in ('x','threads'):
+                w.query(f"CREATE TRIGGER h3_m5_change AFTER INSERT ON postona_{provider}_resv.reservations FOR EACH ROW WHEN (NEW.user_id={q(self.user)}) EXECUTE FUNCTION public.h3_m5_change_credential();")
+        try:
+            before=self.snapshot(o)
+            bodies=[{'provider':'x','body':'synthetic X'},{'provider':'threads','body':'synthetic Threads'}]
+            with self.connection(fixture.DAILY) as d:
+                result=json.loads(d.query(rpc('generation_save_v2',q(c),lit(json.dumps(bodies))+'::jsonb','true')))
+                eq(result['code'],'BUSY','second credential change rolls back final save')
+            eq(self.snapshot(o),before,'double credential change preserves claim and all rows')
+            eq(o.query(f"SELECT count(*) FROM public.social_accounts WHERE brand_id={lit(self.brand)} AND last_connection_error_code IS NOT NULL;"),'0','both synthetic changes rolled back')
+        finally:
+            with self.connection(fixture.WORLD_OWNER) as w:
+                for provider in ('x','threads'):
+                    w.query(f"DROP TRIGGER h3_m5_change ON postona_{provider}_resv.reservations;")
+                w.query('DROP FUNCTION public.h3_m5_change_credential();')
+        with self.connection(fixture.DAILY) as d:
+            eq(code(d.query(rpc('generation_save_v2',q(c),lit(json.dumps(bodies))+'::jsonb','true'))),'ok','same bodies saved after both changes stop')
+        eq(o.query(f"SELECT count(*) FROM postona_ai.runs_v2 WHERE user_id={q(self.user)};"),'2','both bodies survive retry')

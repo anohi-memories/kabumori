@@ -31,7 +31,11 @@ from boundaries import BoundaryCases
 from readers import ReaderCases
 
 
-class Cases(ReaderCases,EvidenceCases,RuntimeCases,BoundaryCases,M2fTests):
+from m5_cases import M5Cases
+
+from m5_ledger_cases import LedgerCases
+
+class Cases(LedgerCases,M5Cases,ReaderCases,EvidenceCases,RuntimeCases,BoundaryCases,M2fTests):
     def seed_identity(self,owner):
         ids=super().seed_identity(owner)
         # Before X enrolment and credential fixture (no unrelated epoch change).
