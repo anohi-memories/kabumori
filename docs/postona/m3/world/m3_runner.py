@@ -10,7 +10,7 @@ from types import SimpleNamespace
 from uuid import uuid4
 from zoneinfo import ZoneInfo
 
-REPO = Path.home()/'Developer/postona-m3-tests'
+REPO = Path(__file__).resolve().parents[4]
 CORE = REPO/'supabase/candidates/postona_ai_v2'
 TESTS = CORE/'tests/m3'
 sys.path.insert(0,str(REPO/'tools/postona-pg17'))

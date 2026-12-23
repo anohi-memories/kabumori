@@ -6,7 +6,7 @@ import sys
 import uuid
 
 HERE=Path(__file__).resolve().parent
-ROOT=Path.home()/'Developer/postona-m3-tests'
+ROOT=HERE.parents[4]
 sys.path[:0]=[str(ROOT/'supabase/candidates/postona_ai_v2/tests/concurrency'),
               str(ROOT/'tools/postona-pg17/concurrency')]
 from m2f_cases import M2fTests
