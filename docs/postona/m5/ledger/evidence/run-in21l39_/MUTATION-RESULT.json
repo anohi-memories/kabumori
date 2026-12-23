@@ -1,0 +1,6 @@
+{
+  "mutant": "retry",
+  "expected": "FAIL attempt 2 before first denied",
+  "detected": true,
+  "run_id": "run-in21l39_"
+}

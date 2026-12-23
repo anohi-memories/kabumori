@@ -1,0 +1,6 @@
+{
+  "mutant": "permit",
+  "expected": "FAIL mark replay denied",
+  "detected": true,
+  "run_id": "run-44fkm9uw"
+}

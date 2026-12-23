@@ -1,0 +1,19 @@
+{
+  "status": "PASS",
+  "cases": 10,
+  "checks": [
+    "real ledger missing policy prevents provider",
+    "real concurrent claim gives one provider call and one charge; replay denied",
+    "lost committed reserve safely repeats identical attempt",
+    "lost committed mark sends zero, retains hold, replay denied",
+    "actual stop committed between reserve and mark prevents provider",
+    "real ledger 429 then one possibly billed attempt",
+    "500 has one possibly billed send and no retry",
+    "timeout has one possibly billed send and no retry",
+    "ledger TS adapter settles after synthetic claim removal",
+    "shared erasure advisory lock yields BUSY and no ledger write"
+  ],
+  "transport": "synthetic",
+  "socketOnly": true,
+  "log_sha256": "f92873319b16cf38623e86fd1755bbad988a140ba5489602c0022e2d88d1c749"
+}

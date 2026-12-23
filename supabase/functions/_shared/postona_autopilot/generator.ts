@@ -1,5 +1,5 @@
-// M5 candidate. Production remains disabled; only injected synthetic
-// transport and claim-bound synthetic ledger may exercise the executor.
+// M5 candidate. Production remains disabled. Both entry points share the
+// same generation and validation code with explicitly injected dependencies.
 import type { FetchLike } from "../ai_provider/adapter.ts";
 import type { BudgetGuard } from "../ai_provider/budget.ts";
 import { upperBoundAttemptCostUsd } from "../ai_provider/cost.ts";
@@ -27,6 +27,7 @@ import {
   type GenerationContextReader,
   parseGenerationContext,
 } from "./generation_context_db.ts";
+import { claimCallId } from "./generation_ledger_db.ts";
 
 export const POSTONA_AUTOPILOT_GENERATION_ENABLED = false;
 
@@ -96,10 +97,58 @@ function normalizedText(text: string): string {
     .trim();
 }
 
-// Explicit schemes, www, bare domain names (including IDNs) and IP URLs.
-// Normalization also prevents full-width or invisible-character obfuscation.
-const URL_PATTERN =
-  /(?:[a-z][a-z0-9+.-]*:\s*\/{2}|(?:https?|ftp|file|mailto|data|tel|sms)\s*:|www\.|(?:[\p{L}\p{N}](?:[\p{L}\p{N}-]{0,62})\.)+(?:[\p{L}]{2,63}|xn--[a-z0-9-]{1,59})|\b(?:\d{1,3}\.){3}\d{1,3}\b)/iu;
+// Only recognized domain endings count as bare links. In particular,
+// Japanese prose, numbered lists and decimal/IP-like text without a URL
+// path or port do not become links merely because they contain a dot.
+const URL_TLDS = [
+  "com",
+  "net",
+  "org",
+  "jp",
+  "io",
+  "co",
+  "dev",
+  "app",
+  "me",
+  "info",
+  "biz",
+  "tv",
+  "ai",
+  "ly",
+  "gl",
+  "edu",
+  "gov",
+  "ac",
+  "uk",
+  "us",
+  "de",
+  "fr",
+  "ca",
+  "au",
+  "kr",
+  "cn",
+  "in",
+  "ru",
+  "xyz",
+  "online",
+  "site",
+  "tech",
+  "blog",
+  "shop",
+  "tokyo",
+];
+const URL_PREFIX = /:\s*\/{2}|www\.|mailto\s*:|xn--[a-z0-9-]+/iu;
+const DOMAIN_PATTERN = new RegExp(
+  "(?:[\\p{L}\\p{N}](?:[\\p{L}\\p{N}-]{0,62})\\.)+(?:" +
+    URL_TLDS.join("|") + ")(?![a-z0-9-])",
+  "iu",
+);
+const IP_URL =
+  /(?:\b(?:\d{1,3}\.){3}\d{1,3}|\[[0-9a-f.]*:[0-9a-f:.]*\])(?:\/|:\d)/iu;
+function containsUrl(text: string): boolean {
+  return URL_PREFIX.test(text) || DOMAIN_PATTERN.test(text) ||
+    IP_URL.test(text);
+}
 
 function validBodies(
   claim: Claim,
@@ -117,7 +166,7 @@ function validBodies(
     const previous = context[post.provider];
     if (
       !expected.has(post.provider) || !previous || !normal ||
-      URL_PATTERN.test(normal) ||
+      containsUrl(normal) ||
       (post.provider === "x"
         ? xWeightedLength(post.body) > 280
         : [...post.body].length > 500) ||
@@ -140,17 +189,6 @@ function checkClaim(claim: Claim): void {
     new Set(claim.items.map((item) => item.provider)).size !==
       claim.items.length
   ) throw failure();
-}
-
-async function claimCallId(claimId: string): Promise<string> {
-  const hash = new Uint8Array(
-    await crypto.subtle.digest(
-      "SHA-256",
-      new TextEncoder().encode("postona-autopilot-generation:" + claimId),
-    ),
-  );
-  return "postona-auto:" +
-    Array.from(hash, (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 function assertActive(signal: AbortSignal): void {
@@ -198,45 +236,65 @@ function wait(ms: number, signal: AbortSignal): Promise<void> {
   });
 }
 
-/**
- * The production-facing part intentionally has no env reader, fetch, budget
- * or user-session wiring. The existing gateway has a person-only POSTONA
- * authority; a DB claim-bound job/ledger authority still needs G5/G6 review.
- */
-export function createAutopilotGenerator(): TextGenerator {
-  return {
-    generate() {
-      return Promise.reject(
-        new Error(
-          POSTONA_AUTOPILOT_GENERATION_ENABLED
-            ? "GENERATION_AUTHORITY_UNAVAILABLE"
-            : "GENERATION_DISABLED",
-        ),
-      );
-    },
-  };
-}
-
-export type SyntheticGeneratorOptions = Readonly<{
+export type AutopilotGeneratorOptions = Readonly<{
   feature: FeatureConfig;
   context: GenerationContextReader;
-  /** Must simulate the shared ledger's durable one-time send permit across instances. */
   budgetForClaim: (
     claimId: string,
     callId: string,
     signal: AbortSignal,
   ) => Promise<BudgetGuard>;
-  fakeReadEnv: EnvReader;
-  fakeFetch: FetchLike;
+  readEnv: EnvReader;
+  fetch: FetchLike;
   nowMs?: () => number;
   sleep?: (ms: number) => Promise<void>;
   retryTiming?: RetryTiming;
 }>;
 
-/** Independent synthetic-only entry. It is not wired to any Edge Function. */
+/** The static production gate precedes all dependency access. */
+export function createAutopilotGenerator(
+  options?: AutopilotGeneratorOptions,
+): TextGenerator {
+  if (
+    !POSTONA_AUTOPILOT_GENERATION_ENABLED || !options || !options.feature ||
+    typeof options.context?.read !== "function" ||
+    typeof options.budgetForClaim !== "function" ||
+    typeof options.readEnv !== "function" || typeof options.fetch !== "function"
+  ) {
+    return {
+      generate() {
+        return Promise.reject(
+          new Error(
+            POSTONA_AUTOPILOT_GENERATION_ENABLED
+              ? "GENERATION_AUTHORITY_UNAVAILABLE"
+              : "GENERATION_DISABLED",
+          ),
+        );
+      },
+    };
+  }
+  return createGenerator(options);
+}
+
+export type SyntheticGeneratorOptions =
+  & Omit<AutopilotGeneratorOptions, "readEnv" | "fetch">
+  & Readonly<{
+    fakeReadEnv: EnvReader;
+    fakeFetch: FetchLike;
+  }>;
+
+/** Independent synthetic entry with no default network or credentials. */
 export function createSyntheticAutopilotGenerator(
   options: SyntheticGeneratorOptions,
 ): TextGenerator {
+  return createGenerator({
+    ...options,
+    readEnv: options.fakeReadEnv,
+    fetch: options.fakeFetch,
+  });
+}
+
+function createGenerator(options: AutopilotGeneratorOptions): TextGenerator {
   return {
     async generate(claim, signal) {
       try {
@@ -296,8 +354,8 @@ export function createSyntheticAutopilotGenerator(
             retryOnTimeout: false,
             failurePolicy: "possibly_billed_stops",
           },
-          // Synthetic ledger only: no fabricated person or session. A real
-          // job-bound guard must derive user/brand attribution in the DB.
+          // No fabricated person or JWT: the claim-bound DB guard derives
+          // the actual user from the authoritative claim.
           usageContext: {
             application: policy.app,
             feature: policy.ledgerFeature,
@@ -354,7 +412,7 @@ export function createSyntheticAutopilotGenerator(
           release: (reservation) => ledger.release!(reservation),
         };
         const result = await executeAiRequest(request, {
-          readEnv: options.fakeReadEnv,
+          readEnv: options.readEnv,
           budget,
           fetch: async (input, init) => {
             assertActive(signal);
@@ -367,7 +425,7 @@ export function createSyntheticAutopilotGenerator(
             const response = await abortable(
               combined,
               () =>
-                options.fakeFetch(input, {
+                options.fetch(input, {
                   ...init,
                   redirect: "manual",
                   signal: combined,

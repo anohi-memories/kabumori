@@ -381,18 +381,57 @@ test("single requested provider respects context and never fabricates the other"
   assert.equal(s.provider.calls.length, 1);
 });
 
-test("other explicit URL schemes rejected", async () => {
-  for (
-    const body of [
-      "https:localhost",
-      "data:text/plain,hello",
-      "mailto:someone@example.com",
-    ]
-  ) {
-    const s = setup(() => ok({ posts: [{ provider: "x", body }, posts[1]] }));
-    await expectFailure(s.make().generate(sampleClaim, signal()));
+// Design 35 §2.4: one acceptance/rejection table exercised through the
+// actual generator, including normalization and Japanese punctuation.
+const urlCases = [
+  ["1.朝ごはん", true],
+  ["Mr.田中さん", true],
+  ["散歩.楽しかった", true],
+  ["data: 今日は記録の日", true],
+  ["data: ", true],
+  ["1.2.3.4", true],
+  ["3.14", true],
+  ["https://example.com/a", false],
+  ["ftp://example.net/file", false],
+  ["www.example.org", false],
+  ["mailto:someone@example.jp", false],
+  ["example.com", false],
+  ["example.dev/path", false],
+  ["日本語.jp", false],
+  ["例え.com", false],
+  ["xn--r8jz45g.xn--zckzah", false],
+  ["192.0.2.1/path", false],
+  ["192.0.2.1:8080", false],
+  ["[2001:db8::1]:443", false],
+  ["ｅｘａｍｐｌｅ．ｃｏｍ", false],
+  ["ｅｘａｍｐｌｅ．\u200bｃｏｍ", false],
+  ["ｈｔｔｐｓ：／／example.com", false],
+] as const;
+
+for (const [body, allowed] of urlCases) {
+  test("URL table " + (allowed ? "allow " : "reject ") + body, async () => {
+    const answer = [{ provider: "x", body }, posts[1]];
+    const s = setup(() => ok({ posts: answer }));
+    const result = s.make().generate(sampleClaim, signal());
+    if (allowed) assert.deepEqual(await result, answer);
+    else await expectFailure(result);
     assert.equal(s.provider.calls.length, 1);
-  }
+  });
+}
+
+test("production factory static OFF never inspects injected dependencies", async () => {
+  const inaccessible = new Proxy({}, {
+    get() {
+      throw new Error("dependency must not be read");
+    },
+  });
+  await assert.rejects(
+    createAutopilotGenerator(inaccessible as never).generate(
+      sampleClaim,
+      signal(),
+    ),
+    { message: "GENERATION_DISABLED" },
+  );
 });
 
 test("lost mark response stays counted and replay cannot obtain send permit", async () => {
