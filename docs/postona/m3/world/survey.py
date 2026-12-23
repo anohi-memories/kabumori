@@ -11,9 +11,7 @@ from types import SimpleNamespace
 from uuid import uuid4
 from zoneinfo import ZoneInfo
 
-ROOT = Path('/Users/yuya/Developer/postona-m2-tests')
-FIXED = Path('/private/tmp/postona-h3-m2g-test/fixed')
-CAND = FIXED / 'supabase/candidates'
+ROOT = Path(__file__).resolve().parents[4]
 PIN = '83884eae740e335c0ef4ea7d0af2ca5d270c05f8'
 sys.path.insert(0, str(ROOT/'tools/postona-pg17'))
 from run import Run, ENV, world
@@ -241,11 +239,15 @@ ALTER DATABASE postgres SET g3ro.throwaway_attestation = '{self.attestation}';
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
+    parser.add_argument('--product',type=Path,required=True,help='independent temporary checkout of the pinned survey commit')
     parser.add_argument('--variant',choices=['full','without-018'],default='full')
     parser.add_argument('--smoke',action='store_true')
     args=parser.parse_args()
     now=datetime.datetime.now(ZoneInfo('Asia/Tokyo'))
     assert now.hour*60+now.minute not in {*range(1430,1440),*range(10)},'JST day boundary'
+    FIXED=args.product.resolve(strict=True)
+    assert FIXED.is_relative_to(Path('/tmp').resolve()),'survey only uses an independent temporary checkout'
+    CAND=FIXED/'supabase/candidates'
     assert subprocess.check_output(['git','-C',str(FIXED),'rev-parse','HEAD'],text=True).strip()==PIN
     assert not subprocess.check_output(['git','-C',str(FIXED),'status','--porcelain'],text=True)
     args=SimpleNamespace(**vars(args),expect=EXPECT,concurrency=None,prereq_files=[],catalog_audit=TESTS/'concurrency/acl.py',bootstrap_sql=None,prereq_role=None,concurrency_arg=[],mutation_spec=None,world_manifest=WORLD/'W-FULL.tsv',world_reference=None,world_only=False,cleanup=True)
