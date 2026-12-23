@@ -1,0 +1,14 @@
+{
+  "expo": {
+    "name": "POSTONA 見本",
+    "slug": "postona-offline-preview-h5",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "bundleIdentifier": "com.anohi.postona.offlinepreview.h5",
+      "supportsTablet": false
+    },
+    "updates": { "enabled": false }
+  }
+}

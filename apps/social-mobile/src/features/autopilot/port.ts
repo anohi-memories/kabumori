@@ -1,3 +1,4 @@
+import type { AutopilotPort, MutationResult } from './port-types.ts';
 import {
   decodeOverview,
   decodePosts,
@@ -5,29 +6,10 @@ import {
   isRecord,
   knownRefusals,
   type Operation,
-  type Overview,
-  type PostsResult,
-  type Provider,
-  type Settings,
-  type StopScope,
 } from './wire.ts';
 
 export const AUTOPILOT_FUNCTION = 'postona-autopilot-api';
-export type StartInput = {
-  provider: Provider;
-  settings: Settings;
-  expectedSettingsVersion: number;
-  termsVersion: string;
-};
-export type MutationResult = { kind: 'applied' | 'unknown' } | { kind: 'refused'; code: string };
-export interface AutopilotPort {
-  readOverview(): Promise<Overview>;
-  readPosts(from: string, to: string): Promise<PostsResult>;
-  saveSettingsWithConsent(input: StartInput): Promise<MutationResult>;
-  enable(provider: Provider): Promise<MutationResult>;
-  disable(provider: Provider): Promise<MutationResult>;
-  setStopped(scope: StopScope, stopped: boolean): Promise<MutationResult>;
-}
+export type { AutopilotPort, MutationResult, StartInput } from './port-types.ts';
 type Transport = (
   call: {
     functionName: typeof AUTOPILOT_FUNCTION;

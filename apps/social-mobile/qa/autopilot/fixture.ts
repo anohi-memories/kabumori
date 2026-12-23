@@ -1,6 +1,6 @@
 import type { Overview, Post, Provider, ProviderOverview, Settings, PostsResult } from '../../src/features/autopilot/contract.ts';
 import { isValidRange, slotTimesPreview } from '../../src/features/autopilot/wire.ts';
-import type { StartInput, AutopilotPort, MutationResult } from '../../src/features/autopilot/port.ts';
+import type { StartInput, AutopilotPort, MutationResult } from '../../src/features/autopilot/port-types.ts';
 
 export const QA_TERMS = Object.freeze({
   version:'m4b-qa-sample-v1',

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { reasonLabel } from './contract.ts';
 import {
   isValidSettings,
@@ -9,7 +9,7 @@ import {
   slotTimesPreview,
   type StopScope,
 } from './wire.ts';
-import type { AutopilotPort } from './port.ts';
+import type { AutopilotPort } from './port-types.ts';
 import { startAutopilot, type StartResult, writeAndRead } from './start-flow.ts';
 
 export type Page = 'home' | 'settings' | 'history' | 'stop';
@@ -54,16 +54,18 @@ export function useAutopilotSession(
 ) {
   const initial = options.initialDraft ?? emptyDraft;
   const [overview, setOverview] = useState<Overview | null>(options.initialOverview ?? null);
-  const [posts, setPosts] = useState<PostsResult | null>(null);
   const [page, setPage] = useState<Page>(options.initialPage);
+  const historyRequest = useMemo(() => page === 'history' && overview ? { overview, port } : null, [page, overview, port]);
+  const [historyResult, setHistoryResult] = useState<{ request: NonNullable<typeof historyRequest>; value: PostsResult | null } | null>(null);
+  const posts = historyRequest && historyResult?.request === historyRequest ? historyResult.value : null;
   const [provider, setProvider] = useState<Provider>('x');
   const [draft, setDraft] = useState<Settings>(() =>
     draftFor(options.initialOverview ?? null, 'x', initial)
   );
   const [agreed, setAgreed] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(!options.initialOverview);
   const [feedback, setFeedback] = useState<string | null>(null);
-  const busyRef = useRef(false);
+  const busyRef = useRef(!options.initialOverview);
   const draftEdited = useRef(false);
   const alive = useRef(true);
   useEffect(() => {
@@ -104,27 +106,41 @@ export function useAutopilotSession(
     });
   }
   useEffect(() => {
-    if (!options.initialOverview) void refresh();
-    // The containing panel is remounted when identity or port changes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [port]);
-  useEffect(() => {
-    if (page !== 'history' || !overview) {
-      setPosts(null);
-      return;
-    }
+    if (options.initialOverview) return;
     let current = true;
-    setPosts(null);
-    const { from, to } = todayRange(overview.checkedAt);
-    void port.readPosts(from, to).then((value) => {
-      if (current) setPosts(value);
+    async function loadInitialOverview() {
+      try {
+        const next = await port.readOverview();
+        if (!current) return;
+        setOverview(next);
+        setDraft(draftFor(next, 'x', initial));
+        setAgreed(false);
+        setFeedback(null);
+      } catch {
+        if (current) setFeedback('状態を確認できませんでした。');
+      } finally {
+        if (current) {
+          busyRef.current = false;
+          setBusy(false);
+        }
+      }
+    }
+    void loadInitialOverview();
+    return () => { current = false; };
+  }, [port, options.initialOverview, initial]);
+  useEffect(() => {
+    if (!historyRequest) return;
+    let current = true;
+    const { from, to } = todayRange(historyRequest.overview.checkedAt);
+    void historyRequest.port.readPosts(from, to).then((value) => {
+      if (current) setHistoryResult({ request: historyRequest, value });
     }).catch(() => {
-      if (current) setPosts(null);
+      if (current) setHistoryResult({ request: historyRequest, value: null });
     });
     return () => {
       current = false;
     };
-  }, [page, overview, port]);
+  }, [historyRequest]);
   function chooseProvider(next: Provider) {
     if (busyRef.current || next === provider) return;
     setProvider(next);

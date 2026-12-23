@@ -7,7 +7,7 @@ import { useDataStatus } from '@/providers/data-provider';
 import { useActiveAccount } from '@/providers/active-account-provider';
 import { usePersonalWorkspace } from '@/features/personal-workspace/personal-workspace-provider';
 import { getSupabaseConfig } from '@/lib/supabase';
-import { ConnectedAutopilotPanel } from './panel.tsx';
+import { ConnectedAutopilotPanel } from './connected-panel.tsx';
 import { autopilotScope, POSTONA_AUTOPILOT_APP_ENABLED } from './app-entry.ts';
 import { isPublicKey } from './wire.ts';
 
