@@ -48,13 +48,13 @@ def claims(user, session):
         'sub':user,'role':'authenticated','session_id':session,'is_anonymous':False}))+";"
 
 
-def seed_providers(owner,user,brand,x,threads):
+def seed_providers(owner,user,brand,x,threads,*,m2f=False):
     owner.query(f"""
 UPDATE public.brands SET code_profile_key='social_mobile_user_v1' WHERE id={lit(brand)};
 UPDATE public.social_accounts SET connection_status='identity_verified', verified_at=now(),
   last_connection_error_code=NULL,publish_enabled=true WHERE id={lit(x)};
 INSERT INTO public.social_accounts(id,brand_id,platform,handle,platform_user_id,publish_enabled,connection_status,verified_at,vault_access_token_secret_id)
-VALUES ({lit(threads)},{lit(brand)},'threads','fake-threads',{lit('fake-'+user)},true,'identity_verified',now(),
+VALUES ({lit(threads)},{lit(brand)},'threads','fake-threads',{lit('fake-'+user)},{'false' if m2f else 'true'},'identity_verified',now(),
   vault.create_secret('synthetic-threads-access'));
 INSERT INTO public.threads_account_credential_custody(social_account_id,vault_secret_id,expires_at,recorded_by)
 SELECT id,vault_access_token_secret_id,now()+interval '50 days',{lit(user)}::uuid

@@ -1,0 +1,6 @@
+{
+  "file": "01_schema_roles.sql",
+  "before": "(s.platform<>'x' OR s.publish_enabled)",
+  "after": "s.publish_enabled",
+  "expected_error": "settings + consent threads"
+}

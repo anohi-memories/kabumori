@@ -1,0 +1,6 @@
+{
+  "file": "05_g4.sql",
+  "before": "      ELSIF v_generation IS DISTINCT FROM v_context->>'credentialGeneration' THEN\n        v_code:='CREDENTIAL_GENERATION_CHANGED';\n      ELSIF postona_x_resv.g4_x_account_verified((v_context->>'userId')::uuid,v_context->>'socialAccountId') IS DISTINCT FROM true THEN",
+  "after": "      ELSIF false THEN\n        v_code:='CREDENTIAL_GENERATION_CHANGED';\n      ELSIF postona_x_resv.g4_x_account_verified((v_context->>'userId')::uuid,v_context->>'socialAccountId') IS DISTINCT FROM true THEN",
+  "expected_error": "credential after L9 wait"
+}

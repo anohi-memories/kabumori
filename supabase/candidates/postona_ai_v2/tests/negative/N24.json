@@ -1,0 +1,6 @@
+{
+  "file": "08_m2f_credential_source.sql",
+  "before": "GRANT EXECUTE ON FUNCTION postona_ai.send_credential_read_v2(uuid,text,text) TO postona_ai_g4_owner;",
+  "after": "GRANT EXECUTE ON FUNCTION postona_ai.send_credential_read_v2(uuid,text,text) TO postona_ai_g4_owner,postona_resv_worker;",
+  "expected_error": "send_credential_read_v2: execute expected"
+}

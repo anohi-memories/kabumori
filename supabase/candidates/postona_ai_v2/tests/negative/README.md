@@ -27,3 +27,11 @@ N13–N16 are design-bound in manifest.json and require `--m2e` (M2e ACL overlay
 - N14: manual_retry_day, correct date/slot migration with the same reservation ID.
 - N15: manual_ai_row_refusal, LEASE_LOST and unchanged reservation/ledger/quota; a trigger rejection is still not the specified verdict.
 - N16: manual_full, new request refusal and unchanged reservations/batches/audit, while replay remains valid.
+
+## M2f
+Use `run.py --m2f ir12` for existing mutations on 01–07; bind N6, N11, N12
+to `m2f-ir12/N*.json` (the previous spec files remain for v2.4).
+Use `--m2f g4` with W-G4 and 01–08 for N17–N24. Each spec removes a
+design guard; the runner requires a passing positive control and
+a matching behavioral/ACL witness. N19 checks the exact table permission
+denial introduced by the direct SELECT fault.

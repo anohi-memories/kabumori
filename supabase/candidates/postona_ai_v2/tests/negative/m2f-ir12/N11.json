@@ -1,0 +1,6 @@
+{
+  "file": "04_g3.sql",
+  "before": "  IF postona_ai.service_verdict_v2(v_user,v_brand,'x_autopost',v_lifecycle) IS DISTINCT FROM 'active' THEN\n    RETURN jsonb_build_object('code','SERVICE_NOT_ACTIVE'); END IF;",
+  "after": "  -- N11: omit service verdict",
+  "expected_error": "start service gate"
+}

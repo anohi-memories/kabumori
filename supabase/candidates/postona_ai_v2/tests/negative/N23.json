@@ -1,0 +1,6 @@
+{
+  "file": "08_m2f_credential_source.sql",
+  "before": "IF v_a.publish_enabled IS DISTINCT FROM true THEN",
+  "after": "IF false THEN",
+  "expected_error": "source refusal"
+}

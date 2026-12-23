@@ -98,5 +98,86 @@
     "case": "manual_full",
     "stage": "concurrency",
     "requires_m2e": true
+  },
+  "N17": {
+    "section": "13.9.5",
+    "change": "Restore EXECUTE grant on private.postona_personal_worker_verdict",
+    "case": "ACL",
+    "stage": "audit",
+    "requires_m2f": true,
+    "world": "W-G4",
+    "expected_witness": "forbidden private privileges"
+  },
+  "N18": {
+    "section": "13.9.5",
+    "change": "Require publish_enabled=true for Threads readiness",
+    "case": "both_providers",
+    "stage": "concurrency",
+    "requires_m2f": true,
+    "world": "W-G4",
+    "expected_witness": "settings + consent threads"
+  },
+  "N19": {
+    "section": "13.9.5",
+    "change": "Use direct social_accounts reads as G5 owner instead of owner gateways",
+    "case": "both_providers",
+    "stage": "concurrency",
+    "requires_m2f": true,
+    "world": "W-G4",
+    "expected_witness": "settings + consent"
+  },
+  "N20": {
+    "section": "13.9.5",
+    "change": "Omit Vault reference purpose/name check",
+    "case": "vault_name",
+    "stage": "concurrency",
+    "requires_m2f": true,
+    "world": "W-G4",
+    "expected_witness": "source refusal"
+  },
+  "N21": {
+    "section": "13.9.5",
+    "change": "Omit cross-account shared reference check",
+    "case": "vault_shared",
+    "stage": "concurrency",
+    "requires_m2f": true,
+    "world": "W-G4",
+    "expected_witness": "source refusal"
+  },
+  "N22": {
+    "section": "13.9.5",
+    "change": "Omit credential expiry check",
+    "case": "expiry_refusals",
+    "stage": "concurrency",
+    "requires_m2f": true,
+    "world": "W-G4",
+    "expected_witness": "source refusal"
+  },
+  "N23": {
+    "section": "13.9.5",
+    "change": "Omit publish_enabled recheck at credential read",
+    "case": "publish_refusals",
+    "stage": "concurrency",
+    "requires_m2f": true,
+    "world": "W-G4",
+    "expected_witness": "source refusal"
+  },
+  "N24": {
+    "section": "13.9.5",
+    "change": "Grant worker EXECUTE on WORLD_OWNER credential read",
+    "case": "ACL",
+    "stage": "audit",
+    "requires_m2f": true,
+    "world": "W-G4",
+    "expected_witness": "send_credential_read_v2: execute expected"
+  },
+  "N25": {
+    "section": "13.9.6",
+    "change": "Remove the inner L9/source exception block from X credential issuance",
+    "case": "source_lock_timeout",
+    "stage": "concurrency",
+    "requires_m2f": true,
+    "world": "W-G4",
+    "expected_witness": "L9 timeout escaped instead of CREDENTIAL_BUSY"
   }
 }

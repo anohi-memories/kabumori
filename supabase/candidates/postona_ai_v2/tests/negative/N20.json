@@ -1,0 +1,6 @@
+{
+  "file": "08_m2f_credential_source.sql",
+  "before": "IF v_name IS DISTINCT FROM v_a.id||'_access_token' OR (p_provider='x' AND v_name2 IS DISTINCT FROM v_a.id||'_refresh_token') THEN",
+  "after": "IF false THEN",
+  "expected_error": "source refusal"
+}

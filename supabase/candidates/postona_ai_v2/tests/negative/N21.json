@@ -1,0 +1,6 @@
+{
+  "file": "08_m2f_credential_source.sql",
+  "before": "OR EXISTS(SELECT 1 FROM public.social_accounts o WHERE o.id<>v_a.id AND (\n         o.vault_access_token_secret_id IN (v_a.vault_access_token_secret_id,v_a.vault_refresh_token_secret_id)\n      OR o.vault_refresh_token_secret_id IN (v_a.vault_access_token_secret_id,v_a.vault_refresh_token_secret_id))) THEN",
+  "after": "OR false THEN",
+  "expected_error": "source refusal"
+}
