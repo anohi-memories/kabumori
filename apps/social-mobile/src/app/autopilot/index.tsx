@@ -1,9 +1,14 @@
+import { lazy, Suspense } from 'react';
 import { Text } from 'react-native';
 import { Screen, styles } from '@/components/ui';
 import { POSTONA_AUTOPILOT_APP_ENABLED } from '@/features/autopilot/app-entry';
 
-// Lazy-load the connected route only behind the source gate. No Auth hook,
-// config lookup or port construction runs on a disabled direct open.
+const EnabledAutopilotPage = lazy(async () => {
+  const page = await import('@/features/autopilot/enabled-page');
+  return { default: page.EnabledAutopilotPage };
+});
+
+// OFF never renders the lazy component, so the connected module is not loaded.
 export default function AutopilotScreen() {
   if (!POSTONA_AUTOPILOT_APP_ENABLED) {
     return (
@@ -12,8 +17,5 @@ export default function AutopilotScreen() {
       </Screen>
     );
   }
-  const { EnabledAutopilotPage } = require(
-    '@/features/autopilot/enabled-page',
-  ) as typeof import('@/features/autopilot/enabled-page');
-  return <EnabledAutopilotPage />;
+  return <Suspense fallback={null}><EnabledAutopilotPage /></Suspense>;
 }

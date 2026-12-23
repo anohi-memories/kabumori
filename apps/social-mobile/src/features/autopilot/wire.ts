@@ -110,7 +110,7 @@ export function isValidRange(from: unknown, to: unknown): from is string {
   return isTimestamp(from) && isTimestamp(to) && Date.parse(to) > Date.parse(from) &&
     Date.parse(to) - Date.parse(from) <= 8 * 86400000;
 }
-const reasonGroups: ReadonlyArray<{ codes: readonly string[]; text: string }> = [
+const reasonGroups: readonly { codes: readonly string[]; text: string }[] = [
   { codes: ['NO_ELIGIBLE_PROVIDER'], text: '投稿できるSNSがありませんでした' },
   { codes: ['SERVICE_STATE_UNKNOWN'], text: '利用状況を確認できませんでした' },
   { codes: ['PROVIDER_UNKNOWN'], text: '投稿結果を確認中です' },

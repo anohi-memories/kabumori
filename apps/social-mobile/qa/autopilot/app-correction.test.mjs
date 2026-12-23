@@ -39,7 +39,7 @@ function load(rel, stubs) {
   });
   return mod.exports;
 }
-function mountSession(port, overview = initial) {
+function mountSession(port, overview = initial, initialPage = 'settings') {
   const slots = [];
   let cursor = 0;
   let effects = [];
@@ -50,6 +50,12 @@ function mountSession(port, overview = initial) {
       return [slots[i], (v) => {
         slots[i] = typeof v === 'function' ? v(slots[i]) : v;
       }];
+    },
+    useMemo(fn, deps) {
+      const i = cursor++;
+      const prev = slots[i];
+      if (!prev || deps.some((d, j) => !Object.is(d, prev.deps[j]))) slots[i] = { deps, value: fn() };
+      return slots[i].value;
     },
     useRef(value) {
       const i = cursor++;
@@ -77,7 +83,7 @@ function mountSession(port, overview = initial) {
       cursor = 0;
       const value = mod.useAutopilotSession(port, {
         initialOverview: overview,
-        initialPage: 'settings',
+        initialPage,
       });
       const pending = effects;
       effects = [];
@@ -217,6 +223,7 @@ test('disabled direct route renders preparation without loading any connected mo
   const jsx = (type, props) => ({ type, props });
   const stubs = {
     'react/jsx-runtime': { jsx, jsxs: jsx },
+    'react': { lazy: (loader) => ({ loader }), Suspense: 'Suspense' },
     'react-native': { Text: 'Text' },
     '@/components/ui': { Screen: 'Screen', styles: { muted: {} } },
     '@/features/autopilot/app-entry': entry,
@@ -351,7 +358,7 @@ test('future enabled app host passes own workspace/token and routes to existing 
         config: { url: 'https://example.invalid', publishableKey: 'sb_publishable_fixture' },
       }),
     },
-    './panel.tsx': { ConnectedAutopilotPanel: Dashboard },
+    './connected-panel.tsx': { ConnectedAutopilotPanel: Dashboard },
     './app-entry.ts': { ...entry, POSTONA_AUTOPILOT_APP_ENABLED: true },
     './wire.ts': wire,
   };
@@ -365,7 +372,164 @@ test('future enabled app host passes own workspace/token and routes to existing 
   assert.deepEqual(pushes, ['/accounts', '/accounts']);
   selected = 'another-brand';
   assert.equal(EnabledAutopilotPage().type, 'Screen');
-  const panel = text('../../src/features/autopilot/panel.tsx');
+  const panel = text('../../src/features/autopilot/connected-panel.tsx');
   assert.match(panel, /key=\{scopeKey\}/u);
   assert.match(panel, /scopedAutopilotPort\(connected, isCurrent\)/u);
+});
+
+
+test('connected keyed mounts reject old user/brand replies after logout and A-B-A', async () => {
+  const pending = [];
+  const calls = [];
+  const jsx = (type, props, key) => ({ type, props, key });
+  let effects = [];
+  const fixtureTransport = {
+    createAutopilotFetchTransport: () => ({}),
+    createAutopilotPort: ({ brand, getAccessToken }) => ({
+      readOverview: async () => {
+        const token = await getAccessToken();
+        calls.push([brand, token]);
+        return new Promise((resolve) => pending.push(resolve));
+      },
+    }),
+  };
+  const { ConnectedAutopilotPanel } = load('../../src/features/autopilot/connected-panel.tsx', {
+    'react/jsx-runtime': { jsx, jsxs: jsx },
+    'react': { useState: (init) => [init()], useLayoutEffect: (fn) => effects.push(fn) },
+    './panel.tsx': { AutopilotPanel: 'Panel' },
+    './port.ts': fixtureTransport,
+    './scope-port.ts': { scopedAutopilotPort },
+  });
+  function mount(brand, sessionKey) {
+    const wrapper = ConnectedAutopilotPanel({ brand, sessionKey, supabaseUrl: 'https://example.invalid', anonKey: 'sb_publishable_fixture', getAccessToken: async () => sessionKey, onConnection() {} });
+    const panel = wrapper.type(wrapper.props);
+    const cleanups = effects.splice(0).map((fn) => fn());
+    return { key: wrapper.key, port: panel.props.port, close: () => cleanups.forEach((fn) => fn?.()) };
+  }
+  const a1 = mount('brand-a', 'login-a');
+  const oldA = a1.port.readOverview();
+  await new Promise(setImmediate);
+  a1.close(); // logout or unmount before B
+  const b = mount('brand-b', 'login-b');
+  assert.notEqual(a1.key, b.key);
+  const oldB = b.port.readOverview();
+  await new Promise(setImmediate);
+  b.close();
+  const a2 = mount('brand-a', 'login-a');
+  assert.equal(a1.key, a2.key);
+  const newest = a2.port.readOverview();
+  await new Promise(setImmediate);
+  pending[0]({ owner: 'old-a' });
+  pending[1]({ owner: 'old-b' });
+  pending[2]({ owner: 'current-a' });
+  await assert.rejects(oldA, /SCOPE_CHANGED/);
+  await assert.rejects(oldB, /SCOPE_CHANGED/);
+  assert.deepEqual(await newest, { owner: 'current-a' });
+  await assert.rejects(a1.port.readOverview(), /SCOPE_CHANGED/);
+  assert.deepEqual(calls, [['brand-a', 'login-a'], ['brand-b', 'login-b'], ['brand-a', 'login-a']]);
+  a2.close();
+});
+
+test('history immediately clears on page change and rereads, ignoring late former history', async () => {
+  const reads = [];
+  const h = mountSession({ readPosts: () => new Promise((resolve) => reads.push(resolve)) });
+  h.render().navigate('history');
+  assert.equal(h.render().posts, null);
+  const first = { posts: [samplePosts[0]], truncated: false };
+  reads[0](first);
+  await Promise.resolve();
+  assert.deepEqual(h.render().posts, first);
+  h.render().navigate('home');
+  assert.equal(h.render().posts, null);
+  h.render().navigate('history');
+  assert.equal(h.render().posts, null);
+  h.render().navigate('home');
+  h.render();
+  h.render().navigate('history');
+  assert.equal(h.render().posts, null);
+  reads[1](first);
+  await Promise.resolve();
+  assert.equal(h.render().posts, null);
+  const last = { posts: [], truncated: false };
+  reads[2](last);
+  await Promise.resolve();
+  assert.deepEqual(h.render().posts, last);
+  h.unmount();
+});
+
+
+test('initial live panel reads once and blocks edits until the reply', async () => {
+  let resolveOverview;
+  let count = 0;
+  const h = mountSession({ readOverview: () => {
+    count++;
+    return new Promise((resolve) => { resolveOverview = resolve; });
+  } }, null);
+  assert.equal(h.render().busy, true);
+  h.render().chooseProvider('threads');
+  assert.equal(h.render().provider, 'x');
+  assert.equal(count, 1);
+  resolveOverview(initial);
+  await new Promise(setImmediate);
+  assert.equal(h.render().busy, false);
+  assert.deepEqual(h.render().overview, initial);
+  assert.equal(count, 1);
+  h.unmount();
+});
+
+
+test('offline preview panel navigates and operates all four real screen components', async () => {
+  const fixture = new AutopilotFixture('normal');
+  const h = mountSession(fixture, fixture.snapshot(), 'home');
+  const jsx = (type, props) => ({ type, props });
+  const runtime = { jsx, jsxs: jsx, Fragment: 'Fragment' };
+  const rn = { Text: 'Text', View: 'View', Pressable: 'Pressable', ScrollView: 'ScrollView', TextInput: 'TextInput', StyleSheet: { create: (value) => value }, Alert: { alert() { throw Error('unexpected alert'); } } };
+  const theme = load('../../src/constants/theme.ts', {});
+  const ui = load('../../src/components/ui.tsx', { 'react/jsx-runtime': runtime, 'react-native': rn, '@/constants/theme': theme });
+  const screens = load('../../src/features/autopilot/screens.tsx', { 'react/jsx-runtime': runtime, 'react-native': rn, 'react': { useRef: (value) => ({ current: value }) }, '@/constants/theme': theme, '@/components/ui': ui, './contract.ts': contract, './wire.ts': wire });
+  const { AutopilotPanel } = load('../../src/features/autopilot/panel.tsx', { 'react/jsx-runtime': runtime, 'react-native': rn, '@/constants/theme': theme, './screens.tsx': screens, './session.ts': { pages: ['home', 'settings', 'history', 'stop'], useAutopilotSession: () => h.render() } });
+  function expand(node) {
+    if (Array.isArray(node)) return node.map(expand);
+    if (!node || typeof node !== 'object') return node;
+    if (typeof node.type === 'function') return expand(node.type(node.props));
+    return { ...node, props: { ...node.props, children: expand(node.props.children) } };
+  }
+  function content(node) {
+    if (Array.isArray(node)) return node.map(content).join('');
+    if (node && typeof node === 'object') return content(node.props.children);
+    return typeof node === 'string' || typeof node === 'number' ? String(node) : '';
+  }
+  function find(node, predicate) {
+    if (Array.isArray(node)) return node.map((child) => find(child, predicate)).find(Boolean);
+    if (!node || typeof node !== 'object') return undefined;
+    return predicate(node) ? node : find(node.props.children, predicate);
+  }
+  function render() { return expand(AutopilotPanel({ port: fixture, onConnection() {} })); }
+  function press(label, role) {
+    const button = find(render(), (node) => node.type === 'Pressable' && (!role || node.props.accessibilityRole === role) && content(node) === label);
+    assert.ok(button, `Missing ${label}`);
+    assert.notEqual(button.props.disabled, true);
+    button.props.onPress();
+  }
+  assert.match(content(render()), /AI自動運用/);
+  press('設定・同意', 'tab');
+  assert.match(content(render()), /自動運用の設定/);
+  press('4回');
+  assert.equal(h.render().draft.perDay, 4);
+  press('予定・履歴', 'tab');
+  render();
+  await new Promise(setImmediate);
+  assert.match(content(render()), /今日の予定と履歴/);
+  assert.match(content(render()), /午後のお茶の時間/);
+  press('停止・再開', 'tab');
+  assert.match(content(render()), /一時停止・再開/);
+  press('すべて一時停止する');
+  await new Promise(setImmediate);
+  assert.equal(fixture.snapshot().stopAll, true);
+  press('すべて再開する');
+  await new Promise(setImmediate);
+  assert.equal(fixture.snapshot().stopAll, false);
+  press('ホーム', 'tab');
+  assert.match(content(render()), /AI自動運用/);
+  h.unmount();
 });

@@ -1,4 +1,4 @@
-import type { AutopilotPort } from './port.ts';
+import type { AutopilotPort } from './port-types.ts';
 
 // Reject old responses as well as unsent calls after a host scope changes.
 // The host also remounts its keyed panel, so no former state is retained.

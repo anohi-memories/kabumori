@@ -1,6 +1,6 @@
 import type { Overview } from './wire.ts';
-import type { AutopilotPort, MutationResult, StartInput } from './port.ts';
-export type { StartInput } from './port.ts';
+import type { AutopilotPort, MutationResult, StartInput } from './port-types.ts';
+export type { StartInput } from './port-types.ts';
 
 export type RefusalKind = 'save_failed' | 'enable_failed' | 'write_failed';
 export type StartResult =

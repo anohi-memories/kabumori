@@ -1,11 +1,9 @@
-import { useEffect, useMemo, useRef } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, radius, spacing } from '@/constants/theme';
 import { AutopilotHistory, AutopilotHome, AutopilotSettings, AutopilotStop } from './screens.tsx';
 import type { Overview, Provider, Settings } from './wire.ts';
-import { type AutopilotPort, createAutopilotFetchTransport, createAutopilotPort } from './port.ts';
+import type { AutopilotPort } from './port-types.ts';
 import { type Page, pages, useAutopilotSession } from './session.ts';
-import { scopedAutopilotPort } from './scope-port.ts';
 
 const navLabels: Record<Page, string> = {
   home: 'ホーム',
@@ -134,51 +132,6 @@ export function AutopilotPanel(
   );
 }
 
-// Explicit future host entry. No product route imports or mounts it in M4b.
-// The host must pass its trusted endpoint, own brand selector and session source.
-export function ConnectedAutopilotPanel(
-  { brand, sessionKey, supabaseUrl, anonKey, getAccessToken, onConnection }: {
-    brand: string;
-    sessionKey: string;
-    supabaseUrl: string;
-    anonKey: string;
-    getAccessToken: () => Promise<string | null>;
-    onConnection: (provider: Provider) => void;
-  },
-) {
-  const scopeKey = JSON.stringify([brand, supabaseUrl, sessionKey]);
-  // Object identity changes even if A -> B -> A returns to the same key.
-  const scope = useMemo(() => ({ key: scopeKey }), [scopeKey]);
-  const active = useRef(true);
-  const tokenSource = useRef({ scope, getAccessToken });
-  tokenSource.current = { scope, getAccessToken };
-  useEffect(() => {
-    active.current = true;
-    return () => {
-      active.current = false;
-    };
-  }, []);
-  const port = useMemo(() => {
-    const isCurrent = () => active.current && tokenSource.current.scope === scope;
-    const connected = createAutopilotPort({
-      brand,
-      getAccessToken: async () => {
-        if (!isCurrent()) return null;
-        const token = await tokenSource.current.getAccessToken();
-        return isCurrent() ? token : null;
-      },
-      transport: createAutopilotFetchTransport({ supabaseUrl, anonKey }),
-    });
-    return scopedAutopilotPort(connected, isCurrent);
-  }, [brand, scope, supabaseUrl, anonKey]);
-  return (
-    <AutopilotPanel
-      key={scopeKey}
-      port={port}
-      onConnection={onConnection}
-    />
-  );
-}
 const styles = StyleSheet.create({
   main: { flex: 1 },
   nav: {
