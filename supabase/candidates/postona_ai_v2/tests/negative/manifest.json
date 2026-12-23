@@ -179,5 +179,95 @@
     "requires_m2f": true,
     "world": "W-G4",
     "expected_witness": "L9 timeout escaped instead of CREDENTIAL_BUSY"
+  },
+  "N26": {
+    "section": "13.10.6/8",
+    "change": "N26: begin_start guard",
+    "case": "begin_start",
+    "stage": "concurrency",
+    "world": "W-G4R",
+    "requires_m2g": true
+  },
+  "N27": {
+    "section": "13.10.6/8",
+    "change": "N27: begin_start guard",
+    "case": "begin_start",
+    "stage": "concurrency",
+    "world": "W-G4R",
+    "requires_m2g": true
+  },
+  "N28": {
+    "section": "13.10.6/8",
+    "change": "N28: expiry guard",
+    "case": "expiry",
+    "stage": "concurrency",
+    "world": "W-G4R",
+    "requires_m2g": true
+  },
+  "N29": {
+    "section": "13.10.6/8",
+    "change": "N29: epoch_only guard",
+    "case": "epoch_only",
+    "stage": "concurrency",
+    "world": "W-G4R",
+    "requires_m2g": true
+  },
+  "N30": {
+    "section": "13.10.6/8",
+    "change": "N30: ACL guard",
+    "case": "ACL",
+    "stage": "audit",
+    "world": "W-G4R",
+    "requires_m2g": true
+  },
+  "N31": {
+    "section": "13.10.6/8",
+    "change": "N31: op_reuse guard",
+    "case": "op_reuse",
+    "stage": "concurrency",
+    "world": "W-G4R",
+    "requires_m2g": true
+  },
+  "N32": {
+    "section": "13.10.6/8",
+    "change": "N32: release_error guard",
+    "case": "release_error",
+    "stage": "concurrency",
+    "world": "W-G4R",
+    "requires_m2g": true
+  },
+  "N33": {
+    "section": "13.10.6/8",
+    "change": "N33: stop_missing guard",
+    "case": "stop_missing",
+    "stage": "concurrency",
+    "world": "W-G4R",
+    "requires_m2g": true
+  },
+  "N34": {
+    "section": "13.10.6/8",
+    "change": "N34: ACL guard",
+    "case": "ACL",
+    "stage": "audit",
+    "world": "W-G4R",
+    "requires_m2g": true
+  },
+  "N35": {
+    "section": "13.10.9",
+    "change": "omit replacement protection in release",
+    "case": "reconnect_invalid_grant",
+    "stage": "concurrency",
+    "world": "W-G4R",
+    "requires_m2g": true,
+    "requires_v28": true
+  },
+  "N36": {
+    "section": "13.10.9",
+    "change": "omit replacement protection in commit",
+    "case": "reconnect_commit",
+    "stage": "concurrency",
+    "world": "W-G4R",
+    "requires_m2g": true,
+    "requires_v28": true
   }
 }

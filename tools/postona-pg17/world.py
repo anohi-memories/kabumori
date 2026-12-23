@@ -34,6 +34,10 @@ def prepare(run, manifest):
         'W-IR12.tsv': ['inline:world/grant-reservation-roles.sql'],
         'W-G4.tsv': ['inline:world/g4-extension-fixture.sql',
                      'pin:8ce89d3a25fc5b0705ebfa7ca898cdd9db497036:supabase/candidates/postona_ai_v2/world/grant-reservation-roles.sql'],
+        'W-G4-M2g.tsv': ['inline:world/g4-extension-fixture.sql',
+                     'pin:8ce89d3a25fc5b0705ebfa7ca898cdd9db497036:supabase/candidates/postona_ai_v2/world/grant-reservation-roles.sql'],
+        'W-G4R.tsv': ['inline:world/g4-extension-fixture.sql',
+                     'pin:8ce89d3a25fc5b0705ebfa7ca898cdd9db497036:supabase/candidates/postona_ai_v2/world/grant-reservation-roles.sql'],
     }
     if manifest.name not in allowed_super or [r['source'] for r in rows if r['identity']=='super'] != allowed_super[manifest.name]:
         raise ValueError('world has unreviewed super steps')

@@ -400,7 +400,7 @@ END $$;
 
     def run_case(self,name):
         with self.connection('postgres') as o:
-            acl=audit(o,EXPECTED)
+            acl=audit(o,getattr(self,'expectation',None) or EXPECTED)
             (self.logs/'m2f-acl.json').write_text(json.dumps(acl,indent=2))
             eq(acl['ok'],True,'W-G4 ACL')
             fixture.install_actors(o)
@@ -426,5 +426,8 @@ if __name__=='__main__':
     parser.add_argument('port')
     parser.add_argument('logs',type=Path)
     parser.add_argument('--cases',required=True,choices=CASES)
+    parser.add_argument('--expect-contract',type=Path,help='Explicit versioned ACL expectation')
     args=parser.parse_args()
-    M2fTests(args.socket,args.port,args.logs).run_case(args.cases)
+    tests=M2fTests(args.socket,args.port,args.logs)
+    tests.expectation=args.expect_contract
+    tests.run_case(args.cases)

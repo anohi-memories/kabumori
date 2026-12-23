@@ -1,0 +1,6 @@
+{
+  "file": "09_m2g_x_refresh.sql",
+  "before": "postona_ai.x_refresh_op_v2(uuid),postona_ai.x_refresh_sweep_v2() TO postona_x_refresh_runner;",
+  "after": "postona_ai.x_refresh_op_v2(uuid),postona_ai.x_refresh_sweep_v2() TO postona_x_refresh_runner;\nGRANT EXECUTE ON FUNCTION postona_ai.x_refresh_begin_v2(text,uuid) TO postona_resv_worker;",
+  "expected_error": "x_refresh_begin_v2: execute expected"
+}

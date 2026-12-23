@@ -1,0 +1,6 @@
+{
+  "file": "09_m2g_x_refresh.sql",
+  "before": "WHERE s.id=p_social_account_id AND s.platform='x' FOR SHARE SKIP LOCKED;",
+  "after": "WHERE s.id=p_social_account_id AND s.platform='x';",
+  "expected_error": "start begin-first"
+}

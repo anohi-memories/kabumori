@@ -1,0 +1,6 @@
+{
+  "file": "09_m2g_x_refresh.sql",
+  "before": "GRANT EXECUTE ON FUNCTION postona_ai.ai_not_stopped_v2(uuid,text,text) TO SESSION_USER;",
+  "after": "GRANT EXECUTE ON FUNCTION postona_ai.ai_not_stopped_v2(uuid,text,text) TO SESSION_USER,authenticated;",
+  "expected_error": "ai_not_stopped_v2: execute expected"
+}

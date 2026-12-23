@@ -1,0 +1,6 @@
+{
+  "file": "08_m2f_credential_source.sql",
+  "before": "IF v_exp IS NULL OR v_exp<=clock_timestamp()+interval '60 seconds' THEN",
+  "after": "IF false THEN",
+  "expected_error": "source refusal"
+}

@@ -1,0 +1,6 @@
+{
+  "file": "09_m2g_x_refresh.sql",
+  "before": "IF NOT v_replaced AND p_outcome='not_rotated'\n     AND (p_code='X_REFRESH_RATE_LIMITED' OR left(p_code,17)='X_REFRESH_CLIENT_') THEN",
+  "after": "IF false THEN",
+  "expected_error": "client failure cleared"
+}

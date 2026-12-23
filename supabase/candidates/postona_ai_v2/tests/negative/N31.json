@@ -1,0 +1,6 @@
+{
+  "file": "09_m2g_x_refresh.sql",
+  "before": "IF EXISTS(SELECT 1 FROM postona_ai.x_refresh_ops_v2 o WHERE o.id=p_op_id) THEN v_code:='X_REFRESH_OP_USED';",
+  "after": "IF false THEN v_code:='X_REFRESH_OP_USED';",
+  "expected_error": "refresh begin refusal"
+}

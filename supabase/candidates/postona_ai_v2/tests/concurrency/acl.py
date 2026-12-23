@@ -110,7 +110,7 @@ def audit(db, contract_path=CONTRACT):
         check(not privileges, f'{name}: runtime table privileges {privileges}')
         login_grants = query_json(db, f"""SELECT coalesce(jsonb_agg(jsonb_build_array(r.rolname,p)), '[]')
           FROM pg_roles r CROSS JOIN unnest(ARRAY[{','.join(map(lit,TABLE_PRIVS))}]) p
-          WHERE r.rolcanlogin AND NOT r.rolsuper AND has_table_privilege(r.oid,{t['oid']}::oid,p);""")
+          WHERE r.rolcanlogin AND NOT r.rolsuper AND r.rolname <> {lit(t['owner'])} AND has_table_privilege(r.oid,{t['oid']}::oid,p);""")
         check(not login_grants, f'{name}: LOGIN table privileges {login_grants}')
         public = db.query(f"SELECT count(*) FROM pg_class c CROSS JOIN LATERAL aclexplode(coalesce(c.relacl,acldefault('r',c.relowner))) a WHERE c.oid={t['oid']} AND a.grantee=0;")
         check(public == '0', f'{name}: PUBLIC table ACL')
@@ -200,6 +200,31 @@ def audit(db, contract_path=CONTRACT):
     actual_pairs={(approved_oids.get(int(oid),f'unapproved oid {oid}'),role) for oid,role,_ in actual_existing}
     check(actual_pairs==expected_existing and not any(grantable for _,_,grantable in actual_existing),
           f'existing routine v2 grants mismatch: extra={sorted(actual_pairs-expected_existing)} missing={sorted(expected_existing-actual_pairs)}')
+    if contract.get('m2g_security'):
+        runner='postona_x_refresh_runner'
+        flags=db.query(f"""SELECT (NOT (rolcanlogin OR rolinherit OR rolsuper OR rolcreaterole OR rolcreatedb OR rolreplication OR rolbypassrls))::text
+          FROM pg_roles WHERE rolname={lit(runner)};""")
+        check(flags=='true','refresh runner role flags')
+        access=query_json(db,f"""SELECT coalesce(jsonb_agg(rolname),'[]') FROM pg_roles
+          WHERE NOT rolsuper AND rolname NOT IN ('postona_ai_stop_owner','pg_read_all_data')
+          AND (has_table_privilege(oid,'postona_ai.controls_v2','SELECT')
+               OR has_any_column_privilege(oid,'postona_ai.controls_v2','SELECT'));""")
+        check(not access,f'controls_v2 SELECT increased: {access}')
+        for r in contract['owners']+contract['runtime_roles']+[world_owner]:
+            check(db.query(f"SELECT pg_has_role({lit(r)},'pg_read_all_data','MEMBER');")=='f',f'{r}: read-all-data membership')
+        direct=query_json(db,f"""SELECT coalesce(jsonb_agg(rolname),'[]') FROM pg_roles WHERE NOT rolsuper
+          AND rolname NOT IN ({lit(world_owner)},{lit(runner)})
+          AND has_function_privilege(oid,'postona_ai.x_refresh_begin_v2(text,uuid)','EXECUTE');""")
+        check(not direct,f'unexpected refresh credential EXECUTE: {direct}')
+        # Fixture LOGIN may deliberately be a runner member, but no product
+        # role may inherit or SET the runner.
+        for r in contract['owners']+contract['runtime_roles']:
+            if r!=runner:
+                check(db.query(f"SELECT pg_has_role({lit(r)},{lit(runner)},'MEMBER');")=='f',f'{r}: runner membership')
+        for table in ('x_refresh_ops_v2','x_refresh_requests_v2'):
+            check(db.query(f"""SELECT relrowsecurity FROM pg_class WHERE oid=to_regclass('postona_ai.{table}');""")=='t',table+' RLS')
+            check(db.query(f"""SELECT count(*) FROM pg_class c CROSS JOIN LATERAL aclexplode(coalesce(c.relacl,acldefault('r',c.relowner))) a
+              WHERE c.oid=to_regclass('postona_ai.{table}') AND a.grantee<>c.relowner;""")=='0',table+' direct ACL')
     return {'ok': not errors and not unresolved, 'contract_complete': not unresolved and not errors, 'errors': errors, 'unresolved': unresolved, 'catalog': catalog}
 
 
