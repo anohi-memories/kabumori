@@ -123,8 +123,8 @@ test('missing token sends zero requests; malformed/unknown/null replies are unav
     );
   }
   assert.equal(
-    decodePosts({ posts: [{ ...samplePosts[0], state: 'new' }], truncated: false }),
-    null,
+    decodePosts({ posts: [{ ...samplePosts[0], state: 'new' }], truncated: false }).posts[0].state,
+    'checking',
   );
   assert.equal(decodePosts({ posts: null, truncated: false }), null);
   for (const state of ['posted', 'failed']) {
@@ -132,8 +132,8 @@ test('missing token sends zero requests; malformed/unknown/null replies are unav
       decodePosts({
         posts: [{ ...samplePosts[0], state, reason: 'SEND_RESULT_UNKNOWN' }],
         truncated: false,
-      }),
-      null,
+      }).posts[0].state,
+      'checking',
     );
   }
   assert.equal(decodePosts({ posts: [], truncated: null }), null);
@@ -178,13 +178,13 @@ test('consent saved but ON refused invalidates old running state; no extra write
   const h = scripted([ok, refused]);
   const r = await startAutopilot(h.port, input);
   assert.deepEqual(r, { kind: 'enable_failed', overview: null, code: 'STOPPED' });
-  assert.deepEqual(h.actions(), ['save_with_consent', 'enable']);
+  assert.deepEqual(h.actions(), ['save_with_consent', 'enable', 'overview']);
   assert.ok(!resultFeedback(r).includes('運転中'));
   const stale = scripted([{ status: 409, body: { ok: false, code: 'TERMS_CHANGED' } }]);
   const r2 = await startAutopilot(stale.port, input);
   assert.equal(r2.kind, 'save_failed');
   assert.match(resultFeedback(r2), /同意の内容が新しく/);
-  assert.deepEqual(stale.actions(), ['save_with_consent']);
+  assert.deepEqual(stale.actions(), ['save_with_consent','overview']);
   const edit = scripted([ok, view]);
   assert.equal((await startAutopilot(edit.port, input, true)).kind, 'read_back');
   assert.deepEqual(edit.actions(), ['save_with_consent', 'overview']);

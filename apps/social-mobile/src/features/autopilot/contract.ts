@@ -44,18 +44,21 @@ export function postLabel(state: unknown): StateLabel {
   return ownValue(postLabels, state) ?? unknownState;
 }
 
-export function providerName(provider: Provider): string {
-  return provider === 'x' ? 'X' : 'Threads';
+export function providerName(provider: Provider | null): string {
+  return provider === null ? 'SNS未確認' : provider === 'x' ? 'X' : 'Threads';
 }
 
 // Copy follows the survey §5 and M3/M4 design §6.3. Never display an arbitrary
 // server string, raw credential error or internal identifier.
 export function reasonLabel(code: unknown): string {
+  if (typeof code === 'string' && code.startsWith('X_REJECTED_')) return 'SNSに投稿を受け付けてもらえませんでした';
   return typeof code === 'string' ? reasons.get(code) ?? UNKNOWN : UNKNOWN;
 }
 
 export function postDetail(state: unknown, reason: unknown): string | null {
   if (state === 'checking') return `${CHECKING}。SNSで確認してください。送り直しません。`;
+  if (state === 'failed' && reason === null) return '投稿できませんでした';
+  if (state === 'skipped' && reason === 'CREDENTIAL_BUSY') return '接続の確認が間に合わず、この回は投稿しませんでした';
   if (state === 'failed' || state === 'skipped') return reasonLabel(reason);
   if (!ownValue(postLabels, state)) return UNKNOWN;
   return reason === null ? null : reasonLabel(reason);
@@ -65,7 +68,8 @@ export function quotaText(quota: Overview['xToday']): string {
   return quota === null ? '確認できていません' : `${quota.used} / ${quota.limit} 件`;
 }
 
-export function japanTime(value: string, includeDate = false): string {
+export function japanTime(value: string | null, includeDate = false): string {
+  if(value===null)return '時刻未確認';
   const date = new Date(value);
   if (!Number.isFinite(date.valueOf())) return '時刻未確認';
   return new Intl.DateTimeFormat('ja-JP', {
@@ -89,7 +93,8 @@ export function postBodyText(post: import('./wire.ts').Post): string | null {
   return post.body??'本文を確認できていません';
 }
 export function partitionPosts(posts:readonly import('./wire.ts').Post[]){
-  const scheduled=posts.filter(row=>row.state==='scheduled'||row.state==='sending').sort((a,b)=>Date.parse(a.at)-Date.parse(b.at));
-  const history=posts.filter(row=>row.state!=='scheduled'&&row.state!=='sending').sort((a,b)=>Date.parse(b.at)-Date.parse(a.at));
+  const timestamp=(at:string|null)=>at===null?Number.NEGATIVE_INFINITY:Date.parse(at);
+  const scheduled=posts.filter(row=>row.state==='scheduled'||row.state==='sending').sort((a,b)=>timestamp(a.at)-timestamp(b.at));
+  const history=posts.filter(row=>row.state!=='scheduled'&&row.state!=='sending').sort((a,b)=>timestamp(b.at)-timestamp(a.at));
   return {scheduled,history};
 }

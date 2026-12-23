@@ -30,6 +30,10 @@ test('all post states have distinct labels; checking does not become failed or p
 
 test('all reason codes use approved Japanese copies; unknown and null never leak', () => {
   const groups = [
+    [['NO_ELIGIBLE_PROVIDER'],'投稿できるSNSがありませんでした'],
+    [['SERVICE_STATE_UNKNOWN'],'利用状況を確認できませんでした'],
+    [['PROVIDER_UNKNOWN'],'投稿結果を確認中です'],
+    [['X_REJECTED_400','X_REJECTED_401','X_REJECTED_403','X_REJECTED_429'],'SNSに投稿を受け付けてもらえませんでした'],
     [['PLAN_X_DAILY_LIMIT', 'POSTONA_RESV_X_DAILY_LIMIT'], '今日のX投稿上限に達しました'],
     [['PLAN_GENERATION_DAILY_LIMIT'], '今日のAI生成上限に達しました'],
     [['PLAN_X_NOT_ALLOWED', 'PLAN_THREADS_NOT_ALLOWED'], '現在のプランでは利用できません'],
@@ -58,7 +62,9 @@ test('all reason codes use approved Japanese copies; unknown and null never leak
   assert.deepEqual(groups.flatMap(([codes]) => codes).sort(), [...supportedReasonCodes].sort());
   for (const [codes, expected] of groups) for (const code of codes) assert.equal(reasonLabel(code), expected);
   for (const value of [null, undefined, '__proto__', 'raw-secret-or-id', 'RESULT_UNKNOWN', 'UNCERTAIN', 0]) assert.equal(reasonLabel(value), UNKNOWN);
-  assert.equal(postDetail('failed', null), UNKNOWN);
+  assert.equal(postDetail('failed', null), '投稿できませんでした');
+  assert.equal(postDetail('skipped','CREDENTIAL_BUSY'),'接続の確認が間に合わず、この回は投稿しませんでした');
+  assert.equal(reasonLabel('X_REJECTED_500'),'SNSに投稿を受け付けてもらえませんでした');
   assert.equal(postDetail('skipped', null), UNKNOWN);
   assert.equal(postDetail('posted', null), null);
   assert.equal(postDetail('fake', null), UNKNOWN);
@@ -76,7 +82,8 @@ test('fixture slot samples match design and reject an unknown configuration', ()
     for (let perDay = 1; perDay <= 5; perDay++) assert.deepEqual(sampleSlotTimes({ ...initialSettings, start, end, perDay }), [...slots[perDay - 1]]);
   }
   assert.deepEqual(sampleSlotTimes({ ...initialSettings, perDay: 0 }), []);
-  assert.deepEqual(sampleSlotTimes({ ...initialSettings, start: '19:00' }), []);
+  assert.deepEqual(sampleSlotTimes({ ...initialSettings, start: '19:00' }), ['19:00','20:00','21:00']);
+  assert.deepEqual(sampleSlotTimes({ ...initialSettings, start: '21:30' }), []);
 });
 
 test('start saves settings and consent, then enables, then reads server state; no optimistic state', async () => {
@@ -96,7 +103,9 @@ test('start saves settings and consent, then enables, then reads server state; n
 test('ON failure after consent save invalidates prior snapshot and does not return running', async () => {
   const fixture = new AutopilotFixture('enable-fails');
   const result = await startAutopilot(fixture, { provider: 'x', expectedSettingsVersion: 2, settings: initialSettings, termsVersion:QA_TERMS.version });
-  assert.deepEqual(result, { kind: 'enable_failed', overview: null, code:'STOPPED' });
+  assert.equal(result.kind,'enable_failed');
+  assert.equal(result.code,'STOPPED');
+  assert.equal(result.overview.providers[0].state,'off');
   assert.equal((await fixture.readOverview()).providers[0].state, 'off');
   assert.equal((await fixture.readOverview()).providers[0].settingsVersion, 3);
 });
@@ -109,7 +118,7 @@ test('failed save does not call enable; lost read does not announce success', as
     readOverview: async () => { calls.push('read'); throw Error('fake'); },
   };
   assert.deepEqual(await startAutopilot(port, { provider: 'x', expectedSettingsVersion: 2, settings: initialSettings, termsVersion:QA_TERMS.version }), { kind: 'save_failed', overview: null, code:'INVALID_SETTINGS' });
-  assert.deepEqual(calls, ['save']);
+  assert.deepEqual(calls, ['save','read']);
   const fixture = new AutopilotFixture('read-fails');
   assert.deepEqual(await startAutopilot(fixture, { provider: 'x', expectedSettingsVersion: 2, settings: initialSettings, termsVersion:QA_TERMS.version }), { kind: 'read_failed', overview: null });
   assert.equal((await fixture.readOverview()).providers[0].state, 'running');

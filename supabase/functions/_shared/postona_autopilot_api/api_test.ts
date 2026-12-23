@@ -68,6 +68,7 @@ function harness(
   options: {
     user?: Record<string, unknown>;
     raw?: unknown;
+    sqlNull?: boolean;
     commitLost?: boolean;
     authStatus?: number;
   } = {},
@@ -96,7 +97,7 @@ function harness(
             else if (q.text.includes("ai_overview_v2")) data = overview;
             else if (q.text.includes("ai_posts_v2")) data = { posts: [post], truncated: false };
             else data = { code: "ok", consentId: USER, credential: secretMarker, epoch: 3 };
-            return { rows: [[JSON.stringify(data)]] };
+            return { rows: [[options.sqlNull ? null : JSON.stringify(data)]] };
           }
           return { rows: [] };
         },
@@ -318,7 +319,6 @@ Deno.test("all DB calls fixed role, fixed function and bound values; projections
 Deno.test("invalid DB shape, unknown state and lost COMMIT fail closed without exposing raw errors", async () => {
   for (
     const raw of [
-      null,
       { ...overview, providers: [{ ...overview.providers[0], state: "UNKNOWN" }] },
       { ...overview, xToday: { used: null, limit: 5 } },
       { code: secretMarker },
@@ -382,4 +382,43 @@ Deno.test("secret configuration is refused before Auth or DB", async () => {
     assert.equal(response.status, 503);
     assert.deepEqual(await response.json(), { ok: false, code: "NOT_CONFIGURED" });
   }
+});
+
+Deno.test("SQL NULL and JSON null return definite NOT_OWNER for each action", async () => {
+  for (const options of [{ raw: null }, { sqlNull: true }]) {
+    const h = harness(options);
+    for (const action of ownerRequests) {
+      assert.deepEqual(await h.send(action), {
+        status: 403,
+        body: { ok: false, code: "NOT_OWNER" },
+      });
+    }
+    assert.equal(h.counts().released, 7);
+  }
+});
+Deno.test("malformed single post becomes confirmation-only while valid rows remain visible", async () => {
+  const good = { ...post, ref: "b".repeat(32), state: "posted", reason: null };
+  const malformed = {
+    ...post,
+    provider: "bogus",
+    at: "invalid",
+    state: "posted",
+    reason: "SEND_RESULT_UNKNOWN",
+    body: secretMarker,
+  };
+  const h = harness({ raw: { posts: [post, malformed, good], truncated: false } });
+  const response = await h.send(ownerRequests[1]);
+  assert.equal(response.status, 200);
+  assert.equal(response.body.posts.length, 3);
+  assert.equal(response.body.posts[0].state, "checking");
+  assert.deepEqual(response.body.posts[1], {
+    ref: "unconfirmed:1",
+    provider: null,
+    at: null,
+    state: "checking",
+    reason: "PROVIDER_UNKNOWN",
+    body: null,
+  });
+  assert.equal(response.body.posts[2].state, "posted");
+  assert.ok(!JSON.stringify(response.body).includes(secretMarker));
 });

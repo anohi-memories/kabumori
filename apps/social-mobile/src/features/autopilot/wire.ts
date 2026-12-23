@@ -38,8 +38,8 @@ export type Overview = {
 };
 export type Post = {
   ref: string;
-  provider: Provider;
-  at: string;
+  provider: Provider | null;
+  at: string | null;
   state: PostState;
   reason: string | null;
   body: string | null;
@@ -86,20 +86,39 @@ export const isVersion = (v: unknown): v is number =>
 const isNullableString = (v: unknown): v is string | null => v === null || typeof v === 'string';
 const isClock = (v: unknown): v is string => typeof v === 'string' && clock.test(v);
 const minutes = (v: string) => Number(v.slice(0, 2)) * 60 + Number(v.slice(3, 5));
-export function isValidSettings(v: unknown): v is Settings {
+// 26 §3.1 / 31 §2.3: preview the same integer minute formula as slot_times_v2.
+export function slotTimesPreview(perDay: unknown, start: unknown, end: unknown): string[] | null {
   if (
-    !isRecord(v) || typeof v.theme !== 'string' || !v.theme.trim() || typeof v.tone !== 'string' ||
-    !v.tone.trim() ||
-    typeof v.perDay !== 'number' || !Number.isInteger(v.perDay) || v.perDay < 1 || v.perDay > 5 ||
-    !isClock(v.start) || !isClock(v.end)
-  ) return false;
-  return minutes(v.end) - minutes(v.start) >= (v.perDay - 1) * 30;
+    typeof perDay !== 'number' || !Number.isInteger(perDay) || perDay < 1 || perDay > 5 ||
+    !isClock(start) || !isClock(end)
+  ) return null;
+  const first = minutes(start), duration = minutes(end) - first;
+  if (duration < (perDay - 1) * 30) return null;
+  return Array.from({ length: perDay }, (_, index) => {
+    const minute = first + (perDay === 1 ? 0 : Math.floor(duration * index / (perDay - 1)));
+    return `${String(Math.floor(minute / 60)).padStart(2, '0')}:${
+      String(minute % 60).padStart(2, '0')
+    }`;
+  });
+}
+export function isValidSettings(v: unknown): v is Settings {
+  return isRecord(v) && typeof v.theme === 'string' && !!v.theme.trim() &&
+    typeof v.tone === 'string' && !!v.tone.trim() &&
+    slotTimesPreview(v.perDay, v.start, v.end) !== null;
 }
 export function isValidRange(from: unknown, to: unknown): from is string {
   return isTimestamp(from) && isTimestamp(to) && Date.parse(to) > Date.parse(from) &&
     Date.parse(to) - Date.parse(from) <= 8 * 86400000;
 }
 const reasonGroups: ReadonlyArray<{ codes: readonly string[]; text: string }> = [
+  { codes: ['NO_ELIGIBLE_PROVIDER'], text: '投稿できるSNSがありませんでした' },
+  { codes: ['SERVICE_STATE_UNKNOWN'], text: '利用状況を確認できませんでした' },
+  { codes: ['PROVIDER_UNKNOWN'], text: '投稿結果を確認中です' },
+  {
+    codes: ['X_REJECTED_400', 'X_REJECTED_401', 'X_REJECTED_403', 'X_REJECTED_429'],
+    text: 'SNSに投稿を受け付けてもらえませんでした',
+  },
+
   {
     codes: ['PLAN_X_DAILY_LIMIT', 'POSTONA_RESV_X_DAILY_LIMIT'],
     text: '今日のX投稿上限に達しました',
@@ -265,20 +284,41 @@ function decodePost(v: unknown): Post | null {
   if (
     !isRecord(v) || typeof v.ref !== 'string' || !/^[a-f0-9]{32}$/u.test(v.ref) ||
     !isProvider(v.provider) || !isTimestamp(v.at) || typeof v.state !== 'string' ||
-    !postStates.has(v.state) ||
-    !isNullableString(v.reason) || !isNullableString(v.body)
+    !postStates.has(v.state) || !isNullableString(v.reason) || !isNullableString(v.body)
   ) return null;
-  // Explicit inconclusive-send reasons must never be displayed as completed or failed.
   if (
-    (v.reason === 'SEND_RESULT_UNKNOWN' || v.reason === 'LEASE_EXPIRED') && v.state !== 'checking'
+    (v.reason === 'SEND_RESULT_UNKNOWN' || v.reason === 'LEASE_EXPIRED' ||
+      v.reason === 'PROVIDER_UNKNOWN') && v.state !== 'checking'
   ) return null;
+  const reason = v.reason === null
+    ? null
+    : reasons.has(v.reason)
+    ? v.reason
+    : v.reason.startsWith('X_REJECTED_')
+    ? 'X_REJECTED_'
+    : 'UNKNOWN_REASON';
   return {
     ref: v.ref,
     provider: v.provider,
     at: v.at,
     state: v.state as PostState,
-    reason: v.reason === null ? null : (reasons.has(v.reason) ? v.reason : 'UNKNOWN_REASON'),
+    reason,
     body: v.state === 'skipped' ? null : v.body,
+  };
+}
+
+// An invalid row is intentionally projected to a display-only, inconclusive
+// row with a synthetic response-local key. Never retain its body, raw reason
+// or identifier, and never infer a provider/time from an invalid field.
+function unconfirmedPost(v: unknown, index: number): Post {
+  const row = isRecord(v) ? v : {};
+  return {
+    ref: `unconfirmed:${index}`,
+    provider: isProvider(row.provider) ? row.provider : null,
+    at: isTimestamp(row.at) ? row.at : null,
+    state: 'checking',
+    reason: 'PROVIDER_UNKNOWN',
+    body: null,
   };
 }
 export function decodePosts(v: unknown): PostsResult | null {
@@ -286,11 +326,14 @@ export function decodePosts(v: unknown): PostsResult | null {
     !isRecord(v) || typeof v.truncated !== 'boolean' || !Array.isArray(v.posts) ||
     v.posts.length > 100
   ) return null;
-  const posts = v.posts.map(decodePost);
-  if (posts.some((p) => p === null) || new Set(posts.map((p) => p?.ref)).size !== posts.length) {
-    return null;
-  }
-  return { posts: posts as Post[], truncated: v.truncated };
+  const seen = new Set<string>();
+  const posts = v.posts.map((row, index) => {
+    const post = decodePost(row);
+    if (!post || seen.has(post.ref)) return unconfirmedPost(row, index);
+    seen.add(post.ref);
+    return post;
+  });
+  return { posts, truncated: v.truncated };
 }
 
 // Accept only Supabase public keys. Decoding a legacy anon JWT here

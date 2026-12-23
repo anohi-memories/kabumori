@@ -156,6 +156,7 @@ async function callPlan(data: Record<string, unknown>): Promise<{ fn: DbCall; ar
   }
 }
 function answer(action: unknown, raw: unknown): ApiResult {
+  if (raw === null) return fail(403, "NOT_OWNER");
   if (!isRecord(raw)) return fail(503, "STORE_UNAVAILABLE");
   if (typeof raw.code === "string" && raw.code !== "ok") {
     return Object.hasOwn(STATUS, raw.code)

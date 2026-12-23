@@ -36,7 +36,7 @@ npm test
 
 ## M4b の接続候補
 
-M4bでは同じ画面を `AutopilotPort` 経由で表示します。QA 入口は `AutopilotFixture` に固定し、通常のアプリのルートには追加していません。将来の接続先は `ConnectedAutopilotPanel` に、信頼できる Supabase URL、公開キー、ログイン本人の token 取得関数、本人の brand selector、セッションを識別する不透明な scope key と既存接続画面への遷移関数を注入します。scope が変わった場合やアンマウント後は古い操作の token を新規取得しません。
+M4bでは同じ画面を `AutopilotPort` 経由で表示します。QA 入口は `AutopilotFixture` に固定しています。M4b-app で通常のアプリにルートを追加しましたが、静的OFFのままです。将来の接続先は `ConnectedAutopilotPanel` に、信頼できる Supabase URL、公開キー、ログイン本人の token 取得関数、本人の brand selector、セッションを識別する不透明な scope key と既存接続画面への遷移関数を注入します。scope が変わった場合やアンマウント後は古い操作の token を新規取得しません。
 
 Edgeは `supabase/functions/postona-autopilot-api/` で静的OFFです。将来の正式な作業でのみ、有効化、platform JWT 検証、サーバー専用の `POSTONA_AUTOPILOT_DATABASE_URL` と適切な LOGIN/role を確認します。今回の環境変数値の設定、LOGIN作成、deploy、実DB接続はありません。公開キー形式（publishable または legacy anon）以外は拒否します。Authの本人確認は既存の予約APIと同じライブ検証を使い、検証済みtokenのsub/session_id・非匿名・期限を照合します。公開仕様は [Supabase Edge Functions 認証](https://supabase.com/docs/guides/functions/auth) と [getUser](https://supabase.com/docs/reference/javascript/auth-getuser) を確認しました。
 
@@ -55,3 +55,16 @@ Edgeは `supabase/functions/postona-autopilot-api/` で静的OFFです。将来�
 H4の `12_m4b_readers.sql` は設計29 §2.1の JSON 形をそのまま返す前提です（overview 本体、posts は配列を含むオブジェクトと truncated）。実物のreader、DBロール、所有者検査の実効性は次回に偽DBと同じ契約へ照合してください。Edgeから返すのは許可された表示項目だけです。書込成功の内部IDやepoch等を送出しません。規約はEdgeが仮文面と版を所有し、サーバーで本文のSHA256を計算します。クライアントはその版だけを送ります。QA側の規約は別の見本版です。
 
 返答喪失・不正返答の書込は送り直さず、overviewを一度だけ読む。途中の設定＋同意の返答喪失ではON操作も送らない。既知のON拒否では前の状態を無効化する。運転中の設定変更は同意付き保存だけ。個別停止はreaderのstoppedを使用し、全体stopAllとは独立に表示。画面では当日JSTの投稿を読み、APIポートは設計上限8日までの期間指定を受けられます。変更前の見本撮影はM4aのRESULT.jsonに残し、最新追加指示に従ってM4bのSimulator再撮影は行いません。
+
+
+## M4b-app の修正候補
+
+通常アプリの `/autopilot` とホームの入口は同じ静的OFF定数で制御します。OFF時の直接アクセスは「準備中です」のみです。将来ONにする場合も、現在の非匿名ログイン・検証済みの本人のブランドが一致する場合だけ読み取りを開始します。既存の `/accounts` に接続確認を戻します。ログイン・ブランドの変更時には古い読み書きの応答を破棄します。
+
+書込拒否・不確定時には入力を保持して同意を外し、概要を一度読み直します。保存やONを送り直しません。投稿時刻の見本は設計26 §3.1の式で計算し、失敗した履歴行は他の行を妨げず「確認中」にします。SQL NULL または JSON null のDB返答は403です。時刻の独立期待値は `docs/postona/m4/m4b-app/slot-times-cases.json` に保存しています。DBとの比較は次回の独立試験です。
+
+今回の接続試験はローカルの偽DBと通信関数のスタブだけで実行します。Simulator・Metro は起動しません。
+
+```sh
+node --test qa/autopilot/*.test.mjs
+```

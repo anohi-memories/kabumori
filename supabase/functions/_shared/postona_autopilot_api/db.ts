@@ -54,13 +54,12 @@ export function createAutopilotDb(connect: PgConnect): AutopilotDb {
           ],
         });
         const result = await session.client.queryArray({ text: calls[fn].sql, args: [...args] });
-        if (
-          result.rows.length !== 1 || result.rows[0].length !== 1 ||
-          typeof result.rows[0][0] !== "string"
-        ) {
+        if (result.rows.length !== 1 || result.rows[0].length !== 1) {
           throw new Error("DB_ANSWER_INVALID");
         }
-        const data: unknown = JSON.parse(result.rows[0][0]);
+        const cell = result.rows[0][0];
+        if (cell !== null && typeof cell !== "string") throw new Error("DB_ANSWER_INVALID");
+        const data: unknown = cell === null ? null : JSON.parse(cell);
         await session.client.queryArray({ text: "COMMIT" });
         return data;
       } catch {

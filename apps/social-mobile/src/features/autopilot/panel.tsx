@@ -5,6 +5,7 @@ import { AutopilotHistory, AutopilotHome, AutopilotSettings, AutopilotStop } fro
 import type { Overview, Provider, Settings } from './wire.ts';
 import { type AutopilotPort, createAutopilotFetchTransport, createAutopilotPort } from './port.ts';
 import { type Page, pages, useAutopilotSession } from './session.ts';
+import { scopedAutopilotPort } from './scope-port.ts';
 
 const navLabels: Record<Page, string> = {
   home: 'ホーム',
@@ -54,10 +55,7 @@ export function AutopilotPanel(
       ],
     );
   }
-  const windowOptions =
-    defaultWindows.some((w) => w.start === s.draft.start && w.end === s.draft.end)
-      ? defaultWindows
-      : [...defaultWindows, { start: s.draft.start, end: s.draft.end }];
+  const windowOptions = defaultWindows;
   return (
     <>
       <View style={styles.main}>
@@ -149,26 +147,30 @@ export function ConnectedAutopilotPanel(
   },
 ) {
   const scopeKey = JSON.stringify([brand, supabaseUrl, sessionKey]);
+  // Object identity changes even if A -> B -> A returns to the same key.
+  const scope = useMemo(() => ({ key: scopeKey }), [scopeKey]);
   const active = useRef(true);
-  const tokenSource = useRef({ scopeKey, getAccessToken });
-  tokenSource.current = { scopeKey, getAccessToken };
+  const tokenSource = useRef({ scope, getAccessToken });
+  tokenSource.current = { scope, getAccessToken };
   useEffect(() => {
     active.current = true;
     return () => {
       active.current = false;
     };
   }, []);
-  const port = useMemo(() =>
-    createAutopilotPort({
+  const port = useMemo(() => {
+    const isCurrent = () => active.current && tokenSource.current.scope === scope;
+    const connected = createAutopilotPort({
       brand,
       getAccessToken: async () => {
-        const source = tokenSource.current;
-        if (!active.current || source.scopeKey !== scopeKey) return null;
-        const token = await source.getAccessToken();
-        return active.current && tokenSource.current.scopeKey === scopeKey ? token : null;
+        if (!isCurrent()) return null;
+        const token = await tokenSource.current.getAccessToken();
+        return isCurrent() ? token : null;
       },
       transport: createAutopilotFetchTransport({ supabaseUrl, anonKey }),
-    }), [brand, scopeKey, supabaseUrl, anonKey]);
+    });
+    return scopedAutopilotPort(connected, isCurrent);
+  }, [brand, scope, supabaseUrl, anonKey]);
   return (
     <AutopilotPanel
       key={scopeKey}
