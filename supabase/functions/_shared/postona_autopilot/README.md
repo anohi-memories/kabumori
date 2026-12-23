@@ -44,3 +44,15 @@ The 409 reason-code expectations are updated. A save uses the same bodies on BUS
   contradictory provider identity, or absence of a valid publication receipt,
   remains uncertain. Public write is never retried.
 - `due_runs_v2` uses a three-second lock timeout; its grants and query are unchanged.
+
+## Daily maintenance (design 39 §3, candidate only)
+
+The fourth Edge entry uses its own statically false maintenance gate and the existing
+worker-secret check. Explicitly inject `createDbSession(...).maintenance` for local tests.
+It can operate with the generation and send gates off, without AI or SNS adapters.
+`processed` totals acknowledged evidence deletions, expired generation claims, and
+send-ledger rows reconciled (the existing sweep count). A failed step is counted in
+`errors` while independent steps still run. Purge is in batches of 100, at most 20;
+a full final batch or a deadline adds an error because more work may remain. A short
+batch means no more immediately removable rows under the existing SKIP LOCKED RPC;
+locked expired evidence must be revisited on a later run. No SQL or grants are added.

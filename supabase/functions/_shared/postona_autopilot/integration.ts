@@ -6,8 +6,9 @@ import { createDbSession } from "./db.ts";
 import { generationLane } from "./generation_lane.ts";
 import { sendLane } from "./send_lane.ts";
 import { createThreadsSender } from "./threads_sender.ts";
-import { createGenerateHandler, createSendHandler, WORKER_SECRET_HEADER } from "./worker_http.ts";
+import { createGenerateHandler, createSendHandler, createMaintenanceHandler, WORKER_SECRET_HEADER } from "./worker_http.ts";
 import { refreshLane } from "./refresh_lane.ts";
+import { maintenanceLane } from "./maintenance_lane.ts";
 import { mockGenerator, mockThreadsSender, mockXSender } from "./fakes.ts";
 import type { DbSession, Body, Provider } from "./contracts.ts";
 
@@ -577,4 +578,85 @@ for (const name of ["confirmed", "disconnect", "timeout", "5xx", "malformed", "d
   assert.equal(await count("SELECT count(*) FROM postona_ai.daily_starts_v2 WHERE reservation_id=$1",[target.reservationId]),1);
   pass("Threads sender + DB receipt: "+name);
 }
+// Actual 90-day evidence expiry, existing RPC grants, and independent entry gate.
+await query(`INSERT INTO postona_ai.unconfirmed_posts_v2
+  (reservation_id,provider,subject_sha256,origin,scheduled_at,outcome_code,recorded_at,expires_at)
+  SELECT gen_random_uuid(),'threads',repeat('b',64),'ai',clock_timestamp()-interval '91 days',
+    'SYNTHETIC_EXPIRED',clock_timestamp()-interval '91 days',clock_timestamp()-interval '1 day'
+  FROM generate_series(1,250)`);
+await query(`INSERT INTO postona_ai.unconfirmed_posts_v2
+  (reservation_id,provider,subject_sha256,origin,scheduled_at,outcome_code,recorded_at,expires_at)
+  SELECT gen_random_uuid(),'threads',repeat('c',64),'ai',clock_timestamp(),
+    'SYNTHETIC_FUTURE',clock_timestamp(),clock_timestamp()+interval '90 days'
+  FROM generate_series(1,3)`);
+const futureEvidence = await query("SELECT reservation_id FROM postona_ai.unconfirmed_posts_v2 WHERE outcome_code='SYNTHETIC_FUTURE' ORDER BY reservation_id");
+const expiredGeneration = await additionalClaim(["threads"],true);
+const expiredSend = await additionalClaim(["threads"]);
+assert.equal((await db.save(expiredSend.id,expiredSend.bodies)).code,"ok");
+const oldAttempt = crypto.randomUUID();
+assert.equal((await db.start(expiredSend.items[0].runId,oldAttempt)).code,"ok");
+// Advance only the synthetic fixture's lease using the same test owner role
+// that normally owns AI reservation transitions; keep the row guard intact.
+const clockFixture=await connect("postgres")();
+try {
+  await clockFixture.client.queryArray({text:"BEGIN"});
+  await clockFixture.client.queryArray({text:"SET LOCAL ROLE postona_ai_g3_owner"});
+  await clockFixture.client.queryArray({text:"UPDATE postona_threads_resv.reservations SET lease_expires_at=clock_timestamp()-interval '1 second' WHERE id=$1",args:[expiredSend.items[0].reservationId]});
+  await clockFixture.client.queryArray({text:"UPDATE postona_ai.daily_starts_v2 SET lease_expires_at=clock_timestamp()-interval '1 second' WHERE reservation_id=$1",args:[expiredSend.items[0].reservationId]});
+  await clockFixture.client.queryArray({text:"COMMIT"});
+} finally {await clockFixture.release();}
+const maintenanceBatches:number[]=[];
+const maintenanceEntry = createMaintenanceHandler(env,{db:()=>({...db.maintenance,
+  async purgeExpiredEvidence() {const n=await db.maintenance.purgeExpiredEvidence();maintenanceBatches.push(n);return n;},
+})},true);
+const maintenanceReply=await maintenanceEntry(request());
+assert.equal(maintenanceReply.status,200);
+const maintenanceCounts=await maintenanceReply.json();
+assert.deepEqual(maintenanceBatches,[100,100,50]);
+assert.ok(maintenanceCounts.processed>=252);
+assert.equal(maintenanceCounts.errors,0);
+assert.deepEqual(Object.keys(maintenanceCounts).sort(),["errors","processed"]);
+assert.equal(await count("SELECT count(*) FROM postona_ai.unconfirmed_posts_v2 WHERE outcome_code='SYNTHETIC_EXPIRED'"),0);
+assert.deepEqual(await query("SELECT reservation_id FROM postona_ai.unconfirmed_posts_v2 WHERE outcome_code='SYNTHETIC_FUTURE' ORDER BY reservation_id"),futureEvidence);
+assert.equal(await count("SELECT count(*) FROM postona_ai.generation_claims_v2 WHERE id=$1 AND state='failed' AND reason_code='GENERATION_RESULT_LOST'",[expiredGeneration.id]),1);
+assert.deepEqual(await query("SELECT outcome FROM postona_ai.daily_starts_v2 WHERE reservation_id=$1",[expiredSend.items[0].reservationId]),[["unknown"]]);
+pass("maintenance entry purges 250 in 100/100/50, preserves future, sweeps expired claim and send");
+
+// Run maintenance while an actual generation lane and send lane each await
+// their explicitly injected provider. Verify both DB leases survive and both
+// work items complete once after the maintenance transaction.
+const liveClaim=await additionalClaim(["threads"]);
+const liveSend=await additionalClaim(["threads"]);
+assert.equal((await db.save(liveSend.id,liveSend.bodies)).code,"ok");
+let generatorStarted!:()=>void, senderStarted!:()=>void, releaseGeneration!:()=>void, releaseSend!:()=>void;
+const generationReady=new Promise<void>(r=>{generatorStarted=r;});
+const sendReady=new Promise<void>(r=>{senderStarted=r;});
+const generationHold=new Promise<void>(r=>{releaseGeneration=r;});
+const sendHold=new Promise<void>(r=>{releaseSend=r;});
+let generatedOnce=0, publishedOnce=0, returnedClaim=false;
+const activeGeneration=generationLane({...db,claim:()=>Promise.resolve(returnedClaim?[]:(returnedClaim=true,[{
+  claimId:liveClaim.id,slotAt:minute,items:[{provider:"threads",theme:"synthetic",tone:"plain"}],
+}]))},{async generate(c,signal){generatedOnce++;generatorStarted();await generationHold;return await mockGenerator().generate(c,signal);}});
+const activeSend=sendLane({...db,async due(limit){return (await db.due(limit)).filter(i=>i.runId===liveSend.items[0].runId);}},noX,{
+  ...threads,async publish(input,signal){publishedOnce++;senderStarted();await sendHold;return await threads.publish(input,signal);},
+});
+try {
+  await Promise.all([
+    Promise.race([generationReady,activeGeneration.then(()=>{throw new Error("live generation not reached");})]),
+    Promise.race([sendReady,activeSend.then(()=>{throw new Error("live send not reached");})]),
+  ]);
+  const beforeActive = await query("SELECT outcome,attempt_token,lease_expires_at FROM postona_ai.daily_starts_v2 WHERE reservation_id=$1",[liveSend.items[0].reservationId]);
+  assert.equal(beforeActive[0][0],"started");
+  const beforeClaim = await query("SELECT state,lease_expires_at FROM postona_ai.generation_claims_v2 WHERE id=$1",[liveClaim.id]);
+  assert.equal(beforeClaim[0][0],"claimed");
+  assert.equal((await maintenanceLane(db.maintenance)).errors,0);
+  assert.deepEqual(await query("SELECT outcome,attempt_token,lease_expires_at FROM postona_ai.daily_starts_v2 WHERE reservation_id=$1",[liveSend.items[0].reservationId]),beforeActive);
+  assert.deepEqual(await query("SELECT state,lease_expires_at FROM postona_ai.generation_claims_v2 WHERE id=$1",[liveClaim.id]),beforeClaim);
+} finally {releaseGeneration();releaseSend();}
+assert.deepEqual(await Promise.all([activeGeneration,activeSend]),[{processed:1,errors:0},{processed:1,errors:0}]);
+assert.deepEqual([generatedOnce,publishedOnce],[1,1]);
+assert.deepEqual(await query("SELECT state FROM postona_ai.generation_claims_v2 WHERE id=$1",[liveClaim.id]),[["saved"]]);
+assert.deepEqual(await query("SELECT outcome FROM postona_ai.daily_starts_v2 WHERE reservation_id=$1",[liveSend.items[0].reservationId]),[["sent_confirmed"]]);
+assert.deepEqual(await query("SELECT reservation_id FROM postona_ai.unconfirmed_posts_v2 WHERE outcome_code='SYNTHETIC_FUTURE' ORDER BY reservation_id"),futureEvidence);
+pass("maintenance overlaps active generation and send lanes without changing active leases or duplicating calls");
 console.log(JSON.stringify({state:"PASS",cases}));

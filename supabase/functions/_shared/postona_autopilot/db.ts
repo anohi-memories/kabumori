@@ -1,6 +1,7 @@
 import type { PgConnect, PgQueryClient } from "../postona_reservations/postgres_db.ts";
 import { boundedConnect } from "./db_connection.ts";
 import { type Answer, type Claim, type DbSession, isProvider, isUuid } from "./contracts.ts";
+import type { MaintenanceDb } from "./maintenance_lane.ts";
 
 // No SQL, role name, or function name is supplied by callers.
 const daily = "postona_ai_daily_runner";
@@ -41,7 +42,7 @@ function claims(value: unknown): Claim[] {
 
 // Each answer becomes usable only after a successful COMMIT. Uncertain
 // transaction results are deliberately surfaced as a fixed, redacted error.
-export function createDbSession(connections: { daily: PgConnect; worker: PgConnect }): DbSession {
+export function createDbSession(connections: { daily: PgConnect; worker: PgConnect }): DbSession & { maintenance: MaintenanceDb } {
   async function call(role: Role, sql: string, args: unknown[] = []): Promise<unknown> {
     let session;
     try {
@@ -66,10 +67,29 @@ export function createDbSession(connections: { daily: PgConnect; worker: PgConne
       await session.release().catch(() => undefined);
     }
   }
+  function count(value: unknown): number {
+    if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0) throw new Error("AUTOPILOT_DB_ANSWER");
+    return value;
+  }
+  const maintenance: MaintenanceDb = {
+    async sweepGeneration() {
+      return count(await call(daily, "SELECT to_jsonb(postona_ai.generation_sweep_v2())::text"));
+    },
+    async sweepSend() {
+      const value = object(await call(worker, "SELECT postona_ai.sweep_v2(clock_timestamp())::text"));
+      ok(value);
+      return count(value.processed);
+    },
+    async purgeExpiredEvidence() {
+      const removed = count(await call(worker, "SELECT to_jsonb(postona_ai.unconfirmed_purge_v2(100))::text"));
+      if (removed > 100) throw new Error("AUTOPILOT_DB_ANSWER");
+      return removed;
+    },
+  };
   return {
+    maintenance,
     async generationSweep() {
-      const value = await call(daily, "SELECT to_jsonb(postona_ai.generation_sweep_v2())::text");
-      if (typeof value !== "number") throw new Error("AUTOPILOT_DB_ANSWER");
+      await maintenance.sweepGeneration();
     },
     async claim(limit) {
       const found = claims(await call(daily, "SELECT postona_ai.generation_claim_v2($1::int)::text", [limit]));
@@ -83,11 +103,10 @@ export function createDbSession(connections: { daily: PgConnect; worker: PgConne
       return answer(await call(daily, "SELECT postona_ai.generation_fail_v2($1::uuid,$2::text)::text", [id, code]));
     },
     async sendSweep() {
-      ok(await call(worker, "SELECT postona_ai.sweep_v2(clock_timestamp())::text"));
+      await maintenance.sweepSend();
     },
     async purgeUnconfirmed() {
-      const value = await call(worker, "SELECT to_jsonb(postona_ai.unconfirmed_purge_v2(100))::text");
-      if (typeof value !== "number") throw new Error("AUTOPILOT_DB_ANSWER");
+      await maintenance.purgeExpiredEvidence();
     },
     async due(limit) {
       const rows = await call(worker,
