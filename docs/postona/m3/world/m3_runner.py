@@ -86,7 +86,7 @@ ALTER DATABASE postgres SET g3ro.throwaway_attestation = '{att}';""")
             self.stage('formal-acl',lambda:self.audit('audit'))
         self.result['tests']={}
         for case in self.args.cases:
-            success=self.probe(case,lambda c=case:self.command(c,[sys.executable,'-B',TESTS/'cases.py',self.socket,'5432',self.logs,c],timeout=150))
+            success=self.probe(case,lambda c=case:self.command(c,[sys.executable,'-B',TESTS/'cases.py',self.socket,'5432',self.logs,c,self.args.product],timeout=150))
             self.result['tests'][case]='PASS' if success else 'FAIL'
             self.save()
         if self.args.audit:
@@ -140,6 +140,7 @@ if __name__=='__main__':
     p.add_argument('--product',type=Path,required=True,help='trusted offline candidate tree, supabase/candidates path')
     p.add_argument('--down-guard',action='store_true')
     p.add_argument('--audit',action='store_true',help='full M3a independent ACL contract')
+    p.add_argument('--expect',type=Path,default=CORE/'tests/expected-acl-m3ac-g4r.json')
     p.add_argument('cases',nargs='*')
     a=p.parse_args()
     a.product=a.product.resolve(strict=True)
@@ -148,7 +149,7 @@ if __name__=='__main__':
     assert 10<=now.hour*60+now.minute<1430,'JST day boundary'
     # The caller must stage the explicitly approved prototype or fixed HEAD
     # in its own directory; no production connections are made.
-    a=SimpleNamespace(**vars(a),expect=CORE/'tests/expected-acl-m3ac-g4r.json',concurrency=None,prereq_files=[],catalog_audit=CORE/'tests/concurrency/acl.py',bootstrap_sql=None,
+    a=SimpleNamespace(**vars(a),concurrency=None,prereq_files=[],catalog_audit=CORE/'tests/concurrency/acl.py',bootstrap_sql=None,
         prereq_role=None,concurrency_arg=[],mutation_spec=None,world_manifest=CORE/'world/W-FULL-M3.tsv',
         world_reference=None,world_only=False,cleanup=True)
     sys.exit(M3Run(a,[],[],[],{}).execute())

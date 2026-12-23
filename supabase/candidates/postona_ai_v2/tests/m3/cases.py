@@ -28,7 +28,10 @@ from runtime import RuntimeCases
 from boundaries import BoundaryCases
 
 
-class Cases(EvidenceCases,RuntimeCases,BoundaryCases,M2fTests):
+from readers import ReaderCases
+
+
+class Cases(ReaderCases,EvidenceCases,RuntimeCases,BoundaryCases,M2fTests):
     def seed_identity(self,owner):
         ids=super().seed_identity(owner)
         # Before X enrolment and credential fixture (no unrelated epoch change).
@@ -380,7 +383,9 @@ class Cases(EvidenceCases,RuntimeCases,BoundaryCases,M2fTests):
                 fixture.cleanup_actors(cleanup)
 
 if __name__=='__main__':
-    socket,port,log,case=sys.argv[1:]
+    socket,port,log,case,*product=sys.argv[1:]
     case_logs=Path(log)/case
     case_logs.mkdir()
-    Cases(socket,port,case_logs).execute(case)
+    tests=Cases(socket,port,case_logs)
+    if product: tests.product_root=Path(product[0])
+    tests.execute(case)

@@ -24,20 +24,20 @@
     "expected": "finish must refuse leftovers"
   },
   "N40_claim_slot_unique": {
-    "design": "26 \u00a73.2",
+    "design": "29 \u00a7\u00a71\u20132 / 26 \u00a73",
     "file": "postona_ai_v2/11_m3b_runtime.sql",
-    "mutation": "remove the unique constraint on (user_id, brand_id, slot_at); preserve remaining SQL and prove a duplicate row can be inserted",
+    "before": "  UNIQUE(user_id,brand_id,slot_at),\n",
+    "after": "",
     "case": "generation_unique",
-    "expected": "expected 23505 on duplicate user/brand/slot",
-    "status": "NOT_RUN pending H2 exact HEAD and exact context"
+    "expected": "expected 23505 on duplicate user/brand/slot"
   },
   "N41_publish_fence": {
-    "design": "26 \u00a73.3",
+    "design": "29 \u00a7\u00a71\u20132 / 26 \u00a73",
     "file": "postona_ai_v2/11_m3b_runtime.sql",
-    "mutation": "remove STOP check inside publish_check_v2; verify fake publish is allowed incorrectly after real STOP between draft and final check",
+    "before": "  IF (v_stop->>'stopped')::boolean IS DISTINCT FROM false OR (v_stop->>'epochAll')::bigint IS DISTINCT FROM v_start.stop_epoch_all\n    OR (v_stop->>'epochProvider')::bigint IS DISTINCT FROM v_start.stop_epoch_provider THEN RETURN jsonb_build_object('code','STOPPED_AFTER_START'); END IF;",
+    "after": "  IF false THEN RETURN jsonb_build_object('code','STOPPED_AFTER_START'); END IF;",
     "case": "publish_fence",
-    "expected": "publication forbidden after stop",
-    "status": "NOT_RUN pending H2 exact HEAD and exact context"
+    "expected": "publication forbidden after stop"
   },
   "N42_evidence_trigger": {
     "design": "26a",
@@ -62,5 +62,37 @@
     "after": "ORDER BY expires_at,reservation_id",
     "case": "evidence_transactions",
     "expected": "before expiry no purge"
+  },
+  "N45_reader_owner": {
+    "design": "29 \u00a7\u00a71\u20132 / 26 \u00a73",
+    "file": "postona_ai_v2/12_m4b_readers.sql",
+    "before": "  IF v_user IS NULL OR p_brand IS DISTINCT FROM 'u_'||substr(md5(v_user::text),1,24) THEN RETURN NULL; END IF;\n  IF postona_ai.brand_owner_v2(p_brand) IS DISTINCT FROM v_user THEN RETURN NULL; END IF;",
+    "after": "  IF v_user IS NULL THEN RETURN NULL; END IF;",
+    "case": "reader_owner",
+    "expected": "other brand overview denied"
+  },
+  "N46_stop_priority": {
+    "design": "29 \u00a7\u00a71\u20132 / 26 \u00a73",
+    "file": "postona_ai_v2/12_m4b_readers.sql",
+    "before": "      WHEN v_stop_all OR v_stopped THEN 'paused'",
+    "after": "      WHEN false THEN 'paused'",
+    "case": "overview_states",
+    "expected": "all STOP priority"
+  },
+  "N47_show_generating": {
+    "design": "29 \u00a7\u00a71\u20132 / 26 \u00a73",
+    "file": "postona_ai_v2/12_m4b_readers.sql",
+    "before": "      AND g.state IN ('saved','skipped','failed') AND i.value->>'provider' IN ('x','threads')\n      AND (g.state IN ('skipped','failed') OR i.value ? 'skip')",
+    "after": "      AND g.state IN ('claimed','saved','skipped','failed') AND i.value->>'provider' IN ('x','threads')\n      AND (g.state IN ('claimed','skipped','failed') OR i.value ? 'skip')",
+    "case": "reader_posts",
+    "expected": "generating hidden"
+  },
+  "N48_busy_failed": {
+    "design": "29 \u00a7\u00a71\u20132 / 26 \u00a73",
+    "file": "postona_ai_v2/11_m3b_runtime.sql",
+    "before": "    WHEN SQLSTATE 'P2212' OR lock_not_available OR deadlock_detected THEN\n      RETURN jsonb_build_object('code','BUSY');",
+    "after": "    WHEN SQLSTATE 'P2212' OR lock_not_available OR deadlock_detected THEN\n      UPDATE postona_ai.generation_claims_v2 SET state='failed',reason_code='GENERATION_SAVE_FAILED',finished_at=clock_timestamp() WHERE id=p_claim_id;\n      RETURN jsonb_build_object('code','GENERATION_SAVE_FAILED');",
+    "case": "generation_busy_retry",
+    "expected": "retryable state"
   }
 }
