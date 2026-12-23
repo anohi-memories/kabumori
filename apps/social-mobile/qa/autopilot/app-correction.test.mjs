@@ -19,7 +19,7 @@ const input = {
   termsVersion: QA_TERMS.version,
 };
 const text = (rel) => readFileSync(new URL(rel, import.meta.url), 'utf8');
-function load(rel, stubs) {
+function load(rel, stubs, globals = {}) {
   const code = ts.transpileModule(text(rel), {
     compilerOptions: {
       target: ts.ScriptTarget.ES2022,
@@ -32,6 +32,7 @@ function load(rel, stubs) {
     module: mod,
     exports: mod.exports,
     URL,
+    ...globals,
     require: (name) => {
       assert.ok(Object.hasOwn(stubs, name), `unexpected import ${name}`);
       return stubs[name];
@@ -43,7 +44,26 @@ function mountSession(port, overview = initial, initialPage = 'settings') {
   const slots = [];
   let cursor = 0;
   let effects = [];
+  let now = 1_000;
+  const listeners = new Set();
+  const appState = {
+    currentState: 'active',
+    addEventListener(_name, fn) {
+      listeners.add(fn);
+      return { remove: () => listeners.delete(fn) };
+    },
+  };
+  class Clock extends Date { static now() { return now; } }
   const react = {
+    useEffectEvent(fn) {
+      const i = cursor++;
+      if (!(i in slots)) {
+        const slot = { fn, call: (...args) => slot.fn(...args) };
+        slots[i] = slot;
+      }
+      slots[i].fn = fn;
+      return slots[i].call;
+    },
     useState(init) {
       const i = cursor++;
       if (!(i in slots)) slots[i] = typeof init === 'function' ? init() : init;
@@ -77,13 +97,22 @@ function mountSession(port, overview = initial, initialPage = 'settings') {
     './contract.ts': contract,
     './wire.ts': wire,
     './start-flow.ts': flow,
-  });
+  }, { Date: Clock });
   return {
+    advance(ms) { now += ms; },
+    foreground() {
+      for (const state of ['background', 'active']) {
+        appState.currentState = state;
+        for (const fn of listeners) fn(state);
+      }
+    },
+    activeEvent() { for (const fn of listeners) fn('active'); },
     render() {
       cursor = 0;
       const value = mod.useAutopilotSession(port, {
         initialOverview: overview,
         initialPage,
+        foregroundSource: appState,
       });
       const pending = effects;
       effects = [];
@@ -512,6 +541,7 @@ test('offline preview panel navigates and operates all four real screen componen
     button.props.onPress();
   }
   assert.match(content(render()), /AI自動運用/);
+  await new Promise(setImmediate);
   press('設定・同意', 'tab');
   assert.match(content(render()), /自動運用の設定/);
   press('4回');
@@ -531,5 +561,92 @@ test('offline preview panel navigates and operates all four real screen componen
   assert.equal(fixture.snapshot().stopAll, false);
   press('ホーム', 'tab');
   assert.match(content(render()), /AI自動運用/);
+  h.unmount();
+});
+
+
+test('page entries and genuine foreground transitions reread once with a 30-second guard', async () => {
+  const fixture = new AutopilotFixture('normal');
+  let count = 0;
+  const port = { readOverview: async () => { count++; return fixture.snapshot(); } };
+  const h = mountSession(port, fixture.snapshot(), 'home');
+  h.render();
+  await new Promise(setImmediate);
+  assert.equal(count, 1);
+  h.render().navigate('stop'); h.render();
+  h.foreground(); h.activeEvent();
+  assert.equal(count, 1);
+  h.advance(30_000);
+  h.render().navigate('home'); h.render();
+  assert.equal(count, 1);
+  h.advance(1);
+  h.foreground(); h.foreground(); h.activeEvent();
+  await new Promise(setImmediate);
+  assert.equal(count, 2);
+  h.advance(30_001);
+  h.render().navigate('stop'); h.render();
+  await new Promise(setImmediate);
+  assert.equal(count, 3);
+  h.advance(60_000);
+  h.render();
+  assert.equal(count, 3, 'no periodic polling');
+  h.unmount(); h.foreground();
+  assert.equal(count, 3, 'logout/unmount leaves no foreground read');
+});
+
+test('foreground read preserves draft and consent, then clears consent only for changed revision', async () => {
+  const original = new AutopilotFixture('normal').snapshot();
+  let next = original;
+  let fail = false;
+  let count = 0;
+  const h = mountSession({ readOverview: async () => { count++; if (fail) throw Error('fixture'); return clone(next); } }, original);
+  const typed = { ...initialSettings, theme: '入力中のテーマ', perDay: 5 };
+  h.render().updateDraft(typed); h.render().consent(); h.render();
+  h.foreground(); await new Promise(setImmediate);
+  assert.equal(h.render().agreed, true);
+  assert.deepEqual(clone(h.render().draft), typed);
+  h.advance(30_001); fail = true;
+  h.foreground(); await new Promise(setImmediate);
+  assert.equal(h.render().overview, null);
+  assert.equal(h.render().agreed, true);
+  assert.deepEqual(clone(h.render().draft), typed);
+  assert.match(h.render().feedback, /確認できませんでした/);
+  h.advance(30_001); fail = false;
+  h.foreground(); await new Promise(setImmediate);
+  assert.equal(h.render().agreed, true);
+  h.advance(30_001); next = clone(original); next.providers[0].settingsVersion++;
+  h.foreground(); await new Promise(setImmediate);
+  assert.equal(h.render().agreed, false);
+  assert.equal(h.render().overview.providers[0].settingsVersion, next.providers[0].settingsVersion);
+  assert.deepEqual(clone(h.render().draft), typed);
+  assert.equal(count, 4);
+  h.render().consent(); h.render();
+  h.advance(30_001); next = clone(next); next.terms.version = 'NEW_TERMS';
+  h.foreground(); await new Promise(setImmediate);
+  assert.equal(h.render().agreed, false);
+  assert.deepEqual(clone(h.render().draft), typed);
+  h.unmount();
+});
+
+test('foreground during pending write or history read adds zero overview reads', async () => {
+  const fixture = new AutopilotFixture('normal');
+  let count = 0, resolveWrite, resolvePosts;
+  const port = {
+    setStopped: () => new Promise((resolve) => { resolveWrite = resolve; }),
+    readOverview: async () => { count++; return fixture.snapshot(); },
+    readPosts: () => new Promise((resolve) => { resolvePosts = resolve; }),
+  };
+  const h = mountSession(port, fixture.snapshot(), 'settings');
+  const pending = h.render().setStopped('all', true);
+  h.render(); h.advance(60_000); h.foreground();
+  assert.equal(count, 0);
+  resolveWrite({ kind: 'applied' }); await pending;
+  h.render(); h.foreground();
+  assert.equal(count, 1, 'only write readback');
+  h.advance(30_001); h.render().navigate('history'); h.render();
+  h.foreground(); assert.equal(count, 1);
+  resolvePosts({ posts: [], truncated: false }); await new Promise(setImmediate);
+  h.foreground(); await new Promise(setImmediate);
+  assert.equal(count, 2);
   h.unmount();
 });
