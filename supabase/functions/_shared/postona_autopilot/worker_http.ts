@@ -7,9 +7,11 @@ import { sendLane } from "./send_lane.ts";
 import { refreshLane } from "./refresh_lane.ts";
 import { createXSender } from "./x_sender.ts";
 import { createThreadsSender } from "./threads_sender.ts";
+import { maintenanceLane, type MaintenanceDb } from "./maintenance_lane.ts";
 
 export const POSTONA_AUTOPILOT_ENABLED = false as const;
 export const POSTONA_AUTOPILOT_REAL_SEND_ENABLED = false as const;
+export const POSTONA_AUTOPILOT_MAINTENANCE_ENABLED = false as const;
 export const WORKER_SECRET_HEADER = "x-postona-autopilot-worker-secret";
 export const WORKER_SECRET_NAME = "POSTONA_AUTOPILOT_WORKER_SECRET";
 
@@ -108,4 +110,15 @@ export function createRefreshHandler(env: Env, deps?: {
     const runtime = realSend ? deps?.real?.() : deps?.simulated?.();
     return runtime ? () => refreshLane(runtime) : undefined;
   }, gate);
+}
+
+/** Independent static gate. This entrance cannot create AI or SNS adapters. */
+export function createMaintenanceHandler(env: Env, deps?: {
+  db: () => MaintenanceDb;
+}, enabled: boolean = POSTONA_AUTOPILOT_MAINTENANCE_ENABLED) {
+  return createWorkerHandler(env, () => {
+    if (!deps) return undefined;
+    const db = deps.db();
+    return () => maintenanceLane(db);
+  }, { enabled, realSendEnabled: false });
 }
