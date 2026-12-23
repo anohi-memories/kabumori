@@ -38,11 +38,21 @@ class V23Cases:
         # data stays in this disposable cluster. Never touch a different user.
         counts=o.query(f"""SELECT jsonb_build_object('x',(SELECT count(*) FROM postona_x_resv.reservations WHERE user_id IN ({users}) AND ai_run_id IS NOT NULL),
           'threads',(SELECT count(*) FROM postona_threads_resv.reservations WHERE user_id IN ({users}) AND ai_run_id IS NOT NULL));""")
+        m3a=o.query("SELECT to_regclass('postona_ai.unconfirmed_posts_v2') IS NOT NULL;")=='t'
+        if m3a:
+            o.query("BEGIN; SET LOCAL ROLE postona_resv_worker; SELECT postona_ai.sweep_v2(clock_timestamp()+interval '121 seconds'); COMMIT;")
         o.query(f"""BEGIN;
           DELETE FROM postona_x_resv.reservations WHERE user_id IN ({users}) AND ai_run_id IS NOT NULL;
           DELETE FROM postona_threads_resv.reservations WHERE user_id IN ({users}) AND ai_run_id IS NOT NULL;
           COMMIT;""")
         eq(o.query("SELECT (SELECT count(*) FROM postona_x_resv.reservations WHERE ai_run_id IS NOT NULL)+(SELECT count(*) FROM postona_threads_resv.reservations WHERE ai_run_id IS NOT NULL);"),'0','v2 reservations cleaned')
+        if m3a:
+            o.query(f"""BEGIN;
+              UPDATE postona_ai.unconfirmed_posts_v2 SET recorded_at=clock_timestamp()-interval '91 days',expires_at=clock_timestamp()-interval '1 day'
+              WHERE subject_sha256 IN (SELECT public.social_mobile_account_deletion_subject(u) FROM unnest(ARRAY[{users}]) u);
+              SET LOCAL ROLE postona_resv_worker;
+              SELECT postona_ai.unconfirmed_purge_v2(1000);
+              COMMIT;""")
         (self.logs/'fixture-cleanup.json').write_text(json.dumps({'removed':json.loads(counts),'users':len(self.fixture_users)}))
 
     def reservation(self, provider):
@@ -158,7 +168,7 @@ class V23Cases:
                         eq(worker.query(self.credential_sql()),'SERVICE_NOT_ACTIVE','credential service gate')
                         self.assert_preissue_refusal(o,'SERVICE_NOT_ACTIVE')
                     else:
-                        eq(code(worker.query(self.start_sql())),'SERVICE_NOT_ACTIVE','start service gate')
+                        eq(code(worker.query(self.start_sql())),'SERVICE_NOT_ACTIVE' if reason=='owner' else 'CONSENT_REVOKED','start service gate')
                         eq(self.count(o,'daily_starts_v2'),0,'no start')
                         eq(self.quota_count(o),'0','no quota')
                 eq(len(self.sent),0,'no sends')

@@ -158,6 +158,19 @@ class Cases(EvidenceCases,RuntimeCases,BoundaryCases,M2fTests):
             self.complete(provider,'published')
         eq(self.row(o,'threads')['status'],'published','completion after refused deletion preserved')
 
+    def public_acl(self,o):
+        eq(o.query("""SELECT count(*) FROM pg_proc p
+          WHERE p.oid='public.postona_ai_service_end_erase(uuid)'::regprocedure
+          AND p.proowner='kb_postona_rb41_owner'::regrole AND p.prosecdef
+          AND p.proconfig @> ARRAY['search_path=""','lock_timeout=3s'];"""),'1','public erase owner and config')
+        eq(o.query("""SELECT coalesce(string_agg(r.rolname,',' ORDER BY r.rolname),'')
+          FROM pg_roles r WHERE r.rolname IN ('anon','authenticated','authenticator','service_role','postona_resv_worker','postona_resv_api','postona_ai_daily_runner','postona_x_refresh_runner','postona_ai_g5_owner','postona_ai_g3_owner','postona_ai_g4_owner','postona_ai_stop_owner')
+          AND has_function_privilege(r.oid,'public.postona_ai_service_end_erase(uuid)','EXECUTE');"""),'service_role','public RPC only service_role')
+        eq(o.query("""SELECT count(*) FROM pg_proc p CROSS JOIN LATERAL aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a
+          WHERE p.oid='public.postona_ai_service_end_erase(uuid)'::regprocedure AND a.grantee<>p.proowner
+           AND (a.grantee=0 OR a.is_grantable);"""),'0','no PUBLIC/grant option')
+        self.evidence_acl(o)
+
     def erase_refusals(self,o):
         self.setup(o,'erase refusals')
         self.save(o)
@@ -168,6 +181,45 @@ class Cases(EvidenceCases,RuntimeCases,BoundaryCases,M2fTests):
         before=self.snapshot(o)
         eq(self.erase()['code'],'POSTONA_RESERVATIONS_REMAIN','remaining planned reservation')
         eq(self.snapshot(o),before,'remaining reservation refusal atomic')
+
+    def refresh_erase_refusal(self,o):
+        # A live orphan refresh op after actual provider purge must make the
+        # entire erase fail. The fixture models an already recorded operation
+        # without reaching a transport. Then age just that synthetic op.
+        self.prepare(o)
+        self.save(o)
+        self.begin_delete(o)
+        self.cleanup_providers(o)
+        op=uid()
+        o.query(f"""INSERT INTO postona_ai.x_refresh_ops_v2(id,social_account_id,user_id,reason,lease_token,connection_epoch,verified_at,refresh_generation_before,started_at,outcome)
+          VALUES({q(op)},{lit(self.x_account)},{q(self.user)},'person_request',gen_random_uuid(),2,clock_timestamp(),7,clock_timestamp(),'started');""")
+        before=self.snapshot(o)
+        eq(self.erase()['code'],'CREDENTIAL_REFRESH_IN_PROGRESS','live refresh refuses erase')
+        eq(self.snapshot(o),before,'refresh refusal atomic')
+        o.query(f"UPDATE postona_ai.x_refresh_ops_v2 SET started_at=clock_timestamp()-interval '11 minutes' WHERE id={q(op)};")
+        eq(self.erase()['code'],'ok','expired orphan refresh resolves')
+        eq(sum(self.counts(o).values()),0,'all user rows removed')
+        eq(self.finish_service()['status'],'ended','end after expired op')
+
+    def residual_erase_refusal(self,o):
+        # A separate rollback-contained fixture uses a refusing table trigger.
+        # This does not alter any product routine and only makes a known
+        # fixture row resist deletion so the residual check can be observed.
+        self.prepare(o)
+        self.save(o)
+        self.begin_delete(o)
+        self.cleanup_providers(o)
+        before=self.snapshot(o)
+        with self.connection('postgres') as db:
+            db.query('BEGIN;')
+            db.query("""CREATE FUNCTION pg_temp.skip_delete() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN RETURN NULL; END;$$;
+              CREATE TRIGGER h3_refuse_delete BEFORE DELETE ON postona_ai.plans_v2 FOR EACH ROW EXECUTE FUNCTION pg_temp.skip_delete();""")
+            eq(json.loads(db.query(f'SELECT public.postona_ai_service_end_erase({q(self.user)});'))['code'],'POSTONA_AI_DATA_REMAINS','residual row refused')
+            eq(self.snapshot(db),before,'all deletes rolled back')
+            db.query('ROLLBACK;')
+        eq(self.snapshot(o),before,'fixture and rows unchanged')
+        eq(self.erase()['code'],'ok','retry after blocker removed')
+        eq(self.finish_service()['status'],'ended','normal end')
 
     def erase_all(self,o):
         self.prepare(o)

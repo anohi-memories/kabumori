@@ -63,13 +63,8 @@ class EvidenceCases:
         with self.connection(self.writer_role) as w:
             eq(w.query(f"SELECT postona_x_resv.finish({lit(r)}::uuid,{lit(lease)}::uuid,'uncertain',NULL,'PROVIDER_UNKNOWN');"),'uncertain','manual X unknown')
         known.append(('x','manual',r))
-        # Historical manual row, patterned on existing schema, not a
-        # substitute for M3c's normal-path test.
-        r=uid()
-        epoch=o.query(f"SELECT lifecycle_version FROM public.common_accounts WHERE user_id={lit(self.user)}::uuid;")
-        token_hash='b'*64
-        o.query(f"""INSERT INTO postona_threads_resv.reservations(id,user_id,brand_id,social_account_id,client_request_id,body,content_sha256,scheduled_at,status,bound_owner_epoch,bound_lifecycle_version,outcome_code)
-          VALUES({lit(r)}::uuid,{lit(self.user)}::uuid,{lit(self.brand)},{lit(self.threads_account)},gen_random_uuid(),'synthetic historical manual Threads',{lit(token_hash)},now(),'uncertain',{epoch},{epoch},'PROVIDER_UNKNOWN');""")
+        # M3c permits genuine manual Threads reservation creation under U8.
+        r=self.manual_unknown(o,'threads')
         known.append(('threads','manual',r))
         self.evidence_fixture_ids=[r for _,_,r in known]
         for provider,origin,reservation in known:
@@ -219,6 +214,38 @@ class EvidenceCases:
             eq(row[0]['origin'],'manual','manual origin')
             owner.query('ROLLBACK;')
         eq(self.evidence(o,t),[],'rollback no evidence')
+
+    def evidence_collision(self,o):
+        self.setup(o,'different-provider evidence UUID conflict')
+        self.save(o)
+        eq(self.start('x'),'ok','X start')
+        eq(self.credential('x')['code'],'ok','issued')
+        self.complete('x')
+        r=self.item('x')['reservationId']
+        # Create an exact collision with another provider's evidence. The
+        # conflict test must retain both the existing evidence and the
+        # reservation, and rollback a preceding update in the same statement.
+        o.query(f"""INSERT INTO postona_ai.unconfirmed_posts_v2(reservation_id,provider,subject_sha256,origin,scheduled_at,outcome_code,recorded_at,expires_at)
+          SELECT id,'threads',public.social_mobile_account_deletion_subject(user_id),'ai',scheduled_at,outcome_code,now(),now()+interval '90 days'
+          FROM postona_x_resv.reservations WHERE id={lit(r)}::uuid;""")
+        prior=self.evidence(o,r)
+        old=self.row(o,'x')
+        # PL/pgSQL subtransaction includes an unrelated synthetic update.
+        o.query("CREATE TEMP TABLE h3_rollback_probe(v int); INSERT INTO h3_rollback_probe VALUES(1);")
+        o.query("""CREATE FUNCTION pg_temp.conflict_probe(p_id uuid) RETURNS text LANGUAGE plpgsql AS $$
+          BEGIN UPDATE h3_rollback_probe SET v=2;
+            DELETE FROM postona_x_resv.reservations WHERE id=p_id;
+            RETURN 'unexpected_success';
+          EXCEPTION WHEN SQLSTATE 'P0001' THEN RETURN SQLERRM; END $$;""")
+        eq(o.query(f"SELECT pg_temp.conflict_probe({lit(r)}::uuid);"),'POSTONA_UNCONFIRMED_EVIDENCE_CONFLICT','different reservation witness conflicts')
+        eq(o.query('SELECT v FROM h3_rollback_probe;'),'1','preceding write rolled back')
+        eq(self.evidence(o,r),prior,'prior evidence unchanged')
+        eq(self.row(o,'x'),old,'reservation unchanged')
+        # Reconcile this intentionally forged test evidence only. Remove it
+        # inside the fixture then let the genuine archive trigger record X.
+        o.query(f"DELETE FROM postona_ai.unconfirmed_posts_v2 WHERE reservation_id={lit(r)}::uuid;")
+        o.query(f"DELETE FROM postona_x_resv.reservations WHERE id={lit(r)}::uuid;")
+        eq(self.evidence(o,r)[0]['provider'],'x','real evidence archived after fixture correction')
 
     def expired_count(self,o):
         self.prepare(o)

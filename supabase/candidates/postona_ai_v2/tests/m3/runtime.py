@@ -31,11 +31,11 @@ class RuntimeCases:
             eq(o.query(f"SELECT coalesce(postona_ai.slot_times_v2({lit(frequency)}::jsonb,{lit(window)}::jsonb)::text,'NULL');"),value,(frequency,window))
         eq(o.query("SELECT provolatile FROM pg_proc WHERE oid='postona_ai.slot_times_v2(jsonb,jsonb)'::regprocedure;"),'i','immutable')
 
-    def generation_setup(self,o):
+    def generation_setup(self,o,minutes=1):
         self.setup(o,'M3b generation')
         # Consent must precede the rounded upcoming slot. Choose next minute
         # with ~1 min slack but within the ±30 minute acceptance window.
-        slot=o.query("SELECT to_char((clock_timestamp()+interval '1 minute') AT TIME ZONE 'Asia/Tokyo','HH24:MI');")
+        slot=o.query(f"SELECT to_char((clock_timestamp()+interval '{minutes} minutes') AT TIME ZONE 'Asia/Tokyo','HH24:MI');")
         end=o.query("SELECT to_char(least((clock_timestamp()+interval '31 minutes') AT TIME ZONE 'Asia/Tokyo',date_trunc('day',clock_timestamp() AT TIME ZONE 'Asia/Tokyo')+interval '23 hours 59 minutes'),'HH24:MI');")
         settings=json.dumps({'theme':'synthetic theme','tone':'plain','frequency':{'perDay':1},'posting_window':{'start':slot,'end':end}})
         with self.connection(fixture.PERSON) as p:
@@ -103,11 +103,8 @@ class RuntimeCases:
         with self.connection(fixture.DAILY) as d:
             eq(len(json.loads(d.query(self.claims_sql()))),1,'one claim')
         c=self.claim_id(o)
-        # §3.2 does not specify JSON field names for p_bodies; the proposed
-        # per-provider body mapping is explicit in this oracle. Bind to the
-        # formally agreed wire shape after H2 reports, without changing the
-        # semantic checks below.
-        bodies={'x':'synthetic X body','threads':'synthetic Threads body'}
+        # Design 29: array, each item names provider and body.
+        bodies=[{'provider':'x','body':'synthetic X body'},{'provider':'threads','body':'synthetic Threads body'}]
         query=rpc('generation_save_v2',q(c),lit(json.dumps(bodies))+'::jsonb')
         with self.connection(fixture.DAILY) as d:
             d.query('BEGIN;')
@@ -118,7 +115,7 @@ class RuntimeCases:
             second=d.query(query)
             eq(code(second),'ok','save retry returns saved success')
             eq(json.loads(d.query(query)),json.loads(second),'same response for identical replay')
-            changed={**bodies,'x':'different synthetic body'}
+            changed=[{'provider':'x','body':'different synthetic body'},bodies[1]]
             eq(code(d.query(rpc('generation_save_v2',q(c),lit(json.dumps(changed))+'::jsonb'))),'CONFLICT','changed bodies conflict')
         eq(o.query(f"SELECT state FROM postona_ai.generation_claims_v2 WHERE id={q(c)};"),'saved','durable saved')
         eq(o.query(f"SELECT count(*) FROM postona_ai.runs_v2 WHERE user_id={q(self.user)};"),'2','one run per provider')
@@ -133,11 +130,24 @@ class RuntimeCases:
             # Change configuration/consent during generation.
             rev=o.query(f"SELECT settings_version FROM postona_ai.settings_v2 WHERE user_id={q(self.user)} AND provider='x';")
             eq(code(p.query(rpc('update_settings_with_consent_v2',lit(self.brand),"'x'",lit('{"theme":"changed","tone":"plain"}')+'::jsonb',rev+'::bigint',lit(fixture.TERMS)))),'ok','new consent')
+        # 29 §1.1: stale X skips alone; threads must survive. Matching
+        # replay retains only the skipped body's digest, not plaintext.
+        bodies=[{'provider':'x','body':'synthetic stale X body'},{'provider':'threads','body':'synthetic valid Threads body'}]
+        query=rpc('generation_save_v2',q(c),lit(json.dumps(bodies))+'::jsonb')
         with self.connection(fixture.DAILY) as d:
-            result=d.query(rpc('generation_save_v2',q(c),lit(json.dumps({'x':'synthetic X','threads':'synthetic Threads'}))+'::jsonb'))
-        eq(code(result),'CONSENT_CHANGED','generation no longer authorized')
-        for table in ('generation_receipts_v2','runs_v2'):
-            eq(o.query(f'SELECT count(*) FROM postona_ai.{table} WHERE user_id={q(self.user)};'),'0','no saved '+table)
+            result=json.loads(d.query(query))
+            replay=json.loads(d.query(query))
+            eq(replay,result,'partial save replay identical')
+            changed=[{**bodies[0],'body':'different stale body'},bodies[1]]
+            eq(code(d.query(rpc('generation_save_v2',q(c),lit(json.dumps(changed))+'::jsonb'))),'CONFLICT','different skipped body conflict')
+        eq(o.query(f"SELECT state FROM postona_ai.generation_claims_v2 WHERE id={q(c)};"),'saved','one provider saves')
+        eq(o.query(f"SELECT provider FROM postona_ai.runs_v2 WHERE user_id={q(self.user)};"),'threads','one surviving run')
+        import hashlib
+        items=json.loads(o.query(f"SELECT items FROM postona_ai.generation_claims_v2 WHERE id={q(c)};"))
+        item=next(x for x in items if x['provider']=='x')
+        eq(item,{'provider':'x','skip':'CONSENT_CHANGED','bodySha256':hashlib.sha256(bodies[0]['body'].encode()).hexdigest()},'stale provider skip payload')
+        assert bodies[0]['body'] not in json.dumps(items),'skipped plaintext retained'
+        eq(o.query(f"SELECT count(*) FROM postona_ai.generation_receipts_v2 WHERE user_id={q(self.user)};"),'1','one receipt')
 
     def publish_fence(self,o):
         self.setup(o,'Threads publish fence')
@@ -229,3 +239,84 @@ class RuntimeCases:
         eq(self.erase()['code'],'ok','erase claim with all owner rows')
         assert all(v==0 for v in self.counts(o).values()),'catalog-wide zero'
         eq(self.finish_service()['status'],'ended','finish with claims erased')
+
+    def generation_stop_partial(self,o):
+        self.generation_setup(o)
+        with self.connection(fixture.DAILY) as d:
+            eq(len(json.loads(d.query(self.claims_sql()))),1,'one claim')
+        c=self.claim_id(o)
+        with self.connection(fixture.PERSON) as p:
+            eq(code(p.query(rpc('stop_v2',lit(self.brand),"'x'",'true'))),'ok','X stop after generation')
+        bodies=[{'provider':'x','body':'synthetic stopped X'},{'provider':'threads','body':'synthetic surviving Threads'}]
+        with self.connection(fixture.DAILY) as d:
+            d.query(rpc('generation_save_v2',q(c),lit(json.dumps(bodies))+'::jsonb'))
+        eq(o.query(f"SELECT state FROM postona_ai.generation_claims_v2 WHERE id={q(c)};"),'saved','Threads saved despite X stop')
+        eq(o.query(f"SELECT provider FROM postona_ai.runs_v2 WHERE user_id={q(self.user)};"),'threads','one Threads run')
+        import hashlib
+        items=json.loads(o.query(f"SELECT items FROM postona_ai.generation_claims_v2 WHERE id={q(c)};"))
+        eq(next(x for x in items if x['provider']=='x'),{'provider':'x','skip':'STOPPED','bodySha256':hashlib.sha256(bodies[0]['body'].encode()).hexdigest()},'stopped provider reason')
+
+    def generation_busy_retry(self,o):
+        self.generation_setup(o)
+        with self.connection(fixture.DAILY) as d:
+            eq(len(json.loads(d.query(self.claims_sql()))),1,'one claim')
+        c=self.claim_id(o)
+        bodies=[{'provider':'x','body':'synthetic X'},{'provider':'threads','body':'synthetic Threads'}]
+        args=[q(c),lit(json.dumps(bodies))+'::jsonb']
+        # Use real refresh begin against a synthetic near-expiry credential.
+        o.query(f"UPDATE public.x_account_refresh_state_v2 SET access_expires_at=clock_timestamp()+interval '100 seconds',last_refreshed_at=clock_timestamp() WHERE social_account_id={lit(self.x_account)}; INSERT INTO public.x_account_refresh_rollout(social_account_id,mode,reason_code) VALUES({lit(self.x_account)},'enabled','FIXTURE_LOCAL') ON CONFLICT DO NOTHING;")
+        with self.connection(fixture.API) as a:
+            eq(a.query(f"SELECT postona_ai.x_refresh_request_v2({lit(self.x_account)});"),'requested','refresh requested')
+        op=uid()
+        with self.connection('postgres') as r:
+            r.query('SET ROLE postona_x_refresh_runner;')
+            begin=r.query(f"SELECT code||':'||lease_token FROM postona_ai.x_refresh_begin_v2({lit(self.x_account)},{q(op)});").split(':')
+            eq(begin[0],'ok','refresh starts')
+        with self.connection(fixture.DAILY) as d:
+            for _ in range(2):
+                eq(code(d.query(rpc('generation_save_v2',*args,'false'))),'BUSY','retryable state')
+                eq(o.query(f"SELECT state FROM postona_ai.generation_claims_v2 WHERE id={q(c)};"),'claimed','not finalized')
+                eq(o.query(f"SELECT count(*) FROM postona_ai.runs_v2 WHERE user_id={q(self.user)};"),'0','no partial writes before final')
+            d.query(rpc('generation_save_v2',*args,'true'))
+        eq(o.query(f"SELECT state FROM postona_ai.generation_claims_v2 WHERE id={q(c)};"),'saved','final partial save')
+        eq(o.query(f"SELECT provider FROM postona_ai.runs_v2 WHERE user_id={q(self.user)};"),'threads','Threads survives busy X')
+        import hashlib
+        items=json.loads(o.query(f"SELECT items FROM postona_ai.generation_claims_v2 WHERE id={q(c)};"))
+        eq(next(i for i in items if i['provider']=='x'),{'provider':'x','skip':'CREDENTIAL_BUSY','bodySha256':hashlib.sha256(bodies[0]['body'].encode()).hexdigest()},'final X reason')
+        with self.connection('postgres') as r:
+            r.query('SET ROLE postona_x_refresh_runner;')
+            eq(r.query(f"SELECT postona_ai.x_refresh_release_v2({q(op)},{q(begin[1])},'not_rotated','X_REFRESH_RATE_LIMITED');"),'not_rotated','synthetic refresh release')
+
+    def generation_busy_claim(self,o):
+        self.generation_setup(o,minutes=15)
+        o.query(f"UPDATE public.x_account_refresh_state_v2 SET access_expires_at=clock_timestamp()+interval '100 seconds',last_refreshed_at=clock_timestamp() WHERE social_account_id={lit(self.x_account)}; INSERT INTO public.x_account_refresh_rollout(social_account_id,mode,reason_code) VALUES({lit(self.x_account)},'enabled','FIXTURE_LOCAL') ON CONFLICT DO NOTHING;")
+        with self.connection(fixture.API) as a:
+            eq(a.query(f"SELECT postona_ai.x_refresh_request_v2({lit(self.x_account)});"),'requested','refresh requested')
+        op=uid()
+        with self.connection('postgres') as r:
+            r.query('SET ROLE postona_x_refresh_runner;')
+            begin=r.query(f"SELECT code||':'||lease_token FROM postona_ai.x_refresh_begin_v2({lit(self.x_account)},{q(op)});").split(':')
+            eq(begin[0],'ok','refresh starts')
+        with self.connection(fixture.DAILY) as d:
+            eq(json.loads(d.query(self.claims_sql())),[],'early busy waits both providers')
+        eq(self.claim_count(o),0,'no durable claim before five-minute boundary')
+        # Release actual refresh then claim same future slot.
+        with self.connection('postgres') as r:
+            r.query('SET ROLE postona_x_refresh_runner;')
+            eq(r.query(f"SELECT postona_ai.x_refresh_release_v2({q(op)},{q(begin[1])},'not_rotated','X_REFRESH_RATE_LIMITED');"),'not_rotated','refresh done')
+        o.query(f"UPDATE public.x_account_refresh_state_v2 SET access_expires_at=clock_timestamp()+interval '1 hour' WHERE social_account_id={lit(self.x_account)};")
+        with self.connection(fixture.DAILY) as d:
+            eq(len(json.loads(d.query(self.claims_sql()))),1,'claim same slot after refresh')
+
+    def generation_all_skipped(self,o):
+        self.generation_setup(o)
+        with self.connection(fixture.DAILY) as d:
+            eq(len(json.loads(d.query(self.claims_sql()))),1,'one claim')
+        c=self.claim_id(o)
+        with self.connection(fixture.PERSON) as p:
+            eq(code(p.query(rpc('stop_v2',lit(self.brand),"'all'",'true'))),'ok','stop all during generation')
+        bodies=[{'provider':'x','body':'synthetic X'},{'provider':'threads','body':'synthetic Threads'}]
+        with self.connection(fixture.DAILY) as d:
+            d.query(rpc('generation_save_v2',q(c),lit(json.dumps(bodies))+'::jsonb','true'))
+        eq(o.query(f"SELECT state||':'||reason_code FROM postona_ai.generation_claims_v2 WHERE id={q(c)};"),'failed:STOPPED','all skips failed with first reason')
+        eq(o.query(f"SELECT count(*) FROM postona_ai.runs_v2 WHERE user_id={q(self.user)};"),'0','no runs')

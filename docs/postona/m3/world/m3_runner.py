@@ -78,16 +78,21 @@ ALTER DATABASE postgres SET g3ro.throwaway_attestation = '{att}';""")
             self.result['mutation']=json.loads((self.args.product/'MUTATION.json').read_text())
 
         up=sorted(product.glob('[0-9][0-9]_*.sql'))
-        self.result['product_inputs']={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in up}
+        self.result['product_inputs']={str(p.relative_to(product)):hashlib.sha256(p.read_bytes()).hexdigest() for p in up+sorted((product/'down').glob('[0-9][0-9]_*.sql'))}
+
         for path in up:
             self.stage('up-'+path.name,lambda p=path:self.psql('up-'+p.name,'-f',p,role=world.OWNER))
+        if self.args.audit:
+            self.stage('formal-acl',lambda:self.audit('audit'))
         self.result['tests']={}
         for case in self.args.cases:
             success=self.probe(case,lambda c=case:self.command(c,[sys.executable,'-B',TESTS/'cases.py',self.socket,'5432',self.logs,c],timeout=150))
             self.result['tests'][case]='PASS' if success else 'FAIL'
             self.save()
+        if self.args.audit:
+            self.stage('formal-acl-after',lambda:self.audit('audit-after-tests'))
         if self.args.down_guard:
-            self.psql('down-guard-fixture','-c',"INSERT INTO postona_ai.unconfirmed_posts_v2(reservation_id,provider,subject_sha256,origin,scheduled_at,outcome_code) VALUES ('00000000-0000-4000-8000-000000000071','x',repeat('a',64),'manual',now(),'PROVIDER_UNKNOWN');")
+            self.psql('down-guard-fixture','-c',"INSERT INTO postona_ai.unconfirmed_posts_v2(reservation_id,provider,subject_sha256,origin,scheduled_at,outcome_code,recorded_at,expires_at) VALUES ('00000000-0000-4000-8000-000000000071','x',repeat('a',64),'manual',now(),'PROVIDER_UNKNOWN',now(),now()+interval '90 days');")
             path=product/'down/10_m3a_service_end_down.sql'
             refused=not self.probe('down-guard-refusal',lambda:self.psql('down-guard-refusal','-f',path,role=world.OWNER))
             assert refused and 'POSTONA_UNCONFIRMED_EVIDENCE_PRESENT' in (self.logs/'down-guard-refusal.log').read_text()
@@ -134,6 +139,7 @@ if __name__=='__main__':
     p=argparse.ArgumentParser()
     p.add_argument('--product',type=Path,required=True,help='trusted offline candidate tree, supabase/candidates path')
     p.add_argument('--down-guard',action='store_true')
+    p.add_argument('--audit',action='store_true',help='full M3a independent ACL contract')
     p.add_argument('cases',nargs='*')
     a=p.parse_args()
     a.product=a.product.resolve(strict=True)
@@ -142,7 +148,7 @@ if __name__=='__main__':
     assert 10<=now.hour*60+now.minute<1430,'JST day boundary'
     # The caller must stage the explicitly approved prototype or fixed HEAD
     # in its own directory; no production connections are made.
-    a=SimpleNamespace(**vars(a),expect=None,concurrency=None,prereq_files=[],catalog_audit=None,bootstrap_sql=None,
+    a=SimpleNamespace(**vars(a),expect=CORE/'tests/expected-acl-m3ac-g4r.json',concurrency=None,prereq_files=[],catalog_audit=CORE/'tests/concurrency/acl.py',bootstrap_sql=None,
         prereq_role=None,concurrency_arg=[],mutation_spec=None,world_manifest=CORE/'world/W-FULL-M3.tsv',
         world_reference=None,world_only=False,cleanup=True)
     sys.exit(M3Run(a,[],[],[],{}).execute())
