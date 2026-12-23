@@ -1,0 +1,18 @@
+psql:/private/tmp/h4-m5-finish/runs/run-8k4_fd8t/handle.sql:30: NOTICE:  PASS X consent
+psql:/private/tmp/h4-m5-finish/runs/run-8k4_fd8t/handle.sql:31: NOTICE:  PASS Threads consent (publish_enabled=false)
+psql:/private/tmp/h4-m5-finish/runs/run-8k4_fd8t/handle.sql:32: NOTICE:  PASS X enable
+psql:/private/tmp/h4-m5-finish/runs/run-8k4_fd8t/handle.sql:33: NOTICE:  PASS Threads enable
+psql:/private/tmp/h4-m5-finish/runs/run-8k4_fd8t/handle.sql:37: NOTICE:  PASS fixture keeps the common login
+psql:/private/tmp/h4-m5-finish/runs/run-8k4_fd8t/handle.sql:42: NOTICE:  PASS dual provider save
+psql:/private/tmp/h4-m5-finish/runs/run-8k4_fd8t/handle.sql:56: NOTICE:  PASS actual name x
+psql:/private/tmp/h4-m5-finish/runs/run-8k4_fd8t/handle.sql:56: NOTICE:  PASS actual name threads
+psql:/private/tmp/h4-m5-finish/runs/run-8k4_fd8t/handle.sql:57: NOTICE:  PASS two provider entries
+psql:/private/tmp/h4-m5-finish/runs/run-8k4_fd8t/handle.sql:66: NOTICE:  PASS pending hidden x
+psql:/private/tmp/h4-m5-finish/runs/run-8k4_fd8t/handle.sql:66: NOTICE:  PASS pending hidden threads
+psql:/private/tmp/h4-m5-finish/runs/run-8k4_fd8t/handle.sql:67: NOTICE:  PASS two pending entries
+psql:/private/tmp/h4-m5-finish/runs/run-8k4_fd8t/handle.sql:70: NOTICE:  PASS state unchanged x
+psql:/private/tmp/h4-m5-finish/runs/run-8k4_fd8t/handle.sql:70: NOTICE:  PASS state unchanged threads
+psql:/private/tmp/h4-m5-finish/runs/run-8k4_fd8t/handle.sql:72: NOTICE:  PASS stored placeholders unchanged
+psql:/private/tmp/h4-m5-finish/runs/run-8k4_fd8t/handle.sql:81: NOTICE:  PASS disconnected placeholder hidden x
+psql:/private/tmp/h4-m5-finish/runs/run-8k4_fd8t/handle.sql:81: NOTICE:  PASS disconnected placeholder hidden threads
+psql:/private/tmp/h4-m5-finish/runs/run-8k4_fd8t/handle.sql:82: NOTICE:  PASS two disconnected entries

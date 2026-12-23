@@ -227,7 +227,7 @@ DECLARE
   v_raw_generation text;
   v_generation text;
 BEGIN
-  SELECT s.id,nullif(s.handle,'') INTO v_account,v_handle
+  SELECT s.id,nullif(nullif(s.handle,''),'pending') INTO v_account,v_handle
     FROM public.social_accounts s WHERE s.brand_id=p_brand AND s.platform=p_provider;
   IF v_account IS NULL OR NOT postona_ai.social_account_ready_v2(p_brand,p_provider,v_account) THEN
     RETURN QUERY SELECT v_account,v_handle,false,NULL::text; RETURN;
