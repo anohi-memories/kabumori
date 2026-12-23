@@ -58,7 +58,7 @@ export const POST_ID_RE = /^[0-9]{1,30}$/u;
 export const CODE_RE = /^[A-Z][A-Z0-9_]{1,63}$/u;
 /** The server refuses a text longer than this (UTF-16 units) before anything else. */
 export const SERVER_TEXT_MAX_UNITS = 2000;
-const RETRYABLE = new Set(['POSTONA_RESV_SERVICE_BUSY', 'AUTH_REQUIRED', 'POSTONA_RESV_AUTH_REQUIRED']);
+const RETRYABLE = new Set(['POSTONA_RESV_SERVICE_BUSY', 'POSTONA_RESV_X_REFRESH_REQUIRED', 'AUTH_REQUIRED', 'POSTONA_RESV_AUTH_REQUIRED']);
 
 export function singlePostResultOf(status: number, body: unknown): SinglePostResult {
   const data = typeof body === 'object' && body !== null && !Array.isArray(body) ? (body as Record<string, unknown>) : {};
