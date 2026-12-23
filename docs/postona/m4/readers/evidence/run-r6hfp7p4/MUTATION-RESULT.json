@@ -1,0 +1,6 @@
+{
+  "mutant": "owner",
+  "expected": "FAIL other person overview hidden",
+  "detected": true,
+  "run_id": "run-r6hfp7p4"
+}

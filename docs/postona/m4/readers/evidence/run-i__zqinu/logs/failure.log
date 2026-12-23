@@ -1,0 +1,18 @@
+Traceback (most recent call last):
+  File "/Users/yuya/Developer/postona-m4b-db/tools/postona-pg17/run.py", line 273, in execute
+    self.execute_contract()
+  File "/private/tmp/h4-m4b-work/run-tests.py", line 98, in execute_contract
+    self.sqlfile('functional',(source/'fixture.sql').read_bytes()+(source/'functional.sql').read_bytes(),'postgres')
+  File "/private/tmp/h4-m4b-work/run-tests.py", line 49, in sqlfile
+    self.stage(name,lambda:self.psql(name,'-f',str(path),role=role))
+  File "/Users/yuya/Developer/postona-m4b-db/tools/postona-pg17/run.py", line 122, in stage
+    action()
+  File "/private/tmp/h4-m4b-work/run-tests.py", line 49, in <lambda>
+    self.stage(name,lambda:self.psql(name,'-f',str(path),role=role))
+  File "/Users/yuya/Developer/postona-m4b-db/tools/postona-pg17/run.py", line 153, in psql
+    self.command(name, [PG / 'psql', '-X', '-w', '-v', 'ON_ERROR_STOP=1', *self.connection(role), *args], stdout)
+  File "/Users/yuya/Developer/postona-m4b-db/tools/postona-pg17/run.py", line 146, in command
+    subprocess.run([str(x) for x in arguments], env=ENV, stdin=subprocess.DEVNULL,
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/subprocess.py", line 528, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/opt/homebrew/opt/postgresql@17/bin/psql', '-X', '-w', '-v', 'ON_ERROR_STOP=1', '-h', '/private/tmp/pgh-cpnp70wc', '-p', '5432', '-U', 'postgres', '-d', 'postgres', '-f', '/private/tmp/h4-m4b-work/runs/run-i__zqinu/functional.sql']' returned non-zero exit status 3.
