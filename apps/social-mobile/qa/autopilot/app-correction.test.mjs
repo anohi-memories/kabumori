@@ -507,9 +507,7 @@ test('initial live panel reads once and blocks edits until the reply', async () 
 });
 
 
-test('offline preview panel navigates and operates all four real screen components', async () => {
-  const fixture = new AutopilotFixture('normal');
-  const h = mountSession(fixture, fixture.snapshot(), 'home');
+function mountPanel(h, port, onConnection = () => {}) {
   const jsx = (type, props) => ({ type, props });
   const runtime = { jsx, jsxs: jsx, Fragment: 'Fragment' };
   const rn = { Text: 'Text', View: 'View', Pressable: 'Pressable', ScrollView: 'ScrollView', TextInput: 'TextInput', StyleSheet: { create: (value) => value }, Alert: { alert() { throw Error('unexpected alert'); } } };
@@ -533,13 +531,20 @@ test('offline preview panel navigates and operates all four real screen componen
     if (!node || typeof node !== 'object') return undefined;
     return predicate(node) ? node : find(node.props.children, predicate);
   }
-  function render() { return expand(AutopilotPanel({ port: fixture, onConnection() {} })); }
+  function render() { return expand(AutopilotPanel({ port, onConnection })); }
   function press(label, role) {
     const button = find(render(), (node) => node.type === 'Pressable' && (!role || node.props.accessibilityRole === role) && content(node) === label);
     assert.ok(button, `Missing ${label}`);
     assert.notEqual(button.props.disabled, true);
     button.props.onPress();
   }
+  return { render, content, press };
+}
+
+test('offline preview panel navigates and operates all four real screen components', async () => {
+  const fixture = new AutopilotFixture('normal');
+  const h = mountSession(fixture, fixture.snapshot(), 'home');
+  const { render, content, press } = mountPanel(h, fixture);
   assert.match(content(render()), /AI自動運用/);
   await new Promise(setImmediate);
   press('設定・同意', 'tab');
@@ -648,5 +653,84 @@ test('foreground during pending write or history read adds zero overview reads',
   resolvePosts({ posts: [], truncated: false }); await new Promise(setImmediate);
   h.foreground(); await new Promise(setImmediate);
   assert.equal(count, 2);
+  h.unmount();
+});
+
+
+test('overview accepts absent and malformed reconnectSoon without disturbing other fields', () => {
+  const snapshot = new AutopilotFixture('reconnect-soon').snapshot();
+  for (const value of [undefined, null, 'true', 1, {}, [], false, true]) {
+    const raw = clone(snapshot);
+    raw.providers[0].reconnectSoon = true;
+    if (value === undefined) delete raw.providers[1].reconnectSoon;
+    else raw.providers[1].reconnectSoon = value;
+    const decoded = wire.decodeOverview(raw);
+    const expected = clone(snapshot);
+    expected.providers[1].reconnectSoon = value === true;
+    assert.deepEqual(decoded, expected);
+    assert.equal(decoded.providers[0].reconnectSoon, false);
+    assert.deepEqual(wire.decodeOverview(decoded), decoded);
+  }
+});
+
+test('Threads notice on home and selected settings follows confirmed reads and existing connection callback', async () => {
+  const fixture = new AutopilotFixture('reconnect-soon');
+  const baseline = fixture.snapshot();
+  let next = clone(baseline), fail = false, count = 0;
+  const connection = [];
+  const port = { readOverview: async () => {
+    count++;
+    if (fail) throw Error('fixture read unavailable');
+    return wire.decodeOverview(clone(next));
+  } };
+  const h = mountSession(port, baseline, 'home');
+  const { content, render, press } = mountPanel(h, port, (provider) => connection.push(provider));
+  const message = /もうすぐ接続が切れます。再接続してください/;
+  assert.match(content(render()), message);
+  await new Promise(setImmediate);
+  press('接続を確認');
+  assert.deepEqual(connection, ['threads']);
+  press('設定・同意', 'tab');
+  assert.doesNotMatch(content(render()), message, 'X settings never shows Threads notice');
+  press('Threads');
+  assert.match(content(render()), message);
+  press('接続を確認');
+  assert.deepEqual(connection, ['threads', 'threads']);
+  const draft = { ...initialSettings, theme: '入力中のテーマ', perDay: 4 };
+  h.render().updateDraft(draft); h.render().consent();
+  assert.equal(h.render().agreed, true);
+  h.advance(90_000);
+  assert.match(content(render()), message, 'elapsed time alone never hides notice');
+  assert.equal(count, 1, 'no new polling');
+  next.providers[0].reconnectSoon = true; // X must be ignored even if supplied by the server.
+  next.providers[1].reconnectSoon = false;
+  h.foreground(); await new Promise(setImmediate);
+  assert.doesNotMatch(content(render()), message);
+  assert.deepEqual(clone(h.render().draft), draft);
+  assert.equal(h.render().agreed, true);
+  h.render().chooseProvider('x');
+  assert.doesNotMatch(content(render()), message);
+  h.render().chooseProvider('threads');
+  h.render().updateDraft(draft); h.render().consent(); h.render();
+  next.providers[1].reconnectSoon = true;
+  h.advance(30_001); h.foreground(); await new Promise(setImmediate);
+  assert.match(content(render()), message);
+  assert.equal(h.render().agreed, true);
+  fail = true;
+  h.advance(30_001); h.foreground(); await new Promise(setImmediate);
+  assert.equal(h.render().overview, null);
+  assert.doesNotMatch(content(render()), message, 'cannot assert connection warning with unavailable overview');
+  assert.match(content(render()), /確認できませんでした/);
+  assert.deepEqual(clone(h.render().draft), draft);
+  assert.equal(h.render().agreed, true);
+  fail = false; next.providers[1].reconnectSoon = false;
+  h.advance(30_001); h.foreground(); await new Promise(setImmediate);
+  assert.doesNotMatch(content(render()), message);
+  assert.equal(h.render().agreed, true);
+  assert.deepEqual(clone(h.render().draft), draft);
+  press('ホーム', 'tab');
+  assert.doesNotMatch(content(render()), message);
+  assert.deepEqual(connection, ['threads', 'threads']);
+  assert.equal(count, 5);
   h.unmount();
 });

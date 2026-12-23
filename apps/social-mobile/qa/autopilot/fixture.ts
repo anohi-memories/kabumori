@@ -7,8 +7,8 @@ export const QA_TERMS = Object.freeze({
   text:'確認用の見本データ。自動投稿では投稿前の確認はありません。設定したSNSの投稿は一時停止またはオフで止められます。',
 });
 
-export type Scenario = 'normal' | 'paused' | 'reconnect' | 'unknown' | 'enable-fails' | 'read-fails';
-export const scenarios: readonly Scenario[] = ['normal', 'paused', 'reconnect', 'unknown', 'enable-fails', 'read-fails'];
+export type Scenario = 'normal' | 'paused' | 'reconnect' | 'reconnect-soon' | 'unknown' | 'enable-fails' | 'read-fails';
+export const scenarios: readonly Scenario[] = ['normal', 'paused', 'reconnect', 'reconnect-soon', 'unknown', 'enable-fails', 'read-fails'];
 export const windows = [
   { start: '09:00', end: '21:00', slots: [['09:00'], ['09:00', '21:00'], ['09:00', '15:00', '21:00'], ['09:00', '13:00', '17:00', '21:00'], ['09:00', '12:00', '15:00', '18:00', '21:00']] },
   { start: '10:00', end: '18:00', slots: [['10:00'], ['10:00', '18:00'], ['10:00', '14:00', '18:00'], ['10:00', '12:40', '15:20', '18:00'], ['10:00', '12:00', '14:00', '16:00', '18:00']] },
@@ -83,6 +83,7 @@ export class AutopilotFixture implements AutopilotPort {
     else state = 'running';
     return {
       provider, accountHandle: row.handle, state, stopped:row.paused,
+      reconnectSoon: provider === 'threads' && this.scenario === 'reconnect-soon',
       settings: row.settings ? { ...row.settings } : null,
       settingsVersion: row.version, slotTimes: row.settings ? sampleSlotTimes(row.settings) : [],
     };
