@@ -1,4 +1,4 @@
--- POSTONA M2g v2.7 candidate rollback. Disposable PG17 only.
+-- POSTONA M2g v2.8 candidate rollback. Disposable PG17 only.
 BEGIN;
 SET LOCAL search_path = '';
 SET LOCAL lock_timeout = '3s';
@@ -24,6 +24,7 @@ DROP FUNCTION postona_ai.x_refresh_sweep_v2(),postona_ai.x_refresh_request_v2(te
   postona_ai.x_refresh_op_v2(uuid),postona_ai.x_refresh_commit_v2(uuid,uuid,text,text,int),
   postona_ai.x_refresh_release_v2(uuid,uuid,text,text),postona_ai.x_refresh_begin_v2(text,uuid),
   postona_ai.x_refresh_candidates_v2(int),postona_ai.x_refresh_reason_v2(text),postona_ai.x_refresh_due_reservation_v2(text);
+DROP FUNCTION postona_ai.x_refresh_connection_replaced_v2(uuid);
 CREATE OR REPLACE FUNCTION postona_ai.x_access_gate_v2(p_social_account_id text) RETURNS text
 LANGUAGE sql VOLATILE SECURITY DEFINER SET search_path = '' SET lock_timeout = '3s' AS $$
   SELECT 'ready'::text;

@@ -1,4 +1,4 @@
--- POSTONA M2g v2.7 candidate. Disposable PG17 only.
+-- POSTONA M2g v2.8 candidate. Disposable PG17 only.
 BEGIN;
 SET LOCAL search_path = '';
 SET LOCAL lock_timeout = '3s';
@@ -208,12 +208,26 @@ EXCEPTION
 END;
 $$;
 
+-- A replaced connection has no relationship to the result of this operation.
+-- Call only after locking the account, refresh state and operation rows.
+CREATE FUNCTION postona_ai.x_refresh_connection_replaced_v2(p_op_id uuid) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
+  SELECT s.verified_at IS DISTINCT FROM o.verified_at
+    OR c.connection_epoch IS DISTINCT FROM o.connection_epoch
+  FROM postona_ai.x_refresh_ops_v2 o
+  LEFT JOIN public.social_accounts s ON s.id=o.social_account_id
+  LEFT JOIN postona_g4_x_oauth.connections c ON c.social_account_id=o.social_account_id
+  WHERE o.id=p_op_id;
+$$;
+REVOKE ALL ON FUNCTION postona_ai.x_refresh_connection_replaced_v2(uuid) FROM PUBLIC,anon,authenticated,service_role;
+
 CREATE FUNCTION postona_ai.x_refresh_commit_v2(p_op_id uuid,p_lease_token uuid,p_access_token text,p_refresh_token text,p_expires_in int)
 RETURNS text LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = '' SET lock_timeout = '3s' AS $$
 DECLARE v_op postona_ai.x_refresh_ops_v2;
         v_account public.social_accounts;
         v_state public.x_account_refresh_state_v2;
         v_valid boolean;
+        v_replaced boolean;
 BEGIN
   IF p_op_id IS NULL OR p_lease_token IS NULL OR p_access_token IS NULL OR p_access_token !~ '^[!-~]+$'
      OR length(p_access_token) NOT BETWEEN 16 AND 4096
@@ -241,8 +255,12 @@ BEGIN
       (z.vault_access_token_secret_id IN (v_state.leased_access_secret_id,v_state.leased_refresh_secret_id)
        OR z.vault_refresh_token_secret_id IN (v_state.leased_access_secret_id,v_state.leased_refresh_secret_id)));
   IF v_valid IS NOT TRUE THEN
-    UPDATE public.x_account_refresh_state_v2 r SET status='uncertain',lease_token=NULL,lease_kind=NULL,
-      lease_operation_id=NULL,leased_at=NULL,last_error_code='X_REFRESH_ACCOUNT_CHANGED' WHERE r.social_account_id=v_op.social_account_id;
+    v_replaced:=postona_ai.x_refresh_connection_replaced_v2(p_op_id);
+    UPDATE public.x_account_refresh_state_v2 r
+    SET status=CASE WHEN v_replaced THEN 'idle' ELSE 'uncertain' END,
+      lease_token=NULL,lease_kind=NULL,lease_operation_id=NULL,leased_at=NULL,
+      last_error_code=CASE WHEN v_replaced THEN NULL ELSE 'X_REFRESH_ACCOUNT_CHANGED' END
+    WHERE r.social_account_id=v_op.social_account_id;
     UPDATE postona_ai.x_refresh_ops_v2 o SET outcome='uncertain',outcome_code='X_REFRESH_ACCOUNT_CHANGED',
       finished_at=clock_timestamp() WHERE o.id=p_op_id;
     RETURN 'account_changed';
@@ -265,6 +283,7 @@ CREATE FUNCTION postona_ai.x_refresh_release_v2(p_op_id uuid,p_lease_token uuid,
 RETURNS text LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = '' SET lock_timeout = '3s' AS $$
 DECLARE v_op postona_ai.x_refresh_ops_v2;
         v_state public.x_account_refresh_state_v2;
+        v_replaced boolean;
 BEGIN
   IF p_outcome IS NULL OR p_outcome NOT IN ('not_rotated','reauth_required','uncertain')
      OR p_code IS NULL OR p_code !~ '^[A-Z][A-Z0-9_]{1,99}$' THEN RETURN 'INVALID_ARGUMENT'; END IF;
@@ -277,10 +296,14 @@ BEGIN
   IF v_op.outcome IS DISTINCT FROM 'started' OR v_state.status IS DISTINCT FROM 'refreshing'
      OR v_state.lease_kind IS DISTINCT FROM 'postona' OR v_state.lease_operation_id IS DISTINCT FROM p_op_id
      OR v_state.lease_token IS DISTINCT FROM p_lease_token THEN RETURN 'lease_lost'; END IF;
-  UPDATE public.x_account_refresh_state_v2 r SET status=CASE p_outcome WHEN 'not_rotated' THEN 'idle' ELSE p_outcome END,
-    lease_token=NULL,lease_kind=NULL,lease_operation_id=NULL,leased_at=NULL,last_error_code=p_code
-    WHERE r.social_account_id=v_op.social_account_id;
-  IF p_outcome='not_rotated' AND (p_code='X_REFRESH_RATE_LIMITED' OR left(p_code,17)='X_REFRESH_CLIENT_') THEN
+  v_replaced:=postona_ai.x_refresh_connection_replaced_v2(p_op_id);
+  UPDATE public.x_account_refresh_state_v2 r
+  SET status=CASE WHEN v_replaced OR p_outcome='not_rotated' THEN 'idle' ELSE p_outcome END,
+    lease_token=NULL,lease_kind=NULL,lease_operation_id=NULL,leased_at=NULL,
+    last_error_code=CASE WHEN v_replaced THEN NULL ELSE p_code END
+  WHERE r.social_account_id=v_op.social_account_id;
+  IF NOT v_replaced AND p_outcome='not_rotated'
+     AND (p_code='X_REFRESH_RATE_LIMITED' OR left(p_code,17)='X_REFRESH_CLIENT_') THEN
     UPDATE public.social_accounts s SET last_connection_error_code=NULL
       WHERE s.id=v_op.social_account_id AND s.last_connection_error_code=p_code;
   END IF;
