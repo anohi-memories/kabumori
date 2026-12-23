@@ -1,0 +1,593 @@
+BEGIN
+CREATE FUNCTION
+GRANT
+SET
+ fixture_login
+---------------
+
+(1 row)
+
+INSERT 0 1
+                                                                      set_config                                                                       |              set_config              |  set_config   |              set_config              | set_config
+-------------------------------------------------------------------------------------------------------------------------------------------------------+--------------------------------------+---------------+--------------------------------------+------------
+ {"sub": "00000000-0000-4000-8000-000000000081", "role": "authenticated", "session_id": "00000000-0000-4000-8000-000000000082", "is_anonymous": false} | 00000000-0000-4000-8000-000000000081 | authenticated | 00000000-0000-4000-8000-000000000082 | false
+(1 row)
+
+                                start_x_autopost_service
+-----------------------------------------------------------------------------------------
+ {"status": "active", "service": "x_autopost", "started": true, "shared_account": false}
+(1 row)
+
+ social_mobile_ensure_personal_workspace
+-----------------------------------------
+ u_bf5cd1f9f0b56e149a7c48ee
+(1 row)
+
+INSERT 0 3
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:23: NOTICE:  PASS precheck
+ eq
+----
+
+(1 row)
+
+INSERT 0 1
+INSERT 0 1
+RESET
+SET
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:29: NOTICE:  PASS X consent
+ eq
+----
+
+(1 row)
+
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:30: NOTICE:  PASS X enable
+ eq
+----
+
+(1 row)
+
+RESET
+INSERT 0 1
+SET
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:34: NOTICE:  PASS save planned
+ eq
+----
+
+(1 row)
+
+RESET
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:40: NOTICE:  PASS only the runner may begin
+ eq
+----
+
+(1 row)
+
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:41: NOTICE:  PASS world owner still cannot read STOP rows
+ eq
+----
+
+(1 row)
+
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:42: NOTICE:  PASS STOP answer: world owner only
+ eq
+----
+
+(1 row)
+
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:46: NOTICE:  PASS new tables have no product runtime non-owner grants
+ eq
+----
+
+(1 row)
+
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:49: NOTICE:  PASS new tables have only owner ACLs
+ eq
+----
+
+(1 row)
+
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:51: NOTICE:  PASS new tables use RLS
+ eq
+----
+
+(1 row)
+
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:53: NOTICE:  PASS runner role flags
+ eq
+----
+
+(1 row)
+
+SAVEPOINT
+UPDATE 1
+SET
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:57: NOTICE:  PASS stopped: no candidate
+ eq
+----
+
+(1 row)
+
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:58: NOTICE:  PASS stopped: begin refused
+ eq
+----
+
+(1 row)
+
+ROLLBACK
+RELEASE
+SAVEPOINT
+UPDATE 1
+SET
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:60: NOTICE:  PASS Threads stop does not stop X
+ eq
+----
+
+(1 row)
+
+ROLLBACK
+RELEASE
+SAVEPOINT
+DELETE 1
+SET
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:62: NOTICE:  PASS missing STOP row: closed
+ eq
+----
+
+(1 row)
+
+ROLLBACK
+RELEASE
+SAVEPOINT
+SET
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:64: NOTICE:  PASS start claims
+ eq
+----
+
+(1 row)
+
+RESET
+INSERT 0 1
+SET
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:66: NOTICE:  PASS send in flight
+ eq
+----
+
+(1 row)
+
+ROLLBACK
+RELEASE
+SAVEPOINT
+SET
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:70: NOTICE:  PASS begin a1
+ eq
+----
+
+(1 row)
+
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:71: NOTICE:  PASS release 429
+ eq
+----
+
+(1 row)
+
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:72: NOTICE:  PASS backoff after 429
+ eq
+----
+
+(1 row)
+
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:73: NOTICE:  PASS op reuse
+ eq
+----
+
+(1 row)
+
+RESET
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:74: NOTICE:  PASS 429 leaves G4 verdict open
+ eq
+----
+
+(1 row)
+
+ROLLBACK
+RELEASE
+SAVEPOINT
+SET
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:79: NOTICE:  PASS client rejection settled
+ eq
+----
+
+(1 row)
+
+RESET
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:80: NOTICE:  PASS client rejection leaves account usable
+ eq
+----
+
+(1 row)
+
+ROLLBACK
+RELEASE
+SAVEPOINT
+SET
+RESET
+UPDATE 1
+SET
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:85: NOTICE:  PASS epoch moved: not stored
+ eq
+----
+
+(1 row)
+
+ROLLBACK
+RELEASE
+SAVEPOINT
+UPDATE 1
+                                                                      set_config                                                                       |              set_config              |  set_config   |              set_config              | set_config
+-------------------------------------------------------------------------------------------------------------------------------------------------------+--------------------------------------+---------------+--------------------------------------+------------
+ {"sub": "00000000-0000-4000-8000-000000000081", "role": "authenticated", "session_id": "00000000-0000-4000-8000-000000000082", "is_anonymous": false} | 00000000-0000-4000-8000-000000000081 | authenticated | 00000000-0000-4000-8000-000000000082 | false
+(1 row)
+
+SET
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:89: NOTICE:  PASS person request
+ eq
+----
+
+(1 row)
+
+RESET
+UPDATE 1
+SET
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:91: NOTICE:  PASS begin from request
+ eq
+----
+
+(1 row)
+
+RESET
+SET
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:92: NOTICE:  PASS request while refreshing
+ eq
+----
+
+(1 row)
+
+ROLLBACK
+RELEASE
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:118: NOTICE:  PASS STOP null user
+ eq
+----
+
+(1 row)
+
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:119: NOTICE:  PASS STOP unknown provider
+ eq
+----
+
+(1 row)
+
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:120: NOTICE:  PASS gate ready
+ eq
+----
+
+(1 row)
+
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:122: NOTICE:  PASS same connection expiry
+ eq
+----
+
+(1 row)
+
+SAVEPOINT
+UPDATE 1
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:125: NOTICE:  PASS reconnect ignores stale expiry
+ eq
+----
+
+(1 row)
+
+UPDATE 1
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:127: NOTICE:  PASS missing refreshed expiry fallback
+ eq
+----
+
+(1 row)
+
+UPDATE 1
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:129: NOTICE:  PASS unknown verification expiry NULL
+ eq
+----
+
+(1 row)
+
+ROLLBACK
+RELEASE
+SET
+RESET
+UPDATE 1
+UPDATE 1
+SAVEPOINT
+SET
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:144: NOTICE:  PASS ready save
+ eq
+----
+
+(1 row)
+
+RESET
+SET
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:146: NOTICE:  PASS ready AI start
+ eq
+----
+
+(1 row)
+
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:147: NOTICE:  PASS ready claim due
+ eq
+----
+
+(1 row)
+
+RESET
+SET
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:149: NOTICE:  PASS single post result
+ expect_single
+---------------
+
+(1 row)
+
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:150: NOTICE:  PASS single post result
+ expect_single
+---------------
+
+(1 row)
+
+RESET
+ROLLBACK
+RELEASE
+SAVEPOINT
+UPDATE 1
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:155: NOTICE:  PASS gate boundary 180s
+ eq
+----
+
+(1 row)
+
+SET
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:157: NOTICE:  PASS refresh save proceeds
+ eq
+----
+
+(1 row)
+
+RESET
+SET
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:160: NOTICE:  PASS refresh AI start refuses
+ eq
+----
+
+(1 row)
+
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:161: NOTICE:  PASS refresh claim skips
+ eq
+----
+
+(1 row)
+
+RESET
+SET
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:163: NOTICE:  PASS single post refusal POSTONA_RESV_X_REFRESH_REQUIRED
+ expect_single
+---------------
+
+(1 row)
+
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:164: NOTICE:  PASS single post refusal POSTONA_RESV_X_REFRESH_REQUIRED
+ expect_single
+---------------
+
+(1 row)
+
+RESET
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:166: NOTICE:  PASS refresh refusals have zero side effects
+ eq
+----
+
+(1 row)
+
+ROLLBACK
+RELEASE
+SAVEPOINT
+SET
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:171: NOTICE:  PASS begin for busy gates
+ eq
+----
+
+(1 row)
+
+RESET
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:173: NOTICE:  PASS gate busy
+ eq
+----
+
+(1 row)
+
+SET
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:176: NOTICE:  PASS busy save refuses
+ eq
+----
+
+(1 row)
+
+RESET
+SET
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:178: NOTICE:  PASS busy AI start refuses
+ eq
+----
+
+(1 row)
+
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:179: NOTICE:  PASS busy claim skips
+ eq
+----
+
+(1 row)
+
+RESET
+SET
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:181: NOTICE:  PASS single post refusal POSTONA_RESV_SERVICE_BUSY
+ expect_single
+---------------
+
+(1 row)
+
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:182: NOTICE:  PASS single post refusal POSTONA_RESV_SERVICE_BUSY
+ expect_single
+---------------
+
+(1 row)
+
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:183: NOTICE:  PASS refresh request busy
+ eq
+----
+
+(1 row)
+
+RESET
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:185: NOTICE:  PASS busy refusals have zero side effects
+ eq
+----
+
+(1 row)
+
+ROLLBACK
+RELEASE
+SAVEPOINT
+UPDATE 1
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:190: NOTICE:  PASS gate blocked
+ eq
+----
+
+(1 row)
+
+SET
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:192: NOTICE:  PASS blocked save existing skip behavior
+ eq
+----
+
+(1 row)
+
+RESET
+SET
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:194: NOTICE:  PASS blocked starts existing credential path
+ eq
+----
+
+(1 row)
+
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:195: NOTICE:  PASS blocked credential refuses
+ eq
+----
+
+(1 row)
+
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:196: NOTICE:  PASS blocked claim existing refusal
+ eq
+----
+
+(1 row)
+
+RESET
+SET
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:198: NOTICE:  PASS single post refusal POSTONA_RESV_X_ACCOUNT_NOT_VERIFIED
+ expect_single
+---------------
+
+(1 row)
+
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:199: NOTICE:  PASS single post refusal POSTONA_RESV_X_ACCOUNT_NOT_VERIFIED
+ expect_single
+---------------
+
+(1 row)
+
+RESET
+ROLLBACK
+RELEASE
+SAVEPOINT
+SET
+RESET
+UPDATE 1
+SET
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:208: NOTICE:  PASS worker disappearance sweep
+ eq
+----
+
+(1 row)
+
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:209: NOTICE:  PASS sweep op marked uncertain
+ eq
+----
+
+(1 row)
+
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:210: NOTICE:  PASS late swept response not stored
+ eq
+----
+
+(1 row)
+
+RESET
+ROLLBACK
+RELEASE
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+SAVEPOINT
+SET
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:264: NOTICE:  PASS reconnect_commit: old refresh began
+ eq
+----
+
+(1 row)
+
+RESET
+SET
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:267: NOTICE:  PASS reconnect_commit: same account at reconnect
+ reconnect_fixture
+-------------------
+
+(1 row)
+
+RESET
+SET
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:270: NOTICE:  PASS reconnect_commit: old operation return
+ eq
+----
+
+(1 row)
+
+RESET
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:272: NOTICE:  PASS reconnect_commit: original operation outcome and lineage retained
+ assert_old_operation
+----------------------
+
+(1 row)
+
+psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:273: ERROR:  FAIL reconnect_commit: healthy new connection and unchanged generation
+CONTEXT:  PL/pgSQL function pg_temp_87.eq(text,text,text) line 1 at RAISE
+SQL statement "SELECT pg_temp.eq((SELECT (r.status='idle' AND r.last_error_code IS NULL AND r.generation=7
+      AND r.lease_token IS NULL AND r.lease_operation_id IS NULL AND r.lease_kind IS NULL AND r.leased_at IS NULL
+      AND s.connection_status='identity_verified' AND s.platform_user_id='81001'
+      AND s.last_connection_error_code IS NULL AND s.publish_enabled=false AND c.connection_epoch=3)::text
+    FROM public.x_account_refresh_state_v2 r JOIN public.social_accounts s ON s.id=r.social_account_id
+    JOIN postona_g4_x_oauth.connections c ON c.social_account_id=s.id WHERE s.id=p_account),
+    'true',p_label||': healthy new connection and unchanged generation')"
+PL/pgSQL function pg_temp_87.assert_reconnect_health(text,text) line 3 at PERFORM
