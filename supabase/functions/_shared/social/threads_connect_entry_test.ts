@@ -34,19 +34,26 @@ test("in source the static gate is closed and the Edge entry IS H5's disabled ha
   assert.equal(await response.text(), '{"error":"THREADS_CONNECT_DISABLED"}');
 });
 
-test("closed gates: no environment is read and nothing is loaded or constructed", () => {
+test("closed gates: no environment is read and nothing is loaded or constructed", async () => {
   for (const gates of [undefined, { wired: false }]) {
     const e = env({ [THREADS_CONNECT_ENABLE_ENV]: "true" });
-    const entry = createThreadsConnectEntry({ read: e.read, gates, loadComposition: neverLoad });
+    let loads = 0;
+    const entry = createThreadsConnectEntry({ read: e.read, gates, loadComposition: () => { loads++; return neverLoad(); } });
     assert.equal(entry, disabledHandler, JSON.stringify(gates));
     assert.deepEqual(e.reads, [], "the environment is not even read");
+    const response = await entry(post());
+    assert.equal(response.status, 503);
+    assert.equal(await response.text(), '{"error":"THREADS_CONNECT_DISABLED"}');
+    assert.equal(loads, 0, "the composition is never loaded");
   }
 });
 
 test("open gates but the runtime switch is not exactly \"true\": still the disabled answer, nothing loaded", async () => {
   for (const value of [undefined, "", "TRUE", "1", "yes", "true "]) {
     const e = env(value === undefined ? {} : { [THREADS_CONNECT_ENABLE_ENV]: value });
-    const response = await createThreadsConnectEntry({ read: e.read, gates: OPEN, loadComposition: neverLoad })(post());
+    let loads = 0;
+    const response = await createThreadsConnectEntry({ read: e.read, gates: OPEN, loadComposition: () => { loads++; return neverLoad(); } })(post());
+    assert.equal(loads, 0, "the composition is never loaded");
     assert.equal(response.status, 503, String(value));
     assert.equal(await response.text(), '{"error":"THREADS_CONNECT_DISABLED"}');
     assert.deepEqual(e.reads, [THREADS_CONNECT_ENABLE_ENV]);
@@ -56,7 +63,9 @@ test("open gates but the runtime switch is not exactly \"true\": still the disab
 test("a canonical name and its alias that disagree are refused before anything is loaded; no value is echoed", async () => {
   for (const [name, alias] of Object.entries(THREADS_ENV_ALIASES)) {
     const e = env({ [THREADS_CONNECT_ENABLE_ENV]: "true", [CANONICAL_PREFIX + name]: `${SECRET}-a`, [alias]: `${SECRET}-b` });
-    const response = await createThreadsConnectEntry({ read: e.read, gates: OPEN, loadComposition: neverLoad })(post());
+    let loads = 0;
+    const response = await createThreadsConnectEntry({ read: e.read, gates: OPEN, loadComposition: () => { loads++; return neverLoad(); } })(post());
+    assert.equal(loads, 0, "the composition is never loaded");
     assert.equal(response.status, 503, name);
     const text = await response.text();
     assert.equal(text, '{"ok":false,"error":"THREADS_CONNECT_RUNTIME_UNAVAILABLE"}');
@@ -124,6 +133,12 @@ test("the Edge index stays free of the real composition (H5 isolation invariant)
   assert.doesNotMatch(entry, /server_factory|nondeployable|Deno\.env|createSourceServer/);
   assert.match(entry, /from "\.\.\/_shared\/social\/threads_connect_entry\.ts"/);
   const adapter = await Deno.readTextFile(new URL("./threads_connect_entry.ts", import.meta.url));
-  assert.doesNotMatch(adapter, /^import[^\n]*nondeployable/m, "the composition is never statically imported");
+  assert.doesNotMatch(adapter, /^import[^\n]*(?:nondeployable|composition|server_factory)/m, "the composition is never statically imported");
+  assert.deepEqual([...adapter.matchAll(/^import .+ from "(.+)";$/gm)].map(match => match[1]), [
+    "../postona_threads_connect/disabled_entry.ts", "./threads_connect_edge.ts",
+  ]);
+  assert.deepEqual([...adapter.matchAll(/\bimport\("([^"]+)"\)/g)].map(match => match[1]), [
+    "../postona_threads_connect/composition.ts",
+  ]);
   assert.doesNotMatch(adapter, /console\.(log|warn|error)/);
 });
