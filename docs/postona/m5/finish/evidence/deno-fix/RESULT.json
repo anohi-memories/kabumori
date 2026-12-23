@@ -1,0 +1,12 @@
+{
+  "state": "PASS",
+  "passed": 77,
+  "failed": 0,
+  "permissions": "cached-only; no env or network",
+  "source_sha256": {
+    "supabase/candidates/postona_ai_v2/12_m4b_readers.sql": "ffe36abee878ce6bdf5e9bb6d5a3d9aeb54470036ace9c80b6950c0aa33cd12c",
+    "supabase/functions/_shared/postona_autopilot/generator.ts": "d66350669c8a258a1d4fcef1ad7512d83e526927e6f7ce93371a443420381c14",
+    "supabase/functions/_shared/postona_autopilot/generator_test.ts": "91ca9771717aba32b26ac6ac6aa5c266506af5e8bd8d36e09a37e5ef186d5e8f"
+  },
+  "log_sha256": "ccd653ea03077836924d30f0d901f4168663fcd0e5f950792169dcb8b0cd6ebc"
+}
