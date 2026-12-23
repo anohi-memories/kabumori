@@ -8,6 +8,7 @@ import { handler as generateEntry } from "../../postona-autopilot-generate/index
 import { handler as sendEntry } from "../../postona-autopilot-send/index.ts";
 import { handler as refreshEntry } from "../../postona-autopilot-x-refresh/index.ts";
 import type { DbSession } from "./contracts.ts";
+import { mockXSender, mockThreadsSender } from "./fakes.ts";
 const secret="synthetic-worker-secret-32-characters-only";
 const request=(given?:string,method="POST")=>new Request("https://local.invalid",{
   method,headers:given===undefined?{}:{[WORKER_SECRET_HEADER]:given},
@@ -56,7 +57,7 @@ function db():DbSession {
 Deno.test("double gate holds for both send and refresh factories",async()=>{
   let live=0,sim=0,dbCalls=0;
   for(const gate of [{enabled:false,realSendEnabled:false},{enabled:false,realSendEnabled:true},{enabled:true,realSendEnabled:false}]) {
-    const send=createSendHandler(env,{db:()=>{dbCalls++;return db();},realTransport:()=>{live++;return notCalled;}},gate);
+    const send=createSendHandler(env,{db:()=>{dbCalls++;return db();},simulated:()=>({x:mockXSender(),threads:mockThreadsSender()}),realTransport:()=>{live++;return notCalled;}},gate);
     const refresh=createRefreshHandler(env,{
       simulated:()=>{sim++;return {connect:notCalled,resolveClient:()=>null,fetchImpl:notCalled};},
       real:()=>{live++;return notCalled();},
@@ -77,4 +78,38 @@ Deno.test("generator dependency injection and counts-only reply",async()=>{
   assert.deepEqual(await (await extra(request(secret))).json(),{processed:2,errors:0});
   const rejected=createWorkerHandler(env,()=>()=>Promise.reject(new Error(secret)),{enabled:true,realSendEnabled:false});
   assert.deepEqual(await (await rejected(request(secret))).json(),{processed:0,errors:1});
+});
+
+Deno.test("enabled entries refuse missing adapters before DB construction for either gate", async () => {
+  for (const realSendEnabled of [false, true]) {
+    const gate = { enabled: true, realSendEnabled };
+    let dbCalls = 0;
+    const dbFactory = () => { dbCalls++; return db(); };
+    const handlers = [
+      createGenerateHandler(env, { db: dbFactory }, gate),
+      createSendHandler(env, { db: dbFactory }, gate),
+      createRefreshHandler(env, {}, gate),
+    ];
+    for (const handler of handlers) {
+      const response = await handler(request(secret));
+      assert.equal(response.status, 503);
+      assert.deepEqual(await response.json(), { processed: 0, errors: 1 });
+    }
+    assert.equal(dbCalls, 0);
+  }
+});
+
+Deno.test("product sources do not import fakes; only explicitly invoked local tests may", async () => {
+  const dirs = [
+    new URL("./", import.meta.url),
+    ...["generate", "send", "x-refresh"].map(name => new URL(`../../postona-autopilot-${name}/`, import.meta.url)),
+  ];
+  for (const dir of dirs) {
+    for await (const entry of Deno.readDir(dir)) {
+      if (!entry.isFile || !entry.name.endsWith(".ts") || entry.name.endsWith("_test.ts") ||
+          ["fakes.ts", "integration.ts"].includes(entry.name)) continue;
+      const source = await Deno.readTextFile(new URL(entry.name, dir));
+      assert.doesNotMatch(source, /["'][^"'\n]*fakes\.ts["']/u, entry.name);
+    }
+  }
 });

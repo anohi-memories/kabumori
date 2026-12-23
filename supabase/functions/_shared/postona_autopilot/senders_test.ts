@@ -121,7 +121,11 @@ const threadCases: {name:string;steps:Step[];allowed:boolean;pubs:number;state:O
   {name:"public refusal",steps:[create(),status("FINISHED"),publish(result({error:{message:responseSecret}},403))],allowed:true,pubs:1,state:"uncertain",checks:1},
   {name:"wrong readback id",steps:[create(),status("FINISHED"),publish(),read("99998")],allowed:true,pubs:1,state:"uncertain",checks:1},
   {name:"wrong readback owner",steps:[create(),status("FINISHED"),publish(),read(media,"7654321")],allowed:true,pubs:1,state:"uncertain",checks:1},
-  {name:"unreadable readback",steps:[create(),status("FINISHED"),publish(),{...read(),result:broken}],allowed:true,pubs:1,state:"uncertain",checks:1},
+  {name:"readback disconnect",steps:[create(),status("FINISHED"),publish(),{...read(),result:broken}],allowed:true,pubs:1,state:"published",checks:1},
+  {name:"readback 503",steps:[create(),status("FINISHED"),publish(),{...read(),result:result({error:{message:responseSecret}},503)}],allowed:true,pubs:1,state:"published",checks:1},
+  {name:"readback malformed",steps:[create(),status("FINISHED"),publish(),{...read(),result:()=>new Response(responseSecret)}],allowed:true,pubs:1,state:"published",checks:1},
+  {name:"readback missing id",steps:[create(),status("FINISHED"),publish(),{...read(),result:result({owner:{id:user}})}],allowed:true,pubs:1,state:"published",checks:1},
+  {name:"publish response malformed",steps:[create(),status("FINISHED"),publish(()=>new Response(responseSecret))],allowed:true,pubs:1,state:"uncertain",checks:1},
 ];
 for(const t of threadCases) {
   Deno.test("Threads: "+t.name,async()=>{
@@ -181,4 +185,24 @@ Deno.test("abort before scheduled transport invocation never starts the transpor
   controller.abort();
   await assert.rejects(pending,/SEND_ABORTED/);
   assert.equal(calls,0);
+});
+
+Deno.test("Threads deadline after valid publication preserves the id without retry", async () => {
+  const controller = new AbortController();
+  let posts = 0, reads = 0;
+  const sender = createThreadsSender((url, init) => {
+    assert.ok(init?.signal);
+    if (init.method === "POST") {
+      posts++;
+      assert.match(url, /threads_publish$/);
+      return Promise.resolve(Response.json({ id: media }));
+    }
+    reads++;
+    setTimeout(() => controller.abort(), 5);
+    return new Promise(() => {});
+  });
+  const outcome = await sender.publish({ containerId: container, accessToken: token, threadsUserId: user }, controller.signal);
+  assert.deepEqual(outcome, { state: "published", providerPostId: media, code: null });
+  assert.deepEqual([posts, reads], [1, 1]);
+  redacted(outcome);
 });

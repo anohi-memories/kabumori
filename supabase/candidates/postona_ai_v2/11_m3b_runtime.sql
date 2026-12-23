@@ -394,7 +394,7 @@ RESET ROLE;
 
 SET LOCAL ROLE postona_ai_g3_owner;
 CREATE FUNCTION postona_ai.due_runs_v2(p_limit int)
-RETURNS TABLE(run_id uuid,provider text) LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$
+RETURNS TABLE(run_id uuid,provider text) LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' SET lock_timeout='3s' AS $$
   WITH due AS (
     SELECT r.ai_run_id AS id,'x'::text AS sns,r.user_id,r.scheduled_at FROM postona_x_resv.reservations r
       WHERE r.ai_run_id IS NOT NULL AND r.status='planned' AND r.scheduled_at<=statement_timestamp() AND r.expires_at>statement_timestamp()
