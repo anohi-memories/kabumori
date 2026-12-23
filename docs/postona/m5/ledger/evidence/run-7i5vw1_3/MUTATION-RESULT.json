@@ -1,0 +1,6 @@
+{
+  "mutant": "deleted",
+  "expected": "FAIL settle after actual claim erase",
+  "detected": true,
+  "run_id": "run-7i5vw1_3"
+}
