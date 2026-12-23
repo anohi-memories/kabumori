@@ -107,7 +107,7 @@ Deno.test("product sources do not import fakes; only explicitly invoked local te
   for (const dir of dirs) {
     for await (const entry of Deno.readDir(dir)) {
       if (!entry.isFile || !entry.name.endsWith(".ts") || entry.name.endsWith("_test.ts") ||
-          ["fakes.ts", "integration.ts"].includes(entry.name)) continue;
+          ["fakes.ts", "integration.ts", "m4_integration.ts"].includes(entry.name)) continue;
       const source = await Deno.readTextFile(new URL(entry.name, dir));
       assert.doesNotMatch(source, /["'][^"'\n]*fakes\.ts["']/u, entry.name);
     }

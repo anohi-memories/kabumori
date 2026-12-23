@@ -42,6 +42,7 @@ PROBE = REPO / "supabase/functions/_shared/postona_autopilot/m4_integration.ts"
 class M4Integration(Run):
     candidate_count = 12
     fixture_other = True
+    fixture_additional = ()
 
     def rollout(self, mode):
         env = {**ENV, "G3RO_PGHOST": str(self.socket), "G3RO_PGPORT": harness.PORT,
@@ -75,6 +76,8 @@ class M4Integration(Run):
             primary = seed("primary")
             if self.fixture_other:
                 primary["other"] = seed("other")
+            for label in self.fixture_additional:
+                primary[label] = seed(label)
         self.fixture_data = primary
 
     def test_api(self):
@@ -87,6 +90,9 @@ class M4Integration(Run):
             subprocess.run(cmd, env=env, stdin=subprocess.DEVNULL, stdout=output, stderr=subprocess.STDOUT,
                            check=True, timeout=240)
         assert "M4_INTEGRATION_PASS" in (self.logs / "integration.log").read_text()
+
+    def prepare_world_extras(self):
+        """Optional pinned prerequisites of a later integration."""
 
     def execute_contract(self):
         _, steps = world.prepare(self, MANIFEST)
@@ -107,6 +113,7 @@ ALTER DATABASE postgres SET g3ro.throwaway_attestation = '{self.attestation}';
             self.save()
         for step in steps[:60]:
             stage_world(step)
+        self.prepare_world_extras()
         self.stage("g3-baseline", lambda: self.snapshot("g3-before"))
         rollout = CANDIDATES / "postona_reservations_rollout/MANIFEST.tsv"
         install = [line.split("\t") for line in rollout.read_text().splitlines() if line.startswith("install\t")]
