@@ -36,20 +36,30 @@ BEGIN
   IF v_context->>'provider' IS DISTINCT FROM 'x' THEN
     RETURN QUERY SELECT 'START_NOT_ACTIVE'::text,NULL::text,NULL::text,NULL::bigint; RETURN; END IF;
   IF v_code='ok' THEN
+    BEGIN
     IF NOT postona_ai.social_account_share_lock_v2(v_context->>'brandId','x',v_context->>'socialAccountId') THEN
       v_code:='ACCOUNT_NOT_CONNECTED';
     ELSE
       v_generation:=postona_x_resv.x_credential_generation(v_context->>'socialAccountId');
-      IF v_generation IS DISTINCT FROM v_context->>'credentialGeneration' THEN
+      IF v_generation IS NULL THEN
+        -- Not usable right now: the source names the reason (it cannot answer ok without a verified generation).
+        SELECT * INTO v_source FROM postona_ai.g4_send_credential_source_v2((v_context->>'userId')::uuid,'x',v_context->>'socialAccountId');
+        v_code:=CASE WHEN v_source.code IN ('ACCOUNT_NOT_CONNECTED','REAUTH_REQUIRED','CREDENTIAL_EXPIRED','CREDENTIAL_BUSY') THEN v_source.code ELSE 'CREDENTIAL_GENERATION_CHANGED' END;
+      ELSIF v_generation IS DISTINCT FROM v_context->>'credentialGeneration' THEN
         v_code:='CREDENTIAL_GENERATION_CHANGED';
       ELSIF postona_x_resv.g4_x_account_verified((v_context->>'userId')::uuid,v_context->>'socialAccountId') IS DISTINCT FROM true THEN
         v_code:='ACCOUNT_NOT_CONNECTED';
       ELSE
         SELECT * INTO v_source FROM postona_ai.g4_send_credential_source_v2((v_context->>'userId')::uuid,'x',v_context->>'socialAccountId');
         v_code:=CASE WHEN v_source.code='ok' AND v_source.access_token IS NOT NULL AND v_source.refresh_generation IS NOT NULL
-                     THEN 'ok' ELSE 'CREDENTIAL_SOURCE_NOT_READY' END;
+                     THEN 'ok' WHEN v_source.code IN ('ACCOUNT_NOT_CONNECTED','PUBLISH_DISABLED','REAUTH_REQUIRED','CREDENTIAL_EXPIRED','CREDENTIAL_BUSY','CREDENTIAL_UNAVAILABLE')
+                     THEN v_source.code ELSE 'CREDENTIAL_SOURCE_NOT_READY' END;
       END IF;
     END IF;
+    -- Nothing is written between begin and finish; L1-L8 stay held outside this block.
+    EXCEPTION WHEN lock_not_available OR deadlock_detected THEN v_code:='CREDENTIAL_BUSY';
+      WHEN OTHERS THEN v_code:='CREDENTIAL_UNAVAILABLE';
+    END;
   END IF;
   v_finished:=postona_ai.credential_finish_v2(p_reservation_id,p_attempt_token,v_code);
   v_code:=v_finished->>'code';
@@ -75,20 +85,30 @@ BEGIN
   IF v_context->>'provider' IS DISTINCT FROM 'threads' THEN
     RETURN QUERY SELECT 'START_NOT_ACTIVE'::text,NULL::text,NULL::text,NULL::bigint; RETURN; END IF;
   IF v_code='ok' THEN
+    BEGIN
     IF NOT postona_ai.social_account_share_lock_v2(v_context->>'brandId','threads',v_context->>'socialAccountId') THEN
       v_code:='ACCOUNT_NOT_CONNECTED';
     ELSE
       v_generation:=postona_threads_resv.threads_credential_generation(v_context->>'socialAccountId');
-      IF v_generation IS DISTINCT FROM v_context->>'credentialGeneration' THEN
+      IF v_generation IS NULL THEN
+        -- Not usable right now: the source names the reason (it cannot answer ok without a verified generation).
+        SELECT * INTO v_source FROM postona_ai.g4_send_credential_source_v2((v_context->>'userId')::uuid,'threads',v_context->>'socialAccountId');
+        v_code:=CASE WHEN v_source.code IN ('ACCOUNT_NOT_CONNECTED','REAUTH_REQUIRED','CREDENTIAL_EXPIRED','CREDENTIAL_BUSY') THEN v_source.code ELSE 'CREDENTIAL_GENERATION_CHANGED' END;
+      ELSIF v_generation IS DISTINCT FROM v_context->>'credentialGeneration' THEN
         v_code:='CREDENTIAL_GENERATION_CHANGED';
       ELSIF postona_threads_resv.g4_threads_account_verified((v_context->>'userId')::uuid,v_context->>'socialAccountId') IS DISTINCT FROM true THEN
         v_code:='ACCOUNT_NOT_CONNECTED';
       ELSE
         SELECT * INTO v_source FROM postona_ai.g4_send_credential_source_v2((v_context->>'userId')::uuid,'threads',v_context->>'socialAccountId');
         v_code:=CASE WHEN v_source.code='ok' AND v_source.access_token IS NOT NULL AND v_source.refresh_generation IS NOT NULL
-                     THEN 'ok' ELSE 'CREDENTIAL_SOURCE_NOT_READY' END;
+                     THEN 'ok' WHEN v_source.code IN ('ACCOUNT_NOT_CONNECTED','PUBLISH_DISABLED','REAUTH_REQUIRED','CREDENTIAL_EXPIRED','CREDENTIAL_BUSY','CREDENTIAL_UNAVAILABLE')
+                     THEN v_source.code ELSE 'CREDENTIAL_SOURCE_NOT_READY' END;
       END IF;
     END IF;
+    -- Nothing is written between begin and finish; L1-L8 stay held outside this block.
+    EXCEPTION WHEN lock_not_available OR deadlock_detected THEN v_code:='CREDENTIAL_BUSY';
+      WHEN OTHERS THEN v_code:='CREDENTIAL_UNAVAILABLE';
+    END;
   END IF;
   v_finished:=postona_ai.credential_finish_v2(p_reservation_id,p_attempt_token,v_code);
   v_code:=v_finished->>'code';

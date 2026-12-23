@@ -1,0 +1,326 @@
+{
+  "task_id": "postona-h2-m2f-credential-source-implementation-20261222-02",
+  "runs": {
+    "W-IR12 final": {
+      "run_id": "run-jp1wm4lk",
+      "result_path": "/Users/yuya/Developer/postona-pg17-runs/run-jp1wm4lk/RESULT.json",
+      "sha256": "33296d62e8d00ee5127c1c0f510f4858dd8e8a66cafa0f2db835ef47f201c7b4",
+      "state": "PASS",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "stages": 12,
+      "baseline_diff_bytes": 0,
+      "before_after_acl": [
+        {
+          "ok": true,
+          "contract_complete": true
+        },
+        {
+          "ok": true,
+          "contract_complete": true
+        }
+      ],
+      "assertion_count": 0
+    },
+    "W-G4 final": {
+      "run_id": "run-qnxnqijo",
+      "result_path": "/Users/yuya/Developer/postona-pg17-runs/run-qnxnqijo/RESULT.json",
+      "sha256": "609abed2eaa9bd6b23a845172275c55fb650e510a21d9c4845713e702f33d0b4",
+      "state": "PASS",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "stages": 95,
+      "baseline_diff_bytes": 0,
+      "before_after_acl": [
+        {
+          "ok": true,
+          "contract_complete": true
+        },
+        {
+          "ok": true,
+          "contract_complete": true
+        }
+      ],
+      "assertion_count": 237
+    },
+    "W-IR12 staged": {
+      "run_id": "run-7z08lc7u",
+      "result_path": "/Users/yuya/Developer/postona-pg17-runs/run-7z08lc7u/RESULT.json",
+      "sha256": "7c84d3cd130b55917cae1038b6823226cb77774d7a1173bcfd23cc93bcc12426",
+      "state": "PASS",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "stages": 12,
+      "baseline_diff_bytes": 0,
+      "before_after_acl": [
+        {
+          "ok": true,
+          "contract_complete": true
+        },
+        {
+          "ok": true,
+          "contract_complete": true
+        }
+      ],
+      "assertion_count": 0
+    },
+    "W-G4 staged proof": {
+      "run_id": "run-pymy1z9g",
+      "result_path": "/Users/yuya/Developer/postona-pg17-runs/run-pymy1z9g/RESULT.json",
+      "sha256": "5c74935574fab812ae8f867b2f459c5c29263054a3e0bf9bb7d0338357aaf1f6",
+      "state": "PASS",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "stages": 95,
+      "baseline_diff_bytes": 0,
+      "before_after_acl": [
+        {
+          "ok": true,
+          "contract_complete": true
+        },
+        {
+          "ok": true,
+          "contract_complete": true
+        }
+      ],
+      "assertion_count": 224
+    },
+    "W-G4 staged final": {
+      "run_id": "run-08pk_84n",
+      "result_path": "/Users/yuya/Developer/postona-pg17-runs/run-08pk_84n/RESULT.json",
+      "sha256": "11eeb09b575230f977119b0da7f673c98df3fe4c9aa33ff3dd75780462ec2f3c",
+      "state": "PASS",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "stages": 95,
+      "baseline_diff_bytes": 0,
+      "before_after_acl": [
+        {
+          "ok": true,
+          "contract_complete": true
+        },
+        {
+          "ok": true,
+          "contract_complete": true
+        }
+      ],
+      "assertion_count": 237
+    },
+    "threads-behavior": {
+      "run_id": "run-r4nh_f7z",
+      "result_path": "/Users/yuya/Developer/postona-pg17-runs/run-r4nh_f7z/RESULT.json",
+      "sha256": "582dc3b6de0d9cc403862ef3d6574e80f2f20f1ccf92c6ee8f7e7981fb617e59",
+      "state": "PASS",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "stages": 12,
+      "baseline_diff_bytes": 0,
+      "before_after_acl": [
+        {
+          "ok": true,
+          "contract_complete": true
+        },
+        {
+          "ok": true,
+          "contract_complete": true
+        }
+      ],
+      "assertion_count": 0
+    },
+    "threads-cancel": {
+      "run_id": "run-qwtw778w",
+      "result_path": "/Users/yuya/Developer/postona-pg17-runs/run-qwtw778w/RESULT.json",
+      "sha256": "f1424f7b8b93d1dc363bf86516eb51eae23b2483268e267c2d18824aeda549ca",
+      "state": "PASS",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "stages": 12,
+      "baseline_diff_bytes": 0,
+      "before_after_acl": [
+        {
+          "ok": true,
+          "contract_complete": true
+        },
+        {
+          "ok": true,
+          "contract_complete": true
+        }
+      ],
+      "assertion_count": 0
+    },
+    "threads-live-rows": {
+      "run_id": "run-3k5wtuyu",
+      "result_path": "/Users/yuya/Developer/postona-pg17-runs/run-3k5wtuyu/RESULT.json",
+      "sha256": "50c5e3673fe76146c652534eb006f0d41dfa03b325c658a36ec651c91d9bf320",
+      "state": "PASS",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "stages": 12,
+      "baseline_diff_bytes": 0,
+      "before_after_acl": [
+        {
+          "ok": true,
+          "contract_complete": true
+        },
+        {
+          "ok": true,
+          "contract_complete": true
+        }
+      ],
+      "assertion_count": 0
+    },
+    "x-behavior": {
+      "run_id": "run-ebeiwz03",
+      "result_path": "/Users/yuya/Developer/postona-pg17-runs/run-ebeiwz03/RESULT.json",
+      "sha256": "7ec382a21fa9da484d62f85b9d236718ee812caa1996e74a4a3d67c81f3dee66",
+      "state": "PASS",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "stages": 12,
+      "baseline_diff_bytes": 0,
+      "before_after_acl": [
+        {
+          "ok": true,
+          "contract_complete": true
+        },
+        {
+          "ok": true,
+          "contract_complete": true
+        }
+      ],
+      "assertion_count": 0
+    },
+    "x-cancel": {
+      "run_id": "run-b9zhzl4h",
+      "result_path": "/Users/yuya/Developer/postona-pg17-runs/run-b9zhzl4h/RESULT.json",
+      "sha256": "58902ea22d96a6fc62305eb06731f32f858b25a34f3cf9d6527e1fcd7a99bf4f",
+      "state": "PASS",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "stages": 12,
+      "baseline_diff_bytes": 0,
+      "before_after_acl": [
+        {
+          "ok": true,
+          "contract_complete": true
+        },
+        {
+          "ok": true,
+          "contract_complete": true
+        }
+      ],
+      "assertion_count": 0
+    },
+    "x-live-rows": {
+      "run_id": "run-1308l3wj",
+      "result_path": "/Users/yuya/Developer/postona-pg17-runs/run-1308l3wj/RESULT.json",
+      "sha256": "183b49d7d084dbf838a94d9946ab2cdcaf5ffa6fa4a94f781e8a592af4286d5b",
+      "state": "PASS",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "stages": 12,
+      "baseline_diff_bytes": 0,
+      "before_after_acl": [
+        {
+          "ok": true,
+          "contract_complete": true
+        },
+        {
+          "ok": true,
+          "contract_complete": true
+        }
+      ],
+      "assertion_count": 0
+    },
+    "x-read": {
+      "run_id": "run-slo28uvs",
+      "result_path": "/Users/yuya/Developer/postona-pg17-runs/run-slo28uvs/RESULT.json",
+      "sha256": "fd3d1cb972cc67e4e4f935af237692cefb8fb70d1312c9a3157932fdbeb44b5e",
+      "state": "PASS",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "stages": 12,
+      "baseline_diff_bytes": 0,
+      "before_after_acl": [
+        {
+          "ok": true,
+          "contract_complete": true
+        },
+        {
+          "ok": true,
+          "contract_complete": true
+        }
+      ],
+      "assertion_count": 0
+    },
+    "W-G4 initial fixture trial": {
+      "run_id": "run-0bm16ko3",
+      "result_path": "/Users/yuya/Developer/postona-pg17-runs/run-0bm16ko3/RESULT.json",
+      "sha256": "711ceae016d83db53c12ec011985c4018128184d1dc08d81bff17d2790e8eab3",
+      "state": "FAIL",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "stages": 76,
+      "fixture_error": "expected published ledger name, actual sent_confirmed"
+    },
+    "W-G4 fixture trial 2": {
+      "run_id": "run-fn3y7nrs",
+      "result_path": "/Users/yuya/Developer/postona-pg17-runs/run-fn3y7nrs/RESULT.json",
+      "sha256": "bfc83d2d5f8e58bd5b0e62268ac1b05565f9927287e1d39350a054aaf0e82979",
+      "state": "FAIL",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "stages": 76,
+      "fixture_error": "fixture attempted owner-only table update without table owner role"
+    }
+  },
+  "final_wg4_no_synthetic_values_or_exception_marker_in_proof_log": true,
+  "not_run": [
+    "H3 concurrency and N17\u2013N24",
+    "M2g refresh",
+    "M3 015\u2013018 full integration",
+    "production/managed resources"
+  ]
+}

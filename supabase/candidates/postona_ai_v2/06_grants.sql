@@ -13,12 +13,11 @@ END;
 $$;
 
 -- M2a grants. Later layers append their contract-specific grants here.
-GRANT USAGE ON SCHEMA private TO postona_ai_g5_owner, postona_ai_g3_owner, postona_ai_stop_owner;
-GRANT EXECUTE ON FUNCTION private.account_lifecycle_lock(uuid,boolean,boolean)
+GRANT EXECUTE ON FUNCTION postona_ai.lifecycle_lock_v2(uuid)
   TO postona_ai_g5_owner, postona_ai_g3_owner, postona_ai_stop_owner;
 GRANT USAGE ON SCHEMA auth TO postona_ai_stop_owner;
 GRANT EXECUTE ON FUNCTION auth.uid() TO postona_ai_stop_owner;
-GRANT EXECUTE ON FUNCTION private.account_lifecycle_brand_owner(text) TO postona_ai_stop_owner;
+GRANT EXECUTE ON FUNCTION postona_ai.brand_owner_v2(text) TO postona_ai_stop_owner;
 GRANT USAGE ON SCHEMA postona_ai TO authenticated;
 GRANT postona_ai_stop_owner TO CURRENT_USER WITH INHERIT FALSE, SET TRUE GRANTED BY CURRENT_USER;
 SET LOCAL ROLE postona_ai_stop_owner;
@@ -29,7 +28,7 @@ GRANT EXECUTE ON FUNCTION postona_ai.stop_v2(text,text,boolean) TO authenticated
 RESET ROLE;
 REVOKE postona_ai_stop_owner FROM CURRENT_USER GRANTED BY CURRENT_USER;
 GRANT USAGE ON SCHEMA auth TO postona_ai_g5_owner;
-GRANT EXECUTE ON FUNCTION auth.uid(),private.account_lifecycle_brand_owner(text) TO postona_ai_g5_owner;
+GRANT EXECUTE ON FUNCTION auth.uid(),postona_ai.brand_owner_v2(text) TO postona_ai_g5_owner;
 GRANT postona_ai_g5_owner TO CURRENT_USER WITH INHERIT FALSE, SET TRUE GRANTED BY CURRENT_USER;
 SET LOCAL ROLE postona_ai_g5_owner;
 GRANT EXECUTE ON FUNCTION postona_ai.lock_context_v2(uuid) TO postona_ai_g3_owner;
@@ -41,8 +40,7 @@ GRANT EXECUTE ON FUNCTION postona_x_resv.x_credential_generation(text),postona_t
   TO postona_ai_g5_owner,postona_ai_g4_owner;
 GRANT EXECUTE ON FUNCTION postona_x_resv.g4_x_account_verified(uuid,text),postona_threads_resv.g4_threads_account_verified(uuid,text)
   TO postona_ai_g5_owner,postona_ai_g4_owner;
-GRANT SELECT (id,brand_id,platform,connection_status,verified_at,platform_user_id,publish_enabled,last_connection_error_code)
-  ON public.social_accounts TO postona_ai_g5_owner;
+GRANT EXECUTE ON FUNCTION postona_ai.social_account_find_v2(text,text,text),postona_ai.social_account_ready_v2(text,text,text) TO postona_ai_g5_owner;
 GRANT EXECUTE ON FUNCTION postona_ai.social_account_share_lock_v2(text,text,text) TO postona_ai_g5_owner,postona_ai_g4_owner;
 GRANT postona_ai_g5_owner TO CURRENT_USER WITH INHERIT FALSE, SET TRUE GRANTED BY CURRENT_USER;
 SET LOCAL ROLE postona_ai_g5_owner;
@@ -81,7 +79,7 @@ SET LOCAL ROLE postona_ai_g5_owner;
 GRANT EXECUTE ON FUNCTION postona_ai.generate_save_v2(uuid,text,timestamptz,jsonb),postona_ai.generate_save_retry_v2(uuid,text,timestamptz,jsonb,xid8) TO postona_ai_daily_runner;
 RESET ROLE;
 REVOKE postona_ai_g5_owner FROM CURRENT_USER GRANTED BY CURRENT_USER;
-GRANT EXECUTE ON FUNCTION private.postona_personal_worker_verdict(uuid,text,text,bigint)
+GRANT EXECUTE ON FUNCTION postona_ai.service_verdict_v2(uuid,text,text,bigint)
   TO postona_ai_g5_owner,postona_ai_g3_owner;
 GRANT USAGE ON SCHEMA postona_ai TO postona_resv_worker;
 GRANT postona_ai_g3_owner TO CURRENT_USER WITH INHERIT FALSE, SET TRUE GRANTED BY CURRENT_USER;
