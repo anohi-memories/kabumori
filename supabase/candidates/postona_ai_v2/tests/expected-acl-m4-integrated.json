@@ -1,0 +1,727 @@
+{
+  "design": "M4 integrated 31 / 29 / 26 / 26a; H3 M3ac and H4 M4b ACL contract, fixed M3b fe8e922e",
+  "world_owner": "kb_postona_rb41_owner",
+  "world_owner_membership": {
+    "admin_option": true,
+    "inherit_option": false,
+    "set_option": false
+  },
+  "owners": [
+    "postona_ai_g5_owner",
+    "postona_ai_stop_owner",
+    "postona_ai_g3_owner",
+    "postona_ai_g4_owner"
+  ],
+  "runtime_roles": [
+    "postona_resv_worker",
+    "postona_ai_daily_runner",
+    "authenticated",
+    "anon",
+    "service_role",
+    "authenticator",
+    "postona_resv_api",
+    "postona_x_refresh_runner"
+  ],
+  "tables": {
+    "controls_v2": "postona_ai_stop_owner",
+    "settings_v2": "postona_ai_g5_owner",
+    "consents_v2": "postona_ai_g5_owner",
+    "generation_receipts_v2": "postona_ai_g5_owner",
+    "runs_v2": "postona_ai_g5_owner",
+    "daily_starts_v2": "postona_ai_g3_owner",
+    "x_daily_quota_v2": "postona_ai_g3_owner",
+    "plans_v2": "postona_ai_g5_owner",
+    "x_refresh_ops_v2": "kb_postona_rb41_owner",
+    "x_refresh_requests_v2": "kb_postona_rb41_owner",
+    "unconfirmed_posts_v2": "kb_postona_rb41_owner",
+    "generation_claims_v2": "postona_ai_g5_owner"
+  },
+  "functions": {
+    "stop_lock_v2": {
+      "args": "uuid, text, text",
+      "owner": "postona_ai_stop_owner",
+      "execute": [
+        "postona_ai_g5_owner",
+        "postona_ai_g3_owner",
+        "postona_ai_g4_owner"
+      ]
+    },
+    "lock_context_v2": {
+      "args": "uuid",
+      "owner": "postona_ai_g5_owner",
+      "execute": [
+        "postona_ai_g3_owner"
+      ]
+    },
+    "generate_save_v2": {
+      "args": "uuid, text, timestamp with time zone, jsonb",
+      "owner": "postona_ai_g5_owner",
+      "execute": [
+        "postona_ai_daily_runner"
+      ]
+    },
+    "start_v2": {
+      "args": "uuid, uuid",
+      "owner": "postona_ai_g3_owner",
+      "execute": [
+        "postona_resv_worker"
+      ]
+    },
+    "complete_v2": {
+      "args": "uuid, uuid, text, text, text",
+      "owner": "postona_ai_g3_owner",
+      "execute": [
+        "postona_resv_worker"
+      ]
+    },
+    "x_credential_for_ai_start_v2": {
+      "args": "uuid, uuid",
+      "owner": "postona_ai_g4_owner",
+      "execute": [
+        "postona_resv_worker"
+      ]
+    },
+    "threads_credential_for_ai_start_v2": {
+      "args": "uuid, uuid",
+      "owner": "postona_ai_g4_owner",
+      "execute": [
+        "postona_resv_worker"
+      ]
+    },
+    "sweep_v2": {
+      "args": "timestamp with time zone",
+      "owner": "postona_ai_g3_owner",
+      "execute": [
+        "postona_resv_worker"
+      ]
+    },
+    "grant_consent_v2": {
+      "args": "text, text, bigint, text",
+      "owner": "postona_ai_g5_owner",
+      "execute": [
+        "authenticated"
+      ]
+    },
+    "set_enabled_v2": {
+      "args": "text, text, boolean",
+      "owner": "postona_ai_g5_owner",
+      "execute": [
+        "authenticated"
+      ]
+    },
+    "update_settings_v2": {
+      "args": "text, text, jsonb, bigint",
+      "owner": "postona_ai_g5_owner",
+      "execute": [
+        "authenticated"
+      ]
+    },
+    "stop_v2": {
+      "args": "text, text, boolean",
+      "owner": "postona_ai_stop_owner",
+      "execute": [
+        "authenticated"
+      ]
+    },
+    "update_settings_with_consent_v2": {
+      "args": "text, text, jsonb, bigint, text",
+      "owner": "postona_ai_g5_owner",
+      "execute": [
+        "authenticated"
+      ]
+    },
+    "generate_save_retry_v2": {
+      "args": "uuid, text, timestamp with time zone, jsonb, xid8",
+      "owner": "postona_ai_g5_owner",
+      "execute": [
+        "postona_ai_daily_runner"
+      ]
+    },
+    "x_quota_claim_v2": {
+      "args": "uuid, uuid, text",
+      "owner": "postona_ai_g3_owner",
+      "execute": [
+        "kb_postona_rb41_owner"
+      ]
+    },
+    "initialize_controls_v2": {
+      "args": "uuid, text",
+      "owner": "postona_ai_stop_owner",
+      "execute": [
+        "postona_ai_g5_owner"
+      ]
+    },
+    "lock_controls_v2": {
+      "args": "uuid, text, text, boolean",
+      "owner": "postona_ai_stop_owner",
+      "execute": [
+        "postona_ai_g5_owner"
+      ]
+    },
+    "insert_reservation_v2": {
+      "args": "uuid, text, text, text, uuid, uuid, timestamp with time zone, text, bigint",
+      "owner": "postona_ai_g3_owner",
+      "execute": [
+        "postona_ai_g5_owner"
+      ]
+    },
+    "save_internal_v2": {
+      "args": "uuid, text, timestamp with time zone, jsonb, xid8",
+      "owner": "postona_ai_g5_owner",
+      "execute": []
+    },
+    "social_account_share_lock_v2": {
+      "args": "text, text, text",
+      "owner": "kb_postona_rb41_owner",
+      "execute": [
+        "postona_ai_g5_owner",
+        "postona_ai_g4_owner"
+      ],
+      "volatility": "v",
+      "returns": "boolean"
+    },
+    "credential_begin_v2": {
+      "args": "uuid, uuid",
+      "owner": "postona_ai_g3_owner",
+      "execute": [
+        "postona_ai_g4_owner"
+      ]
+    },
+    "credential_finish_v2": {
+      "args": "uuid, uuid, text",
+      "owner": "postona_ai_g3_owner",
+      "execute": [
+        "postona_ai_g4_owner"
+      ]
+    },
+    "g4_send_credential_source_v2": {
+      "args": "uuid, text, text",
+      "owner": "postona_ai_g4_owner",
+      "execute": []
+    },
+    "ai_row_guard_v2": {
+      "args": "",
+      "owner": "kb_postona_rb41_owner",
+      "execute": [],
+      "definer": false,
+      "returns": "trigger",
+      "lock_timeout_required": false
+    },
+    "x_quota_full_v2": {
+      "args": "uuid",
+      "owner": "postona_ai_g3_owner",
+      "execute": [
+        "kb_postona_rb41_owner",
+        "postona_ai_g5_owner"
+      ],
+      "volatility": "s",
+      "returns": "boolean",
+      "lock_timeout_required": false
+    },
+    "lifecycle_lock_v2": {
+      "args": "uuid",
+      "returns": "common_accounts",
+      "volatility": "v",
+      "owner": "kb_postona_rb41_owner",
+      "execute": [
+        "postona_ai_g5_owner",
+        "postona_ai_g3_owner",
+        "postona_ai_stop_owner"
+      ]
+    },
+    "brand_owner_v2": {
+      "args": "text",
+      "returns": "uuid",
+      "volatility": "s",
+      "owner": "kb_postona_rb41_owner",
+      "execute": [
+        "postona_ai_g5_owner",
+        "postona_ai_stop_owner"
+      ]
+    },
+    "service_verdict_v2": {
+      "args": "uuid, text, text, bigint",
+      "returns": "text",
+      "volatility": "s",
+      "owner": "kb_postona_rb41_owner",
+      "execute": [
+        "postona_ai_g5_owner",
+        "postona_ai_g3_owner"
+      ]
+    },
+    "social_account_find_v2": {
+      "args": "text, text, text",
+      "returns": "text",
+      "volatility": "s",
+      "owner": "kb_postona_rb41_owner",
+      "execute": [
+        "postona_ai_g5_owner"
+      ]
+    },
+    "social_account_ready_v2": {
+      "args": "text, text, text",
+      "returns": "boolean",
+      "volatility": "s",
+      "owner": "kb_postona_rb41_owner",
+      "execute": [
+        "postona_ai_g5_owner"
+      ]
+    },
+    "send_credential_read_v2": {
+      "args": "uuid, text, text",
+      "returns": "TABLE(code text, access_token text, refresh_generation bigint)",
+      "volatility": "v",
+      "owner": "kb_postona_rb41_owner",
+      "execute": [
+        "postona_ai_g4_owner"
+      ]
+    },
+    "x_access_gate_v2": {
+      "args": "text",
+      "returns": "text",
+      "volatility": "v",
+      "owner": "kb_postona_rb41_owner",
+      "execute": [
+        "postona_ai_g3_owner",
+        "postona_ai_g5_owner"
+      ],
+      "lock_timeout_required": true
+    },
+    "x_access_expiry_v2": {
+      "args": "text",
+      "returns": "timestamp with time zone",
+      "volatility": "s",
+      "owner": "kb_postona_rb41_owner",
+      "execute": [],
+      "lock_timeout_required": false
+    },
+    "ai_not_stopped_v2": {
+      "args": "uuid, text, text",
+      "returns": "boolean",
+      "volatility": "s",
+      "owner": "postona_ai_stop_owner",
+      "execute": [
+        "kb_postona_rb41_owner",
+        "postona_ai_g5_owner"
+      ],
+      "lock_timeout_required": false
+    },
+    "x_refresh_due_reservation_v2": {
+      "args": "text",
+      "returns": "uuid",
+      "volatility": "s",
+      "owner": "kb_postona_rb41_owner",
+      "execute": [],
+      "lock_timeout_required": false
+    },
+    "x_refresh_reason_v2": {
+      "args": "text",
+      "returns": "text",
+      "volatility": "s",
+      "owner": "kb_postona_rb41_owner",
+      "execute": [],
+      "lock_timeout_required": false
+    },
+    "x_refresh_candidates_v2": {
+      "args": "integer",
+      "returns": "TABLE(social_account_id text)",
+      "volatility": "s",
+      "owner": "kb_postona_rb41_owner",
+      "execute": [
+        "postona_x_refresh_runner"
+      ],
+      "lock_timeout_required": false
+    },
+    "x_refresh_begin_v2": {
+      "args": "text, uuid",
+      "returns": "TABLE(code text, lease_token uuid, oauth_client_ref text, refresh_token text)",
+      "volatility": "v",
+      "owner": "kb_postona_rb41_owner",
+      "execute": [
+        "postona_x_refresh_runner"
+      ],
+      "lock_timeout_required": true
+    },
+    "x_refresh_commit_v2": {
+      "args": "uuid, uuid, text, text, integer",
+      "returns": "text",
+      "volatility": "v",
+      "owner": "kb_postona_rb41_owner",
+      "execute": [
+        "postona_x_refresh_runner"
+      ],
+      "lock_timeout_required": true
+    },
+    "x_refresh_release_v2": {
+      "args": "uuid, uuid, text, text",
+      "returns": "text",
+      "volatility": "v",
+      "owner": "kb_postona_rb41_owner",
+      "execute": [
+        "postona_x_refresh_runner"
+      ],
+      "lock_timeout_required": true
+    },
+    "x_refresh_op_v2": {
+      "args": "uuid",
+      "returns": "text",
+      "volatility": "s",
+      "owner": "kb_postona_rb41_owner",
+      "execute": [
+        "postona_x_refresh_runner"
+      ],
+      "lock_timeout_required": false
+    },
+    "x_refresh_sweep_v2": {
+      "args": "",
+      "returns": "integer",
+      "volatility": "v",
+      "owner": "kb_postona_rb41_owner",
+      "execute": [
+        "postona_x_refresh_runner"
+      ],
+      "lock_timeout_required": true
+    },
+    "x_refresh_request_v2": {
+      "args": "text",
+      "returns": "text",
+      "volatility": "v",
+      "owner": "kb_postona_rb41_owner",
+      "execute": [
+        "postona_resv_api"
+      ],
+      "lock_timeout_required": true
+    },
+    "x_refresh_connection_replaced_v2": {
+      "args": "uuid",
+      "returns": "boolean",
+      "volatility": "s",
+      "owner": "kb_postona_rb41_owner",
+      "execute": [],
+      "lock_timeout_required": false
+    },
+    "service_instance_v2": {
+      "args": "uuid",
+      "owner": "kb_postona_rb41_owner",
+      "execute": [
+        "postona_ai_g5_owner"
+      ],
+      "returns": "timestamp with time zone",
+      "volatility": "s"
+    },
+    "service_end_stop_v2": {
+      "args": "uuid, boolean",
+      "owner": "postona_ai_stop_owner",
+      "execute": [
+        "kb_postona_rb41_owner"
+      ],
+      "returns": "bigint",
+      "volatility": "v"
+    },
+    "service_end_g3_v2": {
+      "args": "uuid, boolean",
+      "owner": "postona_ai_g3_owner",
+      "execute": [
+        "kb_postona_rb41_owner"
+      ],
+      "returns": "bigint",
+      "volatility": "v"
+    },
+    "service_end_g5_v2": {
+      "args": "uuid, boolean",
+      "owner": "postona_ai_g5_owner",
+      "execute": [
+        "kb_postona_rb41_owner"
+      ],
+      "returns": "bigint",
+      "volatility": "v"
+    },
+    "service_end_remains_v2": {
+      "args": "uuid",
+      "owner": "kb_postona_rb41_owner",
+      "execute": [],
+      "returns": "bigint",
+      "volatility": "v"
+    },
+    "service_end_guard_v2": {
+      "args": "",
+      "owner": "kb_postona_rb41_owner",
+      "execute": [],
+      "returns": "trigger",
+      "volatility": "v"
+    },
+    "claimed_delete_guard_v2": {
+      "args": "",
+      "owner": "kb_postona_rb41_owner",
+      "execute": [],
+      "returns": "trigger",
+      "volatility": "v",
+      "definer": false,
+      "lock_timeout_required": false
+    },
+    "unconfirmed_keep_v2": {
+      "args": "",
+      "owner": "kb_postona_rb41_owner",
+      "execute": [],
+      "returns": "trigger",
+      "volatility": "v"
+    },
+    "unconfirmed_purge_v2": {
+      "args": "integer",
+      "owner": "kb_postona_rb41_owner",
+      "execute": [
+        "postona_resv_worker"
+      ],
+      "returns": "integer",
+      "volatility": "v"
+    },
+    "m3b_threads_identity_internal": {
+      "args": "uuid, text, text, text",
+      "owner": "kb_postona_rb41_owner",
+      "execute": [
+        "postona_ai_g3_owner"
+      ],
+      "volatility": "v",
+      "lock_timeout_required": true,
+      "returns": "text"
+    },
+    "slot_times_v2": {
+      "args": "jsonb, jsonb",
+      "owner": "postona_ai_g5_owner",
+      "execute": [
+        "authenticated",
+        "postona_ai_daily_runner"
+      ],
+      "volatility": "i",
+      "lock_timeout_required": false,
+      "returns": "time without time zone[]"
+    },
+    "generation_claim_v2": {
+      "args": "integer",
+      "owner": "postona_ai_g5_owner",
+      "execute": [
+        "postona_ai_daily_runner"
+      ],
+      "volatility": "v",
+      "lock_timeout_required": true,
+      "returns": "jsonb"
+    },
+    "generation_save_v2": {
+      "args": "uuid, jsonb, boolean",
+      "owner": "postona_ai_g5_owner",
+      "execute": [
+        "postona_ai_daily_runner"
+      ],
+      "volatility": "v",
+      "lock_timeout_required": true,
+      "returns": "jsonb"
+    },
+    "generation_fail_v2": {
+      "args": "uuid, text",
+      "owner": "postona_ai_g5_owner",
+      "execute": [
+        "postona_ai_daily_runner"
+      ],
+      "volatility": "v",
+      "lock_timeout_required": true,
+      "returns": "jsonb"
+    },
+    "generation_sweep_v2": {
+      "args": "",
+      "owner": "postona_ai_g5_owner",
+      "execute": [
+        "postona_ai_daily_runner"
+      ],
+      "volatility": "v",
+      "lock_timeout_required": true,
+      "returns": "integer"
+    },
+    "due_runs_v2": {
+      "args": "integer",
+      "owner": "postona_ai_g3_owner",
+      "execute": [
+        "postona_resv_worker"
+      ],
+      "volatility": "s",
+      "lock_timeout_required": false
+    },
+    "m3b_threads_context": {
+      "args": "uuid, uuid",
+      "owner": "postona_ai_g3_owner",
+      "execute": [],
+      "volatility": "v",
+      "lock_timeout_required": true,
+      "returns": "jsonb"
+    },
+    "threads_send_identity_v2": {
+      "args": "uuid, uuid",
+      "owner": "postona_ai_g3_owner",
+      "execute": [
+        "postona_resv_worker"
+      ],
+      "volatility": "v",
+      "lock_timeout_required": true,
+      "returns": "jsonb"
+    },
+    "publish_check_v2": {
+      "args": "uuid, uuid",
+      "owner": "postona_ai_g3_owner",
+      "execute": [
+        "postona_resv_worker"
+      ],
+      "volatility": "v",
+      "lock_timeout_required": true,
+      "returns": "jsonb"
+    },
+    "m4b_read_controls_v2": {
+      "args": "uuid, text",
+      "owner": "postona_ai_stop_owner",
+      "execute": [
+        "kb_postona_rb41_owner"
+      ],
+      "volatility": "s",
+      "lock_timeout_required": true,
+      "returns": "jsonb"
+    },
+    "m4b_read_quota_v2": {
+      "args": "uuid, date",
+      "owner": "postona_ai_g3_owner",
+      "execute": [
+        "kb_postona_rb41_owner"
+      ],
+      "volatility": "s",
+      "lock_timeout_required": true,
+      "returns": "jsonb"
+    },
+    "m4b_read_reservations_v2": {
+      "args": "uuid, text, timestamp with time zone, timestamp with time zone",
+      "owner": "postona_ai_g3_owner",
+      "execute": [
+        "kb_postona_rb41_owner"
+      ],
+      "volatility": "s",
+      "lock_timeout_required": true
+    },
+    "m4b_read_settings_v2": {
+      "args": "uuid, text, text, text, text, timestamp with time zone",
+      "owner": "postona_ai_g5_owner",
+      "execute": [
+        "kb_postona_rb41_owner"
+      ],
+      "volatility": "s",
+      "lock_timeout_required": true,
+      "returns": "jsonb"
+    },
+    "m4b_read_bodies_v2": {
+      "args": "uuid, text, uuid[]",
+      "owner": "postona_ai_g5_owner",
+      "execute": [
+        "kb_postona_rb41_owner"
+      ],
+      "volatility": "s",
+      "lock_timeout_required": true
+    },
+    "m4b_read_skips_v2": {
+      "args": "uuid, text, timestamp with time zone, timestamp with time zone",
+      "owner": "postona_ai_g5_owner",
+      "execute": [
+        "kb_postona_rb41_owner"
+      ],
+      "volatility": "s",
+      "lock_timeout_required": true
+    },
+    "m4b_reader_user_v2": {
+      "args": "text",
+      "owner": "kb_postona_rb41_owner",
+      "execute": [],
+      "volatility": "s",
+      "lock_timeout_required": true,
+      "returns": "uuid"
+    },
+    "m4b_active_instance_v2": {
+      "args": "uuid, text",
+      "owner": "kb_postona_rb41_owner",
+      "execute": [],
+      "volatility": "s",
+      "lock_timeout_required": true,
+      "returns": "timestamp with time zone"
+    },
+    "m4b_connection_v2": {
+      "args": "uuid, text, text",
+      "owner": "kb_postona_rb41_owner",
+      "execute": [],
+      "volatility": "s",
+      "lock_timeout_required": true
+    },
+    "ai_overview_v2": {
+      "args": "text",
+      "owner": "kb_postona_rb41_owner",
+      "execute": [
+        "authenticated"
+      ],
+      "volatility": "s",
+      "lock_timeout_required": true,
+      "returns": "jsonb"
+    },
+    "ai_posts_v2": {
+      "args": "text, timestamp with time zone, timestamp with time zone",
+      "owner": "kb_postona_rb41_owner",
+      "execute": [
+        "authenticated"
+      ],
+      "volatility": "s",
+      "lock_timeout_required": true,
+      "returns": "jsonb"
+    }
+  },
+  "i1": {
+    "signature": "private.account_lifecycle_lock(uuid,boolean,boolean)",
+    "execute": []
+  },
+  "credential_generations": [
+    {
+      "signature": "postona_x_resv.x_credential_generation(text)",
+      "execute": [
+        "postona_ai_g5_owner",
+        "postona_ai_g4_owner"
+      ]
+    },
+    {
+      "signature": "postona_threads_resv.threads_credential_generation(text)",
+      "execute": [
+        "postona_ai_g5_owner",
+        "postona_ai_g4_owner"
+      ]
+    }
+  ],
+  "existing_execute_additions": [
+    {
+      "signature": "postona_x_resv.g4_x_account_verified(uuid,text)",
+      "execute": [
+        "postona_ai_g5_owner",
+        "postona_ai_g4_owner"
+      ]
+    },
+    {
+      "signature": "postona_threads_resv.g4_threads_account_verified(uuid,text)",
+      "execute": [
+        "postona_ai_g5_owner",
+        "postona_ai_g4_owner"
+      ]
+    },
+    {
+      "signature": "auth.uid()",
+      "execute": [
+        "postona_ai_g5_owner",
+        "postona_ai_stop_owner"
+      ]
+    }
+  ],
+  "notes": [
+    "v2.5 replaces direct private EXECUTE and social_accounts SELECT with WORLD_OWNER gateways.",
+    "All prior M2e contracts remain, except the five specified gateway additions and removed privileges."
+  ],
+  "private_no_access": true,
+  "social_accounts_no_select": true,
+  "m2g_security": true
+}

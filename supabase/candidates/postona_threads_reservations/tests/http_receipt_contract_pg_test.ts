@@ -131,7 +131,7 @@ Deno.test("P3 two cancels at once -> exactly one 200 and one 409; cancel racing 
     const [c, w] = await Promise.all([cancel(me.token, b.id), deliver(g)]);
     const [status, code] = await rowOf(b.id);
     if (c.status === 200) assert.deepEqual([status, w.claimed], ["cancelled", 0], `race ${i}`);
-    else assert.deepEqual([c.status, c.json.code, status, code], [409, "NOT_CANCELLABLE", "failed", "NOT_PUBLISHABLE_AT_SEND"], `race ${i}`);
+    else assert.deepEqual([c.status, c.json.code, status, code], [409, "NOT_CANCELLABLE", "failed", "THREADS_CREDENTIALS_UNAVAILABLE"], `race ${i}`);
     assert.equal(g.events.length, 0);
   }
 });

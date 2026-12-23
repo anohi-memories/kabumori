@@ -17,7 +17,7 @@
 #   RA  re-install: G3's catalog equals the first install exactly.
 # No network, no credential, no managed project; no OAuth, token, Vault, SNS or paid call. Roles are cluster-wide: run alone. Usage:
 #   RESV_PGHOST=/private/tmp/<socket-dir> RESV_PGPORT=<port> RESV_PGSUPER=<local superuser> rollout_test_run.sh
-# The cluster must listen on 127.0.0.1 too (G4's runner). Optional: G3RO_PREFLIGHT_SQL (mutation runs: a copy of preflight.sql).
+# Unix socket only; no TCP listener is required. Optional: G3RO_PREFLIGHT_SQL (mutation runs: a copy of preflight.sql).
 set -euo pipefail
 export LC_ALL=C PGTZ=UTC PGOPTIONS='-c client_min_messages=warning'
 host="${RESV_PGHOST:?RESV_PGHOST (local socket dir) required}"
@@ -127,46 +127,26 @@ printf '%s\n' "$o" | grep -q G3_ROLLOUT_REFUSED_HOST || fail "RM1: $o"
 awk -F '\t' 'BEGIN { OFS = "\t" } $2 == "x012" && $1 == "install" { $4 = "0" substr($4, 2) } { print }' "$here/MANIFEST.tsv" > "$work/m_tampered.tsv"
 cmp -s "$work/m_tampered.tsv" "$here/MANIFEST.tsv" && fail "RM2 probe not built"
 expect_ro "RM2 tampered manifest sha" "G3_ROLLOUT_MANIFEST_SHA: install x012" install G3RO_MANIFEST="$work/m_tampered.tsv"
-# P2: the host proves nothing; the attestation decides. A TCP forwarder on 127.0.0.1 stands for a tunnel to another server.
+# P2: the host proves nothing; the attestation selects the exact disposable DB.
 o="$(env G3RO_PGHOST="$host" G3RO_PGPORT="$port" G3RO_DB="$db" G3RO_OWNER="$owner" bash "$bundle/rollout.sh" preflight 2>&1)" && fail "RM3 no attestation accepted"
 printf '%s\n' "$o" | grep -q G3_ROLLOUT_ATTESTATION_REQUIRED || fail "RM3: $o"
 expect_ro "RM4 a malformed attestation" G3_ROLLOUT_ATTESTATION_REQUIRED preflight G3RO_DB_ATTESTATION=g3ro-throwaway-xyz
 other="kabumori_tb_${suffix}_rmother"
 "${S[@]}" -d postgres -c "create database $other owner $owner" >/dev/null
-fwd_port="$(python3 -I -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1]); s.close()')"
-python3 -I - "$fwd_port" "$port" >/dev/null 2>&1 <<'PY' &
-import socket, sys, threading
-listen, target = int(sys.argv[1]), int(sys.argv[2])
-srv = socket.socket(); srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1); srv.bind(("127.0.0.1", listen)); srv.listen(16)
-def pipe(a, b):
-    try:
-        while (data := a.recv(65536)):
-            b.sendall(data)
-    except OSError:
-        pass
-    finally:
-        for x in (a, b):
-            try: x.close()
-            except OSError: pass
-while True:
-    c, _ = srv.accept()
-    u = socket.create_connection(("127.0.0.1", target))
-    threading.Thread(target=pipe, args=(c, u), daemon=True).start()
-    threading.Thread(target=pipe, args=(u, c), daemon=True).start()
-PY
-fwd_pid=$!
-for _ in 1 2 3 4 5 6 7 8 9 10; do psql -X -q -A -t -h 127.0.0.1 -p "$fwd_port" -U "$owner" -d "$db" -c "select 1" >/dev/null 2>&1 && break; sleep 0.3; done
-fwd() { env G3RO_PGHOST=127.0.0.1 G3RO_PGPORT="$fwd_port" G3RO_OWNER="$owner" G3RO_DB_ATTESTATION="$att" "$@" bash "$bundle/rollout.sh" preflight; }
-o="$(fwd G3RO_DB="$other" 2>&1)" && fail "RM5 an unmarked database behind 127.0.0.1 accepted"
+# RM5-7: compare the attestation of two disposable databases through
+# the same Unix socket. No loopback listener or forwarding process.
+attested_preflight() {
+  env G3RO_PGHOST="$host" G3RO_PGPORT="$port" G3RO_OWNER="$owner" G3RO_DB_ATTESTATION="$att" "$@" bash "$bundle/rollout.sh" preflight
+}
+o="$(attested_preflight G3RO_DB="$other" 2>&1)" && fail "RM5 an unmarked database on the Unix socket accepted"
 printf '%s\n' "$o" | grep -q G3_ROLLOUT_ATTESTATION_MISSING || fail "RM5: $o"
 "${S[@]}" -d postgres -c "alter database $other set g3ro.throwaway_attestation = 'g3ro-throwaway-$(openssl rand -hex 16)'" >/dev/null
-o="$(fwd G3RO_DB="$other" 2>&1)" && fail "RM6 a database with another attestation accepted"
+o="$(attested_preflight G3RO_DB="$other" 2>&1)" && fail "RM6 a database with another attestation accepted"
 printf '%s\n' "$o" | grep -q G3_ROLLOUT_ATTESTATION_MISMATCH || fail "RM6: $o"
-o="$(fwd G3RO_DB="$db" 2>&1)" || fail "RM7 the attested database through the forwarder: $o"
+o="$(attested_preflight G3RO_DB="$db" 2>&1)" || fail "RM7 the attested database through the Unix socket: $o"
 printf '%s\n' "$o" | grep -q '^G3_ROLLOUT_PREFLIGHT_PASS fresh' || fail "RM7: $o"
-kill "$fwd_pid" >/dev/null 2>&1 || true
 [ "$("${S[@]}" -d "$other" -c "select count(*) from pg_namespace where nspname in ('postona_x_resv', 'postona_threads_resv')")" = 0 ] || fail "RM5/6 touched the other database"
-echo "OK RM: a non-/tmp host refused (no managed / production mode); a tampered sha refused before the database is touched; P2: no / malformed attestation refused; behind a 127.0.0.1 forwarder an unmarked database (MISSING) and a differently marked one (MISMATCH) refused, nothing touched; the attested database passes through the same forwarder"
+echo "OK RM: a non-/tmp host refused (no managed / production mode); a tampered sha refused before the database is touched; P2: no / malformed attestation refused; on the Unix socket an unmarked database (MISSING) and a differently marked one (MISMATCH) refused, nothing touched; the attested database passes through the same socket"
 
 # --- RP -------------------------------------------------------------------------------------------------------------------------------
 fresh_g3="$(g3fp)"
