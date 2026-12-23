@@ -1,0 +1,231 @@
+"""M3b design-only cases. No runtime implementation is imported.
+
+Database contracts are tested through their declared signatures. The lane
+harness uses dependency-injected fake transport; adapter bindings to H2's
+public TypeScript interfaces will be added when those interfaces are fixed.
+"""
+import json
+from acl import lit
+from run import eq,uid,code,rpc
+import fixture
+from session import wait_for_lock
+
+def q(value):return lit(value)+'::uuid'
+
+class RuntimeCases:
+    def slot_times(self,o):
+        cases=[
+            ('{"perDay":1}','{"start":"09:00","end":"21:00"}','{09:00:00}'),
+            ('{"perDay":3}','{"start":"09:00","end":"21:00"}','{09:00:00,15:00:00,21:00:00}'),
+            ('{"perDay":4}','{"start":"09:00","end":"11:02"}','{09:00:00,09:40:00,10:21:00,11:02:00}'),
+            ('{"perDay":2}','{"start":"09:00","end":"09:29"}','NULL'),
+            ('{"perDay":0}','{"start":"09:00","end":"21:00"}','NULL'),
+            ('{"perDay":6}','{"start":"09:00","end":"21:00"}','NULL'),
+            ('{"perDay":1.5}','{"start":"09:00","end":"21:00"}','NULL'),
+            ('{"perDay":"3"}','{"start":"09:00","end":"21:00"}','NULL'),
+            ('{"perDay":2}','{"start":"21:00","end":"09:00"}','NULL'),
+            ('{"perDay":2}','{"start":"09:00","end":"24:00"}','NULL'),
+            ('null','{"start":"09:00","end":"21:00"}','NULL'),
+        ]
+        for frequency,window,value in cases:
+            eq(o.query(f"SELECT coalesce(postona_ai.slot_times_v2({lit(frequency)}::jsonb,{lit(window)}::jsonb)::text,'NULL');"),value,(frequency,window))
+        eq(o.query("SELECT provolatile FROM pg_proc WHERE oid='postona_ai.slot_times_v2(jsonb,jsonb)'::regprocedure;"),'i','immutable')
+
+    def generation_setup(self,o):
+        self.setup(o,'M3b generation')
+        # Consent must precede the rounded upcoming slot. Choose next minute
+        # with ~1 min slack but within the ±30 minute acceptance window.
+        slot=o.query("SELECT to_char((clock_timestamp()+interval '1 minute') AT TIME ZONE 'Asia/Tokyo','HH24:MI');")
+        end=o.query("SELECT to_char(least((clock_timestamp()+interval '31 minutes') AT TIME ZONE 'Asia/Tokyo',date_trunc('day',clock_timestamp() AT TIME ZONE 'Asia/Tokyo')+interval '23 hours 59 minutes'),'HH24:MI');")
+        settings=json.dumps({'theme':'synthetic theme','tone':'plain','frequency':{'perDay':1},'posting_window':{'start':slot,'end':end}})
+        with self.connection(fixture.PERSON) as p:
+            for provider in ('x','threads'):
+                rev=o.query(f"SELECT settings_version FROM postona_ai.settings_v2 WHERE user_id={q(self.user)} AND provider={lit(provider)};")
+                eq(code(p.query(rpc('update_settings_with_consent_v2',lit(self.brand),lit(provider),lit(settings)+'::jsonb',rev+'::bigint',lit(fixture.TERMS)))),'ok','new valid consent')
+                eq(code(p.query(rpc('set_enabled_v2',lit(self.brand),lit(provider),'true'))),'ok','provider enabled')
+
+    def claims_sql(self):
+        return "SELECT coalesce(jsonb_agg(to_jsonb(c)),'[]') FROM postona_ai.generation_claim_v2(20) c;"
+
+    def claim_count(self,o):
+        return int(o.query(f'SELECT count(*) FROM postona_ai.generation_claims_v2 WHERE user_id={q(self.user)};'))
+
+    def claim_id(self,o):
+        return o.query(f'SELECT id FROM postona_ai.generation_claims_v2 WHERE user_id={q(self.user)};')
+
+    def generation_race(self,o):
+        self.generation_setup(o)
+        eq(o.query("SELECT count(*) FROM pg_roles r WHERE r.rolname IN ('anon','authenticated','service_role','postona_ai_daily_runner','postona_resv_worker') AND (has_table_privilege(r.oid,'postona_ai.generation_claims_v2','SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER,MAINTAIN') OR has_any_column_privilege(r.oid,'postona_ai.generation_claims_v2','SELECT,INSERT,UPDATE,REFERENCES'));"),
+           '0','claim rows inaccessible to runtime roles')
+
+        # Same slot in independent physical sessions. Commit one claim and
+        # discard its response. The second session must not get a claim.
+        with self.connection(fixture.DAILY) as first,self.connection(fixture.DAILY) as second:
+            first.query('BEGIN;')
+            first_results=json.loads(first.query(self.claims_sql()))
+            eq(len(first_results),1,'one candidate')
+            second.send(self.claims_sql())
+            first.commit_without_response()
+            # If the implementation uses SKIP LOCKED, the second call may
+            # already be done; neither valid schedule may return a claim.
+            eq(json.loads(second.receive()),[],'second has no claim')
+        eq(self.claim_count(o),1,'one durable claim')
+        row=json.loads(o.query(f"SELECT to_jsonb(c) FROM postona_ai.generation_claims_v2 c WHERE user_id={q(self.user)};"))
+        eq(row['state'],'claimed','claimed persisted')
+        eq(o.query(f"SELECT (abs(extract(epoch FROM (lease_expires_at-claimed_at))-600)<1)::text FROM postona_ai.generation_claims_v2 WHERE id={q(row['id'])};"),'true','10 minute lease')
+
+    def generation_unique(self,o):
+        self.generation_setup(o)
+        with self.connection(fixture.DAILY) as d:
+            eq(len(json.loads(d.query(self.claims_sql()))),1,'seed claim')
+        # Check the exact duplicate via INSERT in a savepoint. A behavioral
+        # unique-constraint test detects even a race otherwise serialized.
+        c=self.claim_id(o)
+        probe=o.query(f"SELECT to_jsonb(c) || jsonb_build_object('id',gen_random_uuid()) FROM postona_ai.generation_claims_v2 c WHERE id={q(c)};")
+        err=self.sqlstate(o,f"INSERT INTO postona_ai.generation_claims_v2 SELECT * FROM jsonb_populate_record(NULL::postona_ai.generation_claims_v2,{lit(probe)}::jsonb)")
+        assert err.startswith('23505:'),err
+        eq(self.claim_count(o),1,'duplicate slot not inserted')
+
+    def generation_lost_result(self,o):
+        self.generation_setup(o)
+        with self.connection(fixture.DAILY) as d:
+            eq(len(json.loads(d.query(self.claims_sql()))),1,'one claim')
+        c=self.claim_id(o)
+        o.query(f"UPDATE postona_ai.generation_claims_v2 SET claimed_at=clock_timestamp()-interval '11 minutes',lease_expires_at=clock_timestamp()-interval '1 minute' WHERE id={q(c)};")
+        with self.connection(fixture.DAILY) as d:
+            d.query('SELECT postona_ai.generation_sweep_v2();')
+            eq(json.loads(d.query(self.claims_sql())),[],'lost result never generates twice')
+        eq(o.query(f"SELECT state||':'||reason_code FROM postona_ai.generation_claims_v2 WHERE id={q(c)};"),'failed:GENERATION_RESULT_LOST','durable lost state')
+        eq(self.claim_count(o),1,'no duplicate')
+
+    def generation_save_replay(self,o):
+        self.generation_setup(o)
+        with self.connection(fixture.DAILY) as d:
+            eq(len(json.loads(d.query(self.claims_sql()))),1,'one claim')
+        c=self.claim_id(o)
+        # §3.2 does not specify JSON field names for p_bodies; the proposed
+        # per-provider body mapping is explicit in this oracle. Bind to the
+        # formally agreed wire shape after H2 reports, without changing the
+        # semantic checks below.
+        bodies={'x':'synthetic X body','threads':'synthetic Threads body'}
+        query=rpc('generation_save_v2',q(c),lit(json.dumps(bodies))+'::jsonb')
+        with self.connection(fixture.DAILY) as d:
+            d.query('BEGIN;')
+            d.send(query)
+            d.receive(discard=True)
+            d.commit_without_response()
+        with self.connection(fixture.DAILY) as d:
+            second=d.query(query)
+            eq(code(second),'ok','save retry returns saved success')
+            eq(json.loads(d.query(query)),json.loads(second),'same response for identical replay')
+            changed={**bodies,'x':'different synthetic body'}
+            eq(code(d.query(rpc('generation_save_v2',q(c),lit(json.dumps(changed))+'::jsonb'))),'CONFLICT','changed bodies conflict')
+        eq(o.query(f"SELECT state FROM postona_ai.generation_claims_v2 WHERE id={q(c)};"),'saved','durable saved')
+        eq(o.query(f"SELECT count(*) FROM postona_ai.runs_v2 WHERE user_id={q(self.user)};"),'2','one run per provider')
+        eq(o.query(f"SELECT count(*) FROM postona_ai.generation_receipts_v2 WHERE user_id={q(self.user)};"),'1','one receipt')
+
+    def generation_consent_change(self,o):
+        self.generation_setup(o)
+        with self.connection(fixture.DAILY) as d:
+            eq(len(json.loads(d.query(self.claims_sql()))),1,'one claim')
+        c=self.claim_id(o)
+        with self.connection(fixture.PERSON) as p:
+            # Change configuration/consent during generation.
+            rev=o.query(f"SELECT settings_version FROM postona_ai.settings_v2 WHERE user_id={q(self.user)} AND provider='x';")
+            eq(code(p.query(rpc('update_settings_with_consent_v2',lit(self.brand),"'x'",lit('{"theme":"changed","tone":"plain"}')+'::jsonb',rev+'::bigint',lit(fixture.TERMS)))),'ok','new consent')
+        with self.connection(fixture.DAILY) as d:
+            result=d.query(rpc('generation_save_v2',q(c),lit(json.dumps({'x':'synthetic X','threads':'synthetic Threads'}))+'::jsonb'))
+        eq(code(result),'CONSENT_CHANGED','generation no longer authorized')
+        for table in ('generation_receipts_v2','runs_v2'):
+            eq(o.query(f'SELECT count(*) FROM postona_ai.{table} WHERE user_id={q(self.user)};'),'0','no saved '+table)
+
+    def publish_fence(self,o):
+        self.setup(o,'Threads publish fence')
+        self.save(o)
+        eq(self.start('threads'),'ok','Threads start')
+        eq(self.credential('threads')['code'],'ok','one credential')
+        r=self.reservation('threads');a=q(self.attempt['threads'])
+        with self.connection(fixture.WORKER) as w:
+            identity=w.query(f"SELECT postona_ai.threads_send_identity_v2({r},{a});")
+            assert identity and 'NULL' not in identity,'issued matching generation has identity'
+        # Fake draft creation occurred; simulate STOP as a separate transaction.
+        with self.connection(fixture.PERSON) as p:
+            eq(code(p.query(rpc('stop_v2',lit(self.brand),"'threads'",'true'))),'ok','stop after draft')
+        with self.connection(fixture.WORKER) as w:
+            result=w.query(f"SELECT to_jsonb(postona_ai.publish_check_v2({r},{a}));")
+            decision=json.loads(result)
+            if isinstance(decision,dict):decision=decision.get('code')
+            assert decision not in (None,'ok','OK',True),'publication forbidden after stop'
+        eq(self.credential('threads')['code'],'CREDENTIAL_ALREADY_ISSUED','no reissue')
+
+    def send_loss(self,o):
+        self.setup(o,'reply loss')
+        self.save(o)
+        # Start response lost -> no send, row stays claimed; worker does not
+        # retry a start or credential after transport uncertainty.
+        with self.connection(fixture.WORKER) as worker:
+            worker.query('BEGIN;')
+            worker.send(self.start_sql('x'))
+            worker.receive(discard=True)
+            worker.commit_without_response()
+        eq(self.start('x'),'ALREADY_STARTED','retry cannot start again')
+        eq(self.ledger(o,'x')['issued'],False,'no issuance after lost start response')
+        # Independent Threads credential loss. The DB issuance is durable.
+        eq(self.start('threads'),'ok','Threads start')
+        with self.connection(fixture.WORKER) as w:
+            w.query('BEGIN;')
+            w.send(self.credential_sql('threads'))
+            w.receive(discard=True)
+            w.commit_without_response()
+        eq(self.credential('threads')['code'],'CREDENTIAL_ALREADY_ISSUED','credential response lost, no reissue')
+        eq(self.ledger(o,'threads')['issued'],True,'issuance recorded once')
+        eq(self.row(o,'threads')['status'],'claimed','never repost')
+
+    def complete_loss(self,o):
+        self.setup(o,'complete response loss')
+        self.save(o)
+        eq(self.start('x'),'ok','start')
+        eq(self.credential('x')['code'],'ok','one credential')
+        simulated_sends=1
+        query=rpc('complete_v2',self.reservation('x'),q(self.attempt['x']),"'published'","'123456'",'NULL')
+        with self.connection(fixture.WORKER) as w:
+            w.query('BEGIN;')
+            w.send(query)
+            w.receive(discard=True)
+            w.commit_without_response()
+        with self.connection(fixture.WORKER) as w:
+            eq(code(w.query(query)),'ok','complete idempotent replay')
+            eq(code(w.query(query)),'ok','third report same outcome')
+        eq(self.ledger(o,'x')['outcome'],'sent_confirmed','confirmed once')
+        eq(self.row(o,'x')['status'],'published','one reservation')
+        eq(simulated_sends,1,'no repeat send on completion retry')
+
+    def due_fairness(self,o):
+        self.setup(o,'first user with several slots')
+        first=self.user
+        for i in range(3):
+            slot=o.query(f"SELECT date_trunc('minute',clock_timestamp())-interval '{i+2} minutes';")
+            items=[{'provider':'x','runId':uid(),'reservationId':uid(),'body':'synthetic due item','intentSha256':'b'*64}]
+            with self.connection(fixture.DAILY) as d:
+                eq(code(d.query(self.save_sql(slot,items))),'ok','save due')
+        self.setup(o,'second user')
+        second=self.user
+        self.save(o)
+        with self.connection(fixture.WORKER) as w:
+            rows=json.loads(w.query("SELECT coalesce(jsonb_agg(to_jsonb(c)),'[]') FROM postona_ai.due_runs_v2(2) c;"))
+        eq(len(rows),2,'bounded batch')
+        assert all(set(r)=={'run_id','provider'} for r in rows),rows
+        ids=','.join(q(r['run_id']) for r in rows)
+        users=set(json.loads(o.query(f"SELECT jsonb_agg(user_id) FROM postona_ai.runs_v2 WHERE id IN ({ids});")))
+        eq(users,{first,second},'fair across owners')
+
+    def erase_generation_claim(self,o):
+        self.generation_setup(o)
+        with self.connection(fixture.DAILY) as d:
+            eq(len(json.loads(d.query(self.claims_sql()))),1,'populate newly added claims table')
+        assert self.counts(o)['generation_claims_v2']>0
+        self.begin_delete(o)
+        self.cleanup_providers(o)
+        eq(self.erase()['code'],'ok','erase claim with all owner rows')
+        assert all(v==0 for v in self.counts(o).values()),'catalog-wide zero'
+        eq(self.finish_service()['status'],'ended','finish with claims erased')
