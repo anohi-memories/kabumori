@@ -3,9 +3,10 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import { ActionButton, Card, Pill, SectionTitle } from '@/components/ui';
 import { colors, radius, spacing, typography } from '@/constants/theme';
 import {
-  japanTime, NO_PREVIEW, postDetail, postLabel, providerLabel, providerName, quotaText, STOP_NOTE, UNKNOWN,
+  japanTime, NO_PREVIEW, postDetail, postLabel, providerLabel, providerName, quotaText, STOP_NOTE, UNKNOWN, providerActionLabel, startButtonLabel, individualStopLabel, postBodyText, partitionPosts,
   type Overview, type Post, type Provider, type ProviderOverview, type Settings,
 } from './contract.ts';
+import { isValidSettings } from './wire.ts';
 
 type StopScope = 'all' | Provider;
 type WindowOption = { start: string; end: string };
@@ -72,9 +73,10 @@ function ReadUnavailable({ onRefresh }: { onRefresh: () => void }) {
   </Card>;
 }
 
-export function AutopilotHome({ overview, onSettings, onHistory, onStop, onRefresh }: {
+export function AutopilotHome({ overview, onSettings, onConnection, onHistory, onStop, onRefresh }: {
   overview: Overview | null;
   onSettings: (provider: Provider) => void;
+  onConnection: (provider: Provider) => void;
   onHistory: () => void;
   onStop: () => void;
   onRefresh: () => void;
@@ -94,7 +96,8 @@ export function AutopilotHome({ overview, onSettings, onHistory, onStop, onRefre
           <ProviderLine row={row} />
           {row.state === 'needs_connection' ? <Text style={styles.warning}>SNSの接続を確認してください。</Text> : null}
           {row.state === 'not_set_up' ? <Text style={styles.muted}>投稿内容や回数を設定して始められます。</Text> : null}
-          <SecondaryButton label={`${providerName(row.provider)}の設定`} onPress={() => onSettings(row.provider)} />
+          <SecondaryButton label={providerActionLabel(row)}
+            onPress={() => row.state === 'needs_connection' ? onConnection(row.provider) : onSettings(row.provider)} />
         </View>)}
       </Card>
       <Card>
@@ -117,13 +120,13 @@ export function AutopilotSettings({
   onConsent: () => void; onStart: () => void; onRefresh: () => void; onStop: () => void; startAtEnd?: boolean;
 }) {
   const row = overview?.providers.find((item) => item.provider === provider);
-  const canStart = row !== undefined && !overview?.stopAll &&
+  const canStart = row !== undefined && overview !== null && !overview.stopAll && !row.stopped &&
     ['not_set_up', 'needs_consent', 'off', 'running'].includes(row.state) &&
-    Boolean(draft.theme.trim() && draft.tone.trim() && slotTimes.length && agreed);
+    isValidSettings(draft) && agreed;
   return <PageBody startAtEnd={startAtEnd}>
     <Header title="自動運用の設定" subtitle="SNSごとに投稿の内容と時間を決めます。" />
     <View style={styles.choices}>{(['x', 'threads'] as const).map((item) => <Choice key={item} label={providerName(item)} selected={item === provider} onPress={() => onProvider(item)} />)}</View>
-    {row ? <Card><ProviderLine row={row} />{row.settings === null ? <Text style={styles.muted}>現在の設定は未取得です。以下は入力用の見本です。</Text> : null}</Card>
+    {row ? <Card><ProviderLine row={row} />{row.settings === null ? <Text style={styles.muted}>設定が確認できていません。内容を入力してください。</Text> : null}</Card>
       : <ReadUnavailable onRefresh={onRefresh} />}
     <Card>
       <SectionTitle>投稿内容</SectionTitle>
@@ -150,13 +153,14 @@ export function AutopilotSettings({
         <Text style={styles.body}>ホームの「一時停止・再開」から、全部またはSNSごとに止められます。</Text>
       </View>
       <Text style={styles.body}>{STOP_NOTE}</Text>
-      <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: agreed, disabled: busy }} disabled={busy}
+      {overview ? <View style={styles.callout}><Text style={styles.label}>同意の内容</Text><Text style={styles.body}>{overview.terms.text}</Text></View> : null}
+      <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: agreed, disabled: busy || overview===null }} disabled={busy || overview===null}
         onPress={onConsent} style={styles.agreement}>
         <View style={[styles.checkbox, agreed && styles.checkboxChecked]}><Text style={styles.checkmark}>{agreed ? '✓' : ''}</Text></View>
         <Text style={[styles.body, styles.grow]}>この設定と自動投稿の内容に同意します。</Text>
       </Pressable>
       {feedback ? <Text accessibilityLiveRegion="polite" style={styles.warning}>{feedback}</Text> : null}
-      <ActionButton label={busy ? '状態を確認しています…' : '同意して自動運用をオン'} disabled={busy || !canStart} onPress={onStart} />
+      <ActionButton label={busy ? '状態を確認しています…' : startButtonLabel(row?.state)} disabled={busy || !canStart} onPress={onStart} />
     </Card>
     <SecondaryButton label="一時停止・再開へ" onPress={onStop} />
   </PageBody>;
@@ -165,21 +169,22 @@ export function AutopilotSettings({
 function PostRow({ post }: { post: Post }) {
   const status = postLabel(post.state);
   const detail = postDetail(post.state, post.reason);
+  const body=postBodyText(post);
   return <Card>
     <View style={styles.row}><ProviderMark provider={post.provider} /><View style={styles.grow}>
       <Text style={styles.strong}>{providerName(post.provider)}</Text><Text style={styles.muted}>{japanTime(post.at, true)}</Text>
     </View><Pill tone={status.tone}>{status.label}</Pill></View>
-    <Text style={post.body === null ? styles.muted : styles.body}>{post.body ?? '本文を確認できていません'}</Text>
+    {body!==null?<Text style={post.body===null||post.state==='skipped'?styles.muted:styles.body}>{body}</Text>:null}
     {detail !== null ? <View style={styles.callout}><Text style={styles.body}>{detail}</Text></View> : null}
   </Card>;
 }
 
-export function AutopilotHistory({ posts, startAtEnd = false }: { posts: readonly Post[] | null; startAtEnd?: boolean }) {
-  const upcoming = posts?.filter(({ state }) => state === 'scheduled' || state === 'sending');
-  const history = posts?.filter(({ state }) => state !== 'scheduled' && state !== 'sending');
+export function AutopilotHistory({ posts, truncated = false, startAtEnd = false }: { posts: readonly Post[] | null; truncated?: boolean; startAtEnd?: boolean }) {
+  const {scheduled:upcoming,history}=partitionPosts(posts??[]);
   return <PageBody startAtEnd={startAtEnd}>
     <Header title="今日の予定と履歴" subtitle="SNS別の予定と、確認できた投稿の状況です。日本時間で表示します。" />
     {posts === null ? <Card><Text style={styles.body}>{UNKNOWN}</Text></Card> : <>
+      {truncated ? <Text style={styles.warning}>一部の投稿を表示しています。</Text> : null}
       <SectionTitle>今日の予定</SectionTitle>
       {upcoming?.length ? upcoming.map((post) => <PostRow key={post.ref} post={post} />) : <Card><Text style={styles.muted}>予定はありません。</Text></Card>}
       <SectionTitle>投稿の履歴</SectionTitle>
@@ -188,31 +193,29 @@ export function AutopilotHistory({ posts, startAtEnd = false }: { posts: readonl
   </PageBody>;
 }
 
-export function AutopilotStop({ overview, onChangeStop, onOff, onRefresh }: {
+export function AutopilotStop({ overview, onChangeStop, onOff, onRefresh, busy = false, feedback = null }: {
   overview: Overview | null; onChangeStop: (scope: StopScope, stopped: boolean) => void;
-  onOff: (provider: Provider) => void; onRefresh: () => void;
+  onOff: (provider: Provider) => void; onRefresh: () => void; busy?: boolean; feedback?: string | null;
 }) {
   return <PageBody>
     <Header title="一時停止・再開" subtitle="自動運用だけを止めます。手動投稿は別の操作です。" />
+    {feedback ? <Text accessibilityLiveRegion="polite" style={styles.warning}>{feedback}</Text> : null}
     {overview === null ? <ReadUnavailable onRefresh={onRefresh} /> : <>
       <Card style={styles.hero}>
         <View style={styles.row}><Text style={[styles.cardTitle, styles.grow]}>すべてのSNS</Text><Pill tone={overview.stopAll ? 'warning' : 'neutral'}>{overview.stopAll ? '停止中' : '全体停止なし'}</Pill></View>
         <Text style={styles.body}>一時停止しても設定と同意は残ります。</Text>
-        <ActionButton label={overview.stopAll ? 'すべて再開する' : 'すべて一時停止する'} onPress={() => onChangeStop('all', !overview.stopAll)} />
+        <ActionButton label={overview.stopAll ? 'すべて再開する' : 'すべて一時停止する'} disabled={busy} onPress={() => onChangeStop('all', !overview.stopAll)} />
         <Text style={styles.muted}>{STOP_NOTE}</Text>
       </Card>
       <SectionTitle>個別に止める</SectionTitle>
       {overview.stopAll ? <Text style={styles.warning}>全体が停止中です。個別を再開しても全体を再開するまで動きません。</Text> : null}
       {overview.providers.map((row) => <Card key={row.provider}>
         <ProviderLine row={row} />
-        <View style={styles.equalButtons}>
-          <View style={styles.grow}><SecondaryButton label="一時停止" onPress={() => onChangeStop(row.provider, true)} /></View>
-          <View style={styles.grow}><SecondaryButton label="再開" onPress={() => onChangeStop(row.provider, false)} /></View>
-        </View>
+        <SecondaryButton label={individualStopLabel(row.stopped)} disabled={busy} onPress={() => onChangeStop(row.provider, !row.stopped)} />
       </Card>)}
       <Card>
         <SectionTitle detail="オフにすると同意が取り消されます。もう一度始めるときは同意が必要です。">自動運用をオフ</SectionTitle>
-        {overview.providers.map((row) => <SecondaryButton key={row.provider} label={`${providerName(row.provider)}をオフ`} danger onPress={() => onOff(row.provider)} />)}
+        {overview.providers.map((row) => <SecondaryButton key={row.provider} label={`${providerName(row.provider)}をオフ`} danger disabled={busy} onPress={() => onOff(row.provider)} />)}
       </Card>
     </>}
   </PageBody>;
@@ -232,7 +235,6 @@ const styles = StyleSheet.create({
   hero: { borderColor: colors.primary, borderWidth: 1 },
   grow: { flex: 1, minWidth: 0 },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  equalButtons: { flexDirection: 'row', gap: spacing.sm },
   providerBlock: { gap: spacing.sm, paddingTop: spacing.xs, paddingBottom: spacing.xs },
   divider: { borderTopColor: colors.border, borderTopWidth: 1, paddingTop: spacing.md, marginTop: spacing.xs },
   mark: { height: 38, width: 38, borderRadius: radius.sm, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },

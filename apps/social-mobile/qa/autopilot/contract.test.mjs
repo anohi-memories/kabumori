@@ -5,7 +5,7 @@ import {
   supportedReasonCodes, CHECKING, UNKNOWN,
 } from '../../src/features/autopilot/contract.ts';
 import { startAutopilot } from '../../src/features/autopilot/start-flow.ts';
-import { AutopilotFixture, initialSettings, sampleSlotTimes, windows, samplePosts } from './fixture.ts';
+import { AutopilotFixture, initialSettings, sampleSlotTimes, windows, samplePosts, QA_TERMS } from './fixture.ts';
 import { qaRoute } from './route.ts';
 
 test('all provider states and unknown values are displayed independently of settings', () => {
@@ -44,11 +44,15 @@ test('all reason codes use approved Japanese copies; unknown and null never leak
     [['SERVICE_NOT_ACTIVE', 'ACCOUNT_NOT_ACTIVE'], '現在このサービス／アカウントは利用できません'],
     [['AI_SLOT_EXPIRED'], '予定の時間を過ぎたため送信できませんでした'],
     [['OUTSIDE_WINDOW'], '投稿予定の時間を確認してください'],
-    [['LEASE_EXPIRED'], CHECKING],
+    [['LEASE_EXPIRED', 'SEND_RESULT_UNKNOWN'], CHECKING],
     [['ALREADY_STARTED', 'START_NOT_ACTIVE', 'CREDENTIAL_ALREADY_ISSUED', 'RESERVATION_NOT_PLANNED', 'CONFLICT', 'RUN_NOT_FOUND', 'SLOT_ALREADY_SAVED', 'RETRY_ALREADY_USED'], '状況を再確認しています'],
     [['NOT_OWNER'], '情報を確認できません'],
     [['INVALID_ARGUMENT', 'INVALID_SETTINGS', 'INVALID_SLOT'], '設定を確認してください'],
     [['CREDENTIAL_REFRESH_REQUIRED', 'POSTONA_RESV_X_REFRESH_REQUIRED'], '接続を確認中です'],
+    [['GENERATION_FAILED','GENERATION_TIMEOUT','GENERATION_SAVE_FAILED'],'AIの文章を用意できませんでした。この回は投稿しません'],
+    [['THREADS_PREPUBLISH_FAILED','LANE_BUDGET_EXHAUSTED'],'投稿の準備ができませんでした'],
+    [['SEND_REFUSED'],'SNSに投稿を受け付けてもらえませんでした'],
+    [['TERMS_CHANGED'],'同意の内容が新しくなりました。もう一度確認してください'],
     [['GENERATION_RESULT_LOST'], 'AI生成の結果を確認できませんでした'],
   ];
   assert.deepEqual(groups.flatMap(([codes]) => codes).sort(), [...supportedReasonCodes].sort());
@@ -79,11 +83,11 @@ test('start saves settings and consent, then enables, then reads server state; n
   const fixture = new AutopilotFixture();
   const calls = [];
   const port = {
-    saveSettingsWithConsent: async (input) => { calls.push('save'); await fixture.saveSettingsWithConsent(input); },
-    enable: async (provider) => { calls.push('enable'); await fixture.enable(provider); },
+    saveSettingsWithConsent: async (input) => { calls.push('save'); return fixture.saveSettingsWithConsent(input); },
+    enable: async (provider) => { calls.push('enable'); return fixture.enable(provider); },
     readOverview: async () => { calls.push('read'); return fixture.readOverview(); },
   };
-  const result = await startAutopilot(port, { provider: 'threads', expectedSettingsVersion: 0, settings: initialSettings });
+  const result = await startAutopilot(port, { provider: 'threads', expectedSettingsVersion: 0, settings: initialSettings, termsVersion:QA_TERMS.version });
   assert.deepEqual(calls, ['save', 'enable', 'read']);
   assert.equal(result.kind, 'read_back');
   assert.equal(result.overview.providers.find(({ provider }) => provider === 'threads').state, 'running');
@@ -91,8 +95,8 @@ test('start saves settings and consent, then enables, then reads server state; n
 
 test('ON failure after consent save invalidates prior snapshot and does not return running', async () => {
   const fixture = new AutopilotFixture('enable-fails');
-  const result = await startAutopilot(fixture, { provider: 'x', expectedSettingsVersion: 2, settings: initialSettings });
-  assert.deepEqual(result, { kind: 'enable_failed', overview: null });
+  const result = await startAutopilot(fixture, { provider: 'x', expectedSettingsVersion: 2, settings: initialSettings, termsVersion:QA_TERMS.version });
+  assert.deepEqual(result, { kind: 'enable_failed', overview: null, code:'STOPPED' });
   assert.equal((await fixture.readOverview()).providers[0].state, 'off');
   assert.equal((await fixture.readOverview()).providers[0].settingsVersion, 3);
 });
@@ -100,25 +104,29 @@ test('ON failure after consent save invalidates prior snapshot and does not retu
 test('failed save does not call enable; lost read does not announce success', async () => {
   const calls = [];
   const port = {
-    saveSettingsWithConsent: async () => { calls.push('save'); throw Error('fake'); },
+    saveSettingsWithConsent: async () => { calls.push('save'); return {kind:'refused',code:'INVALID_SETTINGS'}; },
     enable: async () => { calls.push('enable'); },
     readOverview: async () => { calls.push('read'); throw Error('fake'); },
   };
-  assert.deepEqual(await startAutopilot(port, { provider: 'x', expectedSettingsVersion: 2, settings: initialSettings }), { kind: 'save_failed', overview: null });
+  assert.deepEqual(await startAutopilot(port, { provider: 'x', expectedSettingsVersion: 2, settings: initialSettings, termsVersion:QA_TERMS.version }), { kind: 'save_failed', overview: null, code:'INVALID_SETTINGS' });
   assert.deepEqual(calls, ['save']);
   const fixture = new AutopilotFixture('read-fails');
-  assert.deepEqual(await startAutopilot(fixture, { provider: 'x', expectedSettingsVersion: 2, settings: initialSettings }), { kind: 'read_failed', overview: null });
+  assert.deepEqual(await startAutopilot(fixture, { provider: 'x', expectedSettingsVersion: 2, settings: initialSettings, termsVersion:QA_TERMS.version }), { kind: 'read_failed', overview: null });
   assert.equal((await fixture.readOverview()).providers[0].state, 'running');
 });
 
 test('global and provider pause retain consent; OFF requires new consent', async () => {
   const fixture = new AutopilotFixture();
-  assert.equal(fixture.setStopped('x', true).providers[0].state, 'paused');
-  assert.equal(fixture.setStopped('all', true).providers[0].state, 'paused');
-  assert.equal(fixture.setStopped('all', false).providers[0].state, 'paused');
-  assert.equal(fixture.setStopped('x', false).providers[0].state, 'running');
-  assert.equal(fixture.turnOff('x').providers[0].state, 'off');
-  await assert.rejects(fixture.enable('x'));
+  await fixture.setStopped('x',true);
+  assert.equal(fixture.snapshot().providers[0].stopped,true);
+  assert.equal(fixture.snapshot().providers[0].state,'paused');
+  await fixture.setStopped('all',true);
+  await fixture.setStopped('all',false);
+  assert.equal(fixture.snapshot().providers[0].state,'paused');
+  await fixture.setStopped('x',false);
+  assert.equal(fixture.snapshot().providers[0].state,'running');
+  await fixture.disable('x');
+  assert.equal((await fixture.enable('x')).kind,'refused');
   assert.equal(fixture.snapshot().providers[0].state, 'off');
 });
 

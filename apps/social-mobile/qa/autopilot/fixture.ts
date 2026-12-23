@@ -1,5 +1,11 @@
-import type { Overview, Post, Provider, ProviderOverview, Settings } from '../../src/features/autopilot/contract.ts';
-import type { StartInput, StartPort } from '../../src/features/autopilot/start-flow.ts';
+import type { Overview, Post, Provider, ProviderOverview, Settings, PostsResult } from '../../src/features/autopilot/contract.ts';
+import { isValidRange } from '../../src/features/autopilot/wire.ts';
+import type { StartInput, AutopilotPort, MutationResult } from '../../src/features/autopilot/port.ts';
+
+export const QA_TERMS = Object.freeze({
+  version:'m4b-qa-sample-v1',
+  text:'確認用の見本データ。自動投稿では投稿前の確認はありません。設定したSNSの投稿は一時停止またはオフで止められます。',
+});
 
 export type Scenario = 'normal' | 'paused' | 'reconnect' | 'unknown' | 'enable-fails' | 'read-fails';
 export const scenarios: readonly Scenario[] = ['normal', 'paused', 'reconnect', 'unknown', 'enable-fails', 'read-fails'];
@@ -25,19 +31,19 @@ export function sampleSlotTimes(settings: Settings): string[] {
 const date = '2026-12-23';
 const time = (hourMinute: string) => `${date}T${hourMinute}:00+09:00`;
 export const samplePosts: Post[] = [
-  { ref: 'sample-01', provider: 'x', at: time('15:00'), state: 'scheduled', reason: null, body: '午後のお茶の時間。小さな休憩も大切に。' },
-  { ref: 'sample-02', provider: 'threads', at: time('14:00'), state: 'sending', reason: null, body: '冬の朝、窓辺のひかりがきれいでした。' },
-  { ref: 'sample-03', provider: 'x', at: time('09:00'), state: 'posted', reason: null, body: 'おはようございます。今日も自分のペースで。' },
-  { ref: 'sample-04', provider: 'threads', at: time('11:00'), state: 'failed', reason: 'REAUTH_REQUIRED', body: '今日はあたたかい飲み物を。' },
-  { ref: 'sample-05', provider: 'x', at: time('12:00'), state: 'checking', reason: 'LEASE_EXPIRED', body: '冬の小さな楽しみを見つけよう。' },
-  { ref: 'sample-06', provider: 'x', at: time('13:00'), state: 'skipped', reason: 'PLAN_X_DAILY_LIMIT', body: null },
-  { ref: 'sample-07', provider: 'threads', at: time('08:00'), state: 'cancelled', reason: null, body: null },
+  { ref: '00000000000000000000000000000001', provider: 'x', at: time('15:00'), state: 'scheduled', reason: null, body: '午後のお茶の時間。小さな休憩も大切に。' },
+  { ref: '00000000000000000000000000000002', provider: 'threads', at: time('14:00'), state: 'sending', reason: null, body: '冬の朝、窓辺のひかりがきれいでした。' },
+  { ref: '00000000000000000000000000000003', provider: 'x', at: time('09:00'), state: 'posted', reason: null, body: 'おはようございます。今日も自分のペースで。' },
+  { ref: '00000000000000000000000000000004', provider: 'threads', at: time('11:00'), state: 'failed', reason: 'REAUTH_REQUIRED', body: '今日はあたたかい飲み物を。' },
+  { ref: '00000000000000000000000000000005', provider: 'x', at: time('12:00'), state: 'checking', reason: 'LEASE_EXPIRED', body: '冬の小さな楽しみを見つけよう。' },
+  { ref: '00000000000000000000000000000006', provider: 'x', at: time('13:00'), state: 'skipped', reason: 'PLAN_X_DAILY_LIMIT', body: null },
+  { ref: '00000000000000000000000000000007', provider: 'threads', at: time('08:00'), state: 'cancelled', reason: null, body: null },
 ];
 
 type StopScope = 'all' | Provider;
 type SimulatedProvider = { handle: string | null; settings: Settings | null; version: number; consent: boolean; enabled: boolean; paused: boolean; connected: boolean };
 
-export class AutopilotFixture implements StartPort {
+export class AutopilotFixture implements AutopilotPort {
   private stoppedAll: boolean;
   private readonly accounts: Record<Provider, SimulatedProvider>;
   private readonly quota: Overview['xToday'];
@@ -53,7 +59,7 @@ export class AutopilotFixture implements StartPort {
       x: {
         handle: scenario === 'unknown' ? null : '@sample_village',
         settings: scenario === 'unknown' ? null : { ...initialSettings },
-        version: 2, consent: scenario !== 'enable-fails', enabled: scenario !== 'enable-fails',
+        version: 2, consent: scenario !== 'enable-fails' && scenario !== 'read-fails', enabled: scenario !== 'enable-fails' && scenario !== 'read-fails',
         paused: false, connected: scenario !== 'reconnect',
       },
       threads: {
@@ -64,7 +70,7 @@ export class AutopilotFixture implements StartPort {
   }
 
   snapshot(): Overview {
-    return { checkedAt: time('14:05'), stopAll: this.stoppedAll, providers: (['x', 'threads'] as const).map((provider) => this.provider(provider)), xToday: this.quota ? { ...this.quota } : null };
+    return { checkedAt: time('14:05'), stopAll: this.stoppedAll, providers: (['x', 'threads'] as const).map((provider) => this.provider(provider)), xToday: this.quota ? { ...this.quota } : null, terms:{...QA_TERMS} };
   }
 
   private provider(provider: Provider): ProviderOverview {
@@ -72,36 +78,38 @@ export class AutopilotFixture implements StartPort {
     let state: ProviderOverview['state'];
     if (this.scenario === 'unknown' && provider === 'x') state = 'unavailable';
     else if (!row.connected) state = 'needs_connection';
-    else if (this.stoppedAll || row.paused) state = 'paused';
     else if (!row.settings) state = 'not_set_up';
-    else if (!row.enabled && !row.consent) state = 'off';
+    else if (!row.enabled) state = 'off';
     else if (!row.consent) state = 'needs_consent';
-    else state = row.enabled ? 'running' : 'off';
+    else if (this.stoppedAll || row.paused) state = 'paused';
+    else state = 'running';
     return {
-      provider, accountHandle: row.handle, state,
+      provider, accountHandle: row.handle, state, stopped:row.paused,
       settings: row.settings ? { ...row.settings } : null,
       settingsVersion: row.version, slotTimes: row.settings ? sampleSlotTimes(row.settings) : [],
     };
   }
 
-  async saveSettingsWithConsent(input: StartInput): Promise<void> {
+  async saveSettingsWithConsent(input: StartInput): Promise<MutationResult> {
     const row = this.accounts[input.provider];
+    if (input.termsVersion !== QA_TERMS.version) return {kind:'refused',code:'TERMS_CHANGED'};
     if (!row.connected || this.stoppedAll || row.paused || row.version !== input.expectedSettingsVersion ||
-        !input.settings.theme.trim() || !input.settings.tone.trim() || !sampleSlotTimes(input.settings).length) throw new Error('simulated refusal');
+        !input.settings.theme.trim() || !input.settings.tone.trim() || !sampleSlotTimes(input.settings).length) return {kind:'refused',code:'SETTINGS_VERSION_MISMATCH'};
     row.settings = { ...input.settings };
     row.version += 1;
     row.consent = true;
-    row.enabled = false;
+    return {kind:'applied'};
   }
 
-  async enable(provider: Provider): Promise<void> {
+  async enable(provider: Provider): Promise<MutationResult> {
     const row = this.accounts[provider];
     if (this.shouldFailEnable || !row.consent || !row.connected || this.stoppedAll || row.paused) {
       this.shouldFailEnable = false;
-      throw new Error('simulated refusal');
+      return {kind:'refused',code:'STOPPED'};
     }
     row.enabled = true;
     this.shouldFailRead = this.scenario === 'read-fails';
+    return {kind:'applied'};
   }
 
   async readOverview(): Promise<Overview> {
@@ -112,15 +120,21 @@ export class AutopilotFixture implements StartPort {
     return this.snapshot();
   }
 
-  setStopped(scope: StopScope, stopped: boolean): Overview {
-    if (scope === 'all') this.stoppedAll = stopped;
-    else this.accounts[scope].paused = stopped;
-    return this.snapshot();
+  async readPosts(from: string, to: string):Promise<PostsResult> {
+    if(this.scenario==='unknown'||!isValidRange(from,to)) throw new Error('simulated read failure');
+    return {posts:samplePosts.filter(r=>Date.parse(r.at)>=Date.parse(from)&&Date.parse(r.at)<Date.parse(to))
+      .sort((a,b)=>Date.parse(b.at)-Date.parse(a.at)).map(r=>({...r})),truncated:false};
   }
 
-  turnOff(provider: Provider): Overview {
+  async setStopped(scope: StopScope, stopped: boolean): Promise<MutationResult> {
+    if (scope === 'all') this.stoppedAll = stopped;
+    else this.accounts[scope].paused = stopped;
+    return {kind:'applied'};
+  }
+
+  async disable(provider: Provider): Promise<MutationResult> {
     this.accounts[provider].enabled = false;
     this.accounts[provider].consent = false;
-    return this.snapshot();
+    return {kind:'applied'};
   }
 }
