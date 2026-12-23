@@ -1,0 +1,732 @@
+[
+  {
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-6urapl60/RESULT.json",
+    "variant": "full",
+    "note": "initial smoke connected as lifecycle owner rather than postgres fixture setup",
+    "state": "FAIL",
+    "g3_applied": 17,
+    "v2_applied": 9,
+    "stages": {
+      "init": "PASS",
+      "g3-baseline": "PASS",
+      "rollout-preflight": "PASS",
+      "rollout-install": "PASS",
+      "legacy-acl": "PASS",
+      "g3-postcheck": "PASS",
+      "m2-baseline": "PASS",
+      "m2-acl": "PASS",
+      "m2g-functional": "FAIL",
+      "down-84": "PASS",
+      "down-83": "PASS",
+      "down-82": "PASS",
+      "down-81": "PASS",
+      "down-80": "PASS",
+      "down-79": "PASS",
+      "down-78": "PASS",
+      "down-77": "PASS",
+      "down-76": "PASS",
+      "m2-after-down": "PASS",
+      "m2-diff": "PASS",
+      "g4-reader-down": "PASS",
+      "rollback-preflight": "PASS",
+      "rollout-rollback": "PASS",
+      "stop": "PASS",
+      "destroy": "PASS"
+    },
+    "assertions_passed": {
+      "m2g-functional": 3
+    },
+    "acl": {
+      "audit.json": {
+        "ok": true,
+        "contract_complete": true
+      }
+    },
+    "g3_diff_bytes": 0,
+    "v2_diff_bytes": 0,
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    }
+  },
+  {
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-6_gvgnx0/RESULT.json",
+    "variant": "full",
+    "note": "018 runtime failure isolated",
+    "state": "FAIL",
+    "g3_applied": 17,
+    "v2_applied": 9,
+    "stages": {
+      "init": "PASS",
+      "g3-baseline": "PASS",
+      "rollout-preflight": "PASS",
+      "rollout-install": "PASS",
+      "legacy-acl": "PASS",
+      "g3-postcheck": "PASS",
+      "m2-baseline": "PASS",
+      "m2-acl": "PASS",
+      "m2g-functional": "FAIL",
+      "representative": "FAIL",
+      "m2-acl-after": "PASS",
+      "down-84": "PASS",
+      "down-83": "PASS",
+      "down-82": "PASS",
+      "down-81": "PASS",
+      "down-80": "PASS",
+      "down-79": "PASS",
+      "down-78": "PASS",
+      "down-77": "PASS",
+      "down-76": "PASS",
+      "m2-after-down": "PASS",
+      "m2-diff": "PASS",
+      "g4-reader-down": "PASS",
+      "rollback-preflight": "PASS",
+      "rollout-rollback": "PASS",
+      "stop": "PASS",
+      "destroy": "PASS"
+    },
+    "assertions_passed": {
+      "m2g-functional": 59,
+      "representative": 14
+    },
+    "acl": {
+      "audit.json": {
+        "ok": true,
+        "contract_complete": true
+      },
+      "audit-after-tests.json": {
+        "ok": true,
+        "contract_complete": true
+      }
+    },
+    "g3_diff_bytes": 0,
+    "v2_diff_bytes": 0,
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    }
+  },
+  {
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-5r4fuoh4/RESULT.json",
+    "variant": "full",
+    "note": "quota PASS; isolated refresh script missing manual_id",
+    "state": "FAIL",
+    "g3_applied": 17,
+    "v2_applied": 9,
+    "stages": {
+      "init": "PASS",
+      "g3-baseline": "PASS",
+      "rollout-preflight": "PASS",
+      "rollout-install": "PASS",
+      "legacy-acl": "PASS",
+      "g3-postcheck": "PASS",
+      "m2-baseline": "PASS",
+      "m2-acl": "PASS",
+      "m2g-functional": "FAIL",
+      "representative": "FAIL",
+      "refresh-only": "FAIL",
+      "manual-quota": "PASS",
+      "m2-acl-after": "PASS",
+      "down-84": "PASS",
+      "down-83": "PASS",
+      "down-82": "PASS",
+      "down-81": "PASS",
+      "down-80": "PASS",
+      "down-79": "PASS",
+      "down-78": "PASS",
+      "down-77": "PASS",
+      "down-76": "PASS",
+      "m2-after-down": "PASS",
+      "m2-diff": "PASS",
+      "g4-reader-down": "PASS",
+      "rollback-preflight": "PASS",
+      "rollout-rollback": "PASS",
+      "stop": "PASS",
+      "destroy": "PASS"
+    },
+    "assertions_passed": {
+      "m2g-functional": 59,
+      "representative": 14,
+      "manual-quota": 25,
+      "refresh-only": 16
+    },
+    "acl": {
+      "audit.json": {
+        "ok": true,
+        "contract_complete": true
+      },
+      "audit-after-tests.json": {
+        "ok": true,
+        "contract_complete": true
+      }
+    },
+    "g3_diff_bytes": 0,
+    "v2_diff_bytes": 0,
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    }
+  },
+  {
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-m2aorz1i/RESULT.json",
+    "variant": "without-018",
+    "note": "functional/representative PASS; isolated refresh script missing manual_id",
+    "state": "FAIL",
+    "g3_applied": 16,
+    "v2_applied": 9,
+    "stages": {
+      "init": "PASS",
+      "g3-baseline": "PASS",
+      "rollout-preflight": "PASS",
+      "legacy-acl": "PASS",
+      "g3-postcheck": "PASS",
+      "m2-baseline": "PASS",
+      "m2-acl": "PASS",
+      "m2g-functional": "PASS",
+      "representative": "PASS",
+      "refresh-only": "FAIL",
+      "manual-quota": "PASS",
+      "m2-acl-after": "PASS",
+      "down-84": "PASS",
+      "down-83": "PASS",
+      "down-82": "PASS",
+      "down-81": "PASS",
+      "down-80": "PASS",
+      "down-79": "PASS",
+      "down-78": "PASS",
+      "down-77": "PASS",
+      "down-76": "PASS",
+      "m2-after-down": "PASS",
+      "m2-diff": "PASS",
+      "g4-reader-down": "PASS",
+      "rollback-preflight": "PASS",
+      "legacy-down-x017": "PASS",
+      "legacy-down-x015": "PASS",
+      "legacy-down-x014": "PASS",
+      "legacy-down-t013": "PASS",
+      "legacy-down-t009": "PASS",
+      "legacy-down-t011": "PASS",
+      "legacy-down-t007": "PASS",
+      "legacy-down-x008": "PASS",
+      "legacy-down-x006": "PASS",
+      "legacy-down-x005": "PASS",
+      "legacy-down-x004": "PASS",
+      "legacy-down-x003": "PASS",
+      "legacy-down-x012": "PASS",
+      "legacy-down-x002": "PASS",
+      "legacy-down-x010": "PASS",
+      "legacy-down-x001": "PASS",
+      "stop": "PASS",
+      "destroy": "PASS"
+    },
+    "assertions_passed": {
+      "m2g-functional": 79,
+      "representative": 29,
+      "manual-quota": 25,
+      "refresh-only": 16
+    },
+    "acl": {
+      "audit.json": {
+        "ok": true,
+        "contract_complete": true
+      },
+      "audit-after-tests.json": {
+        "ok": true,
+        "contract_complete": true
+      }
+    },
+    "g3_diff_bytes": 0,
+    "v2_diff_bytes": 0,
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    }
+  },
+  {
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-33x8p33g/RESULT.json",
+    "variant": "full",
+    "note": "repeat before survey script revision took effect",
+    "state": "FAIL",
+    "g3_applied": 17,
+    "v2_applied": 9,
+    "stages": {
+      "init": "PASS",
+      "g3-baseline": "PASS",
+      "rollout-preflight": "PASS",
+      "rollout-install": "PASS",
+      "legacy-acl": "PASS",
+      "g3-postcheck": "PASS",
+      "m2-baseline": "PASS",
+      "m2-acl": "PASS",
+      "m2g-functional": "FAIL",
+      "representative": "FAIL",
+      "refresh-only": "FAIL",
+      "manual-quota": "PASS",
+      "m2-acl-after": "PASS",
+      "down-84": "PASS",
+      "down-83": "PASS",
+      "down-82": "PASS",
+      "down-81": "PASS",
+      "down-80": "PASS",
+      "down-79": "PASS",
+      "down-78": "PASS",
+      "down-77": "PASS",
+      "down-76": "PASS",
+      "m2-after-down": "PASS",
+      "m2-diff": "PASS",
+      "g4-reader-down": "PASS",
+      "rollback-preflight": "PASS",
+      "rollout-rollback": "PASS",
+      "stop": "PASS",
+      "destroy": "PASS"
+    },
+    "assertions_passed": {
+      "m2g-functional": 59,
+      "representative": 14,
+      "manual-quota": 25,
+      "refresh-only": 16
+    },
+    "acl": {
+      "audit.json": {
+        "ok": true,
+        "contract_complete": true
+      },
+      "audit-after-tests.json": {
+        "ok": true,
+        "contract_complete": true
+      }
+    },
+    "g3_diff_bytes": 0,
+    "v2_diff_bytes": 0,
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    }
+  },
+  {
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-xce5o6qv/RESULT.json",
+    "variant": "full",
+    "note": "authority precondition, 018 ACL, refresh PASS",
+    "state": "FAIL",
+    "g3_applied": 17,
+    "v2_applied": 9,
+    "stages": {
+      "init": "PASS",
+      "real-publish-authority": "FAIL",
+      "g3-baseline": "PASS",
+      "rollout-preflight": "PASS",
+      "rollout-install": "PASS",
+      "legacy-acl": "PASS",
+      "g3-postcheck": "PASS",
+      "m2-baseline": "PASS",
+      "m2-acl": "PASS",
+      "m2g-functional": "FAIL",
+      "representative": "FAIL",
+      "refresh-only": "PASS",
+      "manual-quota": "PASS",
+      "m2-acl-after": "PASS",
+      "down-84": "PASS",
+      "down-83": "PASS",
+      "down-82": "PASS",
+      "down-81": "PASS",
+      "down-80": "PASS",
+      "down-79": "PASS",
+      "down-78": "PASS",
+      "down-77": "PASS",
+      "down-76": "PASS",
+      "m2-after-down": "PASS",
+      "m2-diff": "PASS",
+      "g4-reader-down": "PASS",
+      "rollback-preflight": "PASS",
+      "rollout-rollback": "PASS",
+      "stop": "PASS",
+      "destroy": "PASS"
+    },
+    "assertions_passed": {
+      "m2g-functional": 59,
+      "representative": 14,
+      "manual-quota": 25,
+      "refresh-only": 17
+    },
+    "acl": {
+      "audit.json": {
+        "ok": true,
+        "contract_complete": true
+      },
+      "audit-after-tests.json": {
+        "ok": true,
+        "contract_complete": true
+      }
+    },
+    "g3_diff_bytes": 0,
+    "v2_diff_bytes": 0,
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    }
+  },
+  {
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-vaa5b7ag/RESULT.json",
+    "variant": "without-018",
+    "note": "all X probes PASS; authority dependency recorded",
+    "state": "FAIL",
+    "g3_applied": 16,
+    "v2_applied": 9,
+    "stages": {
+      "init": "PASS",
+      "real-publish-authority": "FAIL",
+      "g3-baseline": "PASS",
+      "rollout-preflight": "PASS",
+      "legacy-acl": "PASS",
+      "g3-postcheck": "PASS",
+      "m2-baseline": "PASS",
+      "m2-acl": "PASS",
+      "m2g-functional": "PASS",
+      "representative": "PASS",
+      "refresh-only": "PASS",
+      "manual-quota": "PASS",
+      "m2-acl-after": "PASS",
+      "down-84": "PASS",
+      "down-83": "PASS",
+      "down-82": "PASS",
+      "down-81": "PASS",
+      "down-80": "PASS",
+      "down-79": "PASS",
+      "down-78": "PASS",
+      "down-77": "PASS",
+      "down-76": "PASS",
+      "m2-after-down": "PASS",
+      "m2-diff": "PASS",
+      "g4-reader-down": "PASS",
+      "rollback-preflight": "PASS",
+      "legacy-down-x017": "PASS",
+      "legacy-down-x015": "PASS",
+      "legacy-down-x014": "PASS",
+      "legacy-down-t013": "PASS",
+      "legacy-down-t009": "PASS",
+      "legacy-down-t011": "PASS",
+      "legacy-down-t007": "PASS",
+      "legacy-down-x008": "PASS",
+      "legacy-down-x006": "PASS",
+      "legacy-down-x005": "PASS",
+      "legacy-down-x004": "PASS",
+      "legacy-down-x003": "PASS",
+      "legacy-down-x012": "PASS",
+      "legacy-down-x002": "PASS",
+      "legacy-down-x010": "PASS",
+      "legacy-down-x001": "PASS",
+      "stop": "PASS",
+      "destroy": "PASS"
+    },
+    "assertions_passed": {
+      "m2g-functional": 79,
+      "representative": 29,
+      "manual-quota": 25,
+      "refresh-only": 17
+    },
+    "acl": {
+      "audit.json": {
+        "ok": true,
+        "contract_complete": true
+      },
+      "audit-after-tests.json": {
+        "ok": true,
+        "contract_complete": true
+      }
+    },
+    "g3_diff_bytes": 0,
+    "v2_diff_bytes": 0,
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    }
+  },
+  {
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-b799dum4/RESULT.json",
+    "variant": "full",
+    "note": "Threads fixture wrong role; approvals PASS",
+    "state": "FAIL",
+    "g3_applied": 17,
+    "v2_applied": 9,
+    "stages": {
+      "init": "PASS",
+      "real-publish-authority": "FAIL",
+      "g3-baseline": "PASS",
+      "rollout-preflight": "PASS",
+      "rollout-install": "PASS",
+      "legacy-acl": "PASS",
+      "g3-postcheck": "PASS",
+      "m2-baseline": "PASS",
+      "m2-acl": "PASS",
+      "m2g-functional": "FAIL",
+      "representative": "FAIL",
+      "refresh-only": "PASS",
+      "manual-quota": "PASS",
+      "threads": "FAIL",
+      "approvals": "PASS",
+      "m2-acl-after": "PASS",
+      "down-84": "PASS",
+      "down-83": "PASS",
+      "down-82": "PASS",
+      "down-81": "PASS",
+      "down-80": "PASS",
+      "down-79": "PASS",
+      "down-78": "PASS",
+      "down-77": "PASS",
+      "down-76": "PASS",
+      "m2-after-down": "PASS",
+      "m2-diff": "PASS",
+      "g4-reader-down": "PASS",
+      "rollback-preflight": "PASS",
+      "rollout-rollback": "PASS",
+      "stop": "PASS",
+      "destroy": "PASS"
+    },
+    "assertions_passed": {
+      "m2g-functional": 59,
+      "representative": 14,
+      "manual-quota": 25,
+      "refresh-only": 17,
+      "threads": 4,
+      "approvals": 6
+    },
+    "acl": {
+      "audit.json": {
+        "ok": true,
+        "contract_complete": true
+      },
+      "audit-after-tests.json": {
+        "ok": true,
+        "contract_complete": true
+      }
+    },
+    "g3_diff_bytes": 0,
+    "v2_diff_bytes": 0,
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    }
+  },
+  {
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-jlfi0ca1/RESULT.json",
+    "variant": "full",
+    "note": "manual Threads U8 guard reproduced",
+    "state": "FAIL",
+    "g3_applied": 17,
+    "v2_applied": 9,
+    "stages": {
+      "init": "PASS",
+      "real-publish-authority": "FAIL",
+      "g3-baseline": "PASS",
+      "rollout-preflight": "PASS",
+      "rollout-install": "PASS",
+      "legacy-acl": "PASS",
+      "g3-postcheck": "PASS",
+      "m2-baseline": "PASS",
+      "m2-acl": "PASS",
+      "m2g-functional": "FAIL",
+      "representative": "FAIL",
+      "refresh-only": "PASS",
+      "manual-quota": "PASS",
+      "threads": "FAIL",
+      "approvals": "PASS",
+      "m2-acl-after": "PASS",
+      "down-84": "PASS",
+      "down-83": "PASS",
+      "down-82": "PASS",
+      "down-81": "PASS",
+      "down-80": "PASS",
+      "down-79": "PASS",
+      "down-78": "PASS",
+      "down-77": "PASS",
+      "down-76": "PASS",
+      "m2-after-down": "PASS",
+      "m2-diff": "PASS",
+      "g4-reader-down": "PASS",
+      "rollback-preflight": "PASS",
+      "rollout-rollback": "PASS",
+      "stop": "PASS",
+      "destroy": "PASS"
+    },
+    "assertions_passed": {
+      "m2g-functional": 59,
+      "representative": 14,
+      "manual-quota": 25,
+      "refresh-only": 17,
+      "threads": 5,
+      "approvals": 6
+    },
+    "acl": {
+      "audit.json": {
+        "ok": true,
+        "contract_complete": true
+      },
+      "audit-after-tests.json": {
+        "ok": true,
+        "contract_complete": true
+      }
+    },
+    "g3_diff_bytes": 0,
+    "v2_diff_bytes": 0,
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    }
+  },
+  {
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-6qj7vs07/RESULT.json",
+    "variant": "full",
+    "note": "final full survey",
+    "state": "FAIL",
+    "g3_applied": 17,
+    "v2_applied": 9,
+    "stages": {
+      "init": "PASS",
+      "real-publish-authority": "FAIL",
+      "g3-baseline": "PASS",
+      "rollout-preflight": "PASS",
+      "rollout-install": "PASS",
+      "legacy-acl": "PASS",
+      "g3-postcheck": "PASS",
+      "m2-baseline": "PASS",
+      "m2-acl": "PASS",
+      "m2g-functional": "FAIL",
+      "representative": "FAIL",
+      "refresh-only": "PASS",
+      "manual-quota": "PASS",
+      "threads": "PASS",
+      "approvals": "PASS",
+      "m2-acl-after": "PASS",
+      "down-84": "PASS",
+      "down-83": "PASS",
+      "down-82": "PASS",
+      "down-81": "PASS",
+      "down-80": "PASS",
+      "down-79": "PASS",
+      "down-78": "PASS",
+      "down-77": "PASS",
+      "down-76": "PASS",
+      "m2-after-down": "PASS",
+      "m2-diff": "PASS",
+      "g4-reader-down": "PASS",
+      "rollback-preflight": "PASS",
+      "rollout-rollback": "PASS",
+      "stop": "PASS",
+      "destroy": "PASS"
+    },
+    "assertions_passed": {
+      "m2g-functional": 59,
+      "representative": 14,
+      "manual-quota": 25,
+      "refresh-only": 17,
+      "threads": 14,
+      "approvals": 6
+    },
+    "acl": {
+      "audit.json": {
+        "ok": true,
+        "contract_complete": true
+      },
+      "audit-after-tests.json": {
+        "ok": true,
+        "contract_complete": true
+      }
+    },
+    "g3_diff_bytes": 0,
+    "v2_diff_bytes": 0,
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    }
+  },
+  {
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-x_notoov/RESULT.json",
+    "variant": "without-018",
+    "note": "final comparison",
+    "state": "FAIL",
+    "g3_applied": 16,
+    "v2_applied": 9,
+    "stages": {
+      "init": "PASS",
+      "real-publish-authority": "FAIL",
+      "g3-baseline": "PASS",
+      "rollout-preflight": "PASS",
+      "legacy-acl": "PASS",
+      "g3-postcheck": "PASS",
+      "m2-baseline": "PASS",
+      "m2-acl": "PASS",
+      "m2g-functional": "PASS",
+      "representative": "PASS",
+      "refresh-only": "PASS",
+      "manual-quota": "PASS",
+      "threads": "PASS",
+      "approvals": "SKIPPED",
+      "m2-acl-after": "PASS",
+      "down-84": "PASS",
+      "down-83": "PASS",
+      "down-82": "PASS",
+      "down-81": "PASS",
+      "down-80": "PASS",
+      "down-79": "PASS",
+      "down-78": "PASS",
+      "down-77": "PASS",
+      "down-76": "PASS",
+      "m2-after-down": "PASS",
+      "m2-diff": "PASS",
+      "g4-reader-down": "PASS",
+      "rollback-preflight": "PASS",
+      "legacy-down-x017": "PASS",
+      "legacy-down-x015": "PASS",
+      "legacy-down-x014": "PASS",
+      "legacy-down-t013": "PASS",
+      "legacy-down-t009": "PASS",
+      "legacy-down-t011": "PASS",
+      "legacy-down-t007": "PASS",
+      "legacy-down-x008": "PASS",
+      "legacy-down-x006": "PASS",
+      "legacy-down-x005": "PASS",
+      "legacy-down-x004": "PASS",
+      "legacy-down-x003": "PASS",
+      "legacy-down-x012": "PASS",
+      "legacy-down-x002": "PASS",
+      "legacy-down-x010": "PASS",
+      "legacy-down-x001": "PASS",
+      "stop": "PASS",
+      "destroy": "PASS"
+    },
+    "assertions_passed": {
+      "m2g-functional": 79,
+      "representative": 29,
+      "manual-quota": 25,
+      "refresh-only": 17,
+      "threads": 14
+    },
+    "acl": {
+      "audit.json": {
+        "ok": true,
+        "contract_complete": true
+      },
+      "audit-after-tests.json": {
+        "ok": true,
+        "contract_complete": true
+      }
+    },
+    "g3_diff_bytes": 0,
+    "v2_diff_bytes": 0,
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    }
+  }
+]
