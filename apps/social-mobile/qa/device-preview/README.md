@@ -45,3 +45,7 @@ node "$qa_tools/verify-artifacts.mjs" "$PWD" main.jsbundle main.jsbundle.map
 3. ホームの機能表示、設定・同意、予定・履歴、停止・再開を操作し、機内モードでも動くことを確認します。確認用の見本データだけを使用します。
 
 Simulatorを確認する場合も、H5専用端末だけを選び、Releaseでビルドします。今回の生成物はネイティブ実行可能な `.app` になる前の状態です。製品アプリの署名、導入、EAS、Appleログインは後続の別作業です。
+
+## 2026-12-23：最新の画面再読込と部品の取得前確認
+
+再読込修正HEAD `6e05430ec35523838f553b10466ef10c56afee88` でRelease JS bundleとiOS prebuildを再生成し、内容検査も合格しました。ネイティブビルド前に承認された `repo1.maven.org` へHTTP HEADを送ったところ、RN 0.86.3のCore/Dependencies（Debug/Release）とHermes 250829098.0.17（Debug/Release）の6件すべてが `repo.reactnative.dev` へ301を返しました。転送先は現在の許可対象外のため、追従も取得も行っていません。アーカイブのサイズは転送先での確認が必要です。次の取得には転送先の明示許可、続いて3GB上限内のサイズ確認とチェックサム照合が必要です。Simulator用.appは未生成です。

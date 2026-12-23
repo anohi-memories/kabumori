@@ -1,4 +1,4 @@
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, AppState, Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, radius, spacing } from '@/constants/theme';
 import { AutopilotHistory, AutopilotHome, AutopilotSettings, AutopilotStop } from './screens.tsx';
 import type { Overview, Provider, Settings } from './wire.ts';
@@ -37,7 +37,7 @@ export function AutopilotPanel(
     previewSlots?: (settings: Settings) => string[];
   },
 ) {
-  const s = useAutopilotSession(port, { initialOverview, initialDraft, initialPage, onPageChange });
+  const s = useAutopilotSession(port, { initialOverview, initialDraft, initialPage, onPageChange, foregroundSource: AppState });
   function openSettings(provider: Provider) {
     s.chooseProvider(provider);
     s.navigate('settings');
