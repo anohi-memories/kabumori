@@ -10,6 +10,9 @@ BEGIN
        IS DISTINCT FROM current_user::regrole::oid THEN
     RAISE EXCEPTION 'POSTONA_AI_V2_WORLD_OWNER_REQUIRED';
   END IF;
+  IF to_regprocedure('postona_ai.unconfirmed_purge_v2(integer)') IS NULL THEN
+    RAISE EXCEPTION 'POSTONA_M3A_REQUIRED';
+  END IF;
 END;
 $$;
 
@@ -89,21 +92,6 @@ CREATE INDEX generation_claims_v2_expiry ON postona_ai.generation_claims_v2(leas
 ALTER TABLE postona_ai.generation_claims_v2 ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON postona_ai.generation_claims_v2 FROM PUBLIC,anon,authenticated,service_role;
 
--- M3a's additional instance binding is mandatory if installed. The 01–09
--- world has no such column or function, and remains usable in isolation.
-CREATE FUNCTION postona_ai.m3b_consent_instance_matches(p_user uuid,p_consent jsonb)
-RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path='' SET lock_timeout='3s' AS $$
-BEGIN
-  IF p_consent ? 'service_started_at' OR to_regprocedure('postona_ai.service_instance_v2(uuid)') IS NOT NULL THEN
-    IF NOT (p_consent ? 'service_started_at') OR p_consent->>'service_started_at' IS NULL
-      OR to_regprocedure('postona_ai.service_instance_v2(uuid)') IS NULL THEN RETURN false; END IF;
-    RETURN coalesce((p_consent->>'service_started_at')::timestamptz=postona_ai.service_instance_v2(p_user),false);
-  END IF;
-  RETURN true;
-END;
-$$;
-REVOKE ALL ON FUNCTION postona_ai.m3b_consent_instance_matches(uuid,jsonb) FROM PUBLIC,anon,authenticated,service_role;
-
 CREATE FUNCTION postona_ai.generation_claim_v2(p_limit int)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' SET lock_timeout='3s' AS $$
 DECLARE
@@ -116,6 +104,7 @@ DECLARE
 BEGIN
   IF p_limit IS NULL OR p_limit NOT BETWEEN 1 AND 50 THEN RETURN jsonb_build_object('code','INVALID_ARGUMENT'); END IF;
   -- Preliminary reads only. Recheck every selected party after L1/L2/L3/L4.
+  <<candidate_loop>>
   FOR candidate IN
     SELECT DISTINCT s.user_id,s.brand_id, slot.at
     FROM postona_ai.settings_v2 s
@@ -155,7 +144,7 @@ BEGIN
         CONTINUE WHEN ((candidate.at AT TIME ZONE 'Asia/Tokyo')::time=ANY(postona_ai.slot_times_v2(v_setting.frequency,v_setting.posting_window))) IS DISTINCT FROM true;
         SELECT * INTO v_consent FROM postona_ai.consents_v2 WHERE user_id=candidate.user_id AND brand_id=candidate.brand_id AND provider=v_provider AND revoked_at IS NULL;
         CONTINUE WHEN NOT FOUND OR v_consent.granted_at>candidate.at OR v_consent.settings_version<>v_setting.settings_version
-          OR NOT postona_ai.m3b_consent_instance_matches(candidate.user_id,to_jsonb(v_consent));
+          OR v_consent.service_started_at IS DISTINCT FROM postona_ai.service_instance_v2(candidate.user_id);
         v_reason:=NULL;
         IF v_plan.user_id IS NULL THEN v_reason:='PLAN_NOT_FOUND';
         ELSIF v_quota_full THEN v_reason:='PLAN_GENERATION_DAILY_LIMIT';
@@ -167,14 +156,14 @@ BEGIN
             AND r.status NOT IN ('cancelled','expired','failed'))>=5) THEN v_reason:='PLAN_X_DAILY_LIMIT';
         ELSIF NOT postona_ai.social_account_ready_v2(candidate.brand_id,v_provider,v_consent.social_account_id) THEN v_reason:='ACCOUNT_NOT_CONNECTED';
         ELSIF v_provider='x' THEN
-          IF postona_x_resv.g4_x_account_verified(candidate.user_id,v_consent.social_account_id) IS DISTINCT FROM true THEN
+          v_generation:=postona_ai.x_access_gate_v2(v_consent.social_account_id);
+          IF v_generation='busy' THEN
+            CONTINUE candidate_loop WHEN candidate.at>clock_timestamp()+interval '5 minutes';
+            v_reason:='CREDENTIAL_BUSY';
+          ELSIF v_generation='blocked' OR postona_x_resv.g4_x_account_verified(candidate.user_id,v_consent.social_account_id) IS DISTINCT FROM true THEN
             v_reason:='ACCOUNT_NOT_CONNECTED';
           ELSIF postona_x_resv.x_credential_generation(v_consent.social_account_id) IS DISTINCT FROM v_consent.credential_generation THEN
             v_reason:='CONSENT_GENERATION_MISMATCH';
-          ELSE
-            v_generation:=postona_ai.x_access_gate_v2(v_consent.social_account_id);
-            IF v_generation='blocked' THEN v_reason:='ACCOUNT_NOT_CONNECTED';
-            ELSIF v_generation='busy' THEN v_reason:='CREDENTIAL_BUSY'; END IF;
           END IF;
         ELSE
           IF postona_threads_resv.g4_threads_account_verified(candidate.user_id,v_consent.social_account_id) IS DISTINCT FROM true THEN
@@ -211,13 +200,16 @@ END;
 $$;
 REVOKE ALL ON FUNCTION postona_ai.generation_claim_v2(int) FROM PUBLIC,anon,authenticated,service_role;
 
-CREATE FUNCTION postona_ai.generation_save_v2(p_claim_id uuid,p_bodies jsonb)
+CREATE FUNCTION postona_ai.generation_save_v2(p_claim_id uuid,p_bodies jsonb,p_final boolean DEFAULT false)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' SET lock_timeout='3s' AS $$
 DECLARE
   v_claim postona_ai.generation_claims_v2; v_body jsonb; v_item jsonb; v_items jsonb:='[]';
-  v_save jsonb; v_receipt postona_ai.generation_receipts_v2; v_runs jsonb; v_skipped jsonb; v_failure text;
+  v_save jsonb; v_receipt postona_ai.generation_receipts_v2; v_runs jsonb; v_skipped jsonb;
+  v_provider text; v_reason text; v_failure text; v_final_items jsonb:='[]'; v_reasons jsonb:='{}';
+  v_consent postona_ai.consents_v2; v_settings postona_ai.settings_v2; v_instance timestamptz;
+  v_sha text;
 BEGIN
-  IF p_claim_id IS NULL OR jsonb_typeof(p_bodies) IS DISTINCT FROM 'array' THEN RETURN jsonb_build_object('code','INVALID_ARGUMENT'); END IF;
+  IF p_claim_id IS NULL OR p_final IS NULL OR jsonb_typeof(p_bodies) IS DISTINCT FROM 'array' THEN RETURN jsonb_build_object('code','INVALID_ARGUMENT'); END IF;
   IF jsonb_array_length(p_bodies) NOT BETWEEN 1 AND 2 THEN RETURN jsonb_build_object('code','INVALID_ARGUMENT'); END IF;
   SELECT * INTO v_claim FROM postona_ai.generation_claims_v2 WHERE id=p_claim_id;
   IF NOT FOUND THEN RETURN jsonb_build_object('code','CLAIM_NOT_FOUND'); END IF;
@@ -230,48 +222,127 @@ BEGIN
       OR length(btrim(v_body->>'body'))=0 OR octet_length(v_body->>'body')>16384
       OR coalesce(v_body->>'provider','') NOT IN ('x','threads') THEN RETURN jsonb_build_object('code','INVALID_ARGUMENT'); END IF;
   END LOOP;
+  -- Original claim items include pre-generation skips, which never had a body.
+  -- Post-generation skips retain only the digest, allowing exact replay of
+  -- the original provider set even when only one reservation was saved.
   IF (SELECT count(DISTINCT value->>'provider') FROM jsonb_array_elements(p_bodies))<>jsonb_array_length(p_bodies)
-    OR (SELECT count(*) FROM jsonb_array_elements(v_claim.items) WHERE NOT (value ? 'skip'))<>jsonb_array_length(p_bodies) THEN
+    OR (SELECT count(*) FROM jsonb_array_elements(v_claim.items) WHERE NOT (value ? 'skip') OR value ? 'bodySha256')<>jsonb_array_length(p_bodies) THEN
     RETURN jsonb_build_object('code','CONFLICT');
   END IF;
-  FOR v_item IN SELECT value FROM jsonb_array_elements(v_claim.items) WHERE NOT (value ? 'skip') LOOP
+  FOR v_item IN SELECT value FROM jsonb_array_elements(v_claim.items) WHERE NOT (value ? 'skip') OR value ? 'bodySha256' LOOP
     SELECT value INTO v_body FROM jsonb_array_elements(p_bodies) WHERE value->>'provider'=v_item->>'provider';
     IF NOT FOUND THEN RETURN jsonb_build_object('code','CONFLICT'); END IF;
-    v_items:=v_items||jsonb_build_array(v_item||jsonb_build_object('body',v_body->>'body',
-      'intentSha256',encode(sha256(convert_to(p_claim_id::text||'|'||v_item::text,'UTF8')),'hex')));
+    v_sha:=encode(sha256(convert_to(v_body->>'body','UTF8')),'hex');
+    IF v_item ? 'skip' THEN
+      IF v_item->>'bodySha256' IS DISTINCT FROM v_sha THEN RETURN jsonb_build_object('code','CONFLICT'); END IF;
+    ELSIF v_claim.state='saved' THEN
+      IF NOT EXISTS(SELECT 1 FROM postona_ai.runs_v2 r WHERE r.receipt_id=v_claim.receipt_id
+        AND r.id=(v_item->>'runId')::uuid AND r.provider=v_item->>'provider' AND r.body=v_body->>'body') THEN
+        RETURN jsonb_build_object('code','CONFLICT'); END IF;
+    END IF;
   END LOOP;
   IF v_claim.state='saved' THEN
-    -- The original runs are the durable replay evidence, so an altered
-    -- body (including a different provider set) cannot obtain a success.
-    IF EXISTS(SELECT 1 FROM jsonb_array_elements(v_items) i
-      WHERE NOT EXISTS(SELECT 1 FROM postona_ai.runs_v2 r WHERE r.receipt_id=v_claim.receipt_id
-        AND r.id=(i->>'runId')::uuid AND r.provider=i->>'provider' AND r.body=i->>'body')) THEN
-      RETURN jsonb_build_object('code','CONFLICT'); END IF;
+    NULL; -- reconstruct the exact stored response below
   ELSIF v_claim.state<>'claimed' THEN RETURN jsonb_build_object('code',coalesce(v_claim.reason_code,'CLAIM_NOT_ACTIVE'));
   ELSIF v_claim.lease_expires_at<=clock_timestamp() THEN
     UPDATE postona_ai.generation_claims_v2 SET state='failed',reason_code='GENERATION_RESULT_LOST',finished_at=clock_timestamp() WHERE id=p_claim_id;
     RETURN jsonb_build_object('code','GENERATION_RESULT_LOST');
   ELSE
+    -- L1 serializes the person's settings, consent, and service lifecycle
+    -- writers. Keep the existing save_internal lock order for reservation
+    -- and social-account checks. Provider-local snapshot refusals do not
+    -- invalidate the other provider's generated body.
+    v_instance:=postona_ai.service_instance_v2(v_claim.user_id);
+    FOR v_item IN SELECT value FROM jsonb_array_elements(v_claim.items) WHERE NOT (value ? 'skip') LOOP
+      v_provider:=v_item->>'provider';
+      SELECT * INTO v_consent FROM postona_ai.consents_v2 WHERE user_id=v_claim.user_id AND brand_id=v_claim.brand_id
+        AND provider=v_provider AND revoked_at IS NULL;
+      SELECT * INTO v_settings FROM postona_ai.settings_v2 WHERE user_id=v_claim.user_id AND brand_id=v_claim.brand_id AND provider=v_provider;
+      v_reason:=NULL;
+      IF v_consent.id IS DISTINCT FROM (v_item->>'consentId')::uuid
+        OR v_consent.settings_version IS DISTINCT FROM (v_item->>'settingsVersion')::bigint
+        OR v_settings.settings_version IS DISTINCT FROM (v_item->>'settingsVersion')::bigint
+        OR v_instance IS NULL OR v_consent.service_started_at IS DISTINCT FROM v_instance
+        OR v_settings.enabled IS DISTINCT FROM true THEN
+        v_reason:='CONSENT_CHANGED';
+      ELSIF NOT postona_ai.ai_not_stopped_v2(v_claim.user_id,v_claim.brand_id,v_provider) THEN
+        v_reason:='STOPPED';
+      ELSIF v_provider='x' AND (v_claim.slot_at AT TIME ZONE 'Asia/Tokyo')::date=(clock_timestamp() AT TIME ZONE 'Asia/Tokyo')::date
+        AND postona_ai.x_quota_full_v2(v_claim.user_id) THEN
+        v_reason:='PLAN_X_DAILY_LIMIT';
+      ELSIF NOT postona_ai.social_account_ready_v2(v_claim.brand_id,v_provider,v_consent.social_account_id) THEN
+        v_reason:='ACCOUNT_NOT_CONNECTED';
+      END IF;
+      IF v_reason IS NOT NULL THEN
+        v_reasons:=v_reasons||jsonb_build_object(v_provider,v_reason);
+      ELSE
+        SELECT value INTO v_body FROM jsonb_array_elements(p_bodies) WHERE value->>'provider'=v_provider;
+        v_items:=v_items||jsonb_build_array(v_item||jsonb_build_object('body',v_body->>'body',
+          'intentSha256',encode(sha256(convert_to(p_claim_id::text||'|'||v_item::text,'UTF8')),'hex')));
+      END IF;
+    END LOOP;
     BEGIN
-      v_save:=postona_ai.save_internal_v2(v_claim.user_id,v_claim.brand_id,v_claim.slot_at,v_items,NULL);
-      IF v_save->>'code' IS DISTINCT FROM 'ok' THEN
-        v_failure:=CASE WHEN v_save->>'code' IN ('SETTINGS_VERSION_MISMATCH','CONSENT_MISSING','CONSENT_REVOKED','CONSENT_GENERATION_MISMATCH') THEN 'CONSENT_CHANGED'
-          ELSE coalesce(v_save->>'code','GENERATION_SAVE_FAILED') END;
-        RAISE SQLSTATE 'P2211';
+      IF jsonb_array_length(v_items)>0 THEN
+        v_save:=postona_ai.save_internal_v2(v_claim.user_id,v_claim.brand_id,v_claim.slot_at,v_items,NULL);
+        IF v_save->>'code'='CREDENTIAL_BUSY' AND p_final AND EXISTS(SELECT 1 FROM jsonb_array_elements(v_items) i WHERE i->>'provider'='x') THEN
+          v_reasons:=v_reasons||jsonb_build_object('x','CREDENTIAL_BUSY');
+          SELECT coalesce(jsonb_agg(i),'[]') INTO v_items FROM jsonb_array_elements(v_items) i WHERE i->>'provider'<>'x';
+          v_save:=NULL;
+          IF jsonb_array_length(v_items)>0 THEN
+            v_save:=postona_ai.save_internal_v2(v_claim.user_id,v_claim.brand_id,v_claim.slot_at,v_items,NULL);
+          END IF;
+        END IF;
+        IF v_save->>'code' IN ('CREDENTIAL_BUSY','CREDENTIAL_CHANGED_DURING_SAVE') THEN
+          RAISE SQLSTATE 'P2212';
+        END IF;
+        FOR v_item IN SELECT value FROM jsonb_array_elements(coalesce(v_save->'skipped','[]')) LOOP
+          v_reasons:=v_reasons||jsonb_build_object(v_item->>'provider',v_item->>'code');
+        END LOOP;
+        IF v_save->>'code'='ok' THEN
+          -- Any unexpected snapshot mismatch is an invariant violation.
+          -- Roll back all reservations in this save, never accept the new consent.
+          IF EXISTS(SELECT 1 FROM jsonb_array_elements(v_items) i WHERE NOT (v_reasons ? (i->>'provider')) AND NOT EXISTS(
+            SELECT 1 FROM postona_ai.runs_v2 r WHERE r.id=(i->>'runId')::uuid
+              AND r.receipt_id=(v_save->>'receiptId')::uuid AND r.consent_id=(i->>'consentId')::uuid
+              AND r.settings_version=(i->>'settingsVersion')::bigint)) THEN
+            RAISE SQLSTATE 'P2211';
+          END IF;
+        ELSIF v_save IS NOT NULL THEN
+          FOR v_item IN SELECT value FROM jsonb_array_elements(v_items) LOOP
+            v_provider:=v_item->>'provider';
+            IF NOT (v_reasons ? v_provider) THEN
+              v_reasons:=v_reasons||jsonb_build_object(v_provider,coalesce(v_save->>'code','GENERATION_SAVE_FAILED'));
+            END IF;
+          END LOOP;
+        END IF;
       END IF;
-      -- Check every accepted provider under the existing save locks.
-      -- A partial save or changed consent/version rolls back the entire group.
-      IF EXISTS(SELECT 1 FROM jsonb_array_elements(v_items) i WHERE NOT EXISTS(
-        SELECT 1 FROM postona_ai.runs_v2 r WHERE r.id=(i->>'runId')::uuid
-          AND r.receipt_id=(v_save->>'receiptId')::uuid AND r.consent_id=(i->>'consentId')::uuid
-          AND r.settings_version=(i->>'settingsVersion')::bigint)) THEN
-        v_failure:='CONSENT_CHANGED'; RAISE SQLSTATE 'P2211';
+      -- Materialize the exact provider outcomes in claim order. Only hashes
+      -- of generated-but-unsaved bodies survive.
+      FOR v_item IN SELECT value FROM jsonb_array_elements(v_claim.items) LOOP
+        v_provider:=v_item->>'provider';
+        IF NOT (v_item ? 'skip') AND v_reasons ? v_provider THEN
+          SELECT value INTO v_body FROM jsonb_array_elements(p_bodies) WHERE value->>'provider'=v_provider;
+          v_reason:=v_reasons->>v_provider;
+          v_item:=jsonb_build_object('provider',v_provider,'skip',v_reason,'bodySha256',
+            encode(sha256(convert_to(v_body->>'body','UTF8')),'hex'));
+          v_failure:=coalesce(v_failure,v_reason);
+        END IF;
+        v_final_items:=v_final_items||jsonb_build_array(v_item);
+      END LOOP;
+      IF v_save->>'code'='ok' THEN
+        UPDATE postona_ai.generation_claims_v2 SET state='saved',receipt_id=(v_save->>'receiptId')::uuid,
+          items=v_final_items,finished_at=clock_timestamp() WHERE id=p_claim_id RETURNING * INTO v_claim;
+      ELSE
+        v_failure:=coalesce(v_failure,'GENERATION_SAVE_FAILED');
+        UPDATE postona_ai.generation_claims_v2 SET state='failed',reason_code=v_failure,items=v_final_items,
+          finished_at=clock_timestamp() WHERE id=p_claim_id;
+        RETURN jsonb_build_object('code',v_failure);
       END IF;
-      UPDATE postona_ai.generation_claims_v2 SET state='saved',receipt_id=(v_save->>'receiptId')::uuid,finished_at=clock_timestamp()
-        WHERE id=p_claim_id RETURNING * INTO v_claim;
     EXCEPTION WHEN SQLSTATE 'P2211' THEN
-      UPDATE postona_ai.generation_claims_v2 SET state='failed',reason_code=v_failure,finished_at=clock_timestamp() WHERE id=p_claim_id;
-      RETURN jsonb_build_object('code',v_failure);
+      UPDATE postona_ai.generation_claims_v2 SET state='failed',reason_code='CONSENT_CHANGED',finished_at=clock_timestamp() WHERE id=p_claim_id;
+      RETURN jsonb_build_object('code','CONSENT_CHANGED');
+    WHEN SQLSTATE 'P2212' OR lock_not_available OR deadlock_detected THEN
+      RETURN jsonb_build_object('code','BUSY');
     END;
   END IF;
   SELECT * INTO v_receipt FROM postona_ai.generation_receipts_v2 WHERE id=v_claim.receipt_id;
@@ -280,9 +351,10 @@ BEGIN
   SELECT coalesce(jsonb_agg(jsonb_build_object('provider',i->>'provider','status','skipped','code',i->>'skip') ORDER BY i->>'provider'),'[]')
     INTO v_skipped FROM jsonb_array_elements(v_claim.items) i WHERE i ? 'skip';
   RETURN jsonb_build_object('code','ok','receiptId',v_receipt.id,'savedXid',v_receipt.saved_xid::text,'runs',v_runs,'skipped',v_skipped);
+EXCEPTION WHEN lock_not_available OR deadlock_detected THEN RETURN jsonb_build_object('code','BUSY');
 END;
 $$;
-REVOKE ALL ON FUNCTION postona_ai.generation_save_v2(uuid,jsonb) FROM PUBLIC,anon,authenticated,service_role;
+REVOKE ALL ON FUNCTION postona_ai.generation_save_v2(uuid,jsonb,boolean) FROM PUBLIC,anon,authenticated,service_role;
 
 CREATE FUNCTION postona_ai.generation_fail_v2(p_claim_id uuid,p_code text)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' SET lock_timeout='3s' AS $$
@@ -307,7 +379,7 @@ BEGIN
 END;
 $$;
 REVOKE ALL ON FUNCTION postona_ai.generation_sweep_v2() FROM PUBLIC,anon,authenticated,service_role;
-GRANT EXECUTE ON FUNCTION postona_ai.generation_claim_v2(int),postona_ai.generation_save_v2(uuid,jsonb),
+GRANT EXECUTE ON FUNCTION postona_ai.generation_claim_v2(int),postona_ai.generation_save_v2(uuid,jsonb,boolean),
   postona_ai.generation_fail_v2(uuid,text),postona_ai.generation_sweep_v2() TO postona_ai_daily_runner;
 RESET ROLE;
 

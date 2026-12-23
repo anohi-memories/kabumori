@@ -12,16 +12,18 @@ export async function sendLane(
 ): Promise<LaneResult> {
   const time = budget(now);
   const result = { processed: 0, errors: 0 };
-  await db.sendSweep();
-  for (const item of await db.due(50)) {
+  await time.run(() => db.sendSweep());
+  await time.run(() => db.purgeUnconfirmed(), 30_000, 3_000).catch(() => undefined);
+  for (const item of await time.run(() => db.due(50))) {
     if (time.remaining() < 30_000) break;
     const attempt = attemptId();
     let start;
     let credential;
     try {
-      start = await db.start(item.runId, attempt);
+      start = await time.run(() => db.start(item.runId, attempt));
       if (start.code !== "ok" || !start.reservationId || typeof start.body !== "string") continue;
-      credential = await db.credential(item.provider, start.reservationId, attempt);
+      const reservationId = start.reservationId;
+      credential = await time.run(() => db.credential(item.provider, reservationId, attempt));
       if (credential.code !== "ok" || !credential.accessToken) continue;
     } catch {
       // A lost start/credential answer is not authority to send or retry.
@@ -35,25 +37,25 @@ export async function sendLane(
       outcome = failed("LANE_BUDGET_EXHAUSTED");
     } else if (item.provider === "x") {
       try {
-        outcome = normalizeOutcome(await x.send({ body: start.body, accessToken: token }, time.signal()));
+        outcome = normalizeOutcome(await time.run((signal) => x.send({ body: start.body!, accessToken: token }, signal), 5_000));
       } catch {
         outcome = unknownOutcome();
       }
     } else {
       let publishing = false;
       try {
-        const identity = await db.threadsIdentity(id, attempt);
+        const identity = await time.run(() => db.threadsIdentity(id, attempt), 5_000);
         if (identity.code !== "ok" || !identity.threadsUserId) {
           outcome = failed(identity.code);
         } else {
           const target = { accessToken: token, threadsUserId: identity.threadsUserId };
-          const containerId = await threads.create({ ...target, body: start.body }, time.signal());
-          const check = time.remaining() < 25_000 ? { code: "LANE_BUDGET_EXHAUSTED" } : await db.publishCheck(id, attempt);
+          const containerId = await time.run((signal) => threads.create({ ...target, body: start.body! }, signal), 5_000);
+          const check = time.remaining() < 25_000 ? { code: "LANE_BUDGET_EXHAUSTED" } : await time.run(() => db.publishCheck(id, attempt), 5_000);
           if (check.code !== "ok" || time.remaining() < 25_000) {
             outcome = failed(check.code === "ok" ? "LANE_BUDGET_EXHAUSTED" : check.code);
           } else {
             publishing = true;
-            outcome = normalizeOutcome(await threads.publish({ ...target, containerId }, time.signal()));
+            outcome = normalizeOutcome(await time.run((signal) => threads.publish({ ...target, containerId }, signal), 5_000));
           }
         }
       } catch {
@@ -67,7 +69,7 @@ export async function sendLane(
     for (let call = 0; call < 3; call++) {
       if (call > 0 && time.remaining() < 4_000) break;
       try {
-        recorded = (await db.complete(id, attempt, completion)).code === "ok";
+        recorded = (await time.run(() => db.complete(id, attempt, completion))).code === "ok";
         break;
       } catch {
         // An unobserved commit may already exist.

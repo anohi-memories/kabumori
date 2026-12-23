@@ -13,7 +13,7 @@ const [socketDir, portString, raw] = Deno.args;
 assert(/^\/private\/tmp\/pgh-[A-Za-z0-9_-]+$/u.test(socketDir), "only a disposable socket");
 const port = Number(portString);
 type Person = { user: string; brand: string; session: string; x: string; threads: string };
-const fixture = JSON.parse(raw) as Person & { other: Person };
+const fixture = JSON.parse(raw) as Person & { other: Person; parallel: Person };
 function connect(user: string): PgConnect {
   return async () => {
     const client = new Client({
@@ -28,8 +28,8 @@ function connect(user: string): PgConnect {
     return { client, release: () => client.end() };
   };
 }
-async function query(sql: string, args: unknown[] = []): Promise<unknown[][]> {
-  const session = await connect("postgres")();
+async function query(sql: string, args: unknown[] = [], role = "postgres"): Promise<unknown[][]> {
+  const session = await connect(role)();
   try {
     return (await session.client.queryArray({ text: sql, args })).rows;
   } finally {
@@ -155,9 +155,12 @@ pass("10 minute generation sweep never regenerates");
 
 const change = await additionalClaim();
 await person("SELECT postona_ai.update_settings_with_consent_v2($1,'x','{\"theme\":\"changed synthetic\"}',1,repeat('a',64))",[fixture.brand]);
-assert.equal((await db.save(change.id,change.bodies)).code,"CONSENT_CHANGED");
-assert.equal(await count("SELECT count(*) FROM postona_ai.runs_v2 WHERE id=ANY($1::uuid[])",[change.items.map(i=>i.runId)]),0);
-pass("consent change atomically rolls back save");
+assert.equal((await db.save(change.id,change.bodies)).code,"ok");
+assert.equal(await count("SELECT count(*) FROM postona_ai.runs_v2 WHERE id=$1",[change.items[0].runId]),0);
+assert.equal(await count("SELECT count(*) FROM postona_ai.runs_v2 WHERE id=$1",[change.items[1].runId]),1);
+assert.equal(await count("SELECT count(*) FROM postona_ai.generation_claims_v2 WHERE id=$1 AND items @> '[{\"provider\":\"x\",\"skip\":\"CONSENT_CHANGED\"}]'::jsonb",[change.id]),1);
+await sendLane(db, x, threads);
+pass("consent change excludes changed provider and preserves other provider");
 
 const startLost = await additionalClaim(["x"]);
 assert.equal((await db.save(startLost.id,startLost.bodies)).code,"ok");
@@ -203,4 +206,222 @@ const firstTwo=await db.due(2);
 assert.equal(firstTwo.length,2);
 assert.ok(firstTwo.some(row=>row.runId===other.items[0].runId));
 pass("due selection interleaves users despite older reservations");
+// Run new design-29 cases against the actual candidate SQL. All provider
+// responses and the fault manipulations are synthetic.
+async function claimInfo(id:string) {
+  const [state,items,reason]=(await query("SELECT state,items,reason_code FROM postona_ai.generation_claims_v2 WHERE id=$1",[id]))[0];
+  return {state:String(state),items:items as {provider:Provider;skip?:string;bodySha256?:string}[],reason};
+}
+async function verifyPartial(c:Awaited<ReturnType<typeof additionalClaim>>, skipped:Provider, reason:string) {
+  const before=await db.save(c.id,c.bodies);
+  assert.equal(before.code,"ok", skipped+" "+reason);
+  const row=await claimInfo(c.id);
+  assert.equal(row.state,"saved");
+  const i=row.items.find(i=>i.provider===skipped);
+  assert.equal(i?.skip,reason);
+  assert.equal(row.items.find(i=>i.provider!==skipped)?.skip,undefined,"surviving provider must remain a saved item");
+  assert.match(i?.bodySha256??"",/^[0-9a-f]{64}$/);
+  assert.deepEqual(Object.keys(i!).sort(),["bodySha256","provider","skip"]);
+  assert.equal(await count("SELECT count(*) FROM postona_ai.runs_v2 WHERE id=$1",[c.items.find(i=>i.provider===skipped)!.runId]),0);
+  assert.equal(await count("SELECT count(*) FROM postona_ai.runs_v2 WHERE id=$1",[c.items.find(i=>i.provider!==skipped)!.runId]),1);
+  assert.deepEqual(await db.save(c.id,c.bodies,true),before);
+  assert.equal((await db.save(c.id,c.bodies.map(b=>b.provider===skipped?{...b,body:"different skip text"}:b))).code,"CONFLICT");
+}
+
+// Avoid state from earlier send tests changing the intended eligibility.
+// Use the independent synthetic person's settings and quota for these tests.
+async function expireTestRows(who:Person) {
+  const sess=await connect("postgres")();
+  try {
+    await sess.client.queryArray({text:"BEGIN"});
+    await sess.client.queryArray({text:"SET LOCAL ROLE postona_ai_g3_owner"});
+    await sess.client.queryArray({text:"UPDATE postona_x_resv.reservations SET status='expired',outcome_code='AI_SLOT_EXPIRED' WHERE user_id=$1 AND status='planned'",args:[who.user]});
+    await sess.client.queryArray({text:"COMMIT"});
+  } finally {await sess.release();}
+}
+const who=fixture.other;
+await person("SELECT postona_ai.set_enabled_v2($1,'x',true)",[who.brand],who);
+for (const provider of ["x","threads"] as const) {
+  const c=await additionalClaim(["x","threads"],false,who);
+  await person("SELECT postona_ai.stop_v2($1,$2,true)",[who.brand,provider],who);
+  await verifyPartial(c,provider,"STOPPED");
+  await person("SELECT postona_ai.stop_v2($1,$2,false)",[who.brand,provider],who);
+  await expireTestRows(who);
+  pass(provider+" stop partial save + skipped-body replay mismatch");
+}
+for (const provider of ["x","threads"] as const) {
+  const c=await additionalClaim(["x","threads"],false,who);
+  await person("SELECT postona_ai.set_enabled_v2($1,$2,false)",[who.brand,provider],who);
+  await verifyPartial(c,provider,"CONSENT_CHANGED");
+  await person("SELECT postona_ai.grant_consent_v2($1,$2,1,repeat('a',64))",[who.brand,provider],who);
+  await person("SELECT postona_ai.set_enabled_v2($1,$2,true)",[who.brand,provider],who);
+  await expireTestRows(who);
+  pass(provider+" revoked consent partial save");
+}
+for (const provider of ["x","threads"] as const) {
+  const c=await additionalClaim(["x","threads"],false,who);
+  const planCol=provider==="x"?"x_allowed":"threads_allowed";
+  await query("UPDATE postona_ai.plans_v2 SET "+planCol+"=false WHERE user_id=$1",[who.user]);
+  await verifyPartial(c,provider,provider==="x"?"PLAN_X_NOT_ALLOWED":"PLAN_THREADS_NOT_ALLOWED");
+  await query("UPDATE postona_ai.plans_v2 SET "+planCol+"=true WHERE user_id=$1",[who.user]);
+  await expireTestRows(who);
+  pass(provider+" plan refusal partial save");
+}
+// Subsequent tests use a fresh JST slot date in the synthetic claims, and
+// isolate the advisory count by closing earlier planned test reservations.
+await expireTestRows(who);
+for (const provider of ["x","threads"] as const) {
+  const c=await additionalClaim(["x","threads"],false,who);
+  const account=who[provider];
+  await query("UPDATE public.social_accounts SET connection_status='unconnected' WHERE id=$1",[account],"kb_postona_rb41_owner");
+  await verifyPartial(c,provider,"ACCOUNT_NOT_CONNECTED");
+  await query("UPDATE public.social_accounts SET connection_status='identity_verified' WHERE id=$1",[account],"kb_postona_rb41_owner");
+  await expireTestRows(who);
+  pass(provider+" disconnected partial save");
+}
+const quota=await additionalClaim(["x","threads"],false,who);
+await query("INSERT INTO postona_ai.x_daily_quota_v2(user_id,jst_date,reservation_id,origin,claimed_at,slot_no) SELECT $1,(now() AT TIME ZONE 'Asia/Tokyo')::date,gen_random_uuid(),'manual_now',now(),n FROM generate_series(1,5) n",[who.user]);
+await verifyPartial(quota,"x","PLAN_X_DAILY_LIMIT");
+await query("UPDATE postona_ai.x_daily_quota_v2 SET released_at=now(),release_reason='SYNTHETIC_TEST_DONE' WHERE user_id=$1",[who.user]);
+pass("X common daily quota partial save");
+
+// Model exactly the persistently busy account row used by M2g.
+async function refreshing(value:boolean) {
+  if(value) {
+    // Use a real refresh lease instead of violating the existing table's shape.
+    const refresh=await connect("m3b_refresh")();
+    // Make the eligible planned slot and its expiry visible to the runner.
+    await query("INSERT INTO public.x_account_refresh_rollout(social_account_id,mode,reason_code) VALUES($1,'enabled','SYNTHETIC_LOCAL') ON CONFLICT(social_account_id) DO UPDATE SET mode='enabled',reason_code='SYNTHETIC_LOCAL'",[who.x]);
+    await query("UPDATE public.x_account_refresh_state_v2 SET last_refreshed_at=clock_timestamp(),access_expires_at=clock_timestamp()+interval '2 minutes' WHERE social_account_id=$1",[who.x]);
+    await query("INSERT INTO postona_ai.x_refresh_requests_v2(social_account_id,user_id,requested_at) VALUES($1,$2,clock_timestamp()) ON CONFLICT(social_account_id) DO UPDATE SET requested_at=excluded.requested_at",[who.x,who.user]);
+    await refresh.client.queryArray({text:"BEGIN"});
+    await refresh.client.queryArray({text:"SET LOCAL ROLE postona_x_refresh_runner"});
+    const op=crypto.randomUUID();
+    const row=(await refresh.client.queryArray({text:"SELECT code,lease_token FROM postona_ai.x_refresh_begin_v2($1,$2)",args:[who.x,op]})).rows[0];
+    await refresh.client.queryArray({text:"COMMIT"});
+    await refresh.release();
+    assert.equal(row[0],"ok",String(row[0]));
+    return {op,lease:String(row[1])};
+  }
+  throw new Error("fixture use begin only");
+}
+async function finishRefresh(op:{op:string;lease:string}) {
+  const refresh=await connect("m3b_refresh")();
+  try {
+    await refresh.client.queryArray({text:"BEGIN"});
+    await refresh.client.queryArray({text:"SET LOCAL ROLE postona_x_refresh_runner"});
+    const [row]=(await refresh.client.queryArray({text:"SELECT postona_ai.x_refresh_commit_v2($1,$2,$3,$4,3600)",args:[op.op,op.lease,"synthetic-new-access-value","synthetic-new-refresh-value"]})).rows;
+    assert.equal(row[0],"committed");
+    await refresh.client.queryArray({text:"COMMIT"});
+  } finally {await refresh.release();}
+}
+const recover=await additionalClaim(["x","threads"],false,who);
+const op=await refreshing(true);
+let recoverCalls=0, generatedCalls=0;
+const retryDb:DbSession={...db,claim:()=>Promise.resolve(generatedCalls===0?[{claimId:recover.id,slotAt:minute,items:[{provider:"x",theme:"synthetic",tone:"plain"},{provider:"threads",theme:"synthetic",tone:"plain"}]}]:[]),
+  async save(id,bodies,final){
+    const result=await db.save(id,bodies,final);
+    recoverCalls++;
+    if(recoverCalls===1) {
+      assert.equal(result.code,"BUSY");
+      assert.equal((await claimInfo(id)).state,"claimed");
+      await finishRefresh(op);
+    }
+    return result;
+  }};
+const retryResult=await generationLane(retryDb,{generate:()=>{generatedCalls++;return Promise.resolve(recover.bodies);}});
+assert.equal(retryResult.processed,1);
+assert.deepEqual([recoverCalls,generatedCalls],[2,1]);
+assert.equal(await count("SELECT count(*) FROM postona_ai.runs_v2 WHERE id=ANY($1::uuid[])",[recover.items.map(i=>i.runId)]),2);
+await expireTestRows(who);
+pass("busy save stays claimed and both bodies save after refresh, TS one generation");
+
+const persistent=await additionalClaim(["x","threads"],false,who);
+const op2=await refreshing(true);
+let finalCalls=0, finalGenerates=0;
+let finalAnswer:Awaited<ReturnType<DbSession["save"]>>|undefined;
+const finalDb:DbSession={...db,claim:()=>Promise.resolve(finalGenerates===0?[{claimId:persistent.id,slotAt:minute,items:[{provider:"x",theme:"synthetic",tone:"plain"},{provider:"threads",theme:"synthetic",tone:"plain"}]}]:[]),
+  async save(id,bodies,final){
+    finalCalls++;
+    const answer=await db.save(id,bodies,final);
+    if(final) finalAnswer=answer;
+    else assert.equal(answer.code,"BUSY");
+    return answer;
+  }};
+const finalResult=await generationLane(finalDb,{generate:()=>{finalGenerates++;return Promise.resolve(persistent.bodies);}});
+assert.equal(finalResult.processed,1);
+assert.equal(finalGenerates,1);
+assert.ok(finalCalls>1);
+assert.equal(finalAnswer?.code,"ok");
+assert.equal((await claimInfo(persistent.id)).items.find(i=>i.provider==="x")?.skip,"CREDENTIAL_BUSY");
+assert.equal(await count("SELECT count(*) FROM postona_ai.runs_v2 WHERE id=$1",[persistent.items[1].runId]),1);
+assert.deepEqual(await db.save(persistent.id,persistent.bodies),finalAnswer);
+await finishRefresh(op2);
+pass("busy final save preserves Threads and skips only X, TS one generation");
+// Pick a synthetic slot sufficiently ahead of now. This exercises the actual
+// claim function before the five-minute cutoff and a concurrent live SQL refresh.
+const future=(await query("SELECT to_char((date_trunc('minute',clock_timestamp())+interval '15 minutes') AT TIME ZONE 'Asia/Tokyo','HH24:MI')"))[0][0];
+await query("UPDATE postona_ai.settings_v2 SET posting_window=jsonb_build_object('start',$2::text,'end',$2::text) WHERE user_id=$1",[who.user,String(future)]);
+let providerReached!:()=>void;
+const providerReady=new Promise<void>(resolve=>{providerReached=resolve;});
+let finishProvider!:()=>void;
+const providerWait=new Promise<void>(resolve=>{finishProvider=resolve;});
+await query("UPDATE public.x_account_refresh_state_v2 SET last_refreshed_at=clock_timestamp(),access_expires_at=clock_timestamp()+interval '2 minutes' WHERE social_account_id=$1",[who.x]);
+await query("INSERT INTO postona_ai.x_refresh_requests_v2(social_account_id,user_id,requested_at) VALUES($1,$2,clock_timestamp()) ON CONFLICT(social_account_id) DO UPDATE SET requested_at=excluded.requested_at",[who.x,who.user]);
+const refreshingLane=refreshLane({connect:connect("m3b_refresh"),resolveClient:()=>({clientId:"synthetic",clientSecret:"synthetic"}),
+  fetchImpl:async()=>{providerReached();await providerWait;return Response.json({access_token:"synthetic-parallel-access",refresh_token:"synthetic-parallel-refresh",expires_in:3600});}});
+await Promise.race([providerReady,refreshingLane.then(()=>{throw new Error("parallel refresh not started");})]);
+try {
+  let earlyCalls=0;
+  const waiting=await generationLane(db,{async generate(c,signal){earlyCalls++;return await mockGenerator().generate(c,signal);}});
+  assert.equal(waiting.processed,0);
+  assert.equal(earlyCalls,0);
+  assert.equal(await count("SELECT count(*) FROM postona_ai.generation_claims_v2 WHERE user_id=$1 AND slot_at>clock_timestamp()",[who.user]),0);
+} finally {finishProvider();}
+assert.equal((await refreshingLane).errors,0);
+let generated=0;
+const parallelGen=await generationLane(db,{async generate(c,signal){generated++;return await mockGenerator().generate(c,signal);}});
+assert.equal(generated,1);
+assert.equal(parallelGen.processed,1);
+assert.equal(await count("SELECT count(*) FROM postona_ai.runs_v2 r JOIN postona_ai.generation_receipts_v2 rec ON rec.id=r.receipt_id WHERE r.user_id=$1 AND rec.slot_at>clock_timestamp()",[who.user]),2);
+pass("actual concurrent refresh and generation claim defer before cutoff, then save both");
+// Start generation first, then refresh with an actual M2g lease while the
+// mock AI response is pending. The real save sees BUSY before refresh returns.
+const parallel=fixture.parallel;
+const parallelTime=String((await query("SELECT to_char((date_trunc('minute',clock_timestamp())+interval '10 minutes') AT TIME ZONE 'Asia/Tokyo','HH24:MI')"))[0][0]);
+await query("UPDATE postona_ai.settings_v2 SET posting_window=jsonb_build_object('start',$2::text,'end',$2::text) WHERE user_id=$1",[parallel.user,parallelTime]);
+for(const p of ["x","threads"] as const) await person("SELECT postona_ai.set_enabled_v2($1,$2,true)",[parallel.brand,p],parallel);
+let startAI!:()=>void, releaseAI!:()=>void;
+const aiStarted=new Promise<void>(r=>{startAI=r;});
+const aiWait=new Promise<void>(r=>{releaseAI=r;});
+let startProvider!:()=>void, releaseProvider!:()=>void;
+const refreshStarted=new Promise<void>(r=>{startProvider=r;});
+const refreshWait=new Promise<void>(r=>{releaseProvider=r;});
+let aiCalls=0,providerCalls=0,busyCalls=0;
+const busyDb:DbSession={...db,async save(id,bodies,final){
+  const answer=await db.save(id,bodies,final);
+  if(answer.code==="BUSY"){busyCalls++;releaseProvider();}
+  return answer;
+}};
+const realGeneration=generationLane(busyDb,{async generate(c,signal){
+  aiCalls++;startAI();await aiWait;return await mockGenerator().generate(c,signal);
+}});
+await Promise.race([aiStarted,realGeneration.then(()=>{throw new Error("generation did not start");})]);
+await query("INSERT INTO public.x_account_refresh_rollout(social_account_id,mode,reason_code) VALUES($1,'enabled','SYNTHETIC_LOCAL')",[parallel.x]);
+await query("UPDATE public.x_account_refresh_state_v2 SET last_refreshed_at=clock_timestamp(),access_expires_at=clock_timestamp()+interval '2 minutes' WHERE social_account_id=$1",[parallel.x]);
+await query("INSERT INTO postona_ai.x_refresh_requests_v2(social_account_id,user_id,requested_at) VALUES($1,$2,clock_timestamp())",[parallel.x,parallel.user]);
+const realRefresh=refreshLane({connect:connect("m3b_refresh"),resolveClient:()=>({clientId:"synthetic",clientSecret:"synthetic"}),
+  fetchImpl:async()=>{providerCalls++;startProvider();await refreshWait;return Response.json({access_token:"synthetic-overlap-access",refresh_token:"synthetic-overlap-refresh",expires_in:3600});}});
+try {
+  await Promise.race([refreshStarted,realRefresh.then(()=>{throw new Error("refresh did not start");})]);
+  releaseAI();
+  const [g,r]=await Promise.all([realGeneration,realRefresh]);
+  assert.equal(g.processed,1);
+  assert.equal(r.errors,0);
+  assert.deepEqual([aiCalls,providerCalls,busyCalls],[1,1,1]);
+  assert.equal(await count("SELECT count(*) FROM postona_ai.runs_v2 WHERE user_id=$1",[parallel.user]),2);
+} finally {
+  releaseAI();releaseProvider();
+}
+pass("actual refresh and generation overlap at save, first BUSY then both saved with one AI call");
 console.log(JSON.stringify({state:"PASS",cases}));

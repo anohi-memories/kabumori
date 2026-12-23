@@ -1,5 +1,7 @@
 """Run M3b with the pinned W-G4R world, only in a new Unix-socket PG17 cluster."""
+import argparse
 import datetime
+import hashlib
 import stat
 import json
 from pathlib import Path
@@ -27,7 +29,34 @@ args = SimpleNamespace(expect=None, concurrency=None, prereq_files=[], catalog_a
     bootstrap_sql=None, prereq_role=None, concurrency_arg=[], mutation_spec=None,
     world_manifest=C / "world/W-G4R.tsv", world_reference=None, world_only=False, cleanup=True)
 
+parser = argparse.ArgumentParser()
+parser.add_argument("--mutation", choices=["provider-snapshot", "busy-terminal"])
+opts = parser.parse_args()
+
 class Integration(Run):
+    def candidate(self):
+        original = C / "11_m3b_runtime.sql"
+        content = original.read_text()
+        self.result["candidate_sha256"] = hashlib.sha256(original.read_bytes()).hexdigest()
+        if not opts.mutation:
+            self.save()
+            return original
+        if opts.mutation == "provider-snapshot":
+            before = "v_reasons:=v_reasons||jsonb_build_object(v_provider,v_reason);"
+            after = "v_reasons:=v_reasons||jsonb_build_object('x',v_reason,'threads',v_reason);"
+        else:
+            before = """IF v_save->>'code' IN ('CREDENTIAL_BUSY','CREDENTIAL_CHANGED_DURING_SAVE') THEN
+          RAISE SQLSTATE 'P2212';"""
+            after = """IF v_save->>'code' IN ('CREDENTIAL_BUSY','CREDENTIAL_CHANGED_DURING_SAVE') THEN
+          UPDATE postona_ai.generation_claims_v2 SET state='failed',reason_code='CREDENTIAL_BUSY',finished_at=clock_timestamp() WHERE id=p_claim_id;
+          RETURN jsonb_build_object('code','CREDENTIAL_BUSY');"""
+        assert content.count(before)==1, "mutation anchor must be unique"
+        target=self.root / "mutant-11.sql"
+        target.write_text(content.replace(before,after))
+        self.result["mutation"] = {"name":opts.mutation,"sha256":hashlib.sha256(target.read_bytes()).hexdigest()}
+        self.save()
+        return target
+
     def setup(self):
         # All data in this cluster is synthetic. Set explicit separate test LOGINs.
         from session import Session
@@ -56,13 +85,15 @@ class Integration(Run):
                 return {"user":user,"brand":brand,"session":session,"x":x,"threads":threads}
             primary = seed("primary")
             primary["other"] = seed("other", enable=False)
+            primary["parallel"] = seed("parallel", enable=False)
         (self.root / "test-fixture.json").write_text(json.dumps(primary))
 
     def execute_contract(self):
         self.stage("world", lambda: world.install(self, args.world_manifest))
         self.stage("m2-up", lambda: self.apply("m2-up", sorted(C.glob("0[1-9]_*.sql")), login=world.OWNER))
+        self.stage("m3a-up", lambda: self.psql("m3a-up", "-f", C / "10_m3a_service_end.sql", role=world.OWNER))
         self.stage("baseline", lambda: self.snapshot("baseline"))
-        self.stage("m3b-up", lambda: self.psql("m3b-up", "-f", C / "11_m3b_runtime.sql", role=world.OWNER))
+        self.stage("m3b-up", lambda: self.psql("m3b-up", "-f", self.candidate(), role=world.OWNER))
         self.stage("fixture", self.setup)
         def deno_test():
             fixture_data = json.loads((self.root / "test-fixture.json").read_text())
