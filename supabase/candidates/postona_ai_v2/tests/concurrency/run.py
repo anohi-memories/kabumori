@@ -412,7 +412,7 @@ class Tests(M2eCases,V23Cases):
         # Concurrent losing transactions can return only documented business
         # codes. SQL errors, deadlocks and timeouts are never accepted.
         allowed={
-            'stop':{'ok'},'consent':{'ok','STOPPED','SETTINGS_VERSION_MISMATCH','ACCOUNT_NOT_CONNECTED'},
+            'stop':{'ok'},'consent':{'ok','STOPPED','SETTINGS_VERSION_MISMATCH','ACCOUNT_NOT_CONNECTED','SERVICE_NOT_ACTIVE'},
             'off':{'ok'},'on':{'ok'},'settings':{'ok','SETTINGS_VERSION_MISMATCH'},
             'reconnect':{'ok'},'generate':{'ok','SLOT_ALREADY_SAVED','STOPPED','CONSENT_MISSING','CONSENT_REVOKED','CONSENT_GENERATION_MISMATCH','SETTINGS_VERSION_MISMATCH','ACCOUNT_NOT_CONNECTED'},
             'start':{'ok','STOPPED','CONSENT_MISSING','CONSENT_REVOKED','CONSENT_GENERATION_MISMATCH','SETTINGS_VERSION_MISMATCH','ALREADY_STARTED','RESERVATION_NOT_PLANNED'},

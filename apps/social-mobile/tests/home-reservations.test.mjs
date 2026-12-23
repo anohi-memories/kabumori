@@ -14,6 +14,7 @@ import * as signal from '../src/features/reservations/x-reconnect-signal.ts';
 import * as xWriteView from '../src/features/reservations/x-write-view.ts';
 import * as xRowGeneration from '../src/features/reservations/x-row-generation.ts';
 import * as threadsEntry from '../src/features/threads-publish/threads-entry.ts';
+import * as autopilotEntry from '../src/features/autopilot/app-entry.ts';
 import { reservationErrorAction } from '../src/features/schedule/reservation-error-actions.ts';
 import * as reservationStore from '../src/features/schedule/reservation-store.ts';
 import * as serverState from '../src/features/schedule/server-reservations-state.ts';
@@ -131,6 +132,7 @@ async function home({ gate = true, reply = () => ok([]), account = ACCOUNT, work
     '@/features/reservations/x-row-generation': xRowGeneration,
     '@/domain/data-view': dataView, '@/features/personal-workspace/personal-workspace-provider': workspaceStub,
     '@/features/threads-publish/threads-entry': threadsEntry,
+    '@/features/autopilot/app-entry': autopilotEntry,
     '@/providers/active-account-provider': { useActiveAccount: () => ({ accounts: world.accounts ?? (world.account ? [world.account] : []), activeAccount: world.account }) }, '@/providers/auth-provider': auth,
     '@/providers/data-provider': { useDataStatus: () => ({ status: world.status, reason: world.reason, snapshot: world.snapshot }) },
   });

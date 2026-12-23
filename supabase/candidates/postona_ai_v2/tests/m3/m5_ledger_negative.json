@@ -1,0 +1,58 @@
+{
+  "M5-L1": {
+    "design": "35 \u00a73.7",
+    "file": "postona_ai_v2/14_m5_ai_ledger.sql",
+    "before": "IF v_result->'may_send'='true'::jsonb THEN RETURN jsonb_build_object('code','ok','maySend',true); END IF;",
+    "after": "IF v_result->'may_send'='true'::jsonb OR v_res.status='sent' THEN RETURN jsonb_build_object('code','ok','maySend',true); END IF;",
+    "case": "ledger14_concurrent",
+    "expected": "second permit blocked after lost first result"
+  },
+  "M5-L2": {
+    "design": "35 \u00a73.7",
+    "file": "postona_ai_v2/14_m5_ai_ledger.sql",
+    "before": "    IF postona_ai.ai_not_stopped_v2(v_user,v_claim.brand_id,v_provider) IS DISTINCT FROM true THEN CONTINUE; END IF;",
+    "after": "",
+    "case": "ledger14_stop",
+    "expected": "mark_sent must recheck stop"
+  },
+  "M5-L3": {
+    "design": "35 \u00a73.7",
+    "file": "postona_ai_v2/14_m5_ai_ledger.sql",
+    "before": "AND e.http_status=429 AND e.outcome=",
+    "after": "AND e.http_status IN (429,500) AND e.outcome=",
+    "case": "ledger14_500",
+    "expected": "only settled HTTP429 permits attempt2"
+  },
+  "M5-L4": {
+    "design": "35 \u00a73.7",
+    "file": "postona_ai_v2/14_m5_ai_ledger.sql",
+    "before": "RESET ROLE;\nREVOKE CREATE ON SCHEMA postona_ai FROM postona_ai_g5_owner;",
+    "after": "RESET ROLE;\nGRANT EXECUTE ON FUNCTION public.ai_ledger_reserve(jsonb) TO postona_ai_daily_runner;\nREVOKE CREATE ON SCHEMA postona_ai FROM postona_ai_g5_owner;",
+    "case": "ledger14_direct_denial",
+    "expected": "daily cannot directly call ai_ledger_reserve"
+  },
+  "M5-L5": {
+    "design": "35 \u00a73.7",
+    "file": "postona_ai_v2/14_m5_ai_ledger.sql",
+    "before": "'subject_kind','user','user_id',v_user,'amount_usd',p_amount_usd));",
+    "after": "'subject_kind','user','user_id','00000000-0000-4000-8000-000000000123'::uuid,'amount_usd',p_amount_usd));",
+    "case": "ledger14_concurrent",
+    "expected": "claim-derived exact attribution"
+  },
+  "M5-L6": {
+    "design": "35 \u00a73.7",
+    "file": "postona_ai_v2/14_m5_ai_ledger.sql",
+    "before": "  RETURN postona_ai.generation_ai_ledger_internal_v2('settle',p_claim_id,p_attempt,NULL,NULL,NULL,NULL,p_result);",
+    "after": "  IF (postona_ai.generation_ai_authorize_v2(p_claim_id)).id IS NULL THEN RETURN jsonb_build_object('code','CLAIM_NOT_ELIGIBLE'); END IF;\n  RETURN postona_ai.generation_ai_ledger_internal_v2('settle',p_claim_id,p_attempt,NULL,NULL,NULL,NULL,p_result);",
+    "case": "ledger14_end_settle",
+    "expected": "settle after service end"
+  },
+  "M5-L7": {
+    "design": "35 \u00a73.7",
+    "file": "postona_ai_v2/14_m5_ai_ledger.sql",
+    "before": "    v_reason:=v_result->>'reason';",
+    "after": "    v_reason:=v_result->>'reason';\n    IF v_reason='NO_MATCHING_POLICY' THEN RETURN jsonb_build_object('code','ok'); END IF;",
+    "case": "ledger14_no_budget",
+    "expected": "budget denial"
+  }
+}

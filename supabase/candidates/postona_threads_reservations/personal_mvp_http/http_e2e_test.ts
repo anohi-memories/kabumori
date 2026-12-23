@@ -98,11 +98,12 @@ Deno.test("HT2 G3-02 #3: create is decided in the database with the production d
     { status: 422, body: { ok: false, code: "POSTONA_THREADS_RESV_CONSENT_REQUIRED" } });
   const count = async () => Number((await owner<[bigint]>("select count(*) from postona_threads_resv.reservations"))[0][0]);
   const n0 = await count();
-  // the account publish-disabled (the column G4's U8 CHECK pins to false; this world has no U8): 007's fence refuses
+  // the account publish-disabled (the column G4's U8 CHECK pins to false; this world has no U8): M3c permits reservation; cancel it again
   await owner("update public.social_accounts set publish_enabled = false where id = $1", [H.account]);
   try {
-    assert.deepEqual(await post("h", await createCall(H.account, crypto.randomUUID(), "G3-46 本文 disabled", 542)),
-      { status: 403, body: { ok: false, code: "POSTONA_THREADS_RESV_PUBLISH_DISABLED" } });
+    const off = await post("h", await createCall(H.account, crypto.randomUUID(), "G3-46 U8 OFF", 542));
+    assert.equal(off.status, 200);
+    assert.equal((await post("h", { action: "cancel", payload: { reservationId: off.body.reservation.reservationId } })).status, 200);
   } finally {
     await owner("update public.social_accounts set publish_enabled = true where id = $1", [H.account]);
   }
@@ -119,7 +120,7 @@ Deno.test("HT2 G3-02 #3: create is decided in the database with the production d
   // another person on H's account: one answer, no oracle
   assert.deepEqual(await post("i", await createCall(H.account, crypto.randomUUID(), "G3-46 本文 I on H", 548)),
     { status: 404, body: { ok: false, code: "POSTONA_THREADS_RESV_ACCOUNT_NOT_FOUND" } });
-  assert.equal(await count(), n0, "no refusal wrote a row");
+  assert.equal(await count(), n0 + 1, "only the U8 reservation wrote a row");
   // the extra row is cancelled again so the rollback phases see only the rows they expect
   assert.equal((await post("h", { action: "cancel", payload: { reservationId: first.body.reservation.reservationId } })).status, 200);
 });

@@ -1,0 +1,449 @@
+[
+  {
+    "run": "run-lxui424s",
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-lxui424s/RESULT.json",
+    "note": "v1.0 initial world",
+    "state": "PASS",
+    "cases": {},
+    "failed_stages": [],
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline.diff_bytes": 0,
+    "g3-baseline.diff_bytes": 0
+  },
+  {
+    "run": "run-lp6u7u_v",
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-lp6u7u_v/RESULT.json",
+    "note": "v1.0 fixture setup errors",
+    "state": "FAIL",
+    "cases": {
+      "deletion_guards": "FAIL",
+      "erase_all": "FAIL",
+      "kabumori_only": "FAIL",
+      "consent_instance": "FAIL"
+    },
+    "failed_stages": [
+      "deletion_guards",
+      "erase_all",
+      "kabumori_only",
+      "consent_instance"
+    ],
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline.diff_bytes": 0,
+    "g3-baseline.diff_bytes": 0
+  },
+  {
+    "run": "run-8w2g4efb",
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-8w2g4efb/RESULT.json",
+    "note": "v1.0 X stop function absent",
+    "state": "FAIL",
+    "cases": {
+      "deletion_guards": "PASS",
+      "erase_all": "FAIL",
+      "kabumori_only": "PASS",
+      "consent_instance": "FAIL"
+    },
+    "failed_stages": [
+      "erase_all",
+      "consent_instance"
+    ],
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline.diff_bytes": 0,
+    "g3-baseline.diff_bytes": 0
+  },
+  {
+    "run": "run-nshb5tv7",
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-nshb5tv7/RESULT.json",
+    "note": "v1.0 added stop, test cleanup and stale fixture errors",
+    "state": "FAIL",
+    "cases": {
+      "deletion_guards": "PASS",
+      "erase_all": "FAIL",
+      "kabumori_only": "PASS",
+      "consent_instance": "FAIL"
+    },
+    "failed_stages": [
+      "erase_all",
+      "consent_instance",
+      "down-002_x_service_end_saga_stop_rollback.sql"
+    ],
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline.diff_bytes": 0,
+    "g3-baseline.diff_bytes": null
+  },
+  {
+    "run": "run-61s9mlqd",
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-61s9mlqd/RESULT.json",
+    "note": "v1.1 erase/claimed/Kabumori PASS; duplicate X identity fixture",
+    "state": "FAIL",
+    "cases": {
+      "deletion_guards": "PASS",
+      "erase_all": "PASS",
+      "kabumori_only": "PASS",
+      "consent_instance": "FAIL"
+    },
+    "failed_stages": [
+      "consent_instance"
+    ],
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline.diff_bytes": 0,
+    "g3-baseline.diff_bytes": 0
+  },
+  {
+    "run": "run-qi5y1m_i",
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-qi5y1m_i/RESULT.json",
+    "note": "v1.1 historical fixture insertion FK order error",
+    "state": "FAIL",
+    "cases": {
+      "consent_instance": "FAIL",
+      "evidence_transactions": "FAIL"
+    },
+    "failed_stages": [
+      "consent_instance",
+      "evidence_transactions",
+      "v2-diff"
+    ],
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline.diff_bytes": 2083,
+    "g3-baseline.diff_bytes": null
+  },
+  {
+    "run": "run-oinl1fia",
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-oinl1fia/RESULT.json",
+    "note": "v1.1 old-consent, evidence, loss PASS",
+    "state": "PASS",
+    "cases": {
+      "consent_instance": "PASS",
+      "evidence_transactions": "PASS",
+      "send_loss": "PASS"
+    },
+    "failed_stages": [],
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline.diff_bytes": 0,
+    "g3-baseline.diff_bytes": 0
+  },
+  {
+    "run": "run-h456tdda",
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-h456tdda/RESULT.json",
+    "note": "v1.1 parallel and 018 PASS, 007 still legacy FAIL",
+    "state": "FAIL",
+    "cases": {
+      "deletion_parallel": "PASS",
+      "cleanup_parallel": "PASS",
+      "approval_definer": "PASS",
+      "threads_manual": "FAIL"
+    },
+    "failed_stages": [
+      "threads_manual"
+    ],
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline.diff_bytes": 0,
+    "g3-baseline.diff_bytes": 0
+  },
+  {
+    "run": "run-yoo4nro7",
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-yoo4nro7/RESULT.json",
+    "note": "v1.1 evidence/disconnect/account/erase/complete PASS",
+    "state": "PASS",
+    "cases": {
+      "evidence_transactions": "PASS",
+      "evidence_disconnect": "PASS",
+      "account_evidence": "PASS",
+      "erase_all": "PASS",
+      "complete_loss": "PASS"
+    },
+    "failed_stages": [],
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline.diff_bytes": 0,
+    "g3-baseline.diff_bytes": 0
+  },
+  {
+    "run": "run-lfuzy_jw",
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-lfuzy_jw/RESULT.json",
+    "note": "v1.1 expired count mismatch",
+    "state": "FAIL",
+    "cases": {
+      "expired_count": "FAIL"
+    },
+    "failed_stages": [
+      "expired_count"
+    ],
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline.diff_bytes": 0,
+    "g3-baseline.diff_bytes": 0
+  },
+  {
+    "run": "run-jyjhghcb",
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-jyjhghcb/RESULT.json",
+    "note": "v1.1 deadlock/retry and account delete PASS; expected down refusal",
+    "state": "PASS",
+    "cases": {
+      "deletion_deadlock": "PASS",
+      "account_delete_parallel": "PASS"
+    },
+    "failed_stages": [
+      "down-guard-refusal"
+    ],
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline.diff_bytes": 0,
+    "g3-baseline.diff_bytes": 0,
+    "down_guard": "EXPECTED_REFUSAL"
+  },
+  {
+    "run": "run-4dtnqhbc",
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-4dtnqhbc/RESULT.json",
+    "note": "v1.1 evidence and deadlock delta 1, expected down refusal",
+    "state": "PASS",
+    "cases": {
+      "evidence_transactions": "PASS",
+      "deletion_deadlock": "PASS"
+    },
+    "failed_stages": [
+      "down-guard-refusal"
+    ],
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline.diff_bytes": 0,
+    "g3-baseline.diff_bytes": 0,
+    "down_guard": "EXPECTED_REFUSAL"
+  },
+  {
+    "run": "run-u3vzy8x2",
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-u3vzy8x2/RESULT.json",
+    "note": "N43 final rerun exact detected, rollback 0",
+    "state": "FAIL",
+    "cases": {
+      "evidence_transactions": "FAIL"
+    },
+    "failed_stages": [
+      "evidence_transactions"
+    ],
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline.diff_bytes": 0,
+    "g3-baseline.diff_bytes": 0
+  },
+  {
+    "run": "run-3yadiw01",
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-3yadiw01/RESULT.json",
+    "note": "v1.1 disconnect parallel, refusals and discarded responses",
+    "state": "PASS",
+    "cases": {
+      "disconnect_parallel": "PASS",
+      "erase_refusals": "PASS",
+      "send_loss": "PASS"
+    },
+    "failed_stages": [],
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline.diff_bytes": 0,
+    "g3-baseline.diff_bytes": 0
+  },
+  {
+    "run": "run-ygkqvo5i",
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-ygkqvo5i/RESULT.json",
+    "note": "N37_consent_instance detected=True",
+    "state": "FAIL",
+    "cases": {
+      "consent_instance": "FAIL"
+    },
+    "failed_stages": [
+      "consent_instance"
+    ],
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline.diff_bytes": 0,
+    "g3-baseline.diff_bytes": 0
+  },
+  {
+    "run": "run-l8j66mu1",
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-l8j66mu1/RESULT.json",
+    "note": "N38_claimed_delete detected=True",
+    "state": "FAIL",
+    "cases": {
+      "deletion_guards": "FAIL"
+    },
+    "failed_stages": [
+      "deletion_guards"
+    ],
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline.diff_bytes": 0,
+    "g3-baseline.diff_bytes": 0
+  },
+  {
+    "run": "run-39_kksj5",
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-39_kksj5/RESULT.json",
+    "note": "N39_residual_guard detected=True",
+    "state": "FAIL",
+    "cases": {
+      "erase_all": "FAIL"
+    },
+    "failed_stages": [
+      "erase_all"
+    ],
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline.diff_bytes": 0,
+    "g3-baseline.diff_bytes": 0
+  },
+  {
+    "run": "run-zy2hwyo3",
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-zy2hwyo3/RESULT.json",
+    "note": "N42_evidence_trigger detected=True",
+    "state": "FAIL",
+    "cases": {
+      "evidence_transactions": "FAIL"
+    },
+    "failed_stages": [
+      "evidence_transactions",
+      "down-04_g3_down.sql"
+    ],
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline.diff_bytes": null,
+    "g3-baseline.diff_bytes": null
+  },
+  {
+    "run": "run-t5vwg1sd",
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-t5vwg1sd/RESULT.json",
+    "note": "N43_raw_user detected=True",
+    "state": "FAIL",
+    "cases": {
+      "evidence_transactions": "FAIL"
+    },
+    "failed_stages": [
+      "evidence_transactions",
+      "down-04_g3_down.sql"
+    ],
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline.diff_bytes": null,
+    "g3-baseline.diff_bytes": null
+  },
+  {
+    "run": "run-l056xn84",
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-l056xn84/RESULT.json",
+    "note": "N44_purge_early detected=True",
+    "state": "FAIL",
+    "cases": {
+      "evidence_transactions": "FAIL"
+    },
+    "failed_stages": [
+      "evidence_transactions"
+    ],
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline.diff_bytes": 0,
+    "g3-baseline.diff_bytes": 0
+  },
+  {
+    "run": "run-7pkpjuxb",
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-7pkpjuxb/RESULT.json",
+    "note": "N42_evidence_trigger detected=True",
+    "state": "FAIL",
+    "cases": {
+      "evidence_transactions": "FAIL"
+    },
+    "failed_stages": [
+      "evidence_transactions"
+    ],
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline.diff_bytes": 0,
+    "g3-baseline.diff_bytes": 0
+  },
+  {
+    "run": "run-lryjiojj",
+    "result": "/Users/yuya/Developer/postona-pg17-runs/run-lryjiojj/RESULT.json",
+    "note": "N43_raw_user detected=True",
+    "state": "FAIL",
+    "cases": {
+      "evidence_transactions": "FAIL"
+    },
+    "failed_stages": [
+      "evidence_transactions",
+      "down-10_m3a_service_end_down.sql"
+    ],
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline.diff_bytes": null,
+    "g3-baseline.diff_bytes": null
+  }
+]

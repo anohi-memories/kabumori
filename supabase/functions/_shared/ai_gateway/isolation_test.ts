@@ -87,8 +87,21 @@ Deno.test("no other function or app file imports the gateway (an Edge entry need
       if (!(e instanceof Deno.errors.NotFound)) throw e;
     }
   }
-  // G6-24: the one approved Edge entry, which imports exactly postona_post_assist_edge.ts (checked below).
-  assert.deepEqual(found, ["functions/postona-post-assist/index.ts"]);
+  // The M5 generator uses two gateway helpers, without an Edge entry.
+  // SQL 14 supplies the claim-bound authority instead of an interactive login.
+  assert.deepEqual(found.sort(), [
+    "functions/_shared/postona_autopilot/generator.ts",
+    "functions/postona-post-assist/index.ts",
+  ]);
+  const generator = await Deno.readTextFile(new URL("_shared/postona_autopilot/generator.ts", FUNCTIONS));
+  const gatewayImports = [...generator.matchAll(/import\s*\{([^}]+)\}\s*from\s+["']\.\.\/ai_gateway\/([^"']+)["']/gu)]
+    .map(match => [match[2], match[1].split(",").map(name => name.trim()).filter(Boolean).sort()])
+    .sort(([a], [b]) => String(a).localeCompare(String(b), "en"));
+  assert.equal(generator.match(/ai_gateway\//gu)?.length, gatewayImports.length);
+  assert.deepEqual(gatewayImports, [
+    ["app_policies.ts", ["buildAppPolicySet", "type FeatureConfig"]],
+    ["postona_post_assist.ts", ["xWeightedLength"]],
+  ]);
   const entry = await Deno.readTextFile(new URL("postona-post-assist/index.ts", FUNCTIONS));
   assert.deepEqual([...entry.matchAll(/from\s+["']([^"']+)["']/gu)].map((m) => m[1]), ["../_shared/ai_gateway/postona_post_assist_edge.ts"]);
 });

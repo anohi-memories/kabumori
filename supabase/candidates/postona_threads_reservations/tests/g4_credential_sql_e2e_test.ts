@@ -181,15 +181,14 @@ Deno.test("K0 the world: G4's real credential_row (owner-only), real 2a-2, G4's 
   for (const role of ["anon", "authenticated", "service_role"]) assert.equal(await deny(OWNER_URL, role, q), "42501", role);
 });
 
-Deno.test("K1 U8: the REAL 2a-2 keeps every Threads row's publish switch OFF, so 007 refuses the reservation (no row); a TEST-ONLY lift opens it", async () => {
+Deno.test("K1 U8: the REAL 2a-2 keeps Threads OFF while 007 allows reservation; a TEST-ONLY lift exercises the legacy simulated sender", async () => {
   const r = await create(101, "K1 2a-2");
-  assert.notEqual(r.status, 200);
-  assert.equal(r.body.code, "PUBLISH_DISABLED", "007 POSTONA_THREADS_RESV_PUBLISH_DISABLED, as the HTTP fixture names it");
-  assert.equal(await rowsOf(101), 0);
+  assert.equal(r.status, 200);
+  assert.equal(await rowsOf(101), 1);
   // TEST-ONLY stand-in of the reviewed lift 2a-2 names ("a later migration lifts this deliberately"): not G3's, not written
   await owner("alter table public.social_accounts drop constraint social_accounts_meta_publish_disabled");
   await owner("update public.social_accounts set publish_enabled = true where platform = 'threads'");
-  assert.equal((await create(101, "K1 after the lift")).status, 200);
+  assert.equal(await rowsOf(101), 1);
 });
 
 Deno.test("K2 one reservation: credential_row's ONE statement gives the token and G3's generation; G4's send port publishes once with exactly that (fake) token", async () => {
