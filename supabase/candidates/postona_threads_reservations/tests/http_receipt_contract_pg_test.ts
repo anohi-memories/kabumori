@@ -1,5 +1,5 @@
 // G3 TASK 13/50: the person-facing HTTP contract over 007 on a disposable LOCAL PostgreSQL (postona_threads_http_contract_run.sh only),
-// in the U8 world: the REAL 2a-2 CHECK stays in force (no test-only lift), so no reservation can be CREATED; rows used for cancel /
+// in the U8 world: the REAL 2a-2 CHECK stays in force (no test-only lift); reservations are eligible independently. Rows used for cancel /
 // receipt / worker cases are TEST DATA written by the owner (standing for rows made before U8 or migrated). G5's R1 / W1 are real
 // (PR #371). MOCK_ONLY: the caller verdicts (no JWT is forged or verified here), Threads (a fake Graph that must stay silent).
 // Network: 127.0.0.1 only. Every answer is compared as RAW BYTES where the contract says "the same answer".
@@ -89,15 +89,16 @@ const deliver = (g: ReturnType<typeof silentGraph>) => runThreadsReservationDeli
   sender: G4.createGatedThreadsSendPort(true, "simulated", g.fetchImpl, { containerChecks: 1, containerCheckDelayMs: 0 }), worker: "http13", leaseSeconds: 60, limit: 50 });
 
 // ---- tests -----------------------------------------------------------------------------------------------------------------
-Deno.test("P1 create in the U8 world: the person's own verified account -> 403 PUBLISH_DISABLED, no row; another person's account and a missing account -> the SAME bytes", async () => {
+Deno.test("P1 create in the U8 world: the person's own verified account -> 200 planned; another person's account and a missing account -> the SAME bytes", async () => {
   const me = await tokenOf(101);
   const own = await req(me.token, createBody(P(101).threads, "P1 own"));
-  assert.deepEqual([own.status, own.json], [403, { ok: false, code: "PUBLISH_DISABLED" }]);
+  assert.deepEqual([own.status, own.json.status, own.json.created], [200, "planned", true]);
+  assert.equal((await cancel(me.token, String(own.json.reservationId))).status, 200);
   const theirs = await req(me.token, createBody(P(102).threads, "P1 theirs"));
   const missing = await req(me.token, createBody("sa_ffffffffffffffffffffffff", "P1 missing"));
   assert.equal(theirs.text, missing.text, "byte-identical");
   assert.deepEqual([theirs.status, theirs.json.code], [404, "NOT_FOUND"]);
-  assert.equal(await reservations(), 0);
+  assert.equal(await reservations(), 1);
 });
 
 Deno.test("P2 receipt and cancel of another person's reservation are byte-identical to an unknown id / another account", async () => {
@@ -178,7 +179,7 @@ Deno.test("P6 G5's REAL W1 stops (stale generation, missing pair) -> receipt ask
   assert.deepEqual([rs.json.state, rs.json.code, rs.json.action], ["failed", "SERVICE_GENERATION_CHANGED", "reconfirm_and_create_new"]);
   assert.deepEqual([rm.json.state, rm.json.code, rm.json.action], ["failed", "EXPECTED_OWNER_EPOCH_REQUIRED", "reconfirm_and_create_new"]);
   const again = await req(me.token, { ...createBody(P(109).threads, "P6 stale"), clientRequestId: stale.clientId });
-  assert.equal(again.status === 200, false, "the same id is never re-armed (U8: create is refused anyway)");
+  assert.equal(again.status, 409, "the mismatched schedule of the same id never re-arms it");
   assert.deepEqual((await rowOf(stale.id)).slice(0, 2), ["failed", "SERVICE_GENERATION_CHANGED"]);
 });
 

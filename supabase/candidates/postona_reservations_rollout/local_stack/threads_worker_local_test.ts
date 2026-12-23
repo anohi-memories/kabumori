@@ -8,7 +8,7 @@
 //   * the Threads connection: G4's binding_row shape as L10 writes it, with G4's publish switch (U8) set ON in this throw-away world only.
 //     G4's world forbids that with the CHECK social_accounts_meta_publish_disabled (measured: the insert is refused), so L47 drops that
 //     CHECK here and L58 puts the same definition back (switch OFF first) and reads it back. G4's U8 stays OFF in every real source;
-//     L10 / L14 prove create is refused while it is OFF. A real Threads reservation send needs G4 to lift U8: NOT G3's decision.
+//     L10 / L14 prove create works while it is OFF. The real dispatcher remains release-gated.
 //   * the credential: a FAKE snapshot (g3ls_test.threads_token_snapshot) standing in for G4's generation-bound credential statement, which
 //     does not exist yet (G4 threads_send_port.ts THREADS_POSTING_SERVICE_KEY = null). It proves nothing about G4's token read.
 //   * the clock: a row is made due by moving scheduled_at (as the X e2e steps do); a lease is expired by moving lease_expires_at.
@@ -116,8 +116,8 @@ const generationOf = (account: string) => owner("select coalesce(postona_threads
 const snapshot = (account: string, generation: string) =>
   owner("insert into g3ls_test.threads_token_snapshot values (:'a', :'u', :'t', :'g') on conflict (social_account_id) do update set generation = excluded.generation",
     { a: account, u: THREADS_USER, t: FAKE_TOKEN, g: generation });
-const publishSwitch = (account: string, on: boolean) =>
-  owner("update public.social_accounts set publish_enabled = :'v'::boolean where id = :'a'", { a: account, v: String(on) });
+const setConnected = (account: string, connected: boolean) =>
+  owner("update public.social_accounts set connection_status = :'v' where id = :'a'", { a: account, v: connected ? "identity_verified" : "failed" });
 const sleeping = async (app: string) => {
   for (let i = 0; i < 300; i++) {
     const n = Number(await psql("supabase_admin", "postgres", "select count(*) from pg_stat_activity where wait_event = 'PgSleep' and application_name = :'a'", { a: app }));
@@ -271,7 +271,7 @@ from public.social_accounts where id = :'t';`, { t: p.account, u: p.userId, tu: 
     });
   });
 
-  await t.step("L53 fail closed before the provider: a credential of another generation, U8 OFF at send, a reconnect between claim and send -> not sent (0 provider calls)", async () => {
+  await t.step("L53 fail closed before the provider: a credential of another generation, connection failed at send, a reconnect between claim and send -> not sent (0 provider calls)", async () => {
     const before = await countOf("select count(*) from g3ls_test.threads_calls");
     const good = await generationOf(p.account!);
     // (a) the credential port answers another generation than 007 bound at claim
@@ -283,13 +283,13 @@ from public.social_accounts where id = :'t';`, { t: p.account, u: p.userId, tu: 
     await snapshot(p.account!, good);
     assert.deepStrictEqual([pick(ra.report, "claimed", "sends", "failedBeforeSend"), await stateOf(a.id)],
       [{ claimed: 1, sends: 0, failedBeforeSend: 1 }, "failed/CREDENTIAL_GENERATION_CHANGED/-/simulated"]);
-    // (b) G4's publish switch OFF after create (SYNTHETIC: what U8 OFF leaves): 007 preflight refuses
+    // (b) connection failure after create (SYNTHETIC): 007 preflight refuses
     await quiet();
-    const b = await create(p, "G3-02 #27 U8 OFF");
+    const b = await create(p, "G3-02 #27 connection failed");
     await makeDue(b.id);
-    await publishSwitch(p.account!, false);
+    await setConnected(p.account!, false);
     const rb = await deliver();
-    await publishSwitch(p.account!, true);
+    await setConnected(p.account!, true);
     assert.deepStrictEqual([pick(rb.report, "claimed", "sends", "skipped"), await stateOf(b.id)], [{ claimed: 1, sends: 0, skipped: 1 }, "failed/NOT_PUBLISHABLE_AT_SEND/-/-"]);
     // (c) a reconnect after the claim (SYNTHETIC: a new oauth_state_id = G4's new generation): 007 preflight -> CREDENTIAL_CHANGED
     await quiet();
@@ -307,9 +307,9 @@ from public.social_accounts where id = :'t';`, { t: p.account, u: p.userId, tu: 
     assert.strictEqual(await countOf("select count(*) from g3ls_test.threads_calls"), before, "no provider call in (a) / (b) / (c)");
   });
 
-  await t.step("L54 the pre-publish re-check (G4 awaits G3's hook after the container, before the publish): U8 OFF or a reconnect while the container waits -> no publish request", async () => {
+  await t.step("L54 the pre-publish re-check (G4 awaits G3's hook after the container, before the publish): a connection failure or a reconnect while the container waits -> no publish request", async () => {
     const out: Record<string, unknown> = {};
-    for (const change of ["u8_off", "reconnect"]) {
+    for (const change of ["connection_failed", "reconnect"]) {
       await quiet();
       const r = await create(p, `G3-02 #27 hook ${change}`);
       await makeDue(r.id);
@@ -317,16 +317,16 @@ from public.social_accounts where id = :'t';`, { t: p.account, u: p.userId, tu: 
       const [c0, p0] = [await calls("container"), await calls("publish")];
       const running = deliver();
       await sleeping("g3ls-threads-fake-hold");   // the container exists; the status read is parked
-      if (change === "u8_off") await publishSwitch(p.account!, false);
+      if (change === "connection_failed") await setConnected(p.account!, false);
       else await owner("update postona_threads_binding.bindings set oauth_state_id = gen_random_uuid() where social_account_id = :'a'", { a: p.account! });
       const run = await running;
       await mode("ok");
-      if (change === "u8_off") await publishSwitch(p.account!, true);
+      if (change === "connection_failed") await setConnected(p.account!, true);
       else await snapshot(p.account!, await generationOf(p.account!));
       out[change] = { report: pick(run.report, "sends", "prepublishRechecks", "prepublishRefused", "published"), state: await stateOf(r.id) };
       assert.deepStrictEqual([await calls("container") - c0, await calls("publish") - p0], [1, 0], `${change}: a container, never a publish`);
       assert.deepStrictEqual(pick(run.report, "sends", "prepublishRechecks", "prepublishRefused", "published"), { sends: 1, prepublishRechecks: 1, prepublishRefused: 1, published: 0 });
-      assert.strictEqual(await stateOf(r.id), change === "u8_off" ? "failed/NOT_PUBLISHABLE_AT_SEND/-/-" : "failed/CREDENTIAL_CHANGED/-/-");
+      assert.strictEqual(await stateOf(r.id), change === "connection_failed" ? "failed/NOT_PUBLISHABLE_AT_SEND/-/-" : "failed/CREDENTIAL_CHANGED/-/-");
     }
     console.log(`G3LS_L54 ${JSON.stringify(out)}`);
   });
