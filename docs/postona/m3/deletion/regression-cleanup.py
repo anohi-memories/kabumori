@@ -1,7 +1,7 @@
 """Run the unmodified H3 M2g case with a post-assertion M3a fixture teardown."""
 import sys
 from pathlib import Path
-repo=Path.home()/'Developer/postona-m3a'
+repo=Path(__file__).resolve().parents[4]
 sys.path.insert(0,str(repo/'supabase/candidates/postona_ai_v2/tests/concurrency'))
 from m2g_cases import RefreshTests
 from run import eq

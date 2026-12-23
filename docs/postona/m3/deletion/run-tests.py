@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 parser=argparse.ArgumentParser()
 parser.add_argument('suite')
-parser.add_argument('--repo',type=Path,default=Path.home()/'Developer/postona-m3a')
+parser.add_argument('--repo',type=Path,default=Path(__file__).resolve().parents[4])
 parser.add_argument('--scratch',type=Path,default=Path('/private/tmp/h4-m3a-work'))
 arg=parser.parse_args()
 repo=arg.repo.resolve()
@@ -97,7 +97,14 @@ class M3Run(harness.Run):
             else:
                 mode=arg.suite.removeprefix('ir12-')
                 for p in sorted((base/'implementation-v2.7/regressions'/mode).glob('*.sql')):
-                    s=p.read_text().replace('/Users/yuya/Developer/postona-m2g-impl/',str(repo)+'/').replace('/Users/yuya/Developer/postona-m2-core/',str(repo)+'/')
+                    # Historic fixtures contain absolute includes. Resolve only
+                    # their candidate-relative suffix in the selected checkout.
+                    import re
+                    def local_include(match):
+                        target=(repo/match.group(1)).resolve(strict=True)
+                        assert target.is_relative_to(repo/'supabase/candidates')
+                        return "\\i '"+str(target).replace("'","''")+"'"
+                    s=re.sub(r"(?m)^\\i[ \t]+/[^\r\n]*?/(supabase/candidates/[^\r\n]+)$",local_include,p.read_text())
                     self.sqlfile('regression-'+p.stem,s,'postgres')
         elif mutation:
             case=mutation_case['case']

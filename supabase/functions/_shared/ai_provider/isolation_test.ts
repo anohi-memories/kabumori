@@ -106,6 +106,22 @@ const AUTHORIZED_REFERENCES: Record<string, readonly string[]> = {
   "_shared/ai_gateway/policy_registry.ts": ["../ai_provider/mod.ts"],
   "_shared/ai_gateway/postona_post_assist_edge.ts": ["../ai_provider/secrets.ts"],
   "_shared/ai_gateway/runtime.ts": ["../ai_provider/adapter.ts", "../ai_provider/mod.ts", "../ai_provider/secrets.ts"],
+  // M5 design 45: scheduled POSTONA has no interactive login at execution.
+  // SQL 14 derives the person from the claim and rechecks stop/consent/settings/
+  // service-end before reservation and send. Only these unwired libraries and
+  // their exact offline tests are registered; the Edge entry list is unchanged.
+  "_shared/postona_autopilot/generation_ledger_db.ts": ["../ai_provider/budget.ts"],
+  "_shared/postona_autopilot/generation_ledger_db_test.ts": ["../ai_provider/budget.ts"],
+  "_shared/postona_autopilot/generator.ts": [
+    "../ai_provider/adapter.ts", "../ai_provider/budget.ts", "../ai_provider/cost.ts",
+    "../ai_provider/execute.ts", "../ai_provider/model_catalog.ts",
+    "../ai_provider/openai_adapter.ts", "../ai_provider/retry.ts", "../ai_provider/secrets.ts",
+    "../ai_provider/types.ts",
+  ],
+  "_shared/postona_autopilot/generator_test.ts": [
+    "../ai_provider/ledger_guard.ts", "../ai_provider/model_catalog.ts",
+    "../ai_provider/secrets.ts", "../ai_provider/test_support.ts",
+  ],
 };
 
 /** The deployable sources that may reach this module: the report handler and its entry point, the bridge library, and the G6 gateway with its POSTONA entry. */
@@ -124,6 +140,8 @@ const AUTHORIZED_REACHERS = [
   "_shared/ai_gateway/postona_post_assist_mvp.ts",
   "_shared/ai_gateway/recovery.ts",
   "_shared/ai_gateway/runtime.ts",
+  "_shared/postona_autopilot/generation_ledger_db.ts",
+  "_shared/postona_autopilot/generator.ts",
   "market-report-analysis/handler.ts",
   "market-report-analysis/index.ts",
   // G6-24: POSTONA's AI post assist entry; it reaches the module only through the G6 gateway (postona_post_assist_edge.ts).
@@ -164,7 +182,7 @@ const AUTHORIZED_PROVIDER_IMPORTS: Record<string, Record<string, readonly string
   },
   // G6 gateway (G6-05 grants, placed in G6-24). runtime.ts is the one place that constructs the ledger guard (SupabaseLedgerBudgetGuard)
   // and takes a SecretValue; executeAiRequest is called only by gateway.ts, behind the feature policy, the authority
-  // verdict / recheck and the call store. Only postona_post_assist_edge.ts names its settings, through the readEnv its
+  // verdict / recheck and the call store, except the unwired claim-bound M5 generator below. Only postona_post_assist_edge.ts names its settings, through the readEnv its
   // Edge entry passes in (G6-23 / G6-24); it hands the service key to runtime.ts as a SecretValue.
   "_shared/ai_gateway/ai_calls_store.ts": {
     "_shared/ai_provider/adapter.ts": ["FetchLike"],
@@ -191,6 +209,22 @@ const AUTHORIZED_PROVIDER_IMPORTS: Record<string, Record<string, readonly string
     "_shared/ai_provider/adapter.ts": ["FetchLike"],
     "_shared/ai_provider/mod.ts": ["EnvReader", "PROVIDER_API_KEY_ENV", "RetryTiming", "SupabaseLedgerBudgetGuard"],
     "_shared/ai_provider/secrets.ts": ["SecretValue"],
+  },
+  // M5 claim-scoped authority (design 35 §3, 45 §1); it needs no gateway
+  // interactive login because SQL 14 verifies the claim and current consent.
+  "_shared/postona_autopilot/generation_ledger_db.ts": {
+    "_shared/ai_provider/budget.ts": ["BudgetCallContext", "BudgetDecision", "BudgetDenyReason", "BudgetGuard", "BudgetReservation", "BudgetSettlement"],
+  },
+  "_shared/postona_autopilot/generator.ts": {
+    "_shared/ai_provider/adapter.ts": ["FetchLike"],
+    "_shared/ai_provider/budget.ts": ["BudgetGuard"],
+    "_shared/ai_provider/cost.ts": ["upperBoundAttemptCostUsd"],
+    "_shared/ai_provider/execute.ts": ["executeAiRequest"],
+    "_shared/ai_provider/model_catalog.ts": ["findModelSpec"],
+    "_shared/ai_provider/openai_adapter.ts": ["OPENAI_RESPONSES_URL"],
+    "_shared/ai_provider/retry.ts": ["RetryTiming"],
+    "_shared/ai_provider/secrets.ts": ["EnvReader"],
+    "_shared/ai_provider/types.ts": ["AiRequest", "JsonSchema"],
   },
   "market-report-analysis/handler.ts": {
     "_shared/ai_provider/market_report_primary.ts": [
@@ -1052,6 +1086,90 @@ test("Provider scope: the Anthropic SDK and ANTHROPIC_* names stay in the module
 
 test("apps never reference the provider module or the Anthropic key (keys stay server-side)", async () => {
   assert.deepEqual(appLeaks(await appTree()), []);
+});
+
+const AUTOPILOT_GENERATOR = "_shared/postona_autopilot/generator.ts";
+
+/** Do not allow even an already-registered AI Edge entry to reach the scheduled generator. */
+function entriesReachingAutopilotGenerator(tree: Tree): string[] {
+  const entries = [...tree.keys()].filter(path => /^[^/_][^/]*\/index\.ts$/u.test(path));
+  return entries.filter(entry => {
+    const queue = [entry];
+    const seen = new Set<string>();
+    while (queue.length) {
+      const path = queue.pop()!;
+      if (path === AUTOPILOT_GENERATOR) return true;
+      if (seen.has(path)) continue;
+      seen.add(path);
+      const source = tree.get(path);
+      if (source !== undefined) queue.push(...localImports(path, source, tree));
+    }
+    return false;
+  }).sort();
+}
+
+function syntheticGeneratorUsers(tree: Tree): string[] {
+  return [...tree].filter(([path, source]) => {
+    if (path === AUTOPILOT_GENERATOR || !isCode(path) || isTestFile(path)) return false;
+    if (/\bcreateSyntheticAutopilotGenerator\b/u.test(source)) return true;
+    // Namespace/dynamic imports of this library expose the synthetic factory
+    // even when its name is not written at the import site.
+    return importEdges(source).some(edge => {
+      const resolved = resolveSpecifier(path, edge.specifier, tree);
+      return "path" in resolved && resolved.path === AUTOPILOT_GENERATOR &&
+        edge.names.some(name => name === "*" || name === "<side-effect>" || name === "<unparsed>");
+    });
+  }).map(([path]) => path).sort();
+}
+
+function appSyntheticGeneratorUsers(tree: Tree): string[] {
+  return [...tree].filter(([path, source]) => {
+    if (!isCode(path) || /(?:[._]test\.(?:ts|tsx|js|mjs))$/u.test(path)) return false;
+    return /\bcreateSyntheticAutopilotGenerator\b|postona_autopilot\/generator\b/u.test(source);
+  }).map(([path]) => path).sort();
+}
+
+function assertClaimBudgetRequired(source: string): void {
+  assert.match(source, /\bbudgetForClaim:\s*\([\s\S]*?\)\s*=>\s*Promise<BudgetGuard>/u);
+  assert.doesNotMatch(source, /\bbudgetForClaim\s*\?|\bbudgetForClaim\s*=|\boptions\.budgetForClaim\s*(?:\?\?|\|\||\?\.)/u);
+  assert.match(source, /typeof options\.budgetForClaim !== "function"/u);
+  assert.match(source, /options\.budgetForClaim\(claim\.claimId, callId, signal\)/u);
+  assert.match(source, /executeAiRequest\(request,\s*\{\s*readEnv: options\.readEnv,\s*budget,/u);
+}
+
+test("M5 registration: generator unwired, synthetic use test-only, mandatory claim budget", async () => {
+  const tree = await functionsTree;
+  assert.deepEqual(entriesReachingAutopilotGenerator(tree), []);
+  assert.deepEqual(syntheticGeneratorUsers(tree), []);
+  assert.deepEqual(appSyntheticGeneratorUsers(await appTree()), []);
+  assertClaimBudgetRequired(tree.get(AUTOPILOT_GENERATOR)!);
+});
+
+test("M5 registration rejects extra names, namespace access, Edge wiring and a fallback budget", async () => {
+  const real = await functionsTree;
+  const original = real.get(AUTOPILOT_GENERATOR)!;
+  const changed = (path: string, source: string) => new Map([...real, [path, source]]);
+  const extraName = changed(AUTOPILOT_GENERATOR, original +
+    '\nimport { resolveSecret } from "../ai_provider/secrets.ts";\n');
+  assert.throws(() => assert.deepEqual(providerImports(extraName), sortedProviderImports()), assert.AssertionError);
+  const star = changed(AUTOPILOT_GENERATOR, original +
+    '\nimport * as shared from "../ai_provider/secrets.ts";\n');
+  assert.throws(() => assert.deepEqual(providerImports(star), sortedProviderImports()), assert.AssertionError);
+  const entry = "postona-post-assist/index.ts";
+  const wired = changed(entry, real.get(entry)! +
+    '\nimport { createAutopilotGenerator } from "../_shared/postona_autopilot/generator.ts";\n');
+  assert.deepEqual(entriesReachingAutopilotGenerator(wired), [entry]);
+  assert.throws(() => assert.deepEqual(entriesReachingAutopilotGenerator(wired), []), assert.AssertionError);
+  const indirect = changed("_shared/unapproved_synthetic.ts",
+    'import * as generator from "./postona_autopilot/generator.ts";');
+  assert.throws(() => assert.deepEqual(syntheticGeneratorUsers(indirect), []), assert.AssertionError);
+  const appPath = "apps/social-mobile/src/unapproved.ts";
+  const appNamespace = new Map([[appPath,
+    'import * as generator from "../../../supabase/functions/_shared/postona_autopilot/generator.ts";']]);
+  assert.deepEqual(appSyntheticGeneratorUsers(appNamespace), [appPath]);
+  const optionalBudget = original.replace("budgetForClaim: (", "budgetForClaim?: (");
+  assert.notEqual(optionalBudget, original);
+  assert.throws(() => assertClaimBudgetRequired(optionalBudget), assert.AssertionError);
 });
 
 const BRIDGE = "_shared/ai_consumer_bridge/bridge.ts";

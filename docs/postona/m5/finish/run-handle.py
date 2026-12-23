@@ -6,7 +6,7 @@ from pathlib import Path
 import sys
 from types import SimpleNamespace
 parser=argparse.ArgumentParser()
-parser.add_argument('--repo',type=Path,default=Path.home()/'Developer/postona-m4b-db')
+parser.add_argument('--repo',type=Path,default=Path(__file__).resolve().parents[4])
 parser.add_argument('--scratch',type=Path,default=Path('/private/tmp/h4-m5-finish'))
 parser.add_argument('--mutant',action='store_true')
 arg=parser.parse_args()

@@ -9,7 +9,7 @@ import time
 socket,port,logs=sys.argv[1:]
 logs=Path(logs)
 source=Path(__file__).resolve().parent
-repo=Path.home()/'Developer/postona-m4b-db'
+repo=Path(__file__).resolve().parents[4]
 sys.path.insert(0,str(repo/'tools/postona-pg17/concurrency'))
 from session import Session
 

@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 import textwrap
 
-repo=Path.home()/'Developer/postona-m3a'
+repo=Path(__file__).resolve().parents[4]
 sys.path.insert(0,str(repo/'supabase/candidates/postona_ai_v2/tests/concurrency'))
 from run import Tests,code
 import v23_cases

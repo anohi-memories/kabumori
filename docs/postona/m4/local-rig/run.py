@@ -1,11 +1,10 @@
-"""H1's authorized loopback rig, using the reviewed disposable M4 harness."""
+"""H1 authorized loopback rig: full M5 ledger, real API and fake provider transport."""
 import argparse
 import datetime
 import importlib.util
 import json
 import os
 from pathlib import Path
-import stat
 import subprocess
 import sys
 import time
@@ -14,7 +13,7 @@ from zoneinfo import ZoneInfo
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[3]
-spec = importlib.util.spec_from_file_location("m4_harness", HERE.parent / "integration/run.py")
+spec = importlib.util.spec_from_file_location("m5_path_harness", HERE.parents[1] / "m5/path/run.py")
 previous = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(previous)
 from run import ENV
@@ -29,33 +28,14 @@ def listeners():
                           capture_output=True, text=True).stdout
 
 
-class LocalRig(previous.M4Integration):
-    candidate_count = 13
+class LocalRig(previous.M5Path):
+    candidate_count = 14
     fixture_other = False
-
-    def audit(self, label):
-        try:
-            super().audit(label)
-        except Exception:
-            # Keep the strict reviewed H3 contract. The fixed H2 source is
-            # known to lack lock_timeout=3s on due_runs_v2 (design 35 §2.3).
-            report = json.loads((self.root / (label + ".json")).read_text())
-            assert report["errors"] == ["due_runs_v2: security mode/search_path/lock_timeout"], report["errors"]
-            assert not report["unresolved"]
-            self.result.setdefault("strict_acl_failures", {})[label] = report["errors"]
-            self.save()
-            print(f"STRICT_ACL_FAIL {label}: {report['errors']}", flush=True)
-
-    def execute_contract(self):
-        super().execute_contract()
-        # Complete the local UI exercise and rollback even when the one known
-        # fixed-head mismatch occurs, but do not certify the strict ACL.
-        if self.result.get("strict_acl_failures"):
-            raise RuntimeError("Strict ACL contract failed; see strict_acl_failures")
+    fixture_additional = ()
 
     def test_api(self):
         assert not listeners(), "local rig port is already in use"
-        endpoint = str(self.socket / (".s.PGSQL." + previous.harness.PORT))
+        endpoint = str(self.socket / (".s.PGSQL." + previous.m4.harness.PORT))
         env = {**ENV, "PATH": ENV["PATH"] + ":/opt/homebrew/bin", "HOME": os.environ["HOME"]}
         command = ["deno", "run", "--cached-only", "--no-config", "--no-lock", "--node-modules-dir=none",
                    f"--allow-net=127.0.0.1:{PORT},unix:{endpoint}",
@@ -99,7 +79,7 @@ class LocalRig(previous.M4Integration):
           'x',(SELECT coalesce(jsonb_agg(status),'[]') FROM postona_x_resv.reservations WHERE user_id={user}),
           'threads',(SELECT coalesce(jsonb_agg(status),'[]') FROM postona_threads_resv.reservations WHERE user_id={user}));""",
           stdout=self.root / "final-db.json")
-        with Session(self.socket, previous.harness.PORT, "postgres", self.logs / "rig-cleanup.log") as db:
+        with Session(self.socket, previous.m4.harness.PORT, "postgres", self.logs / "rig-cleanup.log") as db:
             for schema in ("postona_x_resv", "postona_threads_resv"):
                 db.query(f"DELETE FROM {schema}.reservations WHERE user_id={user};")
                 db.query(f"DELETE FROM {schema}.audit WHERE user_id={user};")
@@ -115,14 +95,13 @@ if __name__ == "__main__":
     scratch = opts.scratch.resolve()
     assert scratch.is_relative_to(Path("/private/tmp")) and scratch != Path("/private/tmp")
     scratch.mkdir(mode=0o700, parents=True, exist_ok=True)
-    previous.harness.RUNS = scratch / "runs"
+    previous.m4.harness.RUNS = scratch / "runs"
     now = datetime.datetime.now(ZoneInfo("Asia/Tokyo"))
     assert 10 <= now.hour * 60 + now.minute < 1430
-    active = sum(stat.S_ISSOCK(f.stat().st_mode) for p in Path("/private/tmp").glob("pgh-*")
-                 for f in p.glob(".s.PGSQL.*") if f.exists())
-    assert active < 2, "two active disposable clusters"
-    args = SimpleNamespace(expect=previous.CORE / "tests/expected-acl-m5-integrated.json",
+    active = sum((p / "data/postmaster.pid").exists() for p in (scratch / "runs").glob("run-*"))
+    assert active == 0, "one local rig cluster at a time"
+    args = SimpleNamespace(expect=previous.EXPECT,
         concurrency=None, prereq_files=[], catalog_audit=previous.CORE/"tests/concurrency/acl.py",
         bootstrap_sql=None, prereq_role=None, concurrency_arg=[], mutation_spec=None,
-        world_manifest=previous.MANIFEST, world_reference=None, world_only=False, cleanup=True)
+        world_manifest=previous.m4.MANIFEST, world_reference=None, world_only=False, cleanup=True)
     sys.exit(LocalRig(args, [], [], [], {}).execute())
