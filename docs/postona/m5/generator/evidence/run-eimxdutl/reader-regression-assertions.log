@@ -1,0 +1,126 @@
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:30: NOTICE:  PASS X consent
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:31: NOTICE:  PASS Threads consent (publish_enabled=false)
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:32: NOTICE:  PASS X enable
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:33: NOTICE:  PASS Threads enable
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:37: NOTICE:  PASS fixture keeps the common login
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:42: NOTICE:  PASS dual provider save
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:68: NOTICE:  PASS X running
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:69: NOTICE:  PASS Threads running without publish_enabled
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:71: NOTICE:  PASS overview exact keys
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:73: NOTICE:  PASS provider exact keys
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:73: NOTICE:  PASS provider exact keys
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:75: NOTICE:  PASS settings exact keys
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:75: NOTICE:  PASS settings exact keys
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:76: NOTICE:  PASS quota exact keys
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:77: NOTICE:  PASS slot_times_v2 screen formatting
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:78: NOTICE:  PASS owned public handle
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:79: NOTICE:  PASS stopAll false
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:80: NOTICE:  PASS individual stopped false
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:81: NOTICE:  PASS known zero quota
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:86: NOTICE:  PASS pause all
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:87: NOTICE:  PASS global pause X
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:88: NOTICE:  PASS global pause Threads
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:89: NOTICE:  PASS global pause flag
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:90: NOTICE:  PASS global pause does not set individual flag
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:91: NOTICE:  PASS resume all
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:92: NOTICE:  PASS pause X
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:93: NOTICE:  PASS individual pause X
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:94: NOTICE:  PASS Threads independent
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:95: NOTICE:  PASS individual pause flag
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:96: NOTICE:  PASS individual pause does not set global flag
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:105: NOTICE:  PASS unavailable outranks off pause and connection
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:106: NOTICE:  PASS unavailable Threads
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:107: NOTICE:  PASS unavailable quota is null
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:109: NOTICE:  PASS inactive no history
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:118: NOTICE:  PASS reauth outranks off pause
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:122: NOTICE:  PASS reauth outranks missing setup
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:129: NOTICE:  PASS expired Threads verification
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:137: NOTICE:  PASS missing setup outranks pause
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:138: NOTICE:  PASS missing settings version zero
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:139: NOTICE:  PASS missing settings null
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:146: NOTICE:  PASS malformed schedule not configured
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:147: NOTICE:  PASS invalid slot_times empty
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:153: NOTICE:  PASS pause before off
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:154: NOTICE:  PASS X off
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:155: NOTICE:  PASS off outranks revoked consent and pause
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:163: NOTICE:  PASS revoked consent outranks pause
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:169: NOTICE:  PASS different settings version
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:175: NOTICE:  PASS different credential generation
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:182: NOTICE:  PASS missing consent
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:189: NOTICE:  PASS refresh request
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:191: NOTICE:  PASS refresh in progress
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:193: NOTICE:  PASS temporary refresh preserves connected consent
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:205: NOTICE:  PASS JST today active quota only, including manual
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:220: NOTICE:  PASS other person overview hidden
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:221: NOTICE:  PASS other person posts hidden
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:222: NOTICE:  PASS nonexistent overview identical
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:223: NOTICE:  PASS nonexistent posts identical
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:230: NOTICE:  PASS authenticated anonymous overview hidden
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:231: NOTICE:  PASS authenticated anonymous posts hidden
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:237: NOTICE:  PASS no JWT overview hidden
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:238: NOTICE:  PASS no JWT posts hidden
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:244: NOTICE:  PASS revoked session hidden
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:245: NOTICE:  PASS revoked session posts hidden
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:254: NOTICE:  PASS JSON-only valid person JWT
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:262: NOTICE:  PASS string anonymous flag cannot authorize
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:263: NOTICE:  PASS malformed flag posts hidden
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:268: NOTICE:  PASS anon cannot execute overview
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:269: NOTICE:  PASS anon cannot execute posts
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:270: NOTICE:  PASS service role cannot execute overview
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:271: NOTICE:  PASS worker cannot execute posts
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:276: NOTICE:  PASS X start for sending
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:277: NOTICE:  PASS Threads start for posted
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:278: NOTICE:  PASS Threads synthetic issuance
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:279: NOTICE:  PASS Threads synthetic posted result
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:356: NOTICE:  PASS posts envelope exact keys
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:358: NOTICE:  PASS post exact keys
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:358: NOTICE:  PASS post exact keys
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:358: NOTICE:  PASS post exact keys
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:358: NOTICE:  PASS post exact keys
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:358: NOTICE:  PASS post exact keys
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:358: NOTICE:  PASS post exact keys
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:358: NOTICE:  PASS post exact keys
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:358: NOTICE:  PASS post exact keys
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:358: NOTICE:  PASS post exact keys
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:358: NOTICE:  PASS post exact keys
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:358: NOTICE:  PASS post exact keys
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:358: NOTICE:  PASS post exact keys
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:358: NOTICE:  PASS post exact keys
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:358: NOTICE:  PASS post exact keys
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:358: NOTICE:  PASS post exact keys
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:359: NOTICE:  PASS five reservation statuses + two real + both partial claims + failed/skipped
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:360: NOTICE:  PASS all seven display states
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:361: NOTICE:  PASS claimed maps sending
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:362: NOTICE:  PASS published maps posted
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:363: NOTICE:  PASS planned maps scheduled
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:364: NOTICE:  PASS failed maps failed
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:365: NOTICE:  PASS uncertain maps checking
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:366: NOTICE:  PASS cancelled maps cancelled
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:367: NOTICE:  PASS expired fixed failure
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:368: NOTICE:  PASS one skip per provider per final claim
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:369: NOTICE:  PASS old partial form has exactly two entries
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:370: NOTICE:  PASS new partial form has exactly two entries
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:371: NOTICE:  PASS claimed generation omitted
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:372: NOTICE:  PASS manual rows excluded
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:373: NOTICE:  PASS skipped body null
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:374: NOTICE:  PASS unique refs incl two skips one claim
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:375: NOTICE:  PASS hashed references format
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:377: NOTICE:  PASS reservation reference design hash
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:378: NOTICE:  PASS no internal codes hash or raw ids
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:381: NOTICE:  PASS posts newest first
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:382: NOTICE:  PASS small range untruncated
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:391: NOTICE:  PASS cross-midnight half-open range
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:392: NOTICE:  PASS cross-midnight newest
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:393: NOTICE:  PASS range lower included
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:394: NOTICE:  PASS null range refused
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:395: NOTICE:  PASS empty range refused
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:396: NOTICE:  PASS nonfinite range refused
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:407: NOTICE:  PASS 100 entry cap merged across sources
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:408: NOTICE:  PASS 101st entry indicates continuation
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:409: NOTICE:  PASS newer real reservation precedes skips
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:410: NOTICE:  PASS 99 skip rows plus one real
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:418: NOTICE:  PASS clamped to newest 8 days
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:419: NOTICE:  PASS eight-day boundary included
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:420: NOTICE:  PASS clipped range tells caller
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:421: NOTICE:  PASS exact eight days not clipped
+psql:/private/tmp/h4-m5-work/runs/run-eimxdutl/reader-regression.sql:422: NOTICE:  PASS extreme finite timestamps bounded without subtraction overflow

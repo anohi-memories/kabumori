@@ -1,0 +1,6 @@
+{
+  "mutant": "limit",
+  "expected": "FAIL 100 entry cap",
+  "detected": true,
+  "run_id": "run-98y9ajq6"
+}

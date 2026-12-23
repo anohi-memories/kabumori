@@ -1,0 +1,8 @@
+{
+  "suite": "M5 + single post before formatting",
+  "state": "PASS",
+  "passed": 39,
+  "failed": 0,
+  "permissions": "no env or net permission",
+  "log_sha256": "277b28dcf709a9516293562131756db310b34afa2c93f89e4b16b7cde3ec2ed0"
+}

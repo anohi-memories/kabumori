@@ -1,0 +1,95 @@
+{
+  "model": "gpt-6-luna",
+  "catalogVersion": "ai-provider-catalog/2026-10-10.1",
+  "config": {
+    "maxOutputTokens": 2000,
+    "maxInputBytes": 8192,
+    "timeoutMs": 30000,
+    "reasoningEffort": "medium",
+    "maxAttempts": 1,
+    "maxCostUsdPerOperation": 0.1
+  },
+  "rows": [
+    {
+      "id": "Q01",
+      "upperUsd": 0.00137241
+    },
+    {
+      "id": "Q02",
+      "upperUsd": 0.0013679
+    },
+    {
+      "id": "Q03",
+      "upperUsd": 0.0013763
+    },
+    {
+      "id": "Q04",
+      "upperUsd": 0.0013718
+    },
+    {
+      "id": "Q05",
+      "upperUsd": 0.0013793
+    },
+    {
+      "id": "Q06",
+      "upperUsd": 0.0013751
+    },
+    {
+      "id": "Q07",
+      "upperUsd": 0.0013733
+    },
+    {
+      "id": "Q08",
+      "upperUsd": 0.0013742
+    },
+    {
+      "id": "Q09",
+      "upperUsd": 0.0013703
+    },
+    {
+      "id": "Q10",
+      "upperUsd": 0.00137121
+    },
+    {
+      "id": "Q11",
+      "upperUsd": 0.0013715
+    },
+    {
+      "id": "Q12",
+      "upperUsd": 0.001376
+    },
+    {
+      "id": "Q13",
+      "upperUsd": 0.0013751
+    },
+    {
+      "id": "Q14",
+      "upperUsd": 0.00137121
+    },
+    {
+      "id": "Q15",
+      "upperUsd": 0.00137391
+    },
+    {
+      "id": "Q16",
+      "upperUsd": 0.0013763
+    },
+    {
+      "id": "Q17",
+      "upperUsd": 0.00137541
+    },
+    {
+      "id": "Q18",
+      "upperUsd": 0.0013835
+    },
+    {
+      "id": "Q19",
+      "upperUsd": 0.0013832
+    },
+    {
+      "id": "Q20",
+      "upperUsd": 0.001391
+    }
+  ],
+  "totalUpperUsd": 0.02750895
+}

@@ -1,0 +1,8 @@
+{
+  "suite": "generator and context initial",
+  "state": "PASS",
+  "passed": 58,
+  "failed": 0,
+  "permissions": "cached-only; no network or env permission",
+  "log_sha256": "7c53af60994114e7a36905eefac5a8acc1fd01b24bb9e22f7b4cfc04bbc35027"
+}
