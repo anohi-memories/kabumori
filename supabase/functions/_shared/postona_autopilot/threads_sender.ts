@@ -4,7 +4,7 @@
 // The caller owns publishCheck between create() and publish().
 import {
   createThreadsTextContainer, type FetchLike, publishThreadsContainer,
-  readThreadsContainerStatus, readThreadsPublishedPost,
+  readThreadsContainerStatus, readThreadsPublishedPost, ThreadsPublishError,
 } from "../social/threads_publish_contract.ts";
 import { abortable, type ThreadsSender, until, unknownOutcome } from "./contracts.ts";
 
@@ -83,23 +83,33 @@ export function createThreadsSender(transport: FetchLike, options: {
       }
     },
     async publish({ containerId, accessToken, threadsUserId }, signal) {
-      // Once public publish is attempted every refusal or interrupted readback
-      // is uncertain. No second public write is attempted.
+      // A valid publish receipt is authoritative unless readback proves a
+      // different identity. Preserve the receipt even if readback is interrupted.
+      let confirmedId: string | undefined;
       try {
-        return await until(20_000, async (timeout) => {
+        // Leave a margin inside the send lane's minimum 20-second call budget.
+        return await until(19_000, async (timeout) => {
           const joined = AbortSignal.any([timeout, signal]);
           const fetchImpl = boundedTransport(transport, joined);
           const credential = { accessToken, threadsUserId };
           const { mediaId } = await publishThreadsContainer(fetchImpl, credential, containerId);
           // v2 complete accepts at most 30 digits.
           if (!/^[1-9][0-9]{0,29}$/u.test(mediaId)) return unknownOutcome();
-          joined.throwIfAborted();
-          await readThreadsPublishedPost(fetchImpl, credential, mediaId);
-          joined.throwIfAborted();
+          confirmedId = mediaId;
+          try {
+            await readThreadsPublishedPost(fetchImpl, credential, mediaId);
+          } catch (error) {
+            if (error instanceof ThreadsPublishError && error.code === "THREADS_IDENTITY_MISMATCH") {
+              confirmedId = undefined;
+              return unknownOutcome();
+            }
+          }
           return { state: "published", providerPostId: mediaId, code: null };
         });
       } catch {
-        return unknownOutcome();
+        return confirmedId
+          ? { state: "published", providerPostId: confirmedId, code: null }
+          : unknownOutcome();
       }
     },
   };

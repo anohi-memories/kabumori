@@ -7,7 +7,6 @@ import { sendLane } from "./send_lane.ts";
 import { refreshLane } from "./refresh_lane.ts";
 import { createXSender } from "./x_sender.ts";
 import { createThreadsSender } from "./threads_sender.ts";
-import { mockGenerator, mockXSender, mockThreadsSender } from "./fakes.ts";
 
 export const POSTONA_AUTOPILOT_ENABLED = false as const;
 export const POSTONA_AUTOPILOT_REAL_SEND_ENABLED = false as const;
@@ -68,9 +67,10 @@ export function createGenerateHandler(env: Env, deps?: {
   generator?: TextGenerator;
 }, gate?: Gate) {
   return createWorkerHandler(env, () => {
-    if (!deps) return undefined;
+    if (typeof deps?.generator?.generate !== "function") return undefined;
+    const generator = deps.generator;
     const db = deps.db();
-    return () => generationLane(db, deps.generator ?? mockGenerator());
+    return () => generationLane(db, generator);
   }, gate);
 }
 
@@ -86,9 +86,13 @@ export function createSendHandler(env: Env, deps?: {
     if (realSend) {
       if (!deps.realTransport) return undefined;
       const transport = deps.realTransport();
+      if (typeof transport !== "function") return undefined;
       senders = { x: createXSender(transport), threads: createThreadsSender(transport) };
     } else {
-      senders = deps.simulated?.() ?? { x: mockXSender(), threads: mockThreadsSender() };
+      if (!deps.simulated) return undefined;
+      senders = deps.simulated();
+      if (typeof senders?.x?.send !== "function" || typeof senders.threads?.create !== "function" ||
+        typeof senders.threads?.publish !== "function") return undefined;
     }
     const db = deps.db();
     return () => sendLane(db, senders.x, senders.threads);

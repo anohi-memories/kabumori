@@ -35,3 +35,12 @@ The 409 reason-code expectations are updated. A save uses the same bodies on BUS
   trigger inside a rolled back transaction in the disposable DB. No production
   or shared mutation, real provider credential, Cron, login provisioning or
   deployment is part of M5.
+
+## M5 review fixes (design 35 §2.1–2.3)
+
+- Enabled handlers with missing adapters refuse before DB construction. Test doubles
+  are passed explicitly from offline tests; product entrypoints never import them.
+- A valid Threads publication receipt survives readback failure or timeout. Only a
+  contradictory provider identity, or absence of a valid publication receipt,
+  remains uncertain. Public write is never retried.
+- `due_runs_v2` uses a three-second lock timeout; its grants and query are unchanged.

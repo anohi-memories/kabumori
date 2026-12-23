@@ -5,6 +5,8 @@ import type { PgConnect } from "../postona_reservations/postgres_db.ts";
 import { createDbSession } from "./db.ts";
 import { generationLane } from "./generation_lane.ts";
 import { sendLane } from "./send_lane.ts";
+import { createThreadsSender } from "./threads_sender.ts";
+import { createGenerateHandler, createSendHandler, WORKER_SECRET_HEADER } from "./worker_http.ts";
 import { refreshLane } from "./refresh_lane.ts";
 import { mockGenerator, mockThreadsSender, mockXSender } from "./fakes.ts";
 import type { DbSession, Body, Provider } from "./contracts.ts";
@@ -479,5 +481,100 @@ for (const changed of ["x","threads","both"] as const) {
     await sql("ROLLBACK");
   } finally { await session.release(); }
   pass("late generation change "+changed+": final partial save or unchanged BUSY");
+}
+// Enabled handlers without explicitly supplied adapters must be read-only,
+// including when an actual disposable DB connector is available.
+const fixtureSecret = "synthetic-worker-secret-32-characters-only";
+const request = () => new Request("https://local.invalid", {
+  method: "POST", headers: { [WORKER_SECRET_HEADER]: fixtureSecret },
+});
+const env = { get: () => fixtureSecret };
+let factoryCalls = 0;
+const dbFactory = () => { factoryCalls++; return db; };
+const recordedCounts = async () => await query(`SELECT
+  (SELECT count(*) FROM postona_ai.generation_claims_v2),
+  (SELECT count(*) FROM postona_ai.runs_v2),
+  (SELECT count(*) FROM postona_ai.daily_starts_v2)`);
+const beforeMissing = await recordedCounts();
+for (const realSendEnabled of [false, true]) {
+  const gate = { enabled: true, realSendEnabled };
+  assert.equal((await createGenerateHandler(env, {db:dbFactory}, gate)(request())).status, 503);
+  assert.equal((await createSendHandler(env, {db:dbFactory}, gate)(request())).status, 503);
+}
+assert.equal(factoryCalls, 0);
+assert.deepEqual(await recordedCounts(), beforeMissing);
+pass("enabled unconfigured handlers cannot change disposable DB");
+
+// Catalog read-back plus actual lock contention through the existing worker role.
+const [[configured]] = await query("SELECT proconfig @> ARRAY['lock_timeout=3s'] FROM pg_proc WHERE oid='postona_ai.due_runs_v2(integer)'::regprocedure");
+assert.equal(configured, true);
+const holder = await connect("postgres")();
+const waiting = await worker();
+try {
+  await holder.client.queryArray({text:"BEGIN"});
+  await holder.client.queryArray({text:"LOCK TABLE postona_threads_resv.reservations IN ACCESS EXCLUSIVE MODE"});
+  await waiting.client.queryArray({text:"BEGIN"});
+  await waiting.client.queryArray({text:"SET LOCAL ROLE postona_resv_worker"});
+  const started = performance.now();
+  await assert.rejects(waiting.client.queryArray({text:"SELECT * FROM postona_ai.due_runs_v2(1)"}), /lock timeout/i);
+  assert.ok(performance.now() - started >= 2500 && performance.now() - started < 6000);
+} finally {
+  await waiting.client.queryArray({text:"ROLLBACK"});
+  await holder.client.queryArray({text:"ROLLBACK"});
+  await waiting.release();
+  await holder.release();
+}
+pass("due_runs_v2 lock_timeout=3s catalog and blocking-table proof");
+
+// Exercise the exact sender + sendLane + candidate start/credential/check/complete
+// contracts. Every provider response is synthetic and no network transport is used.
+const [[threadsUserId]] = await query("SELECT platform_user_id FROM public.social_accounts WHERE id=$1", [fixture.threads]);
+assert.equal(typeof threadsUserId, "string");
+for (const name of ["confirmed", "disconnect", "timeout", "5xx", "malformed", "different-id", "different-owner", "lost-publish"] as const) {
+  const c = await additionalClaim(["threads"]);
+  assert.equal((await db.save(c.id,c.bodies)).code,"ok");
+  const target = c.items[0];
+  let publications = 0, reads = 0, containers = 0;
+  const mediaId = String(98000 + offset);
+  const sender = createThreadsSender(async (input, init) => {
+    const path = new URL(input).pathname;
+    if (init?.method === "POST" && path.endsWith("/threads")) {
+      containers++;
+      return Response.json({id:"88000"});
+    }
+    if (init?.method === "GET" && path.endsWith("/88000")) return Response.json({id:"88000",status:"FINISHED"});
+    if (init?.method === "POST" && path.endsWith("/threads_publish")) {
+      publications++;
+      if (name === "lost-publish") throw new Error("synthetic lost publication response");
+      return Response.json({id:mediaId});
+    }
+    assert.equal(init?.method,"GET");
+    assert.ok(path.endsWith("/"+mediaId));
+    reads++;
+    if (name === "disconnect") throw new Error("synthetic readback loss");
+    if (name === "timeout") return await new Promise<Response>(()=>{});
+    if (name === "5xx") return new Response("synthetic failure",{status:503});
+    if (name === "malformed") return new Response("not json");
+    return Response.json({id:name === "different-id" ? "77000" : mediaId,
+      owner:{id:name === "different-owner" ? "77000" : threadsUserId},
+      permalink:"https://www.threads.net/@synthetic/post/xxx"});
+  });
+  // Read the real due list, limiting this lane execution to the current fixture.
+  const targetDb:DbSession = {...db, async due(limit) {
+    const entries = await db.due(limit);
+    const selected = entries.filter(entry => entry.runId === target.runId);
+    assert.equal(selected.length,1);
+    return selected;
+  }};
+  const lane = await sendLane(targetDb, noX, sender);
+  assert.deepEqual(lane,{processed:1,errors:0});
+  assert.deepEqual([containers,publications,reads],[1,1,name === "lost-publish" ? 0 : 1]);
+  const uncertain = ["different-id","different-owner","lost-publish"].includes(name);
+  assert.deepEqual(await query("SELECT outcome,provider_post_id FROM postona_ai.daily_starts_v2 WHERE reservation_id=$1",[target.reservationId]),
+    [[uncertain ? "unknown" : "sent_confirmed",uncertain ? null : mediaId]]);
+  assert.deepEqual(await query("SELECT status,provider_post_id FROM postona_threads_resv.reservations WHERE id=$1",[target.reservationId]),
+    [[uncertain ? "uncertain" : "published",uncertain ? null : mediaId]]);
+  assert.equal(await count("SELECT count(*) FROM postona_ai.daily_starts_v2 WHERE reservation_id=$1",[target.reservationId]),1);
+  pass("Threads sender + DB receipt: "+name);
 }
 console.log(JSON.stringify({state:"PASS",cases}));
