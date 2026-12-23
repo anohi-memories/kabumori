@@ -1,6 +1,6 @@
 {
   "N37_consent_instance": {
-    "design": "26 §2.1",
+    "design": "26 \u00a72.1",
     "file": "postona_ai_v2/03_g5.sql",
     "before": "    ELSIF v_consent.service_started_at IS DISTINCT FROM postona_ai.service_instance_v2(p_user) THEN v_reason:='CONSENT_REVOKED';\n",
     "after": "",
@@ -8,7 +8,7 @@
     "expected": "old consent save refusal"
   },
   "N38_claimed_delete": {
-    "design": "26 §2.2",
+    "design": "26 \u00a72.2",
     "file": "postona_ai_v2/10_m3a_service_end.sql",
     "before": "  WHEN (OLD.status='claimed' AND OLD.ai_run_id IS NOT NULL) EXECUTE FUNCTION postona_ai.claimed_delete_guard_v2();",
     "after": "  WHEN (false) EXECUTE FUNCTION postona_ai.claimed_delete_guard_v2();",
@@ -16,15 +16,15 @@
     "expected": "x claimed delete refusal"
   },
   "N39_residual_guard": {
-    "design": "26 §2.4",
+    "design": "26 \u00a72.4",
     "file": "postona_ai_v2/10_m3a_service_end.sql",
-    "before": "  IF postona_ai.service_end_remains_v2(OLD.user_id)<>0 THEN RAISE EXCEPTION 'POSTONA_AI_DATA_REMAINS' USING ERRCODE='P0001'; END IF;",
-    "after": "  IF false THEN RAISE EXCEPTION 'POSTONA_AI_DATA_REMAINS' USING ERRCODE='P0001'; END IF;",
+    "before": "  IF postona_ai.service_end_remains_v2(OLD.user_id)<>0 THEN\n    RAISE EXCEPTION 'POSTONA_AI_DATA_REMAINS' USING ERRCODE='P0001';\n  END IF;",
+    "after": "  IF false THEN\n    RAISE EXCEPTION 'POSTONA_AI_DATA_REMAINS' USING ERRCODE='P0001';\n  END IF;",
     "case": "erase_all",
     "expected": "finish must refuse leftovers"
   },
   "N40_claim_slot_unique": {
-    "design": "26 §3.2",
+    "design": "26 \u00a73.2",
     "file": "postona_ai_v2/11_m3b_runtime.sql",
     "mutation": "remove the unique constraint on (user_id, brand_id, slot_at); preserve remaining SQL and prove a duplicate row can be inserted",
     "case": "generation_unique",
@@ -32,7 +32,7 @@
     "status": "NOT_RUN pending H2 exact HEAD and exact context"
   },
   "N41_publish_fence": {
-    "design": "26 §3.3",
+    "design": "26 \u00a73.3",
     "file": "postona_ai_v2/11_m3b_runtime.sql",
     "mutation": "remove STOP check inside publish_check_v2; verify fake publish is allowed incorrectly after real STOP between draft and final check",
     "case": "publish_fence",
@@ -58,8 +58,8 @@
   "N44_purge_early": {
     "design": "26a",
     "file": "postona_ai_v2/10_m3a_service_end.sql",
-    "before": "WHERE expires_at<=clock_timestamp() ORDER BY expires_at",
-    "after": "ORDER BY expires_at",
+    "before": "WHERE expires_at<=clock_timestamp() ORDER BY expires_at,reservation_id",
+    "after": "ORDER BY expires_at,reservation_id",
     "case": "evidence_transactions",
     "expected": "before expiry no purge"
   }
