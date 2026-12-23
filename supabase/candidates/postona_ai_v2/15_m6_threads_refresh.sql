@@ -145,7 +145,7 @@ BEGIN
   SELECT * INTO v_lineage FROM postona_ai.threads_refresh_lineage_v2(v_account.id);
   IF v_lineage.user_id IS DISTINCT FROM v_user THEN RETURN QUERY SELECT 'not_due'::text,NULL::uuid,NULL::text; RETURN; END IF;
   SELECT d.decrypted_secret INTO v_token FROM vault.decrypted_secrets d WHERE d.id=v_account.vault_access_token_secret_id;
-  IF v_token IS NULL OR v_token !~ '^[A-Za-z0-9._|-]{20,2048}$' THEN RETURN QUERY SELECT 'credential_unavailable'::text,NULL::uuid,NULL::text; RETURN; END IF;
+  IF v_token IS NULL OR (length(v_token) NOT BETWEEN 20 AND 2048 OR v_token !~ '^[A-Za-z0-9._|-]+$') THEN RETURN QUERY SELECT 'credential_unavailable'::text,NULL::uuid,NULL::text; RETURN; END IF;
   v_lease:=gen_random_uuid();
   INSERT INTO postona_ai.threads_refresh_ops_v2(id,social_account_id,user_id,oauth_state_id,lifecycle_version,
     credential_recorded_at,credential_expires_at,lease_token,started_at,lease_expires_at,outcome)
@@ -160,7 +160,7 @@ CREATE FUNCTION postona_ai.threads_refresh_commit_v2(p_op_id uuid,p_lease_token 
 RETURNS text LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path='' SET lock_timeout='3s' AS $$
 DECLARE v_op postona_ai.threads_refresh_ops_v2; v_account public.social_accounts; v_lineage record; v_now timestamptz;
 BEGIN
-  IF p_access_token IS NULL OR p_access_token !~ '^[A-Za-z0-9._|-]{20,2048}$' OR p_expires_at IS NULL OR NOT isfinite(p_expires_at) THEN RETURN 'invalid_argument'; END IF;
+  IF p_access_token IS NULL OR (length(p_access_token) NOT BETWEEN 20 AND 2048 OR p_access_token !~ '^[A-Za-z0-9._|-]+$') OR p_expires_at IS NULL OR NOT isfinite(p_expires_at) THEN RETURN 'invalid_argument'; END IF;
   SELECT * INTO v_op FROM postona_ai.threads_refresh_ops_v2 o WHERE o.id=p_op_id AND o.lease_token=p_lease_token;
   IF NOT FOUND THEN RETURN 'lease_lost'; END IF;
   -- L1 before L9; account and operation re-read before any mutation.
