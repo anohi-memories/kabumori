@@ -1,0 +1,13 @@
+SET
+SET
+NOTICE:  PROBE_LOCKS_HELD
+SET
+ERROR:  permission denied for table controls_v2
+CONTEXT:  SQL statement "SELECT EXISTS(
+ SELECT 1 FROM postona_x_resv.reservations r
+ WHERE r.social_account_id=a.id AND r.status='planned'
+ AND r.expires_at>clock_timestamp() AND r.scheduled_at<=clock_timestamp()+interval '10 minutes'
+ AND (r.ai_run_id IS NULL OR (
+ SELECT count(*)=2 AND coalesce(bool_and(NOT c.stopped),false)
+ FROM postona_ai.controls_v2 c WHERE c.user_id=r.user_id AND c.brand_id=r.brand_id AND c.scope IN ('all','x'))))"
+PL/pgSQL function postona_ai.probe_x_refresh_begin_v2(text,uuid) line 16 at SQL statement

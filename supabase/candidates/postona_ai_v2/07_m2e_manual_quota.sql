@@ -97,7 +97,7 @@ language plpgsql volatile security definer set search_path = '' as $$
 declare v_user uuid := postona_x_resv.caller(); v_brand text; v_sha text; v_batch postona_x_resv.batches%rowtype;
         v_epoch bigint; v_lifecycle bigint;
         v_row postona_x_resv.reservations%rowtype; v_token uuid := gen_random_uuid(); v_batch_id uuid := gen_random_uuid();
-        v_now timestamptz := pg_catalog.now();
+        v_now timestamptz := pg_catalog.now(); v_gate text;
 begin
   if p_social_account_id is null or p_client_request_id is null or p_text is null or p_content_sha256 is null then
     raise exception 'POSTONA_RESV_REQUEST_INVALID' using errcode = 'P0001';
@@ -110,7 +110,16 @@ begin
   if p_content_sha256 is distinct from v_sha then
     raise exception 'POSTONA_RESV_CONSENT_REQUIRED' using errcode = 'P0001';
   end if;
-  v_brand := postona_x_resv.single_post_fence(v_user, p_social_account_id);
+  begin
+    v_brand := postona_x_resv.single_post_fence(v_user, p_social_account_id);
+  exception when sqlstate 'P0001' then
+    if sqlerrm = 'POSTONA_RESV_X_ACCOUNT_NOT_VERIFIED'
+       and exists (select 1 from public.x_account_refresh_state_v2 r
+                   where r.social_account_id=p_social_account_id and r.status='refreshing') then
+      raise exception 'POSTONA_RESV_SERVICE_BUSY' using errcode = 'P0001';
+    end if;
+    raise;
+  end;
   -- G3-38: G5 R1 read now; only an allow with a well-formed owner-epoch token is bound (the pre-send check re-checks it with W1).
   select b.owner_epoch, b.lifecycle_version into v_epoch, v_lifecycle from postona_x_resv.g5_r1_bound(v_brand) b;
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('postona_x_resv:' || p_social_account_id, 0));
@@ -129,6 +138,9 @@ begin
       reservation_id := v_row.id; state := 'uncertain'; outcome_code := 'LEASE_EXPIRED'; return next; return;
     end if;
     if v_row.status in ('planned', 'expired') then  -- provably never sent: re-arm for this request
+      v_gate := postona_ai.x_access_gate_v2(p_social_account_id);
+      if v_gate = 'busy' then raise exception 'POSTONA_RESV_SERVICE_BUSY' using errcode = 'P0001'; end if;
+      if v_gate = 'refresh' then raise exception 'POSTONA_RESV_X_REFRESH_REQUIRED' using errcode = 'P0001'; end if;
       update postona_x_resv.reservations r
       set status = 'claimed', lease_token = v_token, claimed_by = 'single_post',
           lease_expires_at = pg_catalog.clock_timestamp() + interval '60 seconds', updated_at = pg_catalog.now()
@@ -149,6 +161,9 @@ begin
   end if;
   -- Preserve all existing same-request cases above. A fresh request
   -- cannot create a reservation or an audit row when today's quota is full.
+  v_gate := postona_ai.x_access_gate_v2(p_social_account_id);
+  if v_gate = 'busy' then raise exception 'POSTONA_RESV_SERVICE_BUSY' using errcode = 'P0001'; end if;
+  if v_gate = 'refresh' then raise exception 'POSTONA_RESV_X_REFRESH_REQUIRED' using errcode = 'P0001'; end if;
   if postona_ai.x_quota_full_v2(v_user) then
     raise exception 'POSTONA_RESV_X_DAILY_LIMIT' using errcode = 'P0001';
   end if;

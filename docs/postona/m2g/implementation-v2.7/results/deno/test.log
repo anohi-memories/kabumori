@@ -1,0 +1,15 @@
+Check supabase/functions/_shared/postona_reservations/x_refresh_runner_test.ts
+running 11 tests from ./supabase/functions/_shared/postona_reservations/x_refresh_runner_test.ts
+sweep, deduplicated account begin, confirmed provider and exact commit ... ok (4ms)
+provider classification 429 ... ok (516µs)
+provider classification 400 ... ok (116µs)
+provider classification 401 ... ok (80µs)
+provider classification 503 ... ok (337µs)
+provider classification 200 ... ok (97µs)
+timeout settles uncertain without second provider request ... ok (5ms)
+begin refusal and lost begin response cause zero provider requests ... ok (223µs)
+commit lock timeout and lost uncommitted response read back then retry identical args ... ok (133µs)
+lost committed response is read back and never replayed ... ok (91µs)
+commit retries capped and an exhausted operation is marked uncertain ... ok (122µs)
+
+ok | 11 passed | 0 failed (14ms)

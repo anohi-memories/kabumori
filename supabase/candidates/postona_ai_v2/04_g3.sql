@@ -70,6 +70,7 @@ begin
       values (v_row.user_id, v_row.id, 'claim_refused', pg_catalog.jsonb_build_object('g5_bound_state', v_bound));
       continue;
     end if;
+    continue when postona_ai.x_access_gate_v2(v_row.social_account_id) IN ('busy','refresh');
     continue when not postona_x_resv.row_publishable(v_row);
     v_token := gen_random_uuid();
     update postona_x_resv.reservations r
@@ -284,6 +285,7 @@ DECLARE
   v_now timestamptz;
   v_xid xid8;
   v_quota jsonb;
+  v_gate text;
 BEGIN
   IF p_run_id IS NULL OR p_attempt_token IS NULL THEN RETURN jsonb_build_object('code','INVALID_ARGUMENT'); END IF;
   v_context:=postona_ai.lock_context_v2(p_run_id);
@@ -306,6 +308,9 @@ BEGIN
   v_now:=clock_timestamp();
   IF v_now<v_slot OR v_now>=v_expires THEN RETURN jsonb_build_object('code','OUTSIDE_WINDOW'); END IF;
   IF v_provider='x' THEN
+    v_gate:=postona_ai.x_access_gate_v2(v_social);
+    IF v_gate='busy' THEN RETURN jsonb_build_object('code','CREDENTIAL_BUSY'); END IF;
+    IF v_gate='refresh' THEN RETURN jsonb_build_object('code','CREDENTIAL_REFRESH_REQUIRED'); END IF;
     v_quota:=postona_ai.x_quota_claim_v2(v_user,v_id,'ai_generated');
     IF v_quota->>'code'='PLAN_X_DAILY_LIMIT' THEN
       UPDATE postona_x_resv.reservations SET status='failed',outcome_code='PLAN_X_DAILY_LIMIT',updated_at=v_now WHERE id=v_id;

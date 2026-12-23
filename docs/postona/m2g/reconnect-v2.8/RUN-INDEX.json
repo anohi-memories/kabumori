@@ -1,0 +1,86 @@
+[
+  {
+    "run_id": "run-h4go_rmz",
+    "candidate_head": "b109be0df9342d772875f365a870ab4484623d5a",
+    "reconnect_order": "commit-first",
+    "state": "FAIL",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "failure": "psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-h4go_rmz/functional.sql:273: ERROR:  FAIL reconnect_commit: healthy new connection and unchanged generation"
+  },
+  {
+    "run_id": "run-w7b0_u6v",
+    "candidate_head": "b109be0df9342d772875f365a870ab4484623d5a",
+    "reconnect_order": "release-first",
+    "state": "FAIL",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "failure": "psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-w7b0_u6v/functional.sql:275: ERROR:  FAIL reconnect_commit: healthy new connection and unchanged generation"
+  },
+  {
+    "run_id": "run-3duqtnyf",
+    "candidate_head": "b109be0df9342d772875f365a870ab4484623d5a",
+    "reconnect_order": "release-first",
+    "state": "FAIL",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "failure": "psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-3duqtnyf/functional.sql:280: ERROR:  FAIL reconnect_invalid_grant: health reauth_required|X_REFRESH_GRANT_REJECTED|failed|X_REFRESH_GRANT_REJECTED|7|3"
+  },
+  {
+    "run_id": "run-3lg46enz",
+    "candidate_head": "b109be0df9342d772875f365a870ab4484623d5a",
+    "reconnect_order": "commit-first",
+    "state": "FAIL",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "failure": "psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-3lg46enz/functional.sql:280: ERROR:  FAIL reconnect_commit: health uncertain|X_REFRESH_ACCOUNT_CHANGED|identity_verified|X_REFRESH_ACCOUNT_CHANGED|7|3"
+  },
+  {
+    "run_id": "run-1lf_5frl",
+    "candidate_head": "c64a80caa4b79fd49856de701a315622ef0b10b2",
+    "reconnect_order": "commit-first",
+    "state": "PASS",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "baseline_diff_bytes": 0
+  },
+  {
+    "run_id": "run-zxnnfaon",
+    "candidate_head": "b109be0df9342d772875f365a870ab4484623d5a",
+    "reconnect_order": "commit-first",
+    "state": "FAIL",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "failure": "psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-zxnnfaon/functional.sql:280: ERROR:  FAIL reconnect_commit: health uncertain|X_REFRESH_ACCOUNT_CHANGED|identity_verified|X_REFRESH_ACCOUNT_CHANGED|7|3"
+  },
+  {
+    "run_id": "run-z1rs4dc7",
+    "candidate_head": "b109be0df9342d772875f365a870ab4484623d5a",
+    "reconnect_order": "release-first",
+    "state": "FAIL",
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "failure": "psql:/private/tmp/h4-m2g-reconnect.OE5eSS/runs/run-z1rs4dc7/functional.sql:280: ERROR:  FAIL reconnect_invalid_grant: health reauth_required|X_REFRESH_GRANT_REJECTED|failed|X_REFRESH_GRANT_REJECTED|7|3"
+  }
+]

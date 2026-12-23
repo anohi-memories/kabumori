@@ -47,4 +47,10 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' SET lock_timeout = '3s
 REVOKE ALL ON FUNCTION postona_ai.social_account_find_v2(text,text,text),postona_ai.social_account_ready_v2(text,text,text) FROM PUBLIC,anon,authenticated,service_role;
 REVOKE ALL ON FUNCTION postona_ai.lifecycle_lock_v2(uuid),postona_ai.brand_owner_v2(text),postona_ai.service_verdict_v2(uuid,text,text,bigint)
   FROM PUBLIC,anon,authenticated,service_role;
+-- M2g: earlier worlds have no physical refresh coordination. 09 replaces this body.
+CREATE FUNCTION postona_ai.x_access_gate_v2(p_social_account_id text) RETURNS text
+LANGUAGE sql VOLATILE SECURITY DEFINER SET search_path = '' SET lock_timeout = '3s' AS $$
+  SELECT 'ready'::text;
+$$;
+REVOKE ALL ON FUNCTION postona_ai.x_access_gate_v2(text) FROM PUBLIC,anon,authenticated,service_role;
 COMMIT;

@@ -1,0 +1,238 @@
+BEGIN
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:26: NOTICE:  PASS connect profile after M2
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:27: NOTICE:  PASS precheck after M2
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:30: NOTICE:  PASS manual 003 after M2
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:32: NOTICE:  PASS X consent
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:33: NOTICE:  PASS Threads consent (publish_enabled=false)
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:34: NOTICE:  PASS X enable
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:35: NOTICE:  PASS Threads enable
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:112: NOTICE:  PASS X normal save
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:112: NOTICE:  PASS X normal start
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:112: NOTICE:  PASS X normal credential result
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:112: NOTICE:  PASS X normal ledger
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:112: NOTICE:  PASS X normal synthetic value matches
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:112: NOTICE:  PASS X normal refresh generation
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:112: NOTICE:  PASS X normal second issuance refused
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:112: NOTICE:  PASS X normal second issuance empty
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:112: NOTICE:  PASS X normal complete
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:112: NOTICE:  PASS X normal completed ledger
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:112: NOTICE:  PASS X normal sent quota held
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:113: NOTICE:  PASS Threads normal save
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:113: NOTICE:  PASS Threads normal start
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:113: NOTICE:  PASS Threads normal credential result
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:113: NOTICE:  PASS Threads normal ledger
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:113: NOTICE:  PASS Threads normal synthetic value matches
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:113: NOTICE:  PASS Threads normal refresh generation
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:113: NOTICE:  PASS Threads normal second issuance refused
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:113: NOTICE:  PASS Threads normal second issuance empty
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:113: NOTICE:  PASS Threads normal complete
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:113: NOTICE:  PASS Threads normal completed ledger
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:114: NOTICE:  PASS X switch OFF save
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:114: NOTICE:  PASS X switch OFF start
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:114: NOTICE:  PASS X switch OFF credential result
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:114: NOTICE:  PASS X switch OFF ledger
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:114: NOTICE:  PASS X switch OFF no credential
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:114: NOTICE:  PASS X switch OFF failed reservation
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:114: NOTICE:  PASS X switch OFF quota released
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:115: NOTICE:  PASS X authority revoked save
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:115: NOTICE:  PASS X authority revoked start
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:115: NOTICE:  PASS X authority revoked credential result
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:115: NOTICE:  PASS X authority revoked ledger
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:115: NOTICE:  PASS X authority revoked no credential
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:115: NOTICE:  PASS X authority revoked failed reservation
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:115: NOTICE:  PASS X authority revoked quota released
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:116: NOTICE:  PASS X expires within 60 seconds save
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:116: NOTICE:  PASS X expires within 60 seconds start
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:116: NOTICE:  PASS X expires within 60 seconds credential result
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:116: NOTICE:  PASS X expires within 60 seconds ledger
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:116: NOTICE:  PASS X expires within 60 seconds no credential
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:116: NOTICE:  PASS X expires within 60 seconds failed reservation
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:116: NOTICE:  PASS X expires within 60 seconds quota released
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:117: NOTICE:  PASS X expires after 60 seconds save
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:117: NOTICE:  PASS X expires after 60 seconds start
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:117: NOTICE:  PASS X expires after 60 seconds credential result
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:117: NOTICE:  PASS X expires after 60 seconds ledger
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:117: NOTICE:  PASS X expires after 60 seconds synthetic value matches
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:117: NOTICE:  PASS X expires after 60 seconds refresh generation
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:117: NOTICE:  PASS X expires after 60 seconds second issuance refused
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:117: NOTICE:  PASS X expires after 60 seconds second issuance empty
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:117: NOTICE:  PASS X expires after 60 seconds complete
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:117: NOTICE:  PASS X expires after 60 seconds completed ledger
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:117: NOTICE:  PASS X expires after 60 seconds sent quota held
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:118: NOTICE:  PASS X expired save
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:118: NOTICE:  PASS X expired start
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:118: NOTICE:  PASS X expired credential result
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:118: NOTICE:  PASS X expired ledger
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:118: NOTICE:  PASS X expired no credential
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:118: NOTICE:  PASS X expired failed reservation
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:118: NOTICE:  PASS X expired quota released
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:119: NOTICE:  PASS X expiry unknown save
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:119: NOTICE:  PASS X expiry unknown start
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:119: NOTICE:  PASS X expiry unknown credential result
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:119: NOTICE:  PASS X expiry unknown ledger
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:119: NOTICE:  PASS X expiry unknown synthetic value matches
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:119: NOTICE:  PASS X expiry unknown refresh generation
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:119: NOTICE:  PASS X expiry unknown second issuance refused
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:119: NOTICE:  PASS X expiry unknown second issuance empty
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:119: NOTICE:  PASS X expiry unknown complete
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:119: NOTICE:  PASS X expiry unknown completed ledger
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:119: NOTICE:  PASS X expiry unknown sent quota held
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:120: NOTICE:  PASS X wrong access purpose save
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:120: NOTICE:  PASS X wrong access purpose start
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:120: NOTICE:  PASS X wrong access purpose credential result
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:120: NOTICE:  PASS X wrong access purpose ledger
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:120: NOTICE:  PASS X wrong access purpose no credential
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:120: NOTICE:  PASS X wrong access purpose failed reservation
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:120: NOTICE:  PASS X wrong access purpose quota released
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:121: NOTICE:  PASS X wrong refresh purpose save
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:121: NOTICE:  PASS X wrong refresh purpose start
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:121: NOTICE:  PASS X wrong refresh purpose credential result
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:121: NOTICE:  PASS X wrong refresh purpose ledger
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:121: NOTICE:  PASS X wrong refresh purpose no credential
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:121: NOTICE:  PASS X wrong refresh purpose failed reservation
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:121: NOTICE:  PASS X wrong refresh purpose quota released
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:122: NOTICE:  PASS X invalid format save
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:122: NOTICE:  PASS X invalid format start
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:122: NOTICE:  PASS X invalid format credential result
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:122: NOTICE:  PASS X invalid format ledger
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:122: NOTICE:  PASS X invalid format no credential
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:122: NOTICE:  PASS X invalid format failed reservation
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:122: NOTICE:  PASS X invalid format quota released
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:123: NOTICE:  PASS X missing access object save
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:123: NOTICE:  PASS X missing access object start
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:123: NOTICE:  PASS X missing access object credential result
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:123: NOTICE:  PASS X missing access object ledger
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:123: NOTICE:  PASS X missing access object no credential
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:123: NOTICE:  PASS X missing access object failed reservation
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:123: NOTICE:  PASS X missing access object quota released
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:124: NOTICE:  PASS X alias save
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:124: NOTICE:  PASS X alias start
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:124: NOTICE:  PASS X alias credential result
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:124: NOTICE:  PASS X alias ledger
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:124: NOTICE:  PASS X alias no credential
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:124: NOTICE:  PASS X alias failed reservation
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:124: NOTICE:  PASS X alias quota released
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:125: NOTICE:  PASS X shared reference save
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:125: NOTICE:  PASS X shared reference start
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:125: NOTICE:  PASS X shared reference credential result
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:125: NOTICE:  PASS X shared reference ledger
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:125: NOTICE:  PASS X shared reference no credential
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:125: NOTICE:  PASS X shared reference failed reservation
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:125: NOTICE:  PASS X shared reference quota released
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:126: NOTICE:  PASS X refresh in progress save
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:126: NOTICE:  PASS X refresh in progress start
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:126: NOTICE:  PASS X refresh in progress credential result
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:126: NOTICE:  PASS X refresh in progress ledger
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:126: NOTICE:  PASS X refresh in progress no credential
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:126: NOTICE:  PASS X refresh in progress failed reservation
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:126: NOTICE:  PASS X refresh in progress quota released
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:127: NOTICE:  PASS X refresh uncertain save
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:127: NOTICE:  PASS X refresh uncertain start
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:127: NOTICE:  PASS X refresh uncertain credential result
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:127: NOTICE:  PASS X refresh uncertain ledger
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:127: NOTICE:  PASS X refresh uncertain no credential
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:127: NOTICE:  PASS X refresh uncertain failed reservation
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:127: NOTICE:  PASS X refresh uncertain quota released
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:128: NOTICE:  PASS X reauthentication required save
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:128: NOTICE:  PASS X reauthentication required start
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:128: NOTICE:  PASS X reauthentication required credential result
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:128: NOTICE:  PASS X reauthentication required ledger
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:128: NOTICE:  PASS X reauthentication required no credential
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:128: NOTICE:  PASS X reauthentication required failed reservation
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:128: NOTICE:  PASS X reauthentication required quota released
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:129: NOTICE:  PASS X connect pending save
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:129: NOTICE:  PASS X connect pending start
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:129: NOTICE:  PASS X connect pending credential result
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:129: NOTICE:  PASS X connect pending ledger
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:129: NOTICE:  PASS X connect pending no credential
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:129: NOTICE:  PASS X connect pending failed reservation
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:129: NOTICE:  PASS X connect pending quota released
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:130: NOTICE:  PASS X disconnected save
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:130: NOTICE:  PASS X disconnected start
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:130: NOTICE:  PASS X disconnected credential result
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:130: NOTICE:  PASS X disconnected ledger
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:130: NOTICE:  PASS X disconnected no credential
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:130: NOTICE:  PASS X disconnected failed reservation
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:130: NOTICE:  PASS X disconnected quota released
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:131: NOTICE:  PASS X connection generation changes save
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:131: NOTICE:  PASS X connection generation changes start
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:131: NOTICE:  PASS X connection generation changes credential result
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:131: NOTICE:  PASS X connection generation changes ledger
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:131: NOTICE:  PASS X connection generation changes no credential
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:131: NOTICE:  PASS X connection generation changes failed reservation
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:131: NOTICE:  PASS X connection generation changes quota released
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:132: NOTICE:  PASS Threads expires within 5 minutes save
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:132: NOTICE:  PASS Threads expires within 5 minutes start
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:132: NOTICE:  PASS Threads expires within 5 minutes credential result
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:132: NOTICE:  PASS Threads expires within 5 minutes ledger
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:132: NOTICE:  PASS Threads expires within 5 minutes no credential
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:132: NOTICE:  PASS Threads expires within 5 minutes failed reservation
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:133: NOTICE:  PASS Threads expires after 5 minutes save
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:133: NOTICE:  PASS Threads expires after 5 minutes start
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:133: NOTICE:  PASS Threads expires after 5 minutes credential result
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:133: NOTICE:  PASS Threads expires after 5 minutes ledger
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:133: NOTICE:  PASS Threads expires after 5 minutes synthetic value matches
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:133: NOTICE:  PASS Threads expires after 5 minutes refresh generation
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:133: NOTICE:  PASS Threads expires after 5 minutes second issuance refused
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:133: NOTICE:  PASS Threads expires after 5 minutes second issuance empty
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:133: NOTICE:  PASS Threads expires after 5 minutes complete
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:133: NOTICE:  PASS Threads expires after 5 minutes completed ledger
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:134: NOTICE:  PASS Threads expired save
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:134: NOTICE:  PASS Threads expired start
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:134: NOTICE:  PASS Threads expired credential result
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:134: NOTICE:  PASS Threads expired ledger
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:134: NOTICE:  PASS Threads expired no credential
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:134: NOTICE:  PASS Threads expired failed reservation
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:135: NOTICE:  PASS Threads stale custody save
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:135: NOTICE:  PASS Threads stale custody start
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:135: NOTICE:  PASS Threads stale custody credential result
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:135: NOTICE:  PASS Threads stale custody ledger
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:135: NOTICE:  PASS Threads stale custody no credential
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:135: NOTICE:  PASS Threads stale custody failed reservation
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:136: NOTICE:  PASS Threads wrong purpose save
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:136: NOTICE:  PASS Threads wrong purpose start
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:136: NOTICE:  PASS Threads wrong purpose credential result
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:136: NOTICE:  PASS Threads wrong purpose ledger
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:136: NOTICE:  PASS Threads wrong purpose no credential
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:136: NOTICE:  PASS Threads wrong purpose failed reservation
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:137: NOTICE:  PASS Threads unreadable save
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:137: NOTICE:  PASS Threads unreadable start
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:137: NOTICE:  PASS Threads unreadable credential result
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:137: NOTICE:  PASS Threads unreadable ledger
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:137: NOTICE:  PASS Threads unreadable no credential
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:137: NOTICE:  PASS Threads unreadable failed reservation
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:138: NOTICE:  PASS Threads shared reference save
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:138: NOTICE:  PASS Threads shared reference start
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:138: NOTICE:  PASS Threads shared reference credential result
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:138: NOTICE:  PASS Threads shared reference ledger
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:138: NOTICE:  PASS Threads shared reference no credential
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:138: NOTICE:  PASS Threads shared reference failed reservation
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:139: NOTICE:  PASS Threads new binding save
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:139: NOTICE:  PASS Threads new binding start
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:139: NOTICE:  PASS Threads new binding credential result
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:139: NOTICE:  PASS Threads new binding ledger
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:139: NOTICE:  PASS Threads new binding no credential
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:139: NOTICE:  PASS Threads new binding failed reservation
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:140: NOTICE:  PASS Threads binding missing save
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:140: NOTICE:  PASS Threads binding missing start
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:140: NOTICE:  PASS Threads binding missing credential result
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:140: NOTICE:  PASS Threads binding missing ledger
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:140: NOTICE:  PASS Threads binding missing no credential
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:140: NOTICE:  PASS Threads binding missing failed reservation
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:142: NOTICE:  PASS X fixed code on Vault exception save
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:142: NOTICE:  PASS X fixed code on Vault exception start
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:142: NOTICE:  PASS X fixed code on Vault exception credential result
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:142: NOTICE:  PASS X fixed code on Vault exception ledger
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:142: NOTICE:  PASS X fixed code on Vault exception no credential
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:142: NOTICE:  PASS X fixed code on Vault exception failed reservation
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:142: NOTICE:  PASS X fixed code on Vault exception quota released
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:144: NOTICE:  PASS Threads fixed code on Vault exception save
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:144: NOTICE:  PASS Threads fixed code on Vault exception start
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:144: NOTICE:  PASS Threads fixed code on Vault exception credential result
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:144: NOTICE:  PASS Threads fixed code on Vault exception ledger
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:144: NOTICE:  PASS Threads fixed code on Vault exception no credential
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:144: NOTICE:  PASS Threads fixed code on Vault exception failed reservation
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:145: NOTICE:  PASS EXECUTE only G4 owner
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:146: NOTICE:  PASS no M2 grants on private
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:147: NOTICE:  PASS no private schema usage
+psql:/Users/yuya/Developer/postona-m2g-impl/supabase/candidates/postona_ai_v2/tests/w-g4/01_m2f.sql:148: NOTICE:  PASS no direct account SELECT

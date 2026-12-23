@@ -1,0 +1,8 @@
+{
+  "state": "PASS",
+  "passed": 11,
+  "failed": 0,
+  "typecheck": "PASS",
+  "network": "fake fetch only; no permissions",
+  "command": "deno test --no-config --cached-only --no-lock --node-modules-dir=none supabase/functions/_shared/postona_reservations/x_refresh_runner_test.ts"
+}

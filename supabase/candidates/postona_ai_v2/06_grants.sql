@@ -95,4 +95,5 @@ GRANT EXECUTE ON FUNCTION postona_ai.x_credential_for_ai_start_v2(uuid,uuid),pos
   TO postona_resv_worker;
 RESET ROLE;
 REVOKE postona_ai_g4_owner FROM CURRENT_USER GRANTED BY CURRENT_USER;
+GRANT EXECUTE ON FUNCTION postona_ai.x_access_gate_v2(text) TO postona_ai_g3_owner,postona_ai_g5_owner;
 COMMIT;

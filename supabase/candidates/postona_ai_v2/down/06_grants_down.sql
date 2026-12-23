@@ -12,6 +12,7 @@ BEGIN
 END;
 $$;
 
+REVOKE EXECUTE ON FUNCTION postona_ai.x_access_gate_v2(text) FROM postona_ai_g3_owner,postona_ai_g5_owner;
 REVOKE EXECUTE ON FUNCTION postona_ai.service_verdict_v2(uuid,text,text,bigint)
   FROM postona_ai_g5_owner,postona_ai_g3_owner;
 REVOKE USAGE ON SCHEMA postona_ai FROM postona_resv_worker;

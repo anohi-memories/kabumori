@@ -1,0 +1,324 @@
+{
+  "design": "POSTONA M2 v2.5 \u00a713.9 W-IR12",
+  "world_owner": "kb_postona_rb41_owner",
+  "world_owner_membership": {
+    "admin_option": true,
+    "inherit_option": false,
+    "set_option": false
+  },
+  "owners": [
+    "postona_ai_g5_owner",
+    "postona_ai_stop_owner",
+    "postona_ai_g3_owner",
+    "postona_ai_g4_owner"
+  ],
+  "runtime_roles": [
+    "postona_resv_worker",
+    "postona_ai_daily_runner",
+    "authenticated",
+    "anon",
+    "service_role",
+    "authenticator",
+    "postona_resv_api"
+  ],
+  "tables": {
+    "controls_v2": "postona_ai_stop_owner",
+    "settings_v2": "postona_ai_g5_owner",
+    "consents_v2": "postona_ai_g5_owner",
+    "generation_receipts_v2": "postona_ai_g5_owner",
+    "runs_v2": "postona_ai_g5_owner",
+    "daily_starts_v2": "postona_ai_g3_owner",
+    "x_daily_quota_v2": "postona_ai_g3_owner",
+    "plans_v2": "postona_ai_g5_owner"
+  },
+  "functions": {
+    "stop_lock_v2": {
+      "args": "uuid, text, text",
+      "owner": "postona_ai_stop_owner",
+      "execute": [
+        "postona_ai_g5_owner",
+        "postona_ai_g3_owner",
+        "postona_ai_g4_owner"
+      ]
+    },
+    "lock_context_v2": {
+      "args": "uuid",
+      "owner": "postona_ai_g5_owner",
+      "execute": [
+        "postona_ai_g3_owner"
+      ]
+    },
+    "generate_save_v2": {
+      "args": "uuid, text, timestamp with time zone, jsonb",
+      "owner": "postona_ai_g5_owner",
+      "execute": [
+        "postona_ai_daily_runner"
+      ]
+    },
+    "start_v2": {
+      "args": "uuid, uuid",
+      "owner": "postona_ai_g3_owner",
+      "execute": [
+        "postona_resv_worker"
+      ]
+    },
+    "complete_v2": {
+      "args": "uuid, uuid, text, text, text",
+      "owner": "postona_ai_g3_owner",
+      "execute": [
+        "postona_resv_worker"
+      ]
+    },
+    "x_credential_for_ai_start_v2": {
+      "args": "uuid, uuid",
+      "owner": "postona_ai_g4_owner",
+      "execute": [
+        "postona_resv_worker"
+      ]
+    },
+    "threads_credential_for_ai_start_v2": {
+      "args": "uuid, uuid",
+      "owner": "postona_ai_g4_owner",
+      "execute": [
+        "postona_resv_worker"
+      ]
+    },
+    "sweep_v2": {
+      "args": "timestamp with time zone",
+      "owner": "postona_ai_g3_owner",
+      "execute": [
+        "postona_resv_worker"
+      ]
+    },
+    "grant_consent_v2": {
+      "args": "text, text, bigint, text",
+      "owner": "postona_ai_g5_owner",
+      "execute": [
+        "authenticated"
+      ]
+    },
+    "set_enabled_v2": {
+      "args": "text, text, boolean",
+      "owner": "postona_ai_g5_owner",
+      "execute": [
+        "authenticated"
+      ]
+    },
+    "update_settings_v2": {
+      "args": "text, text, jsonb, bigint",
+      "owner": "postona_ai_g5_owner",
+      "execute": [
+        "authenticated"
+      ]
+    },
+    "stop_v2": {
+      "args": "text, text, boolean",
+      "owner": "postona_ai_stop_owner",
+      "execute": [
+        "authenticated"
+      ]
+    },
+    "update_settings_with_consent_v2": {
+      "args": "text, text, jsonb, bigint, text",
+      "owner": "postona_ai_g5_owner",
+      "execute": [
+        "authenticated"
+      ]
+    },
+    "generate_save_retry_v2": {
+      "args": "uuid, text, timestamp with time zone, jsonb, xid8",
+      "owner": "postona_ai_g5_owner",
+      "execute": [
+        "postona_ai_daily_runner"
+      ]
+    },
+    "x_quota_claim_v2": {
+      "args": "uuid, uuid, text",
+      "owner": "postona_ai_g3_owner",
+      "execute": [
+        "kb_postona_rb41_owner"
+      ]
+    },
+    "initialize_controls_v2": {
+      "args": "uuid, text",
+      "owner": "postona_ai_stop_owner",
+      "execute": [
+        "postona_ai_g5_owner"
+      ]
+    },
+    "lock_controls_v2": {
+      "args": "uuid, text, text, boolean",
+      "owner": "postona_ai_stop_owner",
+      "execute": [
+        "postona_ai_g5_owner"
+      ]
+    },
+    "insert_reservation_v2": {
+      "args": "uuid, text, text, text, uuid, uuid, timestamp with time zone, text, bigint",
+      "owner": "postona_ai_g3_owner",
+      "execute": [
+        "postona_ai_g5_owner"
+      ]
+    },
+    "save_internal_v2": {
+      "args": "uuid, text, timestamp with time zone, jsonb, xid8",
+      "owner": "postona_ai_g5_owner",
+      "execute": []
+    },
+    "social_account_share_lock_v2": {
+      "args": "text, text, text",
+      "owner": "kb_postona_rb41_owner",
+      "execute": [
+        "postona_ai_g5_owner",
+        "postona_ai_g4_owner"
+      ],
+      "volatility": "v",
+      "returns": "boolean"
+    },
+    "credential_begin_v2": {
+      "args": "uuid, uuid",
+      "owner": "postona_ai_g3_owner",
+      "execute": [
+        "postona_ai_g4_owner"
+      ]
+    },
+    "credential_finish_v2": {
+      "args": "uuid, uuid, text",
+      "owner": "postona_ai_g3_owner",
+      "execute": [
+        "postona_ai_g4_owner"
+      ]
+    },
+    "g4_send_credential_source_v2": {
+      "args": "uuid, text, text",
+      "owner": "postona_ai_g4_owner",
+      "execute": []
+    },
+    "ai_row_guard_v2": {
+      "args": "",
+      "owner": "kb_postona_rb41_owner",
+      "execute": [],
+      "definer": false,
+      "returns": "trigger",
+      "lock_timeout_required": false
+    },
+    "x_quota_full_v2": {
+      "args": "uuid",
+      "owner": "postona_ai_g3_owner",
+      "execute": [
+        "kb_postona_rb41_owner"
+      ],
+      "volatility": "s",
+      "returns": "boolean",
+      "lock_timeout_required": false
+    },
+    "lifecycle_lock_v2": {
+      "args": "uuid",
+      "owner": "kb_postona_rb41_owner",
+      "execute": [
+        "postona_ai_g5_owner",
+        "postona_ai_g3_owner",
+        "postona_ai_stop_owner"
+      ],
+      "volatility": "v",
+      "returns": "common_accounts"
+    },
+    "brand_owner_v2": {
+      "args": "text",
+      "owner": "kb_postona_rb41_owner",
+      "execute": [
+        "postona_ai_g5_owner",
+        "postona_ai_stop_owner"
+      ],
+      "volatility": "s",
+      "returns": "uuid"
+    },
+    "service_verdict_v2": {
+      "args": "uuid, text, text, bigint",
+      "owner": "kb_postona_rb41_owner",
+      "execute": [
+        "postona_ai_g5_owner",
+        "postona_ai_g3_owner"
+      ],
+      "volatility": "s",
+      "returns": "text"
+    },
+    "social_account_find_v2": {
+      "args": "text, text, text",
+      "owner": "kb_postona_rb41_owner",
+      "execute": [
+        "postona_ai_g5_owner"
+      ],
+      "volatility": "s",
+      "returns": "text"
+    },
+    "social_account_ready_v2": {
+      "args": "text, text, text",
+      "owner": "kb_postona_rb41_owner",
+      "execute": [
+        "postona_ai_g5_owner"
+      ],
+      "volatility": "s",
+      "returns": "boolean"
+    },
+    "x_access_gate_v2": {
+      "args": "text",
+      "owner": "kb_postona_rb41_owner",
+      "execute": [
+        "postona_ai_g3_owner",
+        "postona_ai_g5_owner"
+      ],
+      "volatility": "v",
+      "returns": "text"
+    }
+  },
+  "i1": {
+    "signature": "private.account_lifecycle_lock(uuid,boolean,boolean)",
+    "execute": []
+  },
+  "credential_generations": [
+    {
+      "signature": "postona_x_resv.x_credential_generation(text)",
+      "execute": [
+        "postona_ai_g5_owner",
+        "postona_ai_g4_owner"
+      ]
+    },
+    {
+      "signature": "postona_threads_resv.threads_credential_generation(text)",
+      "execute": [
+        "postona_ai_g5_owner",
+        "postona_ai_g4_owner"
+      ]
+    }
+  ],
+  "existing_execute_additions": [
+    {
+      "signature": "postona_x_resv.g4_x_account_verified(uuid,text)",
+      "execute": [
+        "postona_ai_g5_owner",
+        "postona_ai_g4_owner"
+      ]
+    },
+    {
+      "signature": "postona_threads_resv.g4_threads_account_verified(uuid,text)",
+      "execute": [
+        "postona_ai_g5_owner",
+        "postona_ai_g4_owner"
+      ]
+    },
+    {
+      "signature": "auth.uid()",
+      "execute": [
+        "postona_ai_g5_owner",
+        "postona_ai_stop_owner"
+      ]
+    }
+  ],
+  "notes": [
+    "Owner's own object privileges are implicit. All runtime/PUBLIC direct table privileges and grant options are denied.",
+    "WORLD_OWNER's PG16+ ADMIN-only automatic membership is allowed, without INHERIT or SET. Runtime owner membership is forbidden.",
+    "\u00a713.6.4 specifies all approved helper signatures. Existing functions retain prerequisite grants; the new direct grants to v2 owners must match exactly. Unexpected v2 routines require independent design review.",
+    "x_quota_claim is G3-internal pending M2e. WORLD_OWNER EXECUTE additions are separately specified in expected-acl-m2e.json."
+  ]
+}

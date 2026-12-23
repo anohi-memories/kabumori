@@ -1,0 +1,597 @@
+{
+  "run_id": "run-r04gfxz3",
+  "state": "FAIL",
+  "started_at": "2026-12-22T15:05:57.513251+00:00",
+  "fixture": "SYNTHETIC_SUPABASE_STUBS; NOT_REAL_GOTRUE_OR_VAULT",
+  "data_directory": "/private/tmp/h4-m2g-real/runs/run-r04gfxz3/data",
+  "socket": "/private/tmp/pgh-7zn38yd2",
+  "tcp_listen_addresses": "",
+  "port": "5432",
+  "stages": [
+    {
+      "name": "init",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:05:57.513591+00:00",
+      "finished_at": "2026-12-22T15:05:58.167338+00:00"
+    },
+    {
+      "name": "base-001",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:05:58.206164+00:00",
+      "finished_at": "2026-12-22T15:05:58.246754+00:00"
+    },
+    {
+      "name": "base-002",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:05:58.260363+00:00",
+      "finished_at": "2026-12-22T15:05:58.280840+00:00"
+    },
+    {
+      "name": "base-003",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:05:58.292740+00:00",
+      "finished_at": "2026-12-22T15:05:58.313172+00:00"
+    },
+    {
+      "name": "world-remove-standins",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:05:58.325815+00:00",
+      "finished_at": "2026-12-22T15:05:58.346289+00:00"
+    },
+    {
+      "name": "world-20260925140000",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:05:58.347667+00:00",
+      "finished_at": "2026-12-22T15:05:58.366256+00:00"
+    },
+    {
+      "name": "world-20260926032054",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:05:58.367422+00:00",
+      "finished_at": "2026-12-22T15:05:58.387744+00:00"
+    },
+    {
+      "name": "base-004",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:05:58.388216+00:00",
+      "finished_at": "2026-12-22T15:05:58.425145+00:00"
+    },
+    {
+      "name": "base-005",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:05:58.437440+00:00",
+      "finished_at": "2026-12-22T15:05:58.477262+00:00"
+    },
+    {
+      "name": "base-006",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:05:58.488934+00:00",
+      "finished_at": "2026-12-22T15:05:58.508755+00:00"
+    },
+    {
+      "name": "base-007",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:05:58.522456+00:00",
+      "finished_at": "2026-12-22T15:05:58.543131+00:00"
+    },
+    {
+      "name": "base-008",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:05:58.554649+00:00",
+      "finished_at": "2026-12-22T15:05:58.594073+00:00"
+    },
+    {
+      "name": "base-009",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:05:58.605977+00:00",
+      "finished_at": "2026-12-22T15:05:58.626753+00:00"
+    },
+    {
+      "name": "base-010",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:05:58.637852+00:00",
+      "finished_at": "2026-12-22T15:05:58.675515+00:00"
+    },
+    {
+      "name": "base-011",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:05:58.687911+00:00",
+      "finished_at": "2026-12-22T15:05:58.707595+00:00"
+    },
+    {
+      "name": "base-012",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:05:58.718587+00:00",
+      "finished_at": "2026-12-22T15:05:58.738217+00:00"
+    },
+    {
+      "name": "base-013",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:05:58.749665+00:00",
+      "finished_at": "2026-12-22T15:05:58.770208+00:00"
+    },
+    {
+      "name": "base-014",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:05:58.783052+00:00",
+      "finished_at": "2026-12-22T15:05:58.803862+00:00"
+    },
+    {
+      "name": "base-015",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:05:58.804629+00:00",
+      "finished_at": "2026-12-22T15:05:58.825157+00:00"
+    },
+    {
+      "name": "base-016",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:05:58.837350+00:00",
+      "finished_at": "2026-12-22T15:05:58.878389+00:00"
+    },
+    {
+      "name": "world-20260924023133",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:05:58.880116+00:00",
+      "finished_at": "2026-12-22T15:05:58.922542+00:00"
+    },
+    {
+      "name": "world-20260924170000",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:05:58.924019+00:00",
+      "finished_at": "2026-12-22T15:05:58.944951+00:00"
+    },
+    {
+      "name": "world-20260924180000",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:05:58.946441+00:00",
+      "finished_at": "2026-12-22T15:05:58.985231+00:00"
+    },
+    {
+      "name": "world-20260925090000",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:05:58.986535+00:00",
+      "finished_at": "2026-12-22T15:05:59.007527+00:00"
+    },
+    {
+      "name": "world-20260925120000",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:05:59.008915+00:00",
+      "finished_at": "2026-12-22T15:05:59.028447+00:00"
+    },
+    {
+      "name": "world-20260925150000",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:05:59.029521+00:00",
+      "finished_at": "2026-12-22T15:05:59.050318+00:00"
+    },
+    {
+      "name": "base-017",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:05:59.062438+00:00",
+      "finished_at": "2026-12-22T15:05:59.081288+00:00"
+    },
+    {
+      "name": "base-018",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:05:59.081994+00:00",
+      "finished_at": "2026-12-22T15:05:59.100288+00:00"
+    },
+    {
+      "name": "base-019",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:05:59.111392+00:00",
+      "finished_at": "2026-12-22T15:05:59.130735+00:00"
+    },
+    {
+      "name": "base-020",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:05:59.142432+00:00",
+      "finished_at": "2026-12-22T15:05:59.162750+00:00"
+    },
+    {
+      "name": "base-021",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:05:59.174588+00:00",
+      "finished_at": "2026-12-22T15:05:59.195105+00:00"
+    },
+    {
+      "name": "base-022",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:05:59.206816+00:00",
+      "finished_at": "2026-12-22T15:05:59.227009+00:00"
+    },
+    {
+      "name": "base-023",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:05:59.238808+00:00",
+      "finished_at": "2026-12-22T15:05:59.259359+00:00"
+    },
+    {
+      "name": "base-024",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:05:59.271049+00:00",
+      "finished_at": "2026-12-22T15:05:59.289552+00:00"
+    },
+    {
+      "name": "base-025",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:05:59.300986+00:00",
+      "finished_at": "2026-12-22T15:05:59.320233+00:00"
+    },
+    {
+      "name": "base-026",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:05:59.335180+00:00",
+      "finished_at": "2026-12-22T15:05:59.375480+00:00"
+    },
+    {
+      "name": "base-027",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:05:59.387343+00:00",
+      "finished_at": "2026-12-22T15:05:59.407203+00:00"
+    },
+    {
+      "name": "base-028",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:05:59.417885+00:00",
+      "finished_at": "2026-12-22T15:05:59.438478+00:00"
+    },
+    {
+      "name": "base-029",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:05:59.450335+00:00",
+      "finished_at": "2026-12-22T15:05:59.470143+00:00"
+    },
+    {
+      "name": "base-030",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:05:59.481586+00:00",
+      "finished_at": "2026-12-22T15:05:59.500478+00:00"
+    },
+    {
+      "name": "base-031",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:05:59.511244+00:00",
+      "finished_at": "2026-12-22T15:05:59.531678+00:00"
+    },
+    {
+      "name": "base-032",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:05:59.542978+00:00",
+      "finished_at": "2026-12-22T15:05:59.563563+00:00"
+    },
+    {
+      "name": "base-033",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:05:59.574337+00:00",
+      "finished_at": "2026-12-22T15:05:59.594963+00:00"
+    },
+    {
+      "name": "base-034",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:05:59.606979+00:00",
+      "finished_at": "2026-12-22T15:05:59.627627+00:00"
+    },
+    {
+      "name": "base-035",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:05:59.637957+00:00",
+      "finished_at": "2026-12-22T15:05:59.658569+00:00"
+    },
+    {
+      "name": "base-036",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:05:59.670961+00:00",
+      "finished_at": "2026-12-22T15:05:59.691766+00:00"
+    },
+    {
+      "name": "base-037",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:05:59.702936+00:00",
+      "finished_at": "2026-12-22T15:05:59.723595+00:00"
+    },
+    {
+      "name": "base-038",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:05:59.734938+00:00",
+      "finished_at": "2026-12-22T15:05:59.752594+00:00"
+    },
+    {
+      "name": "base-039",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:05:59.763018+00:00",
+      "finished_at": "2026-12-22T15:05:59.782844+00:00"
+    },
+    {
+      "name": "base-040",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:05:59.793129+00:00",
+      "finished_at": "2026-12-22T15:05:59.813719+00:00"
+    },
+    {
+      "name": "base-041",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:05:59.824211+00:00",
+      "finished_at": "2026-12-22T15:05:59.844688+00:00"
+    },
+    {
+      "name": "base-042",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:05:59.856098+00:00",
+      "finished_at": "2026-12-22T15:05:59.893983+00:00"
+    },
+    {
+      "name": "base-043",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:05:59.905710+00:00",
+      "finished_at": "2026-12-22T15:05:59.926584+00:00"
+    },
+    {
+      "name": "base-044",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:05:59.937930+00:00",
+      "finished_at": "2026-12-22T15:05:59.958324+00:00"
+    },
+    {
+      "name": "base-045",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:05:59.969016+00:00",
+      "finished_at": "2026-12-22T15:05:59.989464+00:00"
+    },
+    {
+      "name": "base-046",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:06:00.002316+00:00",
+      "finished_at": "2026-12-22T15:06:00.022187+00:00"
+    },
+    {
+      "name": "base-047",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:06:00.033118+00:00",
+      "finished_at": "2026-12-22T15:06:00.053209+00:00"
+    },
+    {
+      "name": "base-048",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:06:00.064995+00:00",
+      "finished_at": "2026-12-22T15:06:00.085473+00:00"
+    },
+    {
+      "name": "base-049",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:06:00.097192+00:00",
+      "finished_at": "2026-12-22T15:06:00.117749+00:00"
+    },
+    {
+      "name": "base-050",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:06:00.129339+00:00",
+      "finished_at": "2026-12-22T15:06:00.149446+00:00"
+    },
+    {
+      "name": "base-051",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:06:00.161061+00:00",
+      "finished_at": "2026-12-22T15:06:00.181498+00:00"
+    },
+    {
+      "name": "base-052",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:06:00.193910+00:00",
+      "finished_at": "2026-12-22T15:06:00.214517+00:00"
+    },
+    {
+      "name": "base-053",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:06:00.226998+00:00",
+      "finished_at": "2026-12-22T15:06:00.247617+00:00"
+    },
+    {
+      "name": "base-054",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:06:00.260607+00:00",
+      "finished_at": "2026-12-22T15:06:00.280199+00:00"
+    },
+    {
+      "name": "baseline",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:06:00.280793+00:00",
+      "finished_at": "2026-12-22T15:06:00.416225+00:00"
+    },
+    {
+      "name": "legacy-before",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:06:00.416912+00:00",
+      "finished_at": "2026-12-22T15:06:00.438109+00:00"
+    },
+    {
+      "name": "up-055",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:06:00.451534+00:00",
+      "finished_at": "2026-12-22T15:06:00.472645+00:00"
+    },
+    {
+      "name": "up-056",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:06:00.484992+00:00",
+      "finished_at": "2026-12-22T15:06:00.505805+00:00"
+    },
+    {
+      "name": "up-057",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:06:00.518194+00:00",
+      "finished_at": "2026-12-22T15:06:00.539061+00:00"
+    },
+    {
+      "name": "up-058",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:06:00.551728+00:00",
+      "finished_at": "2026-12-22T15:06:00.572591+00:00"
+    },
+    {
+      "name": "up-059",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:06:00.584166+00:00",
+      "finished_at": "2026-12-22T15:06:00.603574+00:00"
+    },
+    {
+      "name": "up-060",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:06:00.616041+00:00",
+      "finished_at": "2026-12-22T15:06:00.635770+00:00"
+    },
+    {
+      "name": "up-061",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:06:00.650006+00:00",
+      "finished_at": "2026-12-22T15:06:00.670659+00:00"
+    },
+    {
+      "name": "up-062",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:06:00.682860+00:00",
+      "finished_at": "2026-12-22T15:06:00.722438+00:00"
+    },
+    {
+      "name": "up-063",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:06:00.737080+00:00",
+      "finished_at": "2026-12-22T15:06:00.756155+00:00"
+    },
+    {
+      "name": "up-064",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:06:00.768608+00:00",
+      "finished_at": "2026-12-22T15:06:00.788504+00:00"
+    },
+    {
+      "name": "up-065",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:06:00.800630+00:00",
+      "finished_at": "2026-12-22T15:06:00.841405+00:00"
+    },
+    {
+      "name": "up-066",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:06:00.871840+00:00",
+      "finished_at": "2026-12-22T15:06:00.914773+00:00"
+    },
+    {
+      "name": "up-067",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:06:00.933350+00:00",
+      "finished_at": "2026-12-22T15:06:00.954259+00:00"
+    },
+    {
+      "name": "up-068",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:06:00.966215+00:00",
+      "finished_at": "2026-12-22T15:06:00.985617+00:00"
+    },
+    {
+      "name": "up-069",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:06:00.997750+00:00",
+      "finished_at": "2026-12-22T15:06:01.018476+00:00"
+    },
+    {
+      "name": "up-070",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:06:01.030855+00:00",
+      "finished_at": "2026-12-22T15:06:01.051485+00:00"
+    },
+    {
+      "name": "up-09",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:06:01.052328+00:00",
+      "finished_at": "2026-12-22T15:06:01.072814+00:00"
+    },
+    {
+      "name": "legacy-after",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:06:01.073531+00:00",
+      "finished_at": "2026-12-22T15:06:01.093713+00:00"
+    },
+    {
+      "name": "functional",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:06:01.094365+00:00",
+      "finished_at": "2026-12-22T15:06:01.166981+00:00"
+    },
+    {
+      "name": "down-09",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:06:01.168159+00:00",
+      "finished_at": "2026-12-22T15:06:01.189231+00:00"
+    },
+    {
+      "name": "down-071",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:06:01.201994+00:00",
+      "finished_at": "2026-12-22T15:06:01.222124+00:00"
+    },
+    {
+      "name": "down-072",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:06:01.233966+00:00",
+      "finished_at": "2026-12-22T15:06:01.254792+00:00"
+    },
+    {
+      "name": "down-073",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:06:01.267113+00:00",
+      "finished_at": "2026-12-22T15:06:01.286926+00:00"
+    },
+    {
+      "name": "down-074",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:06:01.299001+00:00",
+      "finished_at": "2026-12-22T15:06:01.318864+00:00"
+    },
+    {
+      "name": "down-075",
+      "status": "FAIL",
+      "started_at": "2026-12-22T15:06:01.331088+00:00",
+      "error": "Command '['/opt/homebrew/opt/postgresql@17/bin/psql', '-X', '-w', '-v', 'ON_ERROR_STOP=1', '-h', '/private/tmp/pgh-7zn38yd2', '-p', '5432', '-U', 'kb_postona_rb41_owner', '-d', 'postgres', '-f', '/private/tmp/h4-m2g-real/runs/run-r04gfxz3/down-075.sql']' returned non-zero exit status 3.",
+      "finished_at": "2026-12-22T15:06:01.351186+00:00"
+    },
+    {
+      "name": "stop",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:06:01.352884+00:00",
+      "finished_at": "2026-12-22T15:06:01.490144+00:00"
+    },
+    {
+      "name": "destroy",
+      "status": "PASS",
+      "started_at": "2026-12-22T15:06:01.491149+00:00",
+      "finished_at": "2026-12-22T15:06:01.571608+00:00"
+    }
+  ],
+  "cleanup": {
+    "stopped": true,
+    "data_removed": true,
+    "socket_removed": true
+  },
+  "inputs": {
+    "up": [],
+    "down": [],
+    "tests": [],
+    "expectations": "None",
+    "concurrency": null,
+    "prereq": [],
+    "catalog_audit": null,
+    "bootstrap": "None",
+    "prereq_role": null,
+    "concurrency_args": [],
+    "mutation_spec": null,
+    "world_manifest": null,
+    "world_reference": null,
+    "world_only": false
+  },
+  "postmaster_pid": 77453,
+  "server_version_num": 170011,
+  "world": "W-G4R",
+  "error": "Command '['/opt/homebrew/opt/postgresql@17/bin/psql', '-X', '-w', '-v', 'ON_ERROR_STOP=1', '-h', '/private/tmp/pgh-7zn38yd2', '-p', '5432', '-U', 'kb_postona_rb41_owner', '-d', 'postgres', '-f', '/private/tmp/h4-m2g-real/runs/run-r04gfxz3/down-075.sql']' returned non-zero exit status 3.",
+  "finished_at": "2026-12-22T15:06:01.572198+00:00"
+}
