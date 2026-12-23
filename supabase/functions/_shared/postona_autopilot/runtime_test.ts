@@ -299,6 +299,36 @@ Deno.test("feature shape, model, policy and key failures refuse generation befor
   }
 });
 
+Deno.test("handler rejects both old counterexample and just below real cost bound before connection, claim or egress", async () => {
+  for (const cost of [0.060677, 0.065079]) {
+    const f = fixture();
+    f.values[names.feature] = JSON.stringify({
+      ...feature,
+      maxCostUsdPerOperation: cost,
+    });
+    await refused(await f.handlers[0](request()));
+    assert.deepEqual(f.constructed, []);
+    assert.deepEqual(f.connected, []);
+    assert.deepEqual(f.queries, []);
+    assert.deepEqual(f.generators, []);
+    assert.deepEqual(f.requests, []);
+  }
+});
+
+Deno.test("handler accepts just above actual generation cost boundary", async () => {
+  const f = fixture();
+  f.values[names.feature] = JSON.stringify({
+    ...feature,
+    maxCostUsdPerOperation: 0.065081,
+  });
+  const response = await f.handlers[0](request());
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { processed: 0, errors: 0 });
+  assert.ok(f.queries.some(({ sql }) => sql.includes("generation_claim_v2")));
+  assert.equal(f.generators.length, 2);
+  assert.deepEqual(f.requests, []);
+});
+
 Deno.test("malformed default OAuth pair and unknown named clients fail closed", async () => {
   const f = fixture();
   f.values.X_CLIENT_SECRET = "invalid secret";

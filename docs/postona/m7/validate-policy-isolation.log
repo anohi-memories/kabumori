@@ -1,0 +1,9 @@
+Baseline a22df1895ef9d446fe63bbafcec250ac54a3986b and final: provider 8 pass / 8 fail, gateway 4 pass / 1 fail; same 9 failing test names. Existing unregistered provider/gateway references and reachers, dependent synthetic tree checks, and two pre-existing unresolved imports in threads_connect_entry.ts. No new failing names.
+Runtime direct provider registration still required:
+  AUTHORIZED_REFERENCES: _shared/postona_autopilot/runtime.ts -> ../ai_provider/secrets.ts
+                         _shared/postona_autopilot/runtime_test.ts -> ../ai_provider/model_catalog.ts
+  AUTHORIZED_REACHERS: _shared/postona_autopilot/runtime.ts
+  AUTHORIZED_PROVIDER_IMPORTS: _shared/postona_autopilot/runtime.ts -> _shared/ai_provider/secrets.ts -> resolveProviderApiKey
+  ai_gateway outside references: functions/_shared/postona_autopilot/runtime.ts uses only parseFeatureConfig from postona_post_assist_edge.ts;
+  runtime no longer imports buildAppPolicySet or FeatureConfig. Generator keeps existing buildAppPolicySet/FeatureConfig and xWeightedLength.
+No registration edits, no new entry-point reach, no new unresolved imports.

@@ -1,7 +1,3 @@
-import {
-  buildAppPolicySet,
-  type FeatureConfig,
-} from "../ai_gateway/app_policies.ts";
 import { parseFeatureConfig } from "../ai_gateway/postona_post_assist_edge.ts";
 import { resolveProviderApiKey } from "../ai_provider/secrets.ts";
 import type { PgConnect } from "../postona_reservations/postgres_db.ts";
@@ -17,6 +13,7 @@ import { createDbSession } from "./db.ts";
 import { createGenerationContextReader } from "./generation_context_db.ts";
 import { createGenerationLedgerBudget } from "./generation_ledger_db.ts";
 import {
+  autopilotGenerationPolicy,
   createAutopilotGenerator,
   POSTONA_AUTOPILOT_GENERATION_ENABLED,
 } from "./generator.ts";
@@ -72,30 +69,9 @@ function databaseUrl(env: Env, name: string): string {
   return raw;
 }
 
-const FEATURE = "postona:post_generation";
-
-// Preflight the settings with the shared policy registry. The small schema
-// is only a config probe, never a generation schema or a provider request.
-// The generator checks the final cost bound with its own prompt and schema.
-function generationFeature(env: Env): FeatureConfig {
+function generationFeature(env: Env) {
   const feature = parseFeatureConfig(env.get(AUTOPILOT_RUNTIME_ENV.feature));
-  if (!feature) throw unavailable();
-  const policy = buildAppPolicySet({ [FEATURE]: feature }, {
-    [FEATURE]: {
-      systemInstructions: "config",
-      schema: {
-        name: "config_check",
-        schema: {
-          type: "object",
-          properties: { ok: { type: "boolean" } },
-          required: ["ok"],
-          additionalProperties: false,
-        },
-      },
-      validate: () => false,
-    },
-  }).registry.get(FEATURE);
-  if (!policy || policy.provider !== "openai") throw unavailable();
+  if (!feature || !autopilotGenerationPolicy(feature)) throw unavailable();
   return feature;
 }
 

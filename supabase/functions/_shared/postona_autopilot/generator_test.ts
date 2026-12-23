@@ -13,6 +13,7 @@ import {
 import type { FeatureConfig } from "../ai_gateway/app_policies.ts";
 import type { Body, Claim } from "./contracts.ts";
 import {
+  autopilotGenerationPolicy,
   createAutopilotGenerator,
   createSyntheticAutopilotGenerator,
   POSTONA_AUTOPILOT_GENERATION_ENABLED,
@@ -182,6 +183,56 @@ test("static disabled path and disabled policy never access env, context, ledger
   });
   await expectFailure(s.make().generate(sampleClaim, signal()));
   assert.deepEqual(s.counts(), [0, 0, 0, 0]);
+});
+
+test("real policy rejects the former runtime counterexample and the exact lower edge before any dependencies", async () => {
+  for (const cost of [0.060677, 0.065079]) {
+    const config = { ...feature, maxCostUsdPerOperation: cost };
+    assert.equal(autopilotGenerationPolicy(config), null);
+    const s = setup(undefined, undefined, { feature: config });
+    await expectFailure(s.make().generate(sampleClaim, signal()));
+    assert.deepEqual(s.counts(), [0, 0, 0, 0]);
+  }
+});
+
+test("just above the real boundary accepts maximum input bytes and the full two-attempt retry budget", async () => {
+  const config = { ...feature, maxCostUsdPerOperation: 0.065081 };
+  const policy = autopilotGenerationPolicy(config);
+  assert.ok(policy);
+  for (const privateField of ["systemInstructions", "schema", "validate"]) {
+    assert.equal(Object.hasOwn(policy, privateField), false);
+  }
+
+  const claim = {
+    ...sampleClaim,
+    items: sampleClaim.items.map((item) => ({ ...item })),
+  };
+  claim.items[0].theme = "";
+  const inputBytes = () =>
+    new TextEncoder().encode(JSON.stringify({
+      materials: claim.items.map((item) => ({
+        ...item,
+        previousPosts: history[item.provider],
+      })),
+    })).length;
+  claim.items[0].theme = "a".repeat(config.maxInputBytes - inputBytes());
+  assert.equal(inputBytes(), config.maxInputBytes);
+
+  const s = setup(
+    (_call, index) => index === 0 ? rejected(429) : ok(),
+    undefined,
+    { feature: config },
+  );
+  assert.deepEqual(await s.make().generate(claim, signal()), posts);
+  assert.equal(s.provider.calls.length, 2);
+  assert.equal(s.bank.reserves.length, 2);
+  for (const call of s.provider.calls) {
+    const request = call.body as { input: string };
+    assert.equal(
+      new TextEncoder().encode(request.input).length,
+      config.maxInputBytes,
+    );
+  }
 });
 
 test("two providers single call; instructions separated; one-time reserve, mark, send, settle and replay denial", async () => {
