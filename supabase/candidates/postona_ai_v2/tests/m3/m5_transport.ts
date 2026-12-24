@@ -94,14 +94,15 @@ await response(await handlers[0][2](request()),200);await response(await handler
 }
 await assert.rejects(createAutopilotGenerator().generate(claim,signal()),/GENERATION_DISABLED/);pass('real generator disabled');
 // Synthetic URL classification uses the actual shared executor and an injected budget/fetch; no external transport.
-const table:[string,boolean,boolean][]=[['1.朝ごはん',true,true],['Mr.田中さん',true,true],['散歩.楽しかった',true,true],['data: ',true,true],['晴れた朝の散歩',true,false],['https://example.com',false,false],['ｈｔｔｐｓ：／／example.com',false,false],['www.example.jp',false,false],['mailto:a@example.jp',false,false],['example.com',false,false],['例.jp',false,false],['xn--example.jp',false,false],['192.0.2.1',true,true],['192.0.2.1/path',false,false],['a\u200Bb.com',false,false],['192.0.2.1:80',false,false]];
+const table:[string,boolean,boolean][]=[['1.朝ごはん',true,true],['Mr.田中さん',true,true],['散歩.楽しかった',true,true],['data: ',true,true],['晴れた朝の散歩',true,false],['https://example.com',false,false],['ｈｔｔｐｓ：／／example.com',false,false],['www.example.jp',false,false],['mailto:a@example.jp',false,false],['example.com',false,false],['例.jp',false,false],['xn--example.jp',false,false],['192.0.2.1',true,true],['192.0.2.1/path',false,false],['a\u200Bb.com',false,false],['192.0.2.1:80',false,false],['1.AIを使う',true,true],['2.TVを見る',true,true],['3.App',true,true],['今日は休み.AIの話をします',true,true],['x.com',false,false],['t.co/abc',false,false],['日本語.jp',false,false],['ａｂｃ．ｃｏｍ',false,false]];
 for(const [text,allowed,knownBug] of table){
  let calls=0;
  const budget:BudgetGuard={reserve:async(_ctx,amount)=>({allowed:true,reservation:{id:crypto.randomUUID(),limitIds:[],reservedUsd:amount}}),markSent:async()=>{},settle:async()=>{},release:async()=>{}};
  const generator=createSyntheticAutopilotGenerator({feature:{enabled:true,revision:'synthetic-v1',provider:'openai',model:'gpt-6-luna',reasoningEffort:'low',maxOutputTokens:1200,timeoutMs:10000,maxAttempts:1,maxCostUsdPerOperation:0.5,maxInputBytes:8000,entitlements:['postona:x_autopost']},context:{read:async()=>({x:[]})},budgetForClaim:async()=>budget,fakeReadEnv:()=>token,fakeFetch:async(input,init)=>{calls++;assert.equal(input,'https://api.openai.com/v1/responses');assert.equal(init?.method,'POST');return Response.json({status:'completed',model:'gpt-6-luna',usage:{input_tokens:100,output_tokens:30},output:[{content:[{type:'output_text',text:JSON.stringify({posts:[{provider:'x',body:text}]})}]}]});}});
  let success=false; try{const r=await generator.generate(claim,signal());assert.deepEqual(r,[{provider:'x',body:text}]);success=true;}catch(e){assert.equal(String(e),'Error: GENERATION_FAILED');}
  assert.equal(calls,1,'one synthetic AI response '+text);
- if(knownBug)known('URL false positive '+text,success,true,false);else{assert.equal(success,allowed,text);pass('URL '+text);}
+ const known39=['1.AIを使う','2.TVを見る','3.App','今日は休み.AIの話をします'].includes(text);
+ if(known39&&!Deno.args.includes('--strict39')){outcomes['39 URL '+text]=success?'PASS':'KNOWN';console.log(success?'PASS':'KNOWN','39 URL '+text);}else{assert.equal(success,allowed,text);pass('URL '+text);}
 }
 console.log('RESULT',JSON.stringify(outcomes));
 if(Object.values(outcomes).includes('FAIL'))Deno.exit(1);

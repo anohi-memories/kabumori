@@ -108,7 +108,7 @@ Deno.test("valid SDK verified principal sealed; forged object cannot reach owner
   check(opens === 0);
 });
 Deno.test("disabled entry neither reads payload nor invokes external dependency", async () => {
-  const response = handler(
+  const response = await handler(
     new Request("https://postona.example/callback", {
       method: "POST",
       body: "offline_dummy_secret",

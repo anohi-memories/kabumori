@@ -22,7 +22,7 @@ const files = [
     "THREADS_MANUAL_PUBLISH_UI_ENABLED",
   ],
 ];
-Deno.test("all FIVE source gates false and real composition unreachable from Edge", async () => {
+Deno.test("all FIVE source gates false and real composition not loaded while closed", async () => {
   for (const [path, name] of files) {
     check(
       new RegExp(`export const ${name} = false;`).test(
@@ -46,7 +46,9 @@ Deno.test("all FIVE source gates false and real composition unreachable from Edg
   ) {
     check(
       !/console\.(log|warn|error)|Deno\.serve\s*\(/.test(
-        await Deno.readTextFile(new URL(name, import.meta.url)),
+        await Deno.readTextFile(name === "nondeployable.ts"
+          ? new URL(name, import.meta.url)
+          : new URL(`functions/_shared/postona_threads_connect/wiring/${name}`, root)),
       ),
     );
   }

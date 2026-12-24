@@ -1,6 +1,6 @@
 # H1 M5 local rig
 
-専用Mac内試験。設計35 §4、承認34の範囲で使用する。実Auth、実SNS、実AI、共有DBは使わない。合成の本人1名と、実候補SQL・API・生成/送信レーンを使う。
+専用Mac内試験。設計35 §4、承認34の範囲で使用する。実Auth、実SNS、実AI、共有DBは使わない。合成の本人1名と、実候補SQL 01〜14、共通費用台帳、API・生成/送信入口と本物の生成/送信部品を使う。通信だけ合成する。
 
 ## 起動
 
@@ -42,7 +42,7 @@ POSTONA_QA_TARGET=m5-autopilot-local-rig EXPO_NO_TELEMETRY=1 EXPO_OFFLINE=1 EXPO
 4. 回数と時間帯を変更し同意保存。次に「次の保存応答喪失」を押し別の設定に変更、同意保存。表示が確定状態の再読込を案内し、DB上の設定versionが一度だけ増えることを確認。
 5. 「サーバー停止」を押し、停止操作を試す。状態未確認と読み直し案内が表示されることを確認。
 
-各操作の画面と `logs/rig-http.log` のRIG_STATEを保存する。終了後にrunnerが最終DBの記録、rollback、PG停止・専用データ/socketの破棄を行う。厳格ACL不一致は監査JSONに記録し、既知のdue_runs_v2の不一致でも全体結果はFAILとする。
+各操作の画面と `logs/rig-http.log` のRIG_STATEを保存する。終了後にrunnerが最終DBの記録、rollback、PG停止・専用データ/socketの破棄を行う。厳格ACL不一致は監査JSONに記録し、前後とも厳格ACL不一致ならFAIL。合成費用と投稿番号もRIG_STATEに記録する。
 
 ## 終了
 

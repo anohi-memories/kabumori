@@ -19,7 +19,7 @@ const input = {
   termsVersion: QA_TERMS.version,
 };
 const text = (rel) => readFileSync(new URL(rel, import.meta.url), 'utf8');
-function load(rel, stubs) {
+function load(rel, stubs, globals = {}) {
   const code = ts.transpileModule(text(rel), {
     compilerOptions: {
       target: ts.ScriptTarget.ES2022,
@@ -32,6 +32,7 @@ function load(rel, stubs) {
     module: mod,
     exports: mod.exports,
     URL,
+    ...globals,
     require: (name) => {
       assert.ok(Object.hasOwn(stubs, name), `unexpected import ${name}`);
       return stubs[name];
@@ -43,7 +44,26 @@ function mountSession(port, overview = initial, initialPage = 'settings') {
   const slots = [];
   let cursor = 0;
   let effects = [];
+  let now = 1_000;
+  const listeners = new Set();
+  const appState = {
+    currentState: 'active',
+    addEventListener(_name, fn) {
+      listeners.add(fn);
+      return { remove: () => listeners.delete(fn) };
+    },
+  };
+  class Clock extends Date { static now() { return now; } }
   const react = {
+    useEffectEvent(fn) {
+      const i = cursor++;
+      if (!(i in slots)) {
+        const slot = { fn, call: (...args) => slot.fn(...args) };
+        slots[i] = slot;
+      }
+      slots[i].fn = fn;
+      return slots[i].call;
+    },
     useState(init) {
       const i = cursor++;
       if (!(i in slots)) slots[i] = typeof init === 'function' ? init() : init;
@@ -77,13 +97,22 @@ function mountSession(port, overview = initial, initialPage = 'settings') {
     './contract.ts': contract,
     './wire.ts': wire,
     './start-flow.ts': flow,
-  });
+  }, { Date: Clock });
   return {
+    advance(ms) { now += ms; },
+    foreground() {
+      for (const state of ['background', 'active']) {
+        appState.currentState = state;
+        for (const fn of listeners) fn(state);
+      }
+    },
+    activeEvent() { for (const fn of listeners) fn('active'); },
     render() {
       cursor = 0;
       const value = mod.useAutopilotSession(port, {
         initialOverview: overview,
         initialPage,
+        foregroundSource: appState,
       });
       const pending = effects;
       effects = [];
@@ -478,9 +507,7 @@ test('initial live panel reads once and blocks edits until the reply', async () 
 });
 
 
-test('offline preview panel navigates and operates all four real screen components', async () => {
-  const fixture = new AutopilotFixture('normal');
-  const h = mountSession(fixture, fixture.snapshot(), 'home');
+function mountPanel(h, port, onConnection = () => {}) {
   const jsx = (type, props) => ({ type, props });
   const runtime = { jsx, jsxs: jsx, Fragment: 'Fragment' };
   const rn = { Text: 'Text', View: 'View', Pressable: 'Pressable', ScrollView: 'ScrollView', TextInput: 'TextInput', StyleSheet: { create: (value) => value }, Alert: { alert() { throw Error('unexpected alert'); } } };
@@ -504,14 +531,22 @@ test('offline preview panel navigates and operates all four real screen componen
     if (!node || typeof node !== 'object') return undefined;
     return predicate(node) ? node : find(node.props.children, predicate);
   }
-  function render() { return expand(AutopilotPanel({ port: fixture, onConnection() {} })); }
+  function render() { return expand(AutopilotPanel({ port, onConnection })); }
   function press(label, role) {
     const button = find(render(), (node) => node.type === 'Pressable' && (!role || node.props.accessibilityRole === role) && content(node) === label);
     assert.ok(button, `Missing ${label}`);
     assert.notEqual(button.props.disabled, true);
     button.props.onPress();
   }
+  return { render, content, press };
+}
+
+test('offline preview panel navigates and operates all four real screen components', async () => {
+  const fixture = new AutopilotFixture('normal');
+  const h = mountSession(fixture, fixture.snapshot(), 'home');
+  const { render, content, press } = mountPanel(h, fixture);
   assert.match(content(render()), /AI自動運用/);
+  await new Promise(setImmediate);
   press('設定・同意', 'tab');
   assert.match(content(render()), /自動運用の設定/);
   press('4回');
@@ -531,5 +566,171 @@ test('offline preview panel navigates and operates all four real screen componen
   assert.equal(fixture.snapshot().stopAll, false);
   press('ホーム', 'tab');
   assert.match(content(render()), /AI自動運用/);
+  h.unmount();
+});
+
+
+test('page entries and genuine foreground transitions reread once with a 30-second guard', async () => {
+  const fixture = new AutopilotFixture('normal');
+  let count = 0;
+  const port = { readOverview: async () => { count++; return fixture.snapshot(); } };
+  const h = mountSession(port, fixture.snapshot(), 'home');
+  h.render();
+  await new Promise(setImmediate);
+  assert.equal(count, 1);
+  h.render().navigate('stop'); h.render();
+  h.foreground(); h.activeEvent();
+  assert.equal(count, 1);
+  h.advance(30_000);
+  h.render().navigate('home'); h.render();
+  assert.equal(count, 1);
+  h.advance(1);
+  h.foreground(); h.foreground(); h.activeEvent();
+  await new Promise(setImmediate);
+  assert.equal(count, 2);
+  h.advance(30_001);
+  h.render().navigate('stop'); h.render();
+  await new Promise(setImmediate);
+  assert.equal(count, 3);
+  h.advance(60_000);
+  h.render();
+  assert.equal(count, 3, 'no periodic polling');
+  h.unmount(); h.foreground();
+  assert.equal(count, 3, 'logout/unmount leaves no foreground read');
+});
+
+test('foreground read preserves draft and consent, then clears consent only for changed revision', async () => {
+  const original = new AutopilotFixture('normal').snapshot();
+  let next = original;
+  let fail = false;
+  let count = 0;
+  const h = mountSession({ readOverview: async () => { count++; if (fail) throw Error('fixture'); return clone(next); } }, original);
+  const typed = { ...initialSettings, theme: '入力中のテーマ', perDay: 5 };
+  h.render().updateDraft(typed); h.render().consent(); h.render();
+  h.foreground(); await new Promise(setImmediate);
+  assert.equal(h.render().agreed, true);
+  assert.deepEqual(clone(h.render().draft), typed);
+  h.advance(30_001); fail = true;
+  h.foreground(); await new Promise(setImmediate);
+  assert.equal(h.render().overview, null);
+  assert.equal(h.render().agreed, true);
+  assert.deepEqual(clone(h.render().draft), typed);
+  assert.match(h.render().feedback, /確認できませんでした/);
+  h.advance(30_001); fail = false;
+  h.foreground(); await new Promise(setImmediate);
+  assert.equal(h.render().agreed, true);
+  h.advance(30_001); next = clone(original); next.providers[0].settingsVersion++;
+  h.foreground(); await new Promise(setImmediate);
+  assert.equal(h.render().agreed, false);
+  assert.equal(h.render().overview.providers[0].settingsVersion, next.providers[0].settingsVersion);
+  assert.deepEqual(clone(h.render().draft), typed);
+  assert.equal(count, 4);
+  h.render().consent(); h.render();
+  h.advance(30_001); next = clone(next); next.terms.version = 'NEW_TERMS';
+  h.foreground(); await new Promise(setImmediate);
+  assert.equal(h.render().agreed, false);
+  assert.deepEqual(clone(h.render().draft), typed);
+  h.unmount();
+});
+
+test('foreground during pending write or history read adds zero overview reads', async () => {
+  const fixture = new AutopilotFixture('normal');
+  let count = 0, resolveWrite, resolvePosts;
+  const port = {
+    setStopped: () => new Promise((resolve) => { resolveWrite = resolve; }),
+    readOverview: async () => { count++; return fixture.snapshot(); },
+    readPosts: () => new Promise((resolve) => { resolvePosts = resolve; }),
+  };
+  const h = mountSession(port, fixture.snapshot(), 'settings');
+  const pending = h.render().setStopped('all', true);
+  h.render(); h.advance(60_000); h.foreground();
+  assert.equal(count, 0);
+  resolveWrite({ kind: 'applied' }); await pending;
+  h.render(); h.foreground();
+  assert.equal(count, 1, 'only write readback');
+  h.advance(30_001); h.render().navigate('history'); h.render();
+  h.foreground(); assert.equal(count, 1);
+  resolvePosts({ posts: [], truncated: false }); await new Promise(setImmediate);
+  h.foreground(); await new Promise(setImmediate);
+  assert.equal(count, 2);
+  h.unmount();
+});
+
+
+test('overview accepts absent and malformed reconnectSoon without disturbing other fields', () => {
+  const snapshot = new AutopilotFixture('reconnect-soon').snapshot();
+  for (const value of [undefined, null, 'true', 1, {}, [], false, true]) {
+    const raw = clone(snapshot);
+    raw.providers[0].reconnectSoon = true;
+    if (value === undefined) delete raw.providers[1].reconnectSoon;
+    else raw.providers[1].reconnectSoon = value;
+    const decoded = wire.decodeOverview(raw);
+    const expected = clone(snapshot);
+    expected.providers[1].reconnectSoon = value === true;
+    assert.deepEqual(decoded, expected);
+    assert.equal(decoded.providers[0].reconnectSoon, false);
+    assert.deepEqual(wire.decodeOverview(decoded), decoded);
+  }
+});
+
+test('Threads notice on home and selected settings follows confirmed reads and existing connection callback', async () => {
+  const fixture = new AutopilotFixture('reconnect-soon');
+  const baseline = fixture.snapshot();
+  let next = clone(baseline), fail = false, count = 0;
+  const connection = [];
+  const port = { readOverview: async () => {
+    count++;
+    if (fail) throw Error('fixture read unavailable');
+    return wire.decodeOverview(clone(next));
+  } };
+  const h = mountSession(port, baseline, 'home');
+  const { content, render, press } = mountPanel(h, port, (provider) => connection.push(provider));
+  const message = /もうすぐ接続が切れます。再接続してください/;
+  assert.match(content(render()), message);
+  await new Promise(setImmediate);
+  press('接続を確認');
+  assert.deepEqual(connection, ['threads']);
+  press('設定・同意', 'tab');
+  assert.doesNotMatch(content(render()), message, 'X settings never shows Threads notice');
+  press('Threads');
+  assert.match(content(render()), message);
+  press('接続を確認');
+  assert.deepEqual(connection, ['threads', 'threads']);
+  const draft = { ...initialSettings, theme: '入力中のテーマ', perDay: 4 };
+  h.render().updateDraft(draft); h.render().consent();
+  assert.equal(h.render().agreed, true);
+  h.advance(90_000);
+  assert.match(content(render()), message, 'elapsed time alone never hides notice');
+  assert.equal(count, 1, 'no new polling');
+  next.providers[0].reconnectSoon = true; // X must be ignored even if supplied by the server.
+  next.providers[1].reconnectSoon = false;
+  h.foreground(); await new Promise(setImmediate);
+  assert.doesNotMatch(content(render()), message);
+  assert.deepEqual(clone(h.render().draft), draft);
+  assert.equal(h.render().agreed, true);
+  h.render().chooseProvider('x');
+  assert.doesNotMatch(content(render()), message);
+  h.render().chooseProvider('threads');
+  h.render().updateDraft(draft); h.render().consent(); h.render();
+  next.providers[1].reconnectSoon = true;
+  h.advance(30_001); h.foreground(); await new Promise(setImmediate);
+  assert.match(content(render()), message);
+  assert.equal(h.render().agreed, true);
+  fail = true;
+  h.advance(30_001); h.foreground(); await new Promise(setImmediate);
+  assert.equal(h.render().overview, null);
+  assert.doesNotMatch(content(render()), message, 'cannot assert connection warning with unavailable overview');
+  assert.match(content(render()), /確認できませんでした/);
+  assert.deepEqual(clone(h.render().draft), draft);
+  assert.equal(h.render().agreed, true);
+  fail = false; next.providers[1].reconnectSoon = false;
+  h.advance(30_001); h.foreground(); await new Promise(setImmediate);
+  assert.doesNotMatch(content(render()), message);
+  assert.equal(h.render().agreed, true);
+  assert.deepEqual(clone(h.render().draft), draft);
+  press('ホーム', 'tab');
+  assert.doesNotMatch(content(render()), message);
+  assert.deepEqual(connection, ['threads', 'threads']);
+  assert.equal(count, 5);
   h.unmount();
 });

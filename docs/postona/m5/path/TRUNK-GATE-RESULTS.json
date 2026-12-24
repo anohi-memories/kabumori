@@ -1,0 +1,161 @@
+{
+  "task_id": "postona-h1-trunk-gate-20261223-09",
+  "pg17_runs": [
+    {
+      "name": "h3-representative/run-96y6zw_8/RESULT.json",
+      "result": "FAIL",
+      "sha256": "43fc7e8ada7156844e8318fccee5053bb45da462894ae197ccce837771dae018",
+      "cleanup": "PASS",
+      "failure": "Grouped H3 m5_daily_acl: expected one claim, received three; standalone run-8tqlr5yh PASS."
+    },
+    {
+      "name": "h3-singleton/run-8tqlr5yh/RESULT.json",
+      "result": "PASS",
+      "sha256": "064ba1da3d69337b960d3ad3fb7340f51901761aa07f7d24baa3f66d56f0d7dc",
+      "cleanup": "PASS"
+    },
+    {
+      "name": "path/runs/run-u04x04rv/RESULT.json",
+      "result": "PASS",
+      "sha256": "f0da9a85f6dd73b5123255f4e313e65b69406025d98e26e180ddef532b9c519e",
+      "cleanup": "PASS"
+    },
+    {
+      "name": "portability/finish/runs/run-pg5tl8qi/RESULT.json",
+      "result": "PASS",
+      "sha256": "7cf40deb4ed3f13fa66c05dfc6493dba7d02c29d8d0dea8187041a968828d521",
+      "cleanup": "PASS"
+    },
+    {
+      "name": "portability/generator/runs/run-dgfx0pt9/RESULT.json",
+      "result": "PASS",
+      "sha256": "35cf4576f7c02d2c2114d621ab7f8252bb7466667068c40323319ca82269b5c9",
+      "cleanup": "PASS"
+    },
+    {
+      "name": "portability/history-ir12-adjusted-service_gate/runs/run-vtdgl81n/RESULT.json",
+      "result": "FAIL",
+      "sha256": "55ba72d7965375754e2693894e8c232a8d35cab89a768f6a3e1d3d794d39538d",
+      "cleanup": "PASS",
+      "failure": "IR12 adapter requires old service_gate source text; design-era replay run-cs9529ag PASS."
+    },
+    {
+      "name": "portability/history-ir12-x-read/runs/run-945ccvzc/RESULT.json",
+      "result": "PASS",
+      "sha256": "7ae05bf8455f7461292e12a4438c90ebbc791ba3032aa4664028583b0feb54f7",
+      "cleanup": "PASS"
+    },
+    {
+      "name": "portability/ir12-service-gate/runs/run-ozir424i/RESULT.json",
+      "result": "FAIL",
+      "sha256": "de386350476cc8fd137c0db531ff6be68579465ec7ad0485f40aef1413d173e1",
+      "cleanup": "PASS",
+      "failure": "Historical W-IR12 manifest rejects changed reservation SQL checksum; design-era replay run-cs9529ag PASS."
+    },
+    {
+      "name": "portability/ir12-x-read/runs/run-7ed035co/RESULT.json",
+      "result": "FAIL",
+      "sha256": "00005f7826c322012d27e9b50071be4f696f6cdbf99083cb512e92b3f61af032",
+      "cleanup": "PASS",
+      "failure": "Historical W-IR12 manifest rejects changed reservation SQL checksum; exact historical fixture run-945ccvzc PASS."
+    },
+    {
+      "name": "portability/ledger/runs/run-wzqs01pd/RESULT.json",
+      "result": "PASS",
+      "sha256": "c7da372fdfba734a8a203487c054c3be1f1eeefaf16010500649ac6f53161fd7",
+      "cleanup": "PASS"
+    },
+    {
+      "name": "portability/original-deletion-concurrency/runs/run-t4txiw51/RESULT.json",
+      "result": "PASS",
+      "sha256": "bb0e3c3ed609a1967720145656474ac24d400962fe09162d4a46ffd7040532af",
+      "cleanup": "PASS"
+    },
+    {
+      "name": "portability/original-g4r-cleanup-control/runs/run-n0mj7_nd/RESULT.json",
+      "result": "PASS",
+      "sha256": "5c0c973293db935bfdfdef744bc269883e3b751b8935557a956cb46cdf0e287d",
+      "cleanup": "PASS"
+    },
+    {
+      "name": "portability/original-ir12-adjusted-service_gate/runs/run-cs9529ag/RESULT.json",
+      "result": "PASS",
+      "sha256": "d0db9d6624e8ecd29796857cab653c2d969d75a292d3ef3727da4024f90ca1c4",
+      "cleanup": "PASS"
+    },
+    {
+      "name": "portability/original-readers/runs/run-tr29cv51/RESULT.json",
+      "result": "PASS",
+      "sha256": "72aa8eb578e57ee6b4caed18a7cfff12f65fdb136d114886bee69781504ad8c6",
+      "cleanup": "PASS"
+    },
+    {
+      "name": "ui/runs/run-ywx16xpm/RESULT.json",
+      "result": "PASS",
+      "sha256": "702bd8a964d7c9071279506f8c96475d2cc2f8a8d93fbf0c31f62f7c8d9589b7",
+      "cleanup": "PASS"
+    }
+  ],
+  "additional_tests": [
+    {
+      "name": "common-ai-final.log",
+      "result": "163 PASS / 2 known FAIL",
+      "sha256": "f01a0d6f2081345d8b3fb9cbff8a6d104234884ac320d0e70087b550b524b7dc"
+    },
+    {
+      "name": "isolation-typecheck-final.log",
+      "result": "PASS",
+      "sha256": "5412e27bef7bef22ecbc23dbcadb815cc551733883b010bbcc4e35c1de3d008d"
+    },
+    {
+      "name": "deno-postona.log",
+      "result": "347 PASS",
+      "sha256": "bff28fbcdefcc255e1edc27ea2e5ba6f7b94b396c34ce576e3aba5afaa34ed22"
+    },
+    {
+      "name": "transport-strict.log",
+      "result": "59 PASS",
+      "sha256": "72a5c109c5256b82d3285892de730678d317895a9bb40b1aa0187f724af44f52"
+    },
+    {
+      "name": "app-tests.log",
+      "result": "1124 PASS",
+      "sha256": "1117367e59a871b1feef66c1c4e61ab36fb6c256aeb9d815fef5955c792ab1d3"
+    },
+    {
+      "name": "app-qa.log",
+      "result": "37 PASS",
+      "sha256": "cbf6620cfc3062029eade4a5a9fc61a4b0dab1b9f82fe16e8caa3d96866363cf"
+    },
+    {
+      "name": "app-typecheck.log",
+      "result": "PASS",
+      "sha256": "bb458cf2b9ea4baecbd6b97f13107e5090a72b23f35f0489a63d6974eefea955"
+    },
+    {
+      "name": "app-lint.log",
+      "result": "PASS",
+      "sha256": "fed0a8f9244c66ce606fe0c99c5e4bb3d6bb7868eee0eaf14e23eeed54ffe85c"
+    },
+    {
+      "name": "rig-typecheck.log",
+      "result": "PASS",
+      "sha256": "37abaaa2584e1a3f981f5f82ad5962382a42cb437f4e8eb2c79accbc7f142261"
+    },
+    {
+      "name": "cleanup-check.txt",
+      "result": "PASS",
+      "sha256": "586934960b091fb2f845b5a395e55db699e7095011604bcc68ad46c6b65bb9da"
+    }
+  ],
+  "known_shared_ai_failures": [
+    {
+      "name": "Provider scope: the scan is complete: every file read, no symlink, every import followed, no specifier remapping",
+      "reason": "two existing references from threads_connect_entry.ts into candidates outside the functions scanner"
+    },
+    {
+      "name": "J1 R1b / R1c: code is read as tokens; literals and comments can neither fake nor hide an import",
+      "reason": "same existing two unresolved references"
+    }
+  ]
+}

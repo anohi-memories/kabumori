@@ -65,6 +65,16 @@ function ProviderLine({ row }: { row: ProviderOverview }) {
   </View>;
 }
 
+function ReconnectSoonNotice({ row, onConnection, busy = false }: {
+  row: ProviderOverview; onConnection: (provider: Provider) => void; busy?: boolean;
+}) {
+  if (row.provider !== 'threads' || row.reconnectSoon !== true) return null;
+  return <View style={styles.callout}>
+    <Text style={styles.warning}>もうすぐ接続が切れます。再接続してください</Text>
+    <SecondaryButton label="接続を確認" disabled={busy} onPress={() => onConnection('threads')} />
+  </View>;
+}
+
 function ReadUnavailable({ onRefresh }: { onRefresh: () => void }) {
   return <Card>
     <Pill tone="warning">未確認</Pill>
@@ -94,6 +104,7 @@ export function AutopilotHome({ overview, onSettings, onConnection, onHistory, o
         </View>
         {overview.providers.map((row, index) => <View key={row.provider} style={[styles.providerBlock, index > 0 && styles.divider]}>
           <ProviderLine row={row} />
+          <ReconnectSoonNotice row={row} onConnection={onConnection} />
           {row.state === 'needs_connection' ? <Text style={styles.warning}>SNSの接続を確認してください。</Text> : null}
           {row.state === 'not_set_up' ? <Text style={styles.muted}>投稿内容や回数を設定して始められます。</Text> : null}
           <SecondaryButton label={providerActionLabel(row)}
@@ -112,11 +123,12 @@ export function AutopilotHome({ overview, onSettings, onConnection, onHistory, o
 
 export function AutopilotSettings({
   overview, provider, draft, slotTimes, windowOptions, agreed, busy, feedback,
-  onProvider, onDraft, onConsent, onStart, onRefresh, onStop, startAtEnd = false,
+  onProvider, onDraft, onConsent, onStart, onRefresh, onStop, onConnection, startAtEnd = false,
 }: {
   overview: Overview | null; provider: Provider; draft: Settings; slotTimes: string[];
   windowOptions: readonly WindowOption[]; agreed: boolean; busy: boolean; feedback: string | null;
   onProvider: (provider: Provider) => void; onDraft: (draft: Settings) => void;
+  onConnection: (provider: Provider) => void;
   onConsent: () => void; onStart: () => void; onRefresh: () => void; onStop: () => void; startAtEnd?: boolean;
 }) {
   const row = overview?.providers.find((item) => item.provider === provider);
@@ -126,7 +138,7 @@ export function AutopilotSettings({
   return <PageBody startAtEnd={startAtEnd}>
     <Header title="自動運用の設定" subtitle="SNSごとに投稿の内容と時間を決めます。" />
     <View style={styles.choices}>{(['x', 'threads'] as const).map((item) => <Choice key={item} label={providerName(item)} selected={item === provider} onPress={() => onProvider(item)} />)}</View>
-    {row ? <Card><ProviderLine row={row} />{row.settings === null ? <Text style={styles.muted}>設定が確認できていません。内容を入力してください。</Text> : null}</Card>
+    {row ? <Card><ProviderLine row={row} /><ReconnectSoonNotice row={row} onConnection={onConnection} busy={busy} />{row.settings === null ? <Text style={styles.muted}>設定が確認できていません。内容を入力してください。</Text> : null}</Card>
       : <ReadUnavailable onRefresh={onRefresh} />}
     <Card>
       <SectionTitle>投稿内容</SectionTitle>

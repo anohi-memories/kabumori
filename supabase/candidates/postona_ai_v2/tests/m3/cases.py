@@ -6,7 +6,7 @@ import sys
 import uuid
 
 HERE=Path(__file__).resolve().parent
-ROOT=Path.home()/'Developer/postona-m3-tests'
+ROOT=HERE.parents[4]
 sys.path[:0]=[str(ROOT/'supabase/candidates/postona_ai_v2/tests/concurrency'),
               str(ROOT/'tools/postona-pg17/concurrency')]
 from m2f_cases import M2fTests
@@ -35,7 +35,13 @@ from m5_cases import M5Cases
 
 from m5_ledger_cases import LedgerCases
 
-class Cases(LedgerCases,M5Cases,ReaderCases,EvidenceCases,RuntimeCases,BoundaryCases,M2fTests):
+from m6_maintenance import MaintenanceCases
+
+from m6_threads_driver import ThreadsCases
+
+from m6_x_regression import XRegression
+
+class Cases(XRegression,ThreadsCases,MaintenanceCases,LedgerCases,M5Cases,ReaderCases,EvidenceCases,RuntimeCases,BoundaryCases,M2fTests):
     def seed_identity(self,owner):
         ids=super().seed_identity(owner)
         # Before X enrolment and credential fixture (no unrelated epoch change).

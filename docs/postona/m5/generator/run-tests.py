@@ -9,7 +9,7 @@ import sys
 from types import SimpleNamespace
 
 parser=argparse.ArgumentParser()
-parser.add_argument('--repo',type=Path,default=Path.home()/'Developer/postona-m4b-db')
+parser.add_argument('--repo',type=Path,default=Path(__file__).resolve().parents[4])
 parser.add_argument('--scratch',type=Path,default=Path('/private/tmp/h4-m5-work'))
 parser.add_argument('--mutant',choices=['lease','owner','limit','reason'])
 arg=parser.parse_args()

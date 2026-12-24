@@ -98,6 +98,8 @@ class M5Cases:
         rows=json.loads(o.query(f"""SELECT coalesce(jsonb_agg(jsonb_build_object('schema',n.nspname,'function',p.proname,'signature',oidvectortypes(p.proargtypes),'result',pg_get_function_result(p.oid)) ORDER BY n.nspname,p.proname,oidvectortypes(p.proargtypes)),'[]') FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname NOT IN ('pg_catalog','information_schema') AND n.nspname NOT LIKE 'pg_temp%' AND has_schema_privilege('{role}',n.oid,'USAGE') AND has_function_privilege('{role}',p.oid,'EXECUTE');"""))
         print('daily callable application functions:',json.dumps(rows,ensure_ascii=False),flush=True)
         expected={'slot_times_v2','generation_claim_v2','generation_save_v2','generation_fail_v2','generation_sweep_v2','generation_context_v2','generate_save_v2','generate_save_retry_v2'}
+        if o.query("SELECT to_regprocedure('postona_ai.generation_ai_reserve_v2(uuid,integer,text,numeric)') IS NOT NULL;")=='t':
+            expected.update({'generation_ai_reserve_v2','generation_ai_mark_sent_v2','generation_ai_settle_v2','generation_ai_release_v2'})
         actual={r['function'] for r in rows if r['schema']=='postona_ai'}
         eq(actual,expected,'exact daily runner v2 functions')
         # No relation privileges anywhere in v2 / ledger / calls. No use of
@@ -196,3 +198,43 @@ class M5Cases:
         assert isinstance(result['unknown'],dict) and all(isinstance(v,int) for v in result['unknown'].values()),result
         assert rid not in json.dumps(result) and subject not in json.dumps(result),'erase does not return evidence content/hash'
         eq(self.finish_service()['status'],'ended','erase service completed')
+
+    def m5_strict_probe(self,o,mode):
+        self.generation_setup(o)
+        with self.connection(fixture.PERSON) as person:
+            for provider in ('x','threads'):
+                current=json.loads(o.query(f"SELECT jsonb_build_object('version',settings_version,'frequency',frequency,'posting_window',posting_window) FROM postona_ai.settings_v2 WHERE user_id={q(self.user)} AND provider={lit(provider)};"))
+                settings={'theme':'synthetic-private-theme-marker','tone':'plain','frequency':current['frequency'],'posting_window':current['posting_window']}
+                eq(code(person.query(rpc('update_settings_with_consent_v2',lit(self.brand),lit(provider),lit(json.dumps(settings))+'::jsonb',str(current['version'])+'::bigint',lit(fixture.TERMS)))),'ok','private marker actually included in synthetic claim')
+        # Preserve real scheduling and consent. The probe's assertions use a
+        # genuine claim ID in each failure case and no claim for the path.
+        o.query("INSERT INTO ai_ledger.budget_policies(policy_key,scope_application,scope_feature,scope_subject_kind,per_user,period,max_estimated_usd,max_calls) VALUES('h3-strict-ts','postona','post_generation','user',true,'day',1,10);")
+        who={'user':self.user,'brand':self.brand}
+        if mode!='path':
+            with self.connection(fixture.DAILY) as d:
+                rows=json.loads(d.query(self.claims_sql()));eq(len(rows),1,'one claim for TS probe')
+                who['claim']=rows[0]
+        path=self.product_root.parent.parent/'h3_m5_strict_probe.ts'
+        path.write_bytes((Path(__file__).parent/'m5_strict_probe.ts').read_bytes())
+        command=['/opt/homebrew/bin/deno','run','--cached-only','--no-config','--no-lock','--node-modules-dir=none','--no-prompt',f'--allow-net=unix:{self.socket}/.s.PGSQL.{self.port}',f'--allow-read={self.socket}',f'--allow-write={self.socket}/.s.PGSQL.{self.port}',str(path),str(self.socket),str(self.port),json.dumps(who),mode]
+        subprocess.run(command,check=True,timeout=90,env={'PATH':'/usr/bin:/bin','HOME':str(Path.home())})
+
+    def m5_path(self,o):self.m5_strict_probe(o,'path')
+    def m5_lost_reserve(self,o):self.m5_strict_probe(o,'lost_reserve')
+    def m5_lost_mark(self,o):self.m5_strict_probe(o,'lost_mark')
+    def m5_lost_settle(self,o):self.m5_strict_probe(o,'lost_settle')
+    def m5_abort_reserve(self,o):self.m5_strict_probe(o,'abort_reserve')
+    def m5_abort_mark(self,o):self.m5_strict_probe(o,'abort_mark')
+    def m5_abort_transport(self,o):self.m5_strict_probe(o,'abort_transport')
+    def m5_provider_error(self,o):self.m5_strict_probe(o,'provider_error')
+
+    def m4_pending_handle(self,o):
+        self.generation_setup(o)
+        # Verify both providers and keep identity and credential readiness
+        # intact. The fixture changes only handle text on synthetic accounts.
+        for provider,account in [('x',self.x_account),('threads',self.threads_account)]:
+            self.mutate_fixture(f"UPDATE public.social_accounts SET handle='pending' WHERE id={lit(account)};")
+            eq(self.provider(provider)['accountHandle'],None,provider+' pending suppressed')
+            name='synthetic_'+provider
+            self.mutate_fixture(f"UPDATE public.social_accounts SET handle={lit(name)} WHERE id={lit(account)};")
+            eq(self.provider(provider)['accountHandle'],name,provider+' real handle preserved')

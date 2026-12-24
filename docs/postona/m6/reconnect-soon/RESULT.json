@@ -1,0 +1,83 @@
+{
+  "task_id": "postona-h5-reconnect-soon-20261223-07",
+  "status": "REVIEW_REQUIRED",
+  "base": "aa43198dfd0d51a577cb686f409687a6cac8cc4f",
+  "branch": "postona/m4b-client",
+  "instruction": "https://github.com/anohi-memories/kabumori/issues/332#issuecomment-7988407666",
+  "design_sha256": {
+    "47-M6-correction-and-runtime.md": "5c599853b7dbcec8011736366cf8577b7693a3170943fea1272bf2e4a7961089",
+    "42-M6-threads-refresh-and-rollout.md": "0e7401b601b95ceaf1a6d81b9c3f976d5e7b5f7298795211fac8320456322156",
+    "45-shared-ai-register-and-trunk-gate.md": "80a8682e777a86fd2470651ad47bd0c26a24a64d1317c114e4be099fba31d157"
+  },
+  "tests": [
+    {
+      "run": "QA real components / mocked Auth and DB",
+      "result": "PASS 39/39",
+      "sha256": "00074b1708167435bf56d0bda898a2c0540ab6de7b724023fcc3ec304e7a0a0e"
+    },
+    {
+      "run": "existing mobile safe regression",
+      "result": "PASS 1121/1121; 3 exclusions",
+      "sha256": "c76f7d47c34db9b5bbdce6c67eb393943a08aa562633e6decdc43c848ee447ef"
+    },
+    {
+      "run": "Edge fake auth/database projection",
+      "result": "PASS 12/12",
+      "sha256": "2acddc75d4b0a2f42103734b232ef5eecfd0281845828837a102509d61200194"
+    },
+    {
+      "run": "npm run lint -- --no-cache",
+      "result": "PASS 0 errors / 0 warnings",
+      "sha256": "1515af539eaeae5400b5abb3b07276290b86c3bc288a9986272d8f4e0c369858"
+    },
+    {
+      "run": "npm run typecheck",
+      "result": "PASS",
+      "sha256": "bb458cf2b9ea4baecbd6b97f13107e5090a72b23f35f0489a63d6974eefea955"
+    },
+    {
+      "run": "Deno entry check",
+      "result": "PASS",
+      "sha256": "e50d7fd67e96c573d31218db1723ce795d1d0c99021f275b49a575b2f720a227"
+    },
+    {
+      "run": "shared Edge/client wire byte equality and git diff check",
+      "result": "PASS"
+    }
+  ],
+  "raw_test_log_directory": "/tmp/postona-h5-m6-reconnect",
+  "verified": [
+    "Missing, null, string, number, object, array and false normalize to false without changing other fields; only true Threads projects to true, even if X sends true",
+    "Home and selected Threads settings show warning and existing /accounts route through onConnection; X settings never shows it; read failure removes prior confirmed overview and warning",
+    "No timer clears warning; true to false on refreshed overview removes it; settings draft and consent persist through warning changes/read failure",
+    "Scenario reconnect-soon added to local QA; normalized wire copies byte identical; no change to session refresh, production route host, or static gate"
+  ],
+  "not_run": [
+    "3 existing operator/Threads native rig tests previously identified as .env read/write; excluded before run",
+    "Actual DB reader 12 (H4 scope), DB integration, real SNS/OAuth or production, native simulator/device preview; no additional download approval for repo.reactnative.dev"
+  ],
+  "remaining_issues": [
+    "M6 integration with H4 real reader and independent regression required; actual connection/provider expiry data not accessed.",
+    "Simulator native build still blocked by pending separate download permission; source candidate only."
+  ],
+  "safety": {
+    "production_permission": "NO_GO",
+    "app_gate": "OFF",
+    "edge_gate": "OFF",
+    "production_or_shared_db": false,
+    "real_oauth_or_sns": false,
+    "paid_api": false,
+    "external_parts_acquired": false,
+    "new_tcp_listener": false,
+    "product_env_access": false,
+    "secret_values_read_or_written": false,
+    "other_worktree_changed": false,
+    "push": false,
+    "merge": false,
+    "trunk_candidate_changed": false,
+    "issue_body_changed": false
+  },
+  "return_to": "くろちゃん（POSTONA設計責任者・Claude Code）",
+  "completion_code": "C5",
+  "next_task_allowed": false
+}

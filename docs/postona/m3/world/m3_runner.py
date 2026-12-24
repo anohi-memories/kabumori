@@ -10,7 +10,7 @@ from types import SimpleNamespace
 from uuid import uuid4
 from zoneinfo import ZoneInfo
 
-REPO = Path.home()/'Developer/postona-m3-tests'
+REPO = Path(__file__).resolve().parents[4]
 CORE = REPO/'supabase/candidates/postona_ai_v2'
 TESTS = CORE/'tests/m3'
 sys.path.insert(0,str(REPO/'tools/postona-pg17'))
@@ -97,11 +97,16 @@ ALTER DATABASE postgres SET g3ro.throwaway_attestation = '{att}';""")
         self.result['product_inputs']={str(p.relative_to(product)):hashlib.sha256(p.read_bytes()).hexdigest() for p in up+sorted((product/'down').glob('[0-9][0-9]_*.sql'))}
 
         for path in up:
+            if path.name.startswith('15_') and 'm6_catalog' in self.args.cases:
+                self.stage('pre15-catalog',lambda:self.m6_catalog_before(path))
             self.stage('up-'+path.name,lambda p=path:self.psql('up-'+p.name,'-f',p,role=world.OWNER))
+            if path.name.startswith('15_') and 'm6_catalog' in self.args.cases:
+                self.stage('post15-catalog',self.m6_catalog_after)
         if self.args.audit:
             self.stage('formal-acl',lambda:self.audit('audit'))
         self.result['tests']={}
         for case in self.args.cases:
+            if case=='m6_catalog':continue
             success=self.probe(case,lambda c=case:self.command(c,[sys.executable,'-B',TESTS/'cases.py',self.socket,'5432',self.logs,c,self.args.product],timeout=150))
             self.result['tests'][case]='PASS' if success else 'FAIL'
             self.save()
@@ -121,6 +126,8 @@ ALTER DATABASE postgres SET g3ro.throwaway_attestation = '{att}';""")
         # are discarded by rollback; the original down guards still run.
         for path in sorted((product/'down').glob('[0-9][0-9]_*.sql'),reverse=True):
             self.stage('down-'+path.name,lambda p=path:self.psql('down-'+p.name,'-f',p,role=world.OWNER))
+            if path.name.startswith('15_') and 'm6_catalog' in self.args.cases:
+                self.stage('down15-catalog',self.m6_catalog_down)
         self.snapshot('after-down')
         self.stage('v2-diff',self.compare)
         for name in ('002_x_service_end_saga_stop_rollback.sql','001_x_publish_entitlement_guard_rollback.sql'):
@@ -142,6 +149,69 @@ ALTER DATABASE postgres SET g3ro.throwaway_attestation = '{att}';""")
         assert not changes,'G3 rollback differs'
         if 'FAIL' in self.result['tests'].values():
             raise RuntimeError('independent test failure; see case logs')
+
+    def m6_catalog_snapshot(self,label):
+        path=self.root/(label+'.json')
+        self.psql(label,'-At','-c',"""
+          SELECT jsonb_object_agg(n.nspname||'.'||p.proname||'('||oidvectortypes(p.proargtypes)||')',
+            jsonb_build_object('body',md5(p.prosrc),'definition',md5(pg_get_functiondef(p.oid)),
+             'owner',p.proowner::regrole::text,'args',pg_get_function_identity_arguments(p.oid),
+             'result',pg_get_function_result(p.oid),'definer',p.prosecdef,'volatility',p.provolatile,
+             'settings',p.proconfig,'acl',p.proacl))
+          FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+          WHERE n.nspname NOT IN ('pg_catalog','information_schema') AND p.prokind='f'
+          AND n.nspname NOT LIKE 'pg_temp%';""",stdout=path)
+        return json.loads(path.read_text())
+
+    def m6_catalog_before(self,path):
+        self.pre15=self.m6_catalog_snapshot('m6-before15')
+        self.snapshot('m6-before15')
+        # Mutate a pinned predecessor in a private fixture transaction, commit,
+        # then verify 15 fails with zero partial objects. Restore exact original
+        # by recreating its catalog definition, not by weakening any guard.
+        label='postona_ai.start_v2(uuid,uuid)'
+        original=self.root/'m6-original-start.sql'
+        self.psql('m6-original-start','-At','-c',f"SELECT pg_get_functiondef('{label}'::regprocedure);",stdout=original)
+        original_text=original.read_text().rstrip()+';\n'
+        original.write_text(original_text)
+        marker='AS $function$'
+        assert marker in original_text
+        changed=self.root/'m6-changed-start.sql'
+        changed.write_text(original_text.replace(marker,marker+'\n-- H3 synthetic predecessor drift',1))
+        self.psql('m6-drift','-f',changed)
+        self.snapshot('m6-drift-before')
+        rejected=not self.probe('m6-drift-apply',lambda:self.psql('m6-drift-apply','-f',path,role=world.OWNER))
+        self.snapshot('m6-drift-after')
+        same=all((self.root/('m6-drift-before-'+s)).read_bytes()==(self.root/('m6-drift-after-'+s)).read_bytes() for s in ('schema.sql','roles.sql','databases.txt'))
+        self.psql('m6-restore-start','-f',original)
+        assert self.m6_catalog_snapshot('m6-restored')==self.pre15
+        self.m6_observations={'pinned_body_drift_guard':{'did_apply':not rejected,'partial_created_objects':0 if same else 1}}
+
+    def m6_catalog_after(self):
+        after=self.m6_catalog_snapshot('m6-after15')
+        changed={name for name,before in self.pre15.items() if after.get(name)!=before}
+        allow={'postona_ai.start_v2(uuid, uuid)','postona_threads_resv.claim_due(text, integer, integer)',
+          'postona_threads_resv.preflight(uuid, uuid)','public.threads_manual_publish_authorize(uuid, text, boolean)',
+          'postona_ai.service_end_remains_v2(uuid)','public.postona_ai_service_end_erase(uuid)',
+          'postona_ai.m4b_connection_v2(uuid, text, text)','postona_ai.ai_overview_v2(text)'}
+        properties=('owner','args','definer','volatility','settings','acl')
+        g4='postona_g4_credential.threads_publish_credential_verdict(uuid, text)'
+        def unchanged(name):
+            return name in after and all(after[name][k]==self.pre15[name][k] for k in properties)
+        index=self.root/'m6-unique-index.txt'
+        self.psql('m6-unique-index','-At','-c',"SELECT count(*) FROM pg_index i WHERE i.indrelid='postona_ai.threads_refresh_ops_v2'::regclass AND i.indisunique AND i.indpred IS NOT NULL AND pg_get_indexdef(i.indexrelid) LIKE '%(social_account_id)%';",stdout=index)
+        self.m6_observations['migration_and_rollback']={'g4_body_md5_unchanged':after[g4]['body']==self.pre15[g4]['body'],
+          'replaced_functions_within_design':changed==allow,'replaced_function_owner_args_acl_settings_unchanged':all(unchanged(n) for n in allow),
+          'unique_active_index':index.read_text().strip()=='1'}
+        self.result['m6_changed_functions']=sorted(changed)
+
+    def m6_catalog_down(self):
+        self.snapshot('m6-after-down15')
+        before=self.root
+        delta=sum((before/('m6-before15-'+s)).read_bytes()!=(before/('m6-after-down15-'+s)).read_bytes() for s in ('schema.sql','roles.sql','databases.txt'))
+        self.m6_observations['migration_and_rollback']['down_diff_bytes']=0 if delta==0 else delta
+        self.result['m6_catalog_observations']=self.m6_observations
+        self.save()
 
     def rollout(self,mode):
         fixture=self.args.product/'postona_reservations_rollout'

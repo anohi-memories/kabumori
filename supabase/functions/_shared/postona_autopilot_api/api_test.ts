@@ -422,3 +422,25 @@ Deno.test("malformed single post becomes confirmation-only while valid rows rema
   assert.equal(response.body.posts[2].state, "posted");
   assert.ok(!JSON.stringify(response.body).includes(secretMarker));
 });
+
+
+Deno.test("overview projects only the explicit Threads reconnectSoon Boolean", async () => {
+  for (const value of [undefined, null, "true", 1, {}, [], false, true]) {
+    const x = { ...overview.providers[0], reconnectSoon: true };
+    const threads = {
+      ...overview.providers[0],
+      provider: "threads",
+      ...(value === undefined ? {} : { reconnectSoon: value }),
+      expiresAt: secretMarker,
+    };
+    const h = harness({ raw: { ...overview, providers: [x, threads] } });
+    const result = await h.send(ownerRequests[0]);
+    assert.equal(result.status, 200);
+    assert.equal(result.body.overview.providers[0].reconnectSoon, false);
+    assert.equal(result.body.overview.providers[1].reconnectSoon, value === true);
+    assert.equal(result.body.overview.providers[1].state, "running");
+    assert.equal(result.body.overview.providers[1].settingsVersion, 2);
+    assert.equal(JSON.stringify(result.body).includes(secretMarker), false);
+    assert.equal("expiresAt" in result.body.overview.providers[1], false);
+  }
+});

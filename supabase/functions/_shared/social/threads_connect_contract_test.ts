@@ -286,7 +286,7 @@ test("error codes are a closed set and carry only the code", () => {
   assert.equal(error.message, "THREADS_IDENTITY_MISMATCH");
 });
 
-test("isolation: nothing imports the contract, and it imports only the provider-domain types", async () => {
+test("isolation: only the relocated disabled entry and gated runtime import the contract", async () => {
   const self = new URL("./threads_connect_contract.ts", import.meta.url);
   const source = await Deno.readTextFile(self);
   const imports = [...source.matchAll(/^import .+ from "(.+)";$/gm)].map((m) => m[1]);
@@ -305,5 +305,19 @@ test("isolation: nothing imports the contract, and it imports only the provider-
     }
   };
   await walk(functionsRoot);
-  assert.deepEqual(importers, []);
+  assert.deepEqual(importers.map(path => path.slice(functionsRoot.pathname.length)).sort(), [
+    "_shared/postona_threads_connect/disabled_entry.ts",
+    "_shared/postona_threads_connect/runtime.ts",
+  ]);
+  const disabled = await Deno.readTextFile(new URL("_shared/postona_threads_connect/disabled_entry.ts", functionsRoot));
+  assert.deepEqual([...disabled.matchAll(/^import .+ from "(.+)";$/gm)].map(match => match[1]), [
+    "../social/threads_connect_contract.ts",
+  ]);
+  const adapter = await Deno.readTextFile(new URL("_shared/social/threads_connect_entry.ts", functionsRoot));
+  assert.match(adapter, /if \(gates\.wired !== true\) return disabledHandler;/);
+  assert.match(adapter, /if \(read\(THREADS_CONNECT_ENABLE_ENV\) !== "true"\) return disabledHandler\(request\);/);
+  assert.doesNotMatch(adapter, /^import[^\n]*(?:runtime|composition|server_factory)/m);
+  assert.match(adapter, /import\("\.\.\/postona_threads_connect\/composition\.ts"\)/);
+  assert.match(await Deno.readTextFile(new URL("_shared/social/threads_connect_edge.ts", functionsRoot)),
+    /export const THREADS_CONNECT_EDGE_WIRED = false;/);
 });
