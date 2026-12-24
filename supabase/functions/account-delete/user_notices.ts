@@ -135,7 +135,7 @@ export const X_REASON_NOTICES: Readonly<Record<string, string>> = {
  * published nor that they were not: this system does not know, and says where the person can look.
  */
 export const xPostsUnconfirmedLine = (count: number): string =>
-  `Xへの投稿結果を確認できなかった予約が${count}件あります。実際に投稿されたかどうかは、Xでご確認ください。`;
+  `Xへの投稿結果を確認できなかった投稿が${count}件あります。実際に投稿されたかどうかは、Xでご確認ください。`;
 
 export type EndResultBody = {
   outcome?: unknown;
@@ -164,9 +164,9 @@ export function resultLines(body: EndResultBody, kind: 'postona_end' | 'account_
   const unconfirmed = body.x_posts_unconfirmed;
   if (typeof unconfirmed === 'number' && Number.isInteger(unconfirmed) && unconfirmed > 0) lines.push(xPostsUnconfirmedLine(unconfirmed));
   const threads = body.threadsPostsUnconfirmed;
-  if (threads === null) lines.push('Threadsで投稿結果を確認できなかった予約の件数を取得できませんでした。実際の投稿はThreadsでご確認ください。');
+  if (threads === null) lines.push('Threadsで投稿結果を確認できなかった投稿の件数を取得できませんでした。実際の投稿はThreadsでご確認ください。');
   else if (typeof threads === 'number' && Number.isInteger(threads) && threads > 0) {
-    lines.push(`Threadsへの投稿結果を確認できなかった予約が${threads}件あります。実際に投稿されたかどうかは、Threadsでご確認ください。`);
+    lines.push(`Threadsへの投稿結果を確認できなかった投稿が${threads}件あります。実際に投稿されたかどうかは、Threadsでご確認ください。`);
   }
   return lines;
 }

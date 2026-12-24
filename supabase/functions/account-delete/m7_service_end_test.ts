@@ -129,6 +129,13 @@ for (const [x, threads] of [[3, 0], [0, 2], [3, 2]]) {
       assert.ok(result.body.ok);
       assert.equal(result.body.x_posts_unconfirmed, x || undefined);
       assert.equal(result.body.threadsPostsUnconfirmed, threads);
+      const lines = resultLines({
+        outcome: result.body.outcome,
+        x_posts_unconfirmed: result.body.x_posts_unconfirmed,
+        threadsPostsUnconfirmed: result.body.threadsPostsUnconfirmed,
+      }, 'postona_end');
+      if (x) assert.ok(lines.some(line => line.includes(`Xへの投稿結果を確認できなかった投稿が${x}件`)));
+      if (threads) assert.ok(lines.some(line => line.includes(`Threadsへの投稿結果を確認できなかった投稿が${threads}件`)));
     }
     assert.equal(w.effects.filter(e => e === 'rpc:erase_postona').length, 1);
     assert.equal(w.effects.filter(e => e === 'rpc:threads_unconfirmed').length, 2);
@@ -141,7 +148,7 @@ test('M7 unreadable Threads count reports unknown without undoing the end', asyn
   assert.equal(first.status, 200);
   assert.ok(first.body.ok);
   assert.equal(first.body.threadsPostsUnconfirmed, null);
-  assert.match(resultLines({ outcome: first.body.outcome, threadsPostsUnconfirmed: first.body.threadsPostsUnconfirmed }, 'postona_end').at(-1) ?? '', /件数を取得できませんでした/u);
+  assert.match(resultLines({ outcome: first.body.outcome, threadsPostsUnconfirmed: first.body.threadsPostsUnconfirmed }, 'postona_end').at(-1) ?? '', /Threadsで投稿結果を確認できなかった投稿の件数を取得できませんでした/u);
   assert.equal(w.state.services.x_autopost, 'ended');
   w.answers.threads_unconfirmed = () => '-1';
   const repeat = await endPostona(w);
