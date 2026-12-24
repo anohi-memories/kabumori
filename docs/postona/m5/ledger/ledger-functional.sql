@@ -29,8 +29,7 @@ SET LOCAL ROLE postona_ai_daily_runner;
 SELECT pg_temp.eq(postona_ai.generation_ai_reserve_v2(:'base',1,:'model',0.02)->>'code','NO_MATCHING_POLICY','no budget denies');
 RESET ROLE;
 SELECT pg_temp.eq(count(*)::text,'0','no reservation without policy') FROM ai_ledger.reservations;
-INSERT INTO ai_ledger.budget_policies(policy_key,scope_provider,scope_application,scope_feature,scope_subject_kind,per_user,period,max_estimated_usd,max_usd_per_call,max_calls)
- VALUES('synthetic.postona.user','openai','postona','post_generation','user',true,'day',100,1,100);
+INSERT INTO ai_ledger.budget_policies(policy_key,scope_provider,scope_application,scope_feature,scope_logical_role,scope_subject_kind,per_user,period,max_estimated_usd,max_usd_per_call,max_calls) VALUES('postona.autopilot.user.day','openai','postona','autopilot_generation','postona.autopilot.generate','user',true,'day',100,1,100),('postona.autopilot.all.day','openai','postona','autopilot_generation','postona.autopilot.generate','user',false,'day',100,1,100);
 
 -- Real claim, fixed business identity and one-time send permission.
 SET LOCAL ROLE postona_ai_daily_runner;
@@ -51,7 +50,7 @@ SELECT pg_temp.eq(postona_ai.generation_ai_settle_v2(:'base',1,:'result_ok')->>'
 SELECT pg_temp.eq(postona_ai.generation_ai_reserve_v2(:'base',2,:'model',0.02)->>'code','RETRY_NOT_ALLOWED','success cannot retry');
 RESET ROLE;
 SELECT pg_temp.eq((user_id=:'u'::uuid AND brand_id IS NULL AND provider='openai' AND application='postona'
- AND feature='post_generation' AND logical_role='postona.post.generate' AND subject_kind='user')::text,'true','DB derives subject and identity')
+ AND feature='autopilot_generation' AND logical_role='postona.autopilot.generate' AND subject_kind='user')::text,'true','DB derives subject and identity')
  FROM ai_ledger.reservations WHERE request_id='postona-auto:'||encode(sha256(convert_to('postona-autopilot-generation:'||:'base','UTF8')),'hex');
 SELECT pg_temp.eq(count(*)::text,'1','one usage row for replay') FROM ai_ledger.usage_events;
 
@@ -63,7 +62,7 @@ SELECT pg_temp.eq(postona_ai.generation_ai_settle_v2(:'other_claim',1,:'result_o
 RESET ROLE;
 SELECT pg_temp.eq((user_id=:'other'::uuid)::text,'true','other own charge only')
  FROM ai_ledger.usage_events WHERE request_id='postona-auto:'||encode(sha256(convert_to('postona-autopilot-generation:'||:'other_claim','UTF8')),'hex');
-SELECT pg_temp.eq(count(*)::text,'2','separate per-user counters') FROM ai_ledger.budget_buckets;
+SELECT pg_temp.eq(count(*)::text,'2','separate per-user counters') FROM ai_ledger.budget_buckets WHERE policy_id=(SELECT id FROM ai_ledger.budget_policies WHERE policy_key='postona.autopilot.user.day');
 
 -- 429 is the sole allowed attempt-two state, with a measured zero cost.
 SELECT pg_temp.clone(:'base') AS rate \gset
@@ -210,7 +209,7 @@ SELECT pg_temp.eq(has_function_privilege(role,f,'EXECUTE')::text,'false','unauth
 SELECT pg_temp.eq((SELECT array_agg(p.proname::text ORDER BY p.proname)::text FROM pg_proc p
  JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='postona_ai'
  AND has_function_privilege('postona_ai_daily_runner',p.oid,'EXECUTE')),
- '{generate_save_retry_v2,generate_save_v2,generation_ai_mark_sent_v2,generation_ai_release_v2,generation_ai_reserve_v2,generation_ai_settle_v2,generation_claim_v2,generation_context_v2,generation_fail_v2,generation_save_v2,generation_sweep_v2,slot_times_v2}',
+ '{generate_save_retry_v2,generate_save_v2,generation_ai_mark_sent_v2,generation_ai_release_v2,generation_ai_reserve_v2,generation_ai_settle_v2,generation_claim_v2,generation_context_v2,generation_fail_v2,generation_ledger_recover_v2,generation_save_v2,generation_sweep_v2,slot_times_v2}',
  'daily exact function inventory');
 SELECT pg_temp.eq((SELECT array_agg(p.proname::text ORDER BY p.proname)::text FROM pg_proc p
  JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='postona_ai'

@@ -103,7 +103,12 @@ async function endService(who: Person) {
 const pass = (label: string) => console.log("M5_PATH_CASE " + label);
 assert.deepEqual(await query("SELECT current_setting('listen_addresses')='', inet_server_addr() IS NULL"), [[true, true]]);
 for (const who of people) assert.ok((await overview(who)).providers.every(p => p.state === "not_set_up"));
-await query("INSERT INTO ai_ledger.budget_policies(policy_key,scope_provider,scope_application,scope_feature,scope_subject_kind,per_user,period,max_estimated_usd,max_usd_per_call,max_calls) VALUES('h1.path','openai','postona','post_generation','user',true,'day',5,1,50)");
+await query(`INSERT INTO ai_ledger.budget_policies (
+  policy_key, scope_provider, scope_application, scope_feature, scope_logical_role,
+  scope_subject_kind, per_user, period, max_estimated_usd, max_usd_per_call, max_calls
+) VALUES
+  ('postona.autopilot.all.day','openai','postona','autopilot_generation','postona.autopilot.generate','user',false,'day',5,1,50),
+  ('postona.autopilot.user.day','openai','postona','autopilot_generation','postona.autopilot.generate','user',true,'day',5,1,50)`);
 
 const slot = String(await scalar("SELECT to_char(clock_timestamp() AT TIME ZONE 'Asia/Tokyo','HH24:MI')"));
 async function enable(who: Person, providers: Provider[], theme: string) {

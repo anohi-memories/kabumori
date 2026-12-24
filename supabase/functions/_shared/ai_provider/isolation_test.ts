@@ -109,7 +109,7 @@ const AUTHORIZED_REFERENCES: Record<string, readonly string[]> = {
   // M5 design 45: scheduled POSTONA has no interactive login at execution.
   // SQL 14 derives the person from the claim and rechecks stop/consent/settings/
   // service-end before reservation and send. Only these unwired libraries and
-  // their exact offline tests are registered; the Edge entry list is unchanged.
+  // their exact offline tests are registered, with one separately listed scheduled entry.
   "_shared/postona_autopilot/generation_ledger_db.ts": ["../ai_provider/budget.ts"],
   "_shared/postona_autopilot/generation_ledger_db_test.ts": ["../ai_provider/budget.ts"],
   "_shared/postona_autopilot/generator.ts": [
@@ -122,6 +122,8 @@ const AUTHORIZED_REFERENCES: Record<string, readonly string[]> = {
     "../ai_provider/ledger_guard.ts", "../ai_provider/model_catalog.ts",
     "../ai_provider/secrets.ts", "../ai_provider/test_support.ts",
   ],
+  "_shared/postona_autopilot/runtime_generate.ts": ["../ai_provider/secrets.ts"],
+  "_shared/postona_autopilot/runtime_test.ts": ["../ai_provider/model_catalog.ts"],
 };
 
 /** The deployable sources that may reach this module: the report handler and its entry point, the bridge library, and the G6 gateway with its POSTONA entry. */
@@ -142,14 +144,16 @@ const AUTHORIZED_REACHERS = [
   "_shared/ai_gateway/runtime.ts",
   "_shared/postona_autopilot/generation_ledger_db.ts",
   "_shared/postona_autopilot/generator.ts",
+  "_shared/postona_autopilot/runtime_generate.ts",
   "market-report-analysis/handler.ts",
   "market-report-analysis/index.ts",
   // G6-24: POSTONA's AI post assist entry; it reaches the module only through the G6 gateway (postona_post_assist_edge.ts).
+  "postona-autopilot-generate/index.ts",
   "postona-post-assist/index.ts",
 ];
 
 /** Edge Function entry points (<function>/index.ts) that may reach this module. */
-const AUTHORIZED_ENTRY_POINTS = ["market-report-analysis/index.ts", "postona-post-assist/index.ts"];
+const AUTHORIZED_ENTRY_POINTS = ["market-report-analysis/index.ts", "postona-autopilot-generate/index.ts", "postona-post-assist/index.ts"];
 
 /**
  * Deployable files that import a file of the module -> per module file, exactly the names each may take from it.
@@ -225,6 +229,9 @@ const AUTHORIZED_PROVIDER_IMPORTS: Record<string, Record<string, readonly string
     "_shared/ai_provider/retry.ts": ["RetryTiming"],
     "_shared/ai_provider/secrets.ts": ["EnvReader"],
     "_shared/ai_provider/types.ts": ["AiRequest", "JsonSchema"],
+  },
+  "_shared/postona_autopilot/runtime_generate.ts": {
+    "_shared/ai_provider/secrets.ts": ["resolveProviderApiKey"],
   },
   "market-report-analysis/handler.ts": {
     "_shared/ai_provider/market_report_primary.ts": [
@@ -1090,7 +1097,9 @@ test("apps never reference the provider module or the Anthropic key (keys stay s
 
 const AUTOPILOT_GENERATOR = "_shared/postona_autopilot/generator.ts";
 
-/** Do not allow even an already-registered AI Edge entry to reach the scheduled generator. */
+const AUTOPILOT_GENERATE_ENTRY = "postona-autopilot-generate/index.ts";
+
+/** Only the scheduled generation entry may reach the scheduled generator. */
 function entriesReachingAutopilotGenerator(tree: Tree): string[] {
   const entries = [...tree.keys()].filter(path => /^[^/_][^/]*\/index\.ts$/u.test(path));
   return entries.filter(entry => {
@@ -1137,9 +1146,9 @@ function assertClaimBudgetRequired(source: string): void {
   assert.match(source, /executeAiRequest\(request,\s*\{\s*readEnv: options\.readEnv,\s*budget,/u);
 }
 
-test("M5 registration: generator unwired, synthetic use test-only, mandatory claim budget", async () => {
+test("M5 registration: only the scheduled generate entry, synthetic use test-only, mandatory claim budget", async () => {
   const tree = await functionsTree;
-  assert.deepEqual(entriesReachingAutopilotGenerator(tree), []);
+  assert.deepEqual(entriesReachingAutopilotGenerator(tree), [AUTOPILOT_GENERATE_ENTRY]);
   assert.deepEqual(syntheticGeneratorUsers(tree), []);
   assert.deepEqual(appSyntheticGeneratorUsers(await appTree()), []);
   assertClaimBudgetRequired(tree.get(AUTOPILOT_GENERATOR)!);
@@ -1158,8 +1167,8 @@ test("M5 registration rejects extra names, namespace access, Edge wiring and a f
   const entry = "postona-post-assist/index.ts";
   const wired = changed(entry, real.get(entry)! +
     '\nimport { createAutopilotGenerator } from "../_shared/postona_autopilot/generator.ts";\n');
-  assert.deepEqual(entriesReachingAutopilotGenerator(wired), [entry]);
-  assert.throws(() => assert.deepEqual(entriesReachingAutopilotGenerator(wired), []), assert.AssertionError);
+  assert.deepEqual(entriesReachingAutopilotGenerator(wired), [AUTOPILOT_GENERATE_ENTRY, entry]);
+  assert.throws(() => assert.deepEqual(entriesReachingAutopilotGenerator(wired), [AUTOPILOT_GENERATE_ENTRY]), assert.AssertionError);
   const indirect = changed("_shared/unapproved_synthetic.ts",
     'import * as generator from "./postona_autopilot/generator.ts";');
   assert.throws(() => assert.deepEqual(syntheticGeneratorUsers(indirect), []), assert.AssertionError);

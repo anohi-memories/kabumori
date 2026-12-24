@@ -1,0 +1,234 @@
+{
+  "task_id": "postona-h1-second-candidate-20261224-11",
+  "fixed_head": "784f6f72b67ac2951a6980cb02093e11edfa8384",
+  "base": "f1a96094dd4d5fc4d33b20a079c3a5d76be27f60",
+  "merge_inputs": [
+    "315cdf0310d3d934f25ff564550fada3d1659c0a",
+    "d1b903502848d9801b0ebd7c645cac5dada8f73b",
+    "20df7a829bfaa3e9010eb1c40dd1765941874e34"
+  ],
+  "fixed_tests": {
+    "shared_ai": 165,
+    "postona_deno": 370,
+    "threads_deno": 294,
+    "app": 1124,
+    "qa": 39,
+    "fail": 0,
+    "excluded_env_tests": 3,
+    "lint": "PASS",
+    "tsc": "PASS",
+    "m5_path": 9,
+    "m6_refresh_proof": 19,
+    "strict_acl_functions": 91,
+    "strict_acl_tables": 13,
+    "personal_dependency": 0,
+    "static_gates": "all false"
+  },
+  "runs": [
+    {
+      "name": "formal-path/run-18rp4gjy/RESULT.json",
+      "result": "FAIL",
+      "sha256": "df36c71064d93a853f0e3d8b8a39596a035e38316978b73a088769cce223bf0a",
+      "cleanup": "PASS",
+      "reason": "supplemental ACL wrapper incorrect expectation for ADMIN-only world owner membership"
+    },
+    {
+      "name": "formal-path/run-qh41m3d9/RESULT.json",
+      "result": "FAIL",
+      "sha256": "206143b5d4f3bbab50b0dbcadcf23fec3b977dcdaeae54c0afcb3353a297a09f",
+      "cleanup": "PASS",
+      "reason": "supplemental ACL wrapper SQL terminator missing"
+    },
+    {
+      "name": "formal-path/run-tmtjdkzm/RESULT.json",
+      "result": "PASS",
+      "sha256": "f6e3b7046d516662d921bbc08ea0ce8fda0cef59058f4e6b893970f40ef78457",
+      "cleanup": "PASS",
+      "rollback_diff_bytes": {
+        "formal-path/run-tmtjdkzm/baseline.diff": 0,
+        "formal-path/run-tmtjdkzm/g3-baseline.diff": 0
+      }
+    },
+    {
+      "name": "refresh-proof/run-1tquvpny/RESULT.json",
+      "result": "PASS",
+      "sha256": "4824a6d6c335de3312bfebe8553ef2a5d444bef51f7769d94446d8cc35e832ec",
+      "cleanup": "PASS",
+      "rollback_diff_bytes": {
+        "refresh-proof/run-1tquvpny/baseline.diff": 0
+      }
+    },
+    {
+      "name": "ui/runs/run-4of6_8xt/RESULT.json",
+      "result": "PASS",
+      "sha256": "f190065b96f923095f2ea9a137c7eb23e6e8a00872c753f8cb901aa7bc18a01f",
+      "cleanup": "PASS",
+      "rollback_diff_bytes": {
+        "ui/runs/run-4of6_8xt/baseline.diff": 0,
+        "ui/runs/run-4of6_8xt/g3-baseline.diff": 0
+      },
+      "note": "PG rig passed; UI partial (initial warning); Device Hub timed out"
+    },
+    {
+      "name": "ui/runs/run-aknxzn7c/RESULT.json",
+      "result": "PASS",
+      "sha256": "fdcef2306dec6ba5fe109a42016730f83205d5feef05beb7d0bfb7e6974ef27e",
+      "cleanup": "PASS",
+      "rollback_diff_bytes": {
+        "ui/runs/run-aknxzn7c/baseline.diff": 0,
+        "ui/runs/run-aknxzn7c/g3-baseline.diff": 0
+      }
+    },
+    {
+      "name": "ui/runs/run-ysbfmwgs/RESULT.json",
+      "result": "FAIL",
+      "sha256": "f38a1d1b76ab076e0cb45c42c948f6d2b0d6ccda0bad704c2c2c942b6ae3a4a5",
+      "cleanup": "PASS",
+      "reason": "synthetic fixture account-id check initially expected wrong prefix"
+    }
+  ],
+  "simulator": {
+    "result": "PASS",
+    "four_design_conditions": "PASS",
+    "mode": "real screen components and useAutopilotSession, real API/PG17, synthetic refresh/reconnect; scripted QA actions",
+    "checkpoint_state_assertions": "PASS 10/10",
+    "fixed_settings_same": true,
+    "old_consent_invalid_after_reconnect": true,
+    "refresh_calls": 2,
+    "fake_generation_send_calls": 0,
+    "photos": [
+      {
+        "name": "screens/auto/01-home-warning.png",
+        "visible_phase": "01-home-warning",
+        "sha256": "8472531c35a80365359b1abee08cc7ecbde63e179a3cfcecb437906844e28179"
+      },
+      {
+        "name": "screens/auto/02-settings-warning.png",
+        "visible_phase": "02-settings-warning",
+        "sha256": "a892034fb5ee471d8dbffcc2e2e295c58a4c49f637b5174c6cb6862bf9b054dd"
+      },
+      {
+        "name": "screens/auto/03-running-before-refresh.png",
+        "visible_phase": "04-success-home",
+        "sha256": "b1e05f20ac7a49368d22bcceba85597a2e76906ebfa22d0be345e54ab0a00892"
+      },
+      {
+        "name": "screens/auto/04-success-home.png",
+        "visible_phase": "05-success-settings",
+        "sha256": "b32f4a91a1d0c7e5ecd2d6d8a0e66766db1081e9c683319423cbc498065a4c51"
+      },
+      {
+        "name": "screens/auto/05-success-settings.png",
+        "visible_phase": "06-invalid-settings",
+        "sha256": "e721b2922446240558aa04a0ebd9ba66015a3284a7bfddc643ad9a82f7d8b44d"
+      },
+      {
+        "name": "screens/auto/06-invalid-settings.png",
+        "visible_phase": "07-invalid-home",
+        "sha256": "a998cfaeb6cb86f5b29a158f95fe1f0f1ec264746eedcde84b4b91d0138ea040"
+      },
+      {
+        "name": "screens/auto/07-invalid-home.png",
+        "visible_phase": "08-reconnected-home",
+        "sha256": "6d7634f759e9335561160666d610bf06a6deedda2f517d833cda3a4b343c1348"
+      },
+      {
+        "name": "screens/auto/08-reconnected-home.png",
+        "visible_phase": "10-reconsent-running",
+        "sha256": "d074595dc7043681a16c0f004b3a492d140515f0ae89be353f564232ff8af43f"
+      },
+      {
+        "name": "screens/auto/09-reconnected-settings.png",
+        "visible_phase": "M6 画面試験 PASS",
+        "sha256": "226837bde6aa0f6c80d6216d02c822942f175596e5a5cd1f071f2a016c555f1f"
+      },
+      {
+        "name": "screens/auto/10-reconsent-running.png",
+        "visible_phase": "M6 画面試験 PASS",
+        "sha256": "226837bde6aa0f6c80d6216d02c822942f175596e5a5cd1f071f2a016c555f1f"
+      }
+    ],
+    "photo_timing_note": "two requested phase views (03, 09) were not photographed at the exact phase; other photos may have later visible phases as listed. Condition 4 draft and stored settings verified in hook and DB, needs_consent and reconsented running visually verified.",
+    "manual_touch": "NOT_RUN (Device Hub timed out)",
+    "remaining_recorded_screen_wording": "synthetic provider account display says account not verified; warning text and state visible as designed"
+  },
+  "records": [
+    {
+      "name": "changed-fixed.tsv",
+      "sha256": "425f43f86a3c7898626b6bb5e8b1ae89d64a3ef97c93fbc0f7022c733f1730c9"
+    },
+    {
+      "name": "static-gates-paths.txt",
+      "sha256": "c6c14ee7f5ea09ddcf1ef26a3db0a371e540a0e558ccfac1c4bdfbf0ad55ff3e"
+    },
+    {
+      "name": "expected-acl-m6-full.json",
+      "sha256": "87e3e9ac1807e3fadf4559f7f071e443a3d9e2fc0349a32276f5e3f5553a4089"
+    },
+    {
+      "name": "cleanup-check.txt",
+      "sha256": "0175828469f36bbe16b4f99ab41e52866b8bd0893b2c3216836426a796249794"
+    },
+    {
+      "name": "screens/auto/capture-events.json",
+      "sha256": "9425c7ae805edf4271993488a25bdd01774e226ebdda44ea14a5f3674442c335"
+    },
+    {
+      "name": "ui/runs/run-aknxzn7c/logs/rig-http.log",
+      "sha256": "547ae313281cee2f77322a03355aea381823bfd40df8b1beb6f287a206c8a382"
+    },
+    {
+      "name": "offline-logs/app-lint.log",
+      "sha256": "fed0a8f9244c66ce606fe0c99c5e4bb3d6bb7868eee0eaf14e23eeed54ffe85c"
+    },
+    {
+      "name": "offline-logs/app-qa.log",
+      "sha256": "91a3b86a39ad0c30bec57e129f5d7a52ee17a5ecbd910e0d29f50bc23da9b79f"
+    },
+    {
+      "name": "offline-logs/app-tests.log",
+      "sha256": "744425eb641b1a1088875c6a270eb5defdf92406665b74676019450cbb95aec8"
+    },
+    {
+      "name": "offline-logs/app-typecheck.log",
+      "sha256": "bb458cf2b9ea4baecbd6b97f13107e5090a72b23f35f0489a63d6974eefea955"
+    },
+    {
+      "name": "offline-logs/capture-checkpoints.py",
+      "sha256": "9901ab77c89c605e079665e95a011aa19dbdc09f61e56af53ee9c4faa3dbc1fe"
+    },
+    {
+      "name": "offline-logs/common-ai.log",
+      "sha256": "4fa700b57fbbadfcd19b528dd4c818e9a93ee14c7580fffca4df914751a948ae"
+    },
+    {
+      "name": "offline-logs/deno-postona.log",
+      "sha256": "f365f406f6bd2f41fbfa0d9b9ec138329f407f2ce08a86c7519e0613006ee584"
+    },
+    {
+      "name": "offline-logs/deno-threads.log",
+      "sha256": "4d15d5a1313399f7083a7a8040cb851bf7c454dadc5b1e62e6ca73060329ea69"
+    },
+    {
+      "name": "offline-logs/h2-proof-run.py",
+      "sha256": "a41304edf7bbe746700de3d6cf3adee48900f3993b5167d8e0153f18550d7363"
+    },
+    {
+      "name": "offline-logs/m6-path-run.py",
+      "sha256": "dfb351e2bfb34c5f65106f94fa6f68e6a56dba05a1443ada4a7d2a4adab475d0"
+    },
+    {
+      "name": "offline-logs/metro-auto.log",
+      "sha256": "335c9589466e6f6f753413d29cb6f414203d5f035fb1bfd95d2cf587c0c230af"
+    },
+    {
+      "name": "offline-logs/npm-ci.log",
+      "sha256": "6c9fbc7476288cffff90552fcd7311f8eb78f87890c99ccda4ff1aba8bc87a45"
+    },
+    {
+      "name": "offline-logs/verify-ui-and-index.py",
+      "sha256": "669a455bb124e9f55b3a856f7abda63ca75375a5f02660a83b32d9abff94b720"
+    }
+  ],
+  "production_permission": "NO_GO"
+}

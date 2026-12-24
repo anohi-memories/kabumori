@@ -1,5 +1,9 @@
-// Candidate only. Independent maintenance gate defaults to false.
+import { createAutopilotRuntimeParts } from "../_shared/postona_autopilot/runtime.ts";
 import { createMaintenanceHandler } from "../_shared/postona_autopilot/worker_http.ts";
 
-export const handler = createMaintenanceHandler({ get: (name) => Deno.env.get(name) });
+const env = { get: (name: string) => Deno.env.get(name) };
+export const handler = createMaintenanceHandler(
+  env,
+  createAutopilotRuntimeParts(env).maintenance,
+);
 if (import.meta.main) Deno.serve(handler);
