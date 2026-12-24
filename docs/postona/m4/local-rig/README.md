@@ -1,12 +1,12 @@
-# H1 M5 local rig
+# H1 M6 local rig
 
-専用Mac内試験。設計35 §4、承認34の範囲で使用する。実Auth、実SNS、実AI、共有DBは使わない。合成の本人1名と、実候補SQL 01〜14、共通費用台帳、API・生成/送信入口と本物の生成/送信部品を使う。通信だけ合成する。
+専用Mac内試験。設計55 §3、承認34の範囲で使用する。実Auth、実SNS、実AI、共有DBは使わない。合成の本人1名と、実候補SQL 01〜15、共通費用台帳、実API・Threads延長入口と本物の延長部品を使う。通信と再接続の資格状態だけ合成する。
 
 ## 起動
 
-- H1の専用worktreeの固定M5統合HEADで実行。JST 23:50–00:09には新規起動しない。所有するPG17は最大2クラスタ。PGはUnix socketのみ。
+- H1の専用worktreeの固定M6統合HEADで実行。JST 23:50–00:09には新規起動しない。所有するPG17は最大2クラスタ。PGはUnix socketのみ。
 - 事前に両ポートが空いていることを確認する。`lsof -nP -iTCP:18781 -sTCP:LISTEN` と同じ18782の確認を行う。
-- 専用scratchを `mktemp -d /private/tmp/h1-m5rig.XXXXXXXX` で作る。以後 `rig` はその絶対パス、`repo` はH1専用worktreeの絶対パス。
+- 専用scratchを `mktemp -d /private/tmp/h1-m6rig.XXXXXXXX` で作る。以後 `rig` はその絶対パス、`repo` はH1専用worktreeの絶対パス。使い捨てPGの原本は専用記録フォルダ `~/Developer/postona-pg17-runs/` 配下のH1記録にも直接残せる。
 - 次をH1専用worktreeで起動する。ログ中の `RIG_READY` を待つ。最大15分で自動停止。直後に `listener-start.txt` が127.0.0.1:18781のみであることを確認する。
 
 ```sh
@@ -32,17 +32,18 @@ POSTONA_QA_TARGET=m5-autopilot-local-rig EXPO_NO_TELEMETRY=1 EXPO_OFFLINE=1 EXPO
 
 - Metro起動直後の `lsof` を保存し、127.0.0.1:18782のみであることを確認する。他アドレスなら自分のプロセスを停止する。
 - 自分専用のiOS Simulatorを起動し、キャッシュ済みExpo Goを使う。製品アプリや他のSimulatorは操作しない。専用UUIDで `xcrun simctl openurl "$device" 'exp://127.0.0.1:18782/--/home'` を実行。
-- 画面に「POSTONA 試験用」「偽AI・偽SNS／Mac内DB」があることを確認。
+- 画面に「POSTONA 試験用」「合成延長・接続／Mac内DB」があることを確認。
 
-## 操作と記録
+## 自動シナリオと記録
 
-1. X設定を表示、初期の未来枠を確認、チェックを付けて同意/ON。DBの設定・同意・enabledを確認。
-2. 「生成」で予約がplannedになり、予定タブに文面が出る。枠時刻を過ぎて「送信」。予定タブを開き直して履歴の投稿済みとDBのpublished、偽送信1回を確認。
-3. X一時停止/再開、OFFと確認ダイアログ、再同意/ON、全体停止/再開。操作ごとにcontrols、同意、enabledを照合。
-4. 回数と時間帯を変更し同意保存。次に「次の保存応答喪失」を押し別の設定に変更、同意保存。表示が確定状態の再読込を案内し、DB上の設定versionが一度だけ増えることを確認。
-5. 「サーバー停止」を押し、停止操作を試す。状態未確認と読み直し案内が表示されることを確認。
+初期の試験用サインイン情報を読み込んだアプリは、自動シナリオを実行する。実画面の `AutopilotHome` / `AutopilotSettings`、実 `useAutopilotSession` と実ポートを使う。製品のコード、同意の動作、実APIの結果は差し替えない。外部GUI操作に頼らず、各試験段階を表示して12秒保持する。
 
-各操作の画面と `logs/rig-http.log` のRIG_STATEを保存する。終了後にrunnerが最終DBの記録、rollback、PG停止・専用データ/socketの破棄を行う。厳格ACL不一致は監査JSONに記録し、前後とも厳格ACL不一致ならFAIL。合成費用と投稿番号もRIG_STATEに記録する。
+1. 期限6日・警告のあるホームとThreads設定。合成の設定を同じセッションhookで同意してON。
+2. 実Threads延長handlerに合成成功通信を注入し、読み直したホームと設定で警告消失、運転中と設定/同意の世代を保持。
+3. 同じ合成アカウントの時刻だけを調整（2日経過、期限10日）。実延長handlerに合成190を返し、読み直しで警告。接続/資格/同意は維持。
+4. 合成の同一アカウント再接続を一つのDB取引で再現し、読み直したホームと設定で警告消失・同意が必要・入力保持。もう一度同意して運転中に戻る。
+
+`logs/rig-http.log` の `control:checkpoint` と `detail.phase` に対応して `xcrun simctl io "$device" screenshot <H1記録フォルダ内の写真path>` で写真を保存する。ファイル名に加えて画面に表示された段階名を照合し、撮影の遅延で異なる段階が写った場合は記録に明記する。試験が失敗した場合は失敗stageの表示、API記録とDB snapshotを確認し、製品コードは変更しない。各チェックポイントには資格そのものではなく世代のhash、同意version、期限の範囲、実延長結果が記録される。最終チェックポイントの後、試験アプリがサーバーを停止する。旧M5の手動生成/送信の試験は固定第1候補のrigと正式一本道の記録を参照。
 
 ## 終了
 

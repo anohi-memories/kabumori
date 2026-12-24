@@ -7,9 +7,17 @@ import {
   POSTONA_AUTOPILOT_GENERATION_ENABLED,
 } from "./generator.ts";
 import {
-  AUTOPILOT_RUNTIME_ENV as names,
+  AUTOPILOT_RUNTIME_ENV,
   createAutopilotRuntimeParts,
 } from "./runtime.ts";
+import {
+  AUTOPILOT_GENERATE_ENV,
+  createAutopilotGenerateRuntime,
+} from "./runtime_generate.ts";
+import {
+  createThreadsRefreshHandler,
+  POSTONA_AUTOPILOT_THREADS_REFRESH_ENABLED,
+} from "./threads_refresh_http.ts";
 import {
   createGenerateHandler,
   createMaintenanceHandler,
@@ -22,6 +30,7 @@ import {
   WORKER_SECRET_NAME,
 } from "./worker_http.ts";
 
+const names = { ...AUTOPILOT_RUNTIME_ENV, ...AUTOPILOT_GENERATE_ENV };
 const secret = "synthetic-worker-secret-long-enough";
 const key = "synthetic-provider-key-only-000000";
 const database = (lane: string) =>
@@ -57,13 +66,16 @@ async function refused(response: Response, status = 503) {
   assert.deepEqual(await response.json(), { processed: 0, errors: 1 });
 }
 
-type Options = NonNullable<Parameters<typeof createAutopilotRuntimeParts>[1]>;
+type Options = NonNullable<
+  Parameters<typeof createAutopilotGenerateRuntime>[1]
+>;
 function fixture(options: Options = {}) {
   const values: Record<string, string | undefined> = {
     [WORKER_SECRET_NAME]: secret,
     [names.daily]: database("daily"),
     [names.send]: database("send"),
     [names.xRefresh]: database("refresh"),
+    [names.threadsRefresh]: database("threads-refresh"),
     [names.feature]: JSON.stringify(feature),
     [names.openai]: key,
     X_CLIENT_ID: "synthetic-client",
@@ -81,7 +93,7 @@ function fixture(options: Options = {}) {
       return values[name];
     },
   };
-  const parts = createAutopilotRuntimeParts(env, {
+  const fakes: Options = {
     connectFactory({ databaseUrl }): PgConnect {
       constructed.push(databaseUrl);
       return async () => {
@@ -91,7 +103,9 @@ function fixture(options: Options = {}) {
             queryArray({ text }) {
               queries.push({ url: databaseUrl, sql: text });
               let rows: unknown[][] = [];
-              if (text.includes("generation_claim_v2")) {
+              if (text.includes("generation_ledger_recover_v2")) {
+                rows = [[JSON.stringify({ code: "ok", released: 0, unknown: 0 })]];
+              } else if (text.includes("generation_claim_v2")) {
                 rows = [[JSON.stringify({ code: "ok", claims: [] })]];
               } else if (
                 text.includes("generation_sweep_v2") ||
@@ -101,6 +115,11 @@ function fixture(options: Options = {}) {
                 rows = [[JSON.stringify({ code: "ok", processed: 0 })]];
               } else if (text.includes("due_runs_v2")) rows = [["[]"]];
               else if (text.includes("x_refresh_sweep_v2")) rows = [[0]];
+              else if (text.includes("threads_refresh_sweep_v2")) {
+                rows = [["0"]];
+              } else if (text.includes("threads_refresh_candidates_v2")) {
+                rows = [["[]"]];
+              }
               return Promise.resolve({ rows });
             },
           },
@@ -117,7 +136,11 @@ function fixture(options: Options = {}) {
       return Promise.resolve(new Response('{"ok":true}', { status: 200 }));
     },
     ...options,
-  });
+  };
+  const parts = {
+    ...createAutopilotRuntimeParts(env, fakes),
+    generate: createAutopilotGenerateRuntime(env, fakes),
+  };
   return {
     values,
     reads,
@@ -132,12 +155,13 @@ function fixture(options: Options = {}) {
       createSendHandler(env, parts.send, enabled),
       createRefreshHandler(env, parts.xRefresh, enabled),
       createMaintenanceHandler(env, parts.maintenance, true),
+      createThreadsRefreshHandler(env, parts.threadsRefresh, true),
     ],
     env,
   };
 }
 
-Deno.test("assembly and all four shipped static gates read no runtime settings", async () => {
+Deno.test("assembly and all five shipped static gates read no runtime settings", async () => {
   const f = fixture();
   assert.deepEqual(f.reads, []);
   assert.deepEqual(f.constructed, []);
@@ -145,12 +169,14 @@ Deno.test("assembly and all four shipped static gates read no runtime settings",
   assert.equal(POSTONA_AUTOPILOT_REAL_SEND_ENABLED, false);
   assert.equal(POSTONA_AUTOPILOT_MAINTENANCE_ENABLED, false);
   assert.equal(POSTONA_AUTOPILOT_GENERATION_ENABLED, false);
+  assert.equal(POSTONA_AUTOPILOT_THREADS_REFRESH_ENABLED, false);
   for (
     const handler of [
       createGenerateHandler(f.env, f.parts.generate),
       createSendHandler(f.env, f.parts.send),
       createRefreshHandler(f.env, f.parts.xRefresh),
       createMaintenanceHandler(f.env, f.parts.maintenance),
+      createThreadsRefreshHandler(f.env, f.parts.threadsRefresh),
       createSendHandler(f.env, f.parts.send, disabled),
     ]
   ) {
@@ -163,7 +189,7 @@ Deno.test("assembly and all four shipped static gates read no runtime settings",
 
 Deno.test("production generator gate still off cannot claim even with the worker test gate on", async () => {
   const f = fixture();
-  const parts = createAutopilotRuntimeParts(f.env, {
+  const generate = createAutopilotGenerateRuntime(f.env, {
     connectFactory: () => {
       throw new Error("unexpected connector");
     },
@@ -172,20 +198,20 @@ Deno.test("production generator gate still off cannot claim even with the worker
     },
   });
   await refused(
-    await createGenerateHandler(f.env, parts.generate, enabled)(request()),
+    await createGenerateHandler(f.env, generate, enabled)(request()),
   );
   assert.deepEqual(f.reads, [WORKER_SECRET_NAME]);
   assert.deepEqual(f.connected, []);
 });
 
-Deno.test("all four actual handlers reject method and auth before any runtime config", async () => {
+Deno.test("all five actual handlers reject method and auth before any runtime config", async () => {
   const f = fixture();
   for (const handler of f.handlers) {
     await refused(await handler(request(secret, "GET")), 405);
     await refused(await handler(request("wrong")), 401);
     await refused(await handler(request("")), 401);
   }
-  assert.deepEqual(f.reads, Array(8).fill(WORKER_SECRET_NAME));
+  assert.deepEqual(f.reads, Array(10).fill(WORKER_SECRET_NAME));
   assert.deepEqual(f.constructed, []);
   assert.deepEqual(f.connected, []);
   assert.deepEqual(f.generators, []);
@@ -217,6 +243,7 @@ const required = [
   [names.send],
   [names.xRefresh, "X_CLIENT_ID", "X_CLIENT_SECRET"],
   [names.daily, names.send],
+  [names.threadsRefresh],
 ];
 for (let lane = 0; lane < required.length; lane++) {
   for (const name of required[lane]) {
@@ -260,6 +287,7 @@ Deno.test("malformed DSNs fail before even the injected factory", async () => {
     f.values[names.daily] =
       f.values[names.send] =
       f.values[names.xRefresh] =
+      f.values[names.threadsRefresh] =
         raw;
     for (const handler of f.handlers) await refused(await handler(request()));
     assert.deepEqual(f.constructed, []);
@@ -346,7 +374,7 @@ Deno.test("malformed default OAuth pair and unknown named clients fail closed", 
   assert.deepEqual(f.connected, []);
 });
 
-Deno.test("authenticated generation, send, X refresh and maintenance use only their assigned login", async () => {
+Deno.test("authenticated generation, send, X refresh, Threads refresh and maintenance use only their assigned login", async () => {
   const f = fixture();
   for (const handler of f.handlers) {
     const response = await handler(request());
@@ -358,6 +386,10 @@ Deno.test("authenticated generation, send, X refresh and maintenance use only th
   assert.equal(typeof f.generators[1]?.budgetForClaim, "function");
   assert.equal(f.generators[1]?.readEnv(names.openai), key);
   assert.equal(f.generators[1]?.readEnv(names.send), undefined);
+  assert.deepEqual(
+    f.queries.filter(({ sql }) => sql.includes("generation_ledger_recover_v2")).map(({ url }) => url),
+    [database("daily")],
+  );
   for (const { url, sql } of f.queries) {
     if (/generation_|daily_runner/u.test(sql)) {
       assert.equal(url, database("daily"));
@@ -369,13 +401,24 @@ Deno.test("authenticated generation, send, X refresh and maintenance use only th
     if (/x_refresh_|postona_x_refresh/u.test(sql)) {
       assert.equal(url, database("refresh"));
     }
+    if (/threads_refresh_/u.test(sql)) {
+      assert.equal(url, database("threads-refresh"));
+    }
   }
   assert.deepEqual(
     new Set(f.connected),
-    new Set([database("daily"), database("send"), database("refresh")]),
+    new Set([
+      database("daily"),
+      database("send"),
+      database("refresh"),
+      database("threads-refresh"),
+    ]),
   );
   assert.deepEqual(f.requests, []);
-  assert.ok(!f.reads.includes(names.threadsRefresh));
+  assert.equal(
+    f.reads.filter((name) => name === names.threadsRefresh).length,
+    1,
+  );
 });
 
 Deno.test("daily and worker dependency objects cannot borrow the other role", async () => {
@@ -543,10 +586,90 @@ Deno.test("configuration access or connector throwing secrets gives only the fix
       throw new Error("sensitive fixture setting");
     },
   };
-  const parts = createAutopilotRuntimeParts(env, {
+  const generate = createAutopilotGenerateRuntime(env, {
     generatorFactory: createAutopilotGenerator,
   });
   await refused(
-    await createGenerateHandler(env, parts.generate, enabled)(request()),
+    await createGenerateHandler(env, generate, enabled)(request()),
   );
+});
+
+Deno.test("Threads refresh permits only its official origin, and forces redirect error", async () => {
+  const f = fixture();
+  const transport = f.parts.threadsRefresh.transport();
+  const url =
+    "https://graph.threads.net/refresh_access_token?access_token=synthetic-fixture";
+  const response = await transport(url, { redirect: "follow" });
+  assert.equal(response.status, 200);
+  assert.equal(f.requests[0].init?.redirect, "error");
+  for (
+    const untrusted of [
+      "https://graph.threads.net.evil.invalid",
+      "http://graph.threads.net",
+      "https://api.x.com",
+      "https://graph.threads.net:444",
+    ]
+  ) {
+    await assert.rejects(
+      () =>
+        transport(
+          untrusted + "/refresh_access_token?access_token=synthetic-fixture",
+          {},
+        ),
+      /^Error: AUTOPILOT_RUNTIME_UNAVAILABLE$/u,
+    );
+  }
+  assert.equal(f.requests.length, 1);
+  assert.deepEqual(f.connected, []);
+});
+
+Deno.test("Threads refresh rejects redirects and redacts the URL query in errors", async () => {
+  let calls = 0;
+  const f = fixture({
+    fetch(input) {
+      if (++calls === 1) {
+        return Promise.resolve(
+          new Response(null, {
+            status: 302,
+            headers: {
+              location:
+                "https://untrusted.invalid/?access_token=synthetic-fixture",
+            },
+          }),
+        );
+      }
+      throw new Error(String(input));
+    },
+  });
+  const transport = f.parts.threadsRefresh.transport();
+  const url =
+    "https://graph.threads.net/refresh_access_token?access_token=synthetic-fixture";
+  for (let i = 0; i < 2; i++) {
+    await assert.rejects(
+      () => transport(url, {}),
+      /^Error: AUTOPILOT_RUNTIME_UNAVAILABLE$/u,
+    );
+  }
+  assert.equal(calls, 2);
+});
+
+Deno.test("Threads refresh timeout stops waiting even when native fetch ignores abort", async () => {
+  let signal: AbortSignal | null | undefined;
+  const f = fixture({
+    timeoutMs: 15,
+    fetch(_input, init) {
+      signal = init?.signal;
+      return new Promise(() => {});
+    },
+  });
+  const transport = f.parts.threadsRefresh.transport();
+  await assert.rejects(
+    () =>
+      transport(
+        "https://graph.threads.net/refresh_access_token?access_token=synthetic-fixture",
+        {},
+      ),
+    /^Error: AUTOPILOT_RUNTIME_UNAVAILABLE$/u,
+  );
+  assert.equal(signal?.aborted, true);
 });
