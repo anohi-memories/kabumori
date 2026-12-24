@@ -1,0 +1,418 @@
+{
+  "task_id": "postona-h3-second-candidate-20261224-12",
+  "B_tested_head": "784f6f72b67ac2951a6980cb02093e11edfa8384",
+  "A_tested_head": "cb0529f0d65dcdcc6bd8f415aad3eb91ca6daf76",
+  "result_root": "h3-second-candidate-20261224-12",
+  "runs": [
+    {
+      "file": "offline/app-tests.log",
+      "result": "1124 PASS; all three env-related cases ran only in isolated synthetic checkout",
+      "sha256": "e759e61f845ec61f0afdc673572f43cc013a70e728b655802f93e0d30868a7f1"
+    },
+    {
+      "file": "offline/app-tests-excluded.log",
+      "result": "1121 actual callbacks PASS plus one file wrapper; three env-related callbacks excluded",
+      "sha256": "d6b5b9d41e3326c8bbd2ecd95ee7eea5170fbd8599ccea7050a3c2a3d7414b69"
+    },
+    {
+      "file": "offline/app-qa.log",
+      "result": "39 PASS",
+      "sha256": "894253bb0c55807f30c7c05245468988fbea0f4d2a6b5ac352564e6b6bd5d53a"
+    },
+    {
+      "file": "offline/app-typecheck.log",
+      "result": "PASS exit 0",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "offline/app-lint.log",
+      "result": "PASS exit 0",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "offline/isolation.log",
+      "result": "23 PASS",
+      "sha256": "90d9ce088b96e676f4f0f4de84720b51d923bf844295b3a0b33bc3ffef90dc4b"
+    },
+    {
+      "file": "offline/common-ai.log",
+      "result": "165 PASS",
+      "sha256": "1e085fde466ad532aab173e7df82aafdc7a9b485e22c97e50c34909f4d2815c9"
+    },
+    {
+      "file": "offline/deno-postona.log",
+      "result": "370 PASS",
+      "sha256": "9c47c36907c36f9d45c806c89f1ee6e0612b8fe6dc2c1407d9e186f0d426d930"
+    },
+    {
+      "file": "offline/deno-threads-config.log",
+      "result": "294 PASS with existing import config",
+      "sha256": "560f85df97715b5f5274b6088ef3092ba9374978d88a585225a052108dbe4ddf"
+    },
+    {
+      "file": "offline/deno-threads.log",
+      "result": "initial invocation failed without existing import config",
+      "sha256": "78dd0617297b635b0172053d0090325464d2b07643cada75d84ae23ef505ec07"
+    },
+    {
+      "file": "offline/x-ts.log",
+      "result": "76 PASS",
+      "sha256": "2b019d6856441710462aac415f75906bbd83bce384a36ef111dd2ebe65b6dc43"
+    },
+    {
+      "file": "offline/maintenance-entry.log",
+      "result": "7 PASS",
+      "sha256": "bb26a7b590a09ac135bb71e3cdf99769561d2351db09f9c3152dc27989f2e8e4"
+    },
+    {
+      "file": "offline/npm-ci.log",
+      "result": "initial npm option conflict",
+      "sha256": "250e369d730a46c4d41df37449a5c58c169b4b1d2ab546951a8bed0285805a95"
+    },
+    {
+      "file": "offline/npm-ci-offline.log",
+      "result": "offline cached install PASS",
+      "sha256": "a897f5cbc55abe2e234c3e1f12571f8949cda39465ef41858bf3de3519bdfecf"
+    },
+    {
+      "file": "offline/url-RESULT.json",
+      "result": "46 PASS",
+      "sha256": "3b12fc048db2ca030216892b82c119d9de72534aa4a1b7d1aec87dfe280a47d1"
+    },
+    {
+      "file": "a/A-RUNTIME-RESULT.json",
+      "result": "40 PASS; 12 rejected and 28 accepted",
+      "sha256": "cd27e4322442076bb5424c9262ffaeded70318809bbe5a8d9bdca0ee12cc0753"
+    },
+    {
+      "file": "B-M6-RESULT.json",
+      "result": "71 PASS, no fixture errors or differences",
+      "sha256": "b02940a93ae8de961bb103a2dd501667dfc9ee25a2ab78069c27122d4db29708"
+    },
+    {
+      "file": "B-STATIC-RESULT.json",
+      "result": "PASS; 12 relative checks, 18 false static gates",
+      "sha256": "88e588e5e05c942f73a33a3dd01148b0ac1ab306d0bdad6c1655af66298fb0c3"
+    },
+    {
+      "file": "B-PG-INDEX-RESULT.json",
+      "result": "22 PG world results including one wrong selector; cleanup and zero rollback deltas all",
+      "sha256": "2f0986d9c72f5a5fae9eccb4889563ffd6c9c41a94c6253b125b97e8e1b18ad4"
+    }
+  ],
+  "pg_results": {
+    "formal-acl": {
+      "file": "run-pvf4bi4u/RESULT.json",
+      "result": "PASS",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "sha256": "1560f0d1efe698feafe8117d9cf8e098b1b561eff797fa219a61c7a759cbdb6c",
+      "rollback_bytes": {
+        "v2": 0,
+        "g3": 0
+      }
+    },
+    "generation_race": {
+      "file": "run-_a6j0p9j/RESULT.json",
+      "result": "PASS",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "sha256": "f1a4321f201ad581ed89e7a18c4da3e8a7e78b352a14eef6afadc47115f0e0a2",
+      "rollback_bytes": {
+        "v2": 0,
+        "g3": 0
+      }
+    },
+    "generation_save_replay": {
+      "file": "run-z3kpdwry/RESULT.json",
+      "result": "PASS",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "sha256": "d6711743768d9ce52a08066f942a4eae4420f837fe23764977cf4c2ec7ce81b5",
+      "rollback_bytes": {
+        "v2": 0,
+        "g3": 0
+      }
+    },
+    "m5_path": {
+      "file": "run-de1ft6jd/RESULT.json",
+      "result": "PASS",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "sha256": "c462c6c6dbd0e195e98a0714bce15a324ee73abefbff240be0c02ef2f7f34518",
+      "rollback_bytes": {
+        "v2": 0,
+        "g3": 0
+      }
+    },
+    "m6_acl": {
+      "file": "run-w0kqjsqp/RESULT.json",
+      "result": "PASS",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "sha256": "6f7d606768fc4cf7954d52177153075dc16128f5d2304222ee4a5897bc737601",
+      "rollback_bytes": {
+        "v2": 0,
+        "g3": 0
+      }
+    },
+    "m6_atomic": {
+      "file": "run-lxdhx2sh/RESULT.json",
+      "result": "PASS",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "sha256": "c99a79dbe3468e05e2f97c23be8108fed2db56c252f9f23755323b2ab2af1522",
+      "rollback_bytes": {
+        "v2": 0,
+        "g3": 0
+      }
+    },
+    "m6_catalog": {
+      "file": "run-80e2__6z/RESULT.json",
+      "result": "PASS",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "sha256": "290264e174de2a19ce4ba56a04f67b54fa33c113115990155dd2302d2a5e3ee9",
+      "rollback_bytes": {
+        "v2": 0,
+        "g3": 0
+      }
+    },
+    "m6_eligibility-repeat": {
+      "file": "run-gcg61w08/RESULT.json",
+      "result": "PASS",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "sha256": "6ad403e5071eb708d8b2b63af922ab159e9974458d698525714b26974aab3bfe",
+      "rollback_bytes": {
+        "v2": 0,
+        "g3": 0
+      }
+    },
+    "m6_eligibility": {
+      "file": "run-cckpaqda/RESULT.json",
+      "result": "PASS",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "sha256": "535b03c6c47e3f62143b02f8aad2f20569d73fa1f64367bf9b70d6d2aff40a38",
+      "rollback_bytes": {
+        "v2": 0,
+        "g3": 0
+      }
+    },
+    "m6_functional": {
+      "file": "run-f9rqmy6k/RESULT.json",
+      "result": "PASS",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "sha256": "4395f3f488d303ef7c7242f6dd9350dce2414bb1a29ca2931bca1ee683acb8e8",
+      "rollback_bytes": {
+        "v2": 0,
+        "g3": 0
+      }
+    },
+    "m6_lifecycle": {
+      "file": "run-u_rqgmeh/RESULT.json",
+      "result": "PASS",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "sha256": "54f5e38c616c178d7ea79169d48a694130d5890215fc4f973b1841cfbaae8865",
+      "rollback_bytes": {
+        "v2": 0,
+        "g3": 0
+      }
+    },
+    "m6_maintenance": {
+      "file": "run-llho8i2e/RESULT.json",
+      "result": "FAIL",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "sha256": "3ef4d7a417daa652690ce622c10808f6c7f5fe9e8ebfdcae7a5f6e0a582f03a4",
+      "rollback_bytes": {
+        "v2": 0,
+        "g3": 0
+      }
+    },
+    "m6_races": {
+      "file": "run-3_z7t30h/RESULT.json",
+      "result": "PASS",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "sha256": "a5b441dd9d798183f7ab7d1ed4a21790badec1d97811931df188f65e854bff19",
+      "rollback_bytes": {
+        "v2": 0,
+        "g3": 0
+      }
+    },
+    "m6_save_retry": {
+      "file": "run-qwyszeyc/RESULT.json",
+      "result": "PASS",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "sha256": "9b8605b8de6ada7b2dd5c4b8c8fa8b66f95310ef7d84b05dbe88ffff3b5ef904",
+      "rollback_bytes": {
+        "v2": 0,
+        "g3": 0
+      }
+    },
+    "m6_transport": {
+      "file": "run-azzehf6h/RESULT.json",
+      "result": "PASS",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "sha256": "b1216f11acdbced6122d9aed777faedbdf15edcbc95d536b27731775f12d09aa",
+      "rollback_bytes": {
+        "v2": 0,
+        "g3": 0
+      }
+    },
+    "m6_unknown": {
+      "file": "run-xu0ess0b/RESULT.json",
+      "result": "PASS",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "sha256": "734df7fefdfda317ed943993411d483dfda4b70c6921d5581c7e9a22588953cb",
+      "rollback_bytes": {
+        "v2": 0,
+        "g3": 0
+      }
+    },
+    "m6_x_regression": {
+      "file": "run-mnlbm10o/RESULT.json",
+      "result": "PASS",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "sha256": "4675d352f03fee25ee12f657d6fae617ce5e1a02afd2e35e4c74e6b1a4951e0b",
+      "rollback_bytes": {
+        "v2": 0,
+        "g3": 0
+      }
+    },
+    "maintenance_entry": {
+      "file": "run-w8wunwpe/RESULT.json",
+      "result": "PASS",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "sha256": "0dfa7051183580e4fde5cc2cae7399b0aebd7c1a05e095662b5eada16df836e5",
+      "rollback_bytes": {
+        "v2": 0,
+        "g3": 0
+      }
+    },
+    "publish_fence": {
+      "file": "run-xx6knahj/RESULT.json",
+      "result": "PASS",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "sha256": "eb69589356bd5fb11ba251964bd41e55965e42a1eeb2b259cc3c4c1ccf2a17c8",
+      "rollback_bytes": {
+        "v2": 0,
+        "g3": 0
+      }
+    },
+    "reader_api": {
+      "file": "run-tkngma0z/RESULT.json",
+      "result": "PASS",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "sha256": "b5b644c1db0706783eba282037d7581b385b8c35ffb14c7d0f22e800a22aca37",
+      "rollback_bytes": {
+        "v2": 0,
+        "g3": 0
+      }
+    },
+    "reader_owner": {
+      "file": "run-q48wmoqk/RESULT.json",
+      "result": "PASS",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "sha256": "3442775e379c513cf1ac16f9eb330b5109b3e67cd5b2132051b6c6695f2a8903",
+      "rollback_bytes": {
+        "v2": 0,
+        "g3": 0
+      }
+    },
+    "reader_posts": {
+      "file": "run-ftgknu2d/RESULT.json",
+      "result": "PASS",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "sha256": "7adec9de69494b265133afcff8bda5caa5ca6509b0ae065ae9362df2745b7810",
+      "rollback_bytes": {
+        "v2": 0,
+        "g3": 0
+      }
+    }
+  },
+  "C": {
+    "prepared_cases": 62,
+    "tested_head": null,
+    "product_execution": "NOT_RUN"
+  }
+}
