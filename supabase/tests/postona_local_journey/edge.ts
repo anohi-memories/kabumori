@@ -1,0 +1,76 @@
+// Test composition root. Copied into an isolated tree with the pinned HTTP handlers.
+import { Client } from "jsr:@db/postgres@0.19.5";
+import { createHandler as account } from "./supabase/functions/account-delete/http.ts";
+import { createHandler as innerX } from "./supabase/functions/social-mobile-account-delete/http.ts";
+import { createHttpHandler } from "./supabase/functions/postona-autopilot-api/http.ts";
+import { createDbSession } from "./supabase/functions/_shared/postona_autopilot/db.ts";
+import { createGenerationContextReader } from "./supabase/functions/_shared/postona_autopilot/generation_context_db.ts";
+import { createGenerationLedgerBudget } from "./supabase/functions/_shared/postona_autopilot/generation_ledger_db.ts";
+import { createSyntheticAutopilotGenerator } from "./supabase/functions/_shared/postona_autopilot/generator.ts";
+import { createGenerateHandler, createSendHandler, WORKER_SECRET_HEADER } from "./supabase/functions/_shared/postona_autopilot/worker_http.ts";
+import type { PgConnect } from "./supabase/functions/_shared/postona_reservations/postgres_db.ts";
+import { fakeAi, fakeRevoke, refuseSend, stats } from "./fake.ts";
+
+const loop = "http://127.0.0.1:8000";
+const original = globalThis.fetch.bind(globalThis);
+const env = { get: (name:string) => Deno.env.get(name) };
+if (env.get("H4_ISOLATED") !== "synthetic-v1" || env.get("SUPABASE_URL") !== loop) {
+  throw Error("H4_TRIAL_ONLY");
+}
+const localFetch = async (input:string|URL|Request, init?:RequestInit) => {
+  const target = new URL(input instanceof Request ? input.url : input);
+  if (target.origin !== loop || target.username || target.password) {
+    return fakeRevoke(target,init?.method ?? "GET");
+  }
+  if (!/^\/(auth|rest|functions|storage)\/v1\//u.test(target.pathname)) throw Error("INVALID_PATH");
+  return await original(input,{...init,redirect:"error"});
+};
+globalThis.fetch = localFetch;
+
+function connect(user:"h4_api"|"h4_daily"|"h4_sender"): PgConnect {
+  return async () => {
+    // Port is inside a single network namespace with no external interface.
+    const client = new Client({hostname:"127.0.0.1",port:5432,user,database:"postgres",
+      password:Deno.env.get("H4_FIXTURE_PASSWORD"),tls:{enabled:false},connection:{attempts:1}});
+    await client.connect();
+    return {client,release:()=>client.end()};
+  };
+}
+const daily=connect("h4_daily");
+const db=createDbSession({daily,worker:connect("h4_sender")});
+const feature={enabled:true,revision:"h3-strict",provider:"openai" as const,model:"gpt-6-luna",
+  reasoningEffort:"low" as const,maxOutputTokens:1200,timeoutMs:10000,maxAttempts:2 as const,
+  maxCostUsdPerOperation:0.5,maxInputBytes:8000,entitlements:["postona:x_autopost"]};
+const generator=createSyntheticAutopilotGenerator({feature,context:createGenerationContextReader(daily),
+  budgetForClaim:createGenerationLedgerBudget(daily),fakeReadEnv:()=>"synthetic-secret-0123456789-not-real",fakeFetch:fakeAi});
+const gate={enabled:true,realSendEnabled:false};
+const make=createGenerateHandler(env,{db:()=>db,generator},gate);
+const send=createSendHandler(env,{db:()=>db,simulated:()=>({
+  x:{send:async():Promise<never>=>refuseSend()},threads:{create:async():Promise<never>=>refuseSend(),publish:async():Promise<never>=>refuseSend()},
+})},gate);
+const api=createHttpHandler(env,{enabled:true,connect:connect("h4_api"),fetch:localFetch});
+const outer=account(env, localFetch);
+const saga=innerX(env, localFetch);
+const headers={"content-type":"application/json"};
+const denied = () => Response.json({ok:false},{status:403});
+async function run(request:Request) {
+  const path=new URL(request.url).pathname.split("/").pop();
+  if (path === "health") return Response.json({ready:true});
+  if (path === "postona-autopilot-api") return await api(request);
+  if (path === "account-delete") return await outer(request);
+  if (path === "social-mobile-account-delete") return await saga(request);
+  if (path === "gate-control") {
+    return Response.json({api:(await createHttpHandler(env)(request.clone())).status,
+      worker:(await createGenerateHandler(env)(request.clone())).status});
+  }
+  if (request.method !== "POST" || !request.headers.has(WORKER_SECRET_HEADER)) return denied();
+  if (path === "generate" || path === "send") {
+    const result=await (path==="generate"?make:send)(request);
+    const state=await result.json();
+    return new Response(JSON.stringify({...state,...stats}),{status:result.status,headers});
+  }
+  return denied();
+}
+Deno.serve({hostname:"127.0.0.1",port:9000,onListen:()=>{}},async (request)=>{
+  try { return await run(request); } catch { return Response.json({ok:false},{status:500}); }
+});

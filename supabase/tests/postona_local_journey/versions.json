@@ -1,0 +1,12 @@
+{
+  "server": "ca5173a099a56c21a8b9bc2c53d6c13fcb301b01",
+  "app": "fad6e26f18101b8194aea13a61eb9ea2e7435cf6",
+  "images": {
+    "pg": "postgres:17.6.1.165",
+    "auth": "gotrue:v2.196.0",
+    "rest": "postgrest:v16.1",
+    "gateway": "kong:2.8.1",
+    "edge": "edge-runtime:v1.74.3",
+    "storage": "storage-api:v1.70.3"
+  }
+}

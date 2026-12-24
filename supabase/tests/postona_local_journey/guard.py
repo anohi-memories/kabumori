@@ -1,0 +1,233 @@
+"""Mac-only preflight and single-run podman ownership. No Supabase project/global selectors."""
+import contextlib
+import datetime as dt
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import signal
+import socket
+import subprocess as sp
+import time
+import uuid
+import config as cfg
+import world
+
+GIB = 1024**3
+JST = dt.timezone(dt.timedelta(hours=9))
+IMAGES = world.LOCK["images"]
+PODMAN = "/opt/homebrew/bin/podman"
+LOCK = Path.home()/"Developer/postona-pg17-runs/.h4-journey.lock"
+
+
+class Stop(Exception):
+    """Only constant check names and fixed image codes may be reported."""
+
+
+def expect(ok, name):
+    if not ok:
+        raise Stop(name)
+
+
+def metrics():
+    def read(*cmd):
+        return sp.check_output(cmd,stderr=sp.DEVNULL,timeout=6).decode()
+    swap=read('/usr/sbin/sysctl','-n','vm.swapusage')
+    used=re.search(r'used\s*=\s*([0-9.]+)([KMGT])',swap)
+    expect(used,'SWAP_UNKNOWN')
+    pages=read('/usr/bin/vm_stat')
+    unit=int(re.search(r'page size of (\d+) bytes',pages)[1])
+    def count(key):
+        return int(re.search(re.escape(key)+r':\s+([0-9]+)',pages)[1])*unit
+    return dict(jst=dt.datetime.now(JST).isoformat(timespec='seconds'),
+        disk_bytes=shutil.disk_usage(world.ROOT).free,
+        swap_bytes=int(float(used[1])*1024**('KMGT'.index(used[2])+1)),
+        ram_bytes=int(read('/usr/sbin/sysctl','-n','hw.memsize')),
+        free_pages_bytes=count('Pages free'), wired_bytes=count('Pages wired down'),
+        compressor_bytes=count('Pages occupied by compressor'))
+
+
+def can_start(samples):
+    expect(len(samples)>=3,'SAMPLES')
+    for s in samples[-3:]:
+        t=dt.datetime.fromisoformat(s['jst']).astimezone(JST)
+        expect(10 <= t.hour*60+t.minute < 1430,'QUIET_TIME')
+        expect(s['disk_bytes']>=25*GIB,'DISK_UNDER_25')
+        expect(s['swap_bytes']<8*GIB,'SWAP_AT_LEAST_8')
+    a,b,c=[v['swap_bytes'] for v in samples[-3:]]
+    expect(not (a<b<c or c>a+64*1024**2),'SWAP_RISING')
+
+
+def check_mac(result, name):
+    samples=result[name]=[]
+    for i in range(3):
+        if i:
+            time.sleep(3)
+        samples.append(metrics())
+    can_start(samples)
+    with socket.socket() as sock:
+        # Binding has no listen side effect.
+        try:
+            sock.bind((cfg.HOST,cfg.PORT))
+        except OSError:
+            raise Stop('PORT_BUSY') from None
+
+
+def safe_env():
+    # No inherited proxy, cloud credentials, DB env, project settings or context override.
+    return dict(HOME=str(Path.home()),PATH='/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin',
+                LC_ALL='C',NO_COLOR='1',CONTAINERS_CONF_OVERRIDE='/dev/null',
+                PODMAN_DISABLE_UPDATE_CHECK='1',GIT_NO_LAZY_FETCH='1')
+
+
+def cli(args, data=b'',timeout=35):
+    r=sp.run(args,input=data,capture_output=True,env=safe_env(),timeout=timeout)
+    expect(r.returncode==0,'LOCAL_CLI_'+str(args[1]).strip('-').upper())
+    return r.stdout
+
+
+def valid_id(cid):
+    return bool(re.fullmatch('[a-f0-9]{64}',cid))
+
+
+class Stack:
+    def __init__(self, result):
+        self.result=result
+        self.token='h4j'+uuid.uuid4().hex
+        self.ids={}
+        self.images={}
+        self.started=False
+        self.finish=result['cleanup']={'started_by_h4':False,'own_removed':0,'machine':'untouched'}
+
+    def machine(self,*args,timeout=35):
+        return cli([PODMAN,'machine',*args],timeout=timeout).decode().strip()
+
+    def state(self):
+        # Single named local machine. Read only state and capacity fields.
+        info=self.machine('inspect',cfg.MACHINE,'--format',
+                          '{{.State}} {{.Resources.Memory}} {{.Resources.CPUs}}')
+        state,ram,cpus=info.split()
+        expect(state in ('running','stopped') and int(ram)==2048 and int(cpus)>0,
+               'VM_CONFIGURATION')
+        return state
+
+    def pod(self,*args,**kw):
+        return cli([PODMAN,'--url',self.local_socket,*args],**kw)
+
+    def preflight(self):
+        latest=self.result['before'][-1]
+        can_start(self.result['before'][:-1]+[latest,metrics()])
+        expect(Path(PODMAN).is_file(),'NO_PODMAN')
+        old=self.state()
+        self.result['machine_initial']=old
+        self.result['memory_mib']=2048
+        if old!='stopped':
+            raise Stop('MACHINE_IN_USE')
+        expect(self.state()=='stopped','MACHINE_STATE_CHANGED')
+        # Never change memory, disk, rootful mode, connection defaults, or the image store.
+        self.machine('start','--no-info',cfg.MACHINE,timeout=105)
+        self.started=True
+        self.finish.update(started_by_h4=True,machine='started')
+        expect(self.state()=='running','MACHINE_NOT_RUNNING')
+        path=Path(self.machine('inspect',cfg.MACHINE,'--format','{{.ConnectionInfo.PodmanSocket.Path}}'))
+        expect(path.is_absolute() and path.is_socket() and path.stat().st_uid==os.getuid()
+               and path.name.endswith('.sock'),'LOCAL_SOCKET')
+        self.local_socket='unix://'+str(path)
+        expect(not self.pod('ps','-q').strip(),'OTHER_CONTAINERS')
+        available=self.pod('info','--format','{{.Host.Arch}}').decode().strip()
+        expect(available in ('arm64','aarch64'),'VM_ARCH')
+        self.result['vm_arch']=available
+        inventory=self.pod('images','--no-trunc','--format','{{.Repository}}:{{.Tag}} {{.ID}}').decode()
+        pool={k:v.removeprefix('sha256:') for k,v in (l.split() for l in inventory.splitlines())}
+        for key,tag in IMAGES.items():
+            value=pool.get(cfg.PREFIX+tag)
+            if value and valid_id(value):
+                self.images[key]=value
+        missing=[key for key in IMAGES if key not in self.images]
+        self.result['cached_images']=list(self.images)
+        self.result['image_ids']=dict(self.images)
+        self.result['missing_images']=missing
+        for key,digest in self.images.items():
+            platform=self.pod('image','inspect','--format','{{.Os}}/{{.Architecture}}',digest)
+            expect(platform.strip()==b'linux/arm64','IMAGE_PLATFORM_'+key.upper())
+        expect(not missing,'MISSING_IMAGE')
+        expect(not self.pod('ps','-q').strip(),'SHARED_MACHINE')
+        can_start(self.result['before']+[metrics()])
+        expect(not self.result.get('external_requests',0),'OUTSIDE')
+        self.result['preflight']='PASS'
+
+    def exec(self,key,*args,data=b'',timeout=30):
+        return self.pod('exec','-i',self.ids[key],*args,data=data,timeout=timeout)
+
+    def assert_network(self):
+        # No DNS, no host gateway, no forwarding or interface other than loopback.
+        self.exec('pg','bash','-eu','-c',"""test "$(ls /sys/class/net)" = lo
+test "$(wc -l < /proc/net/route)" -eq 1
+awk '$NF != "lo" && $2=="00" {exit 1}' /proc/net/ipv6_route
+""")
+        for key,cid in self.ids.items():
+            info=json.loads(self.pod('inspect','--format','{{json .HostConfig}}',cid))
+            expected='none' if key=='pg' else 'container:'+self.ids['pg']
+            expect(info['NetworkMode']==expected and not info.get('PortBindings')
+                   and not info.get('Privileged'),'BAD_NAMESPACE')
+        self.result['isolated_containers']=len(self.ids)
+
+    def add(self,key,env,cmd=(),entry=None):
+        expect(key in IMAGES and key not in self.ids and len(self.images)==6,'IMAGES_FIRST')
+        mode='none' if key=='pg' else 'container:'+self.ids['pg']
+        args=['create','--pull=never','--label',cfg.TAG+'='+self.token,'--name',self.token+'-'+key,
+              '--network='+mode,'--no-hosts','--no-healthcheck','--http-proxy=false','--log-driver=none',
+              '--image-volume=tmpfs','--security-opt=no-new-privileges','--pids-limit=160',
+              '--cap-drop=NET_RAW','--cap-drop=NET_ADMIN','--cap-drop=SYS_ADMIN']
+        if entry: args+=['--entrypoint',entry]
+        for k,v in env.items():
+            args+=['-e',k+'='+str(v).lower() if isinstance(v,bool) else k+'='+str(v)]
+        cid=self.pod(*args,self.images[key],*cmd).decode().strip()
+        expect(valid_id(cid),'UNRECOGNISED_CONTAINER')
+        self.ids[key]=cid
+        return cid
+
+    def mount_copy(self,key,path,dest):
+        expect(path.is_absolute() and not path.is_symlink(),'COPY_SOURCE')
+        self.pod('cp',str(path),self.ids[key]+':'+dest,timeout=70)
+
+    def start(self,key):
+        self.pod('start',self.ids[key],timeout=64)
+        self.assert_network()
+
+    def cleanup(self):
+        busy=False
+        for key,cid in reversed(list(self.ids.items())):
+            try:
+                owner=self.pod('inspect','--format','{{index .Config.Labels "'+cfg.TAG+'"}}',cid)
+                expect(owner.decode().strip()==self.token,'OWNERSHIP')
+                self.pod('rm','--force','--volumes',cid)
+                self.finish['own_removed']+=1
+            except Exception:
+                busy=True
+        self.finish['own_created']=len(self.ids)
+        if not self.started:
+            return
+        if not hasattr(self,'local_socket'):
+            self.finish['machine']='held_unverified'
+            return
+        if busy or self.pod('ps','-q').strip():
+            self.finish['machine']='held_busy'
+            return
+        # Do not stop an adopted or shared machine, even if someone else has
+        # stopped the containers in the meantime.
+        if self.state()=='running':
+            self.machine('stop',cfg.MACHINE,timeout=90)
+        self.finish['machine']='stopped' if self.state()=='stopped' else 'unknown'
+
+
+@contextlib.contextmanager
+def exclusive():
+    import fcntl
+    with LOCK.open('a') as f:
+        try:
+            fcntl.flock(f,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise Stop('H4_IN_USE') from None
+        yield
