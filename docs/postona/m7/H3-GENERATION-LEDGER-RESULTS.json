@@ -1,0 +1,367 @@
+{
+  "task_id": "postona-h3-generation-ledger-20261224-13",
+  "tested": {
+    "H2": "022ca9577cec58d4cea758b9c8953457c5b440ff",
+    "THIRD": "4354e8053b36d07a9568757e0412a30c1a3501ac"
+  },
+  "unchanged_oracle_sha256": "9afcd4e948bd07426e86bdd5814d9df956baa6a2af4e46726d91d01d46aad21e",
+  "pg_results": {
+    "h2-maintenance": {
+      "file": "run-rv3sehrj/RESULT.json",
+      "result": "PASS",
+      "sha256": "a8f49d53494a75ac0e99ffd5c80eab88dc1148cce4dbf0ad11492999b59f0d2d",
+      "rollback_differences": {
+        "baseline.diff": 0,
+        "g3-baseline.diff": 0
+      }
+    },
+    "ledger14_429": {
+      "file": "run-kolbmoym/RESULT.json",
+      "result": "PASS",
+      "sha256": "1cb28ed130a1d8dbb76bc50a72c05cc5f465ab06765b0883c5cf59af5bbe8c0e",
+      "rollback_differences": {
+        "baseline.diff": 0,
+        "g3-baseline.diff": 0
+      }
+    },
+    "ledger14_500": {
+      "file": "run-wbtrlvtw/RESULT.json",
+      "result": "PASS",
+      "sha256": "b67ae0aef089d26ad679897fa030cda06477bdec22fa60d7b1d237b26c03593b",
+      "rollback_differences": {
+        "baseline.diff": 0,
+        "g3-baseline.diff": 0
+      }
+    },
+    "ledger14_authority_access": {
+      "file": "run-c2v4i2ij/RESULT.json",
+      "result": "PASS",
+      "sha256": "567889d829caa71c94553aa17b7780b7d2fc08b122ba9e144caaea73ecab421b",
+      "rollback_differences": {
+        "baseline.diff": 0,
+        "g3-baseline.diff": 0
+      }
+    },
+    "ledger14_concurrent": {
+      "file": "run-7ko1edcs/RESULT.json",
+      "result": "PASS",
+      "sha256": "9a8d305af1024999dca2e889c25bc8833195808fce2bdd8e1ffc5baa653ef721",
+      "rollback_differences": {
+        "baseline.diff": 0,
+        "g3-baseline.diff": 0
+      }
+    },
+    "ledger14_consent": {
+      "file": "run-6ixs4mjw/RESULT.json",
+      "result": "PASS",
+      "sha256": "38d19ff881c9d9b94d8eae6bd3af11246554beec3e0cc7f352a73841756119f0",
+      "rollback_differences": {
+        "baseline.diff": 0,
+        "g3-baseline.diff": 0
+      }
+    },
+    "ledger14_direct_denial": {
+      "file": "run-vjt93sch/RESULT.json",
+      "result": "PASS",
+      "sha256": "a412870d7817a71cbca846637b4193d2e30347d03ad7eb3d6483126ceb8e275e",
+      "rollback_differences": {
+        "baseline.diff": 0,
+        "g3-baseline.diff": 0
+      }
+    },
+    "ledger14_end_settle": {
+      "file": "run-etzkujud/RESULT.json",
+      "result": "PASS",
+      "sha256": "c63ffb99a44ba7286fd9c92d19a71a2afd61ca65377bd212493257a72deded2b",
+      "rollback_differences": {
+        "baseline.diff": 0,
+        "g3-baseline.diff": 0
+      }
+    },
+    "ledger14_erasure_lock_timeout": {
+      "file": "run-j70m8us6/RESULT.json",
+      "result": "PASS",
+      "sha256": "5d36c78bcca127410927cb1309188b7870545fa0be4df150101a2457d3fcb8e6",
+      "rollback_differences": {
+        "baseline.diff": 0,
+        "g3-baseline.diff": 0
+      }
+    },
+    "ledger14_erasure_race": {
+      "file": "run-p0nawvz1/RESULT.json",
+      "result": "PASS",
+      "sha256": "182c83129f4b01494a25aac8c7dbb25c7e9478bb2a763e81d7895793df3954f2",
+      "rollback_differences": {
+        "baseline.diff": 0,
+        "g3-baseline.diff": 0
+      }
+    },
+    "ledger14_expiry": {
+      "file": "run-3th3_88t/RESULT.json",
+      "result": "PASS",
+      "sha256": "18bd2cd001e492cc87a67da9f3d369d2c05a9a17d7fc82b743beffa59c247149",
+      "rollback_differences": {
+        "baseline.diff": 0,
+        "g3-baseline.diff": 0
+      }
+    },
+    "ledger14_no_budget": {
+      "file": "run-gww2givm/RESULT.json",
+      "result": "PASS",
+      "sha256": "a2babf877b36966b23e5a3796f3f1e0180513d6cc74b6bdf878a1f935f1b448c",
+      "rollback_differences": {
+        "baseline.diff": 0,
+        "g3-baseline.diff": 0
+      }
+    },
+    "ledger14_service": {
+      "file": "run-njexbw5a/RESULT.json",
+      "result": "PASS",
+      "sha256": "622f2c2eae331b798d25ce964ba1e3e8e1386faf215fb52ea5340f034bb1a003",
+      "rollback_differences": {
+        "baseline.diff": 0,
+        "g3-baseline.diff": 0
+      }
+    },
+    "ledger14_settings": {
+      "file": "run-bpgsu9ii/RESULT.json",
+      "result": "PASS",
+      "sha256": "b0c4927aedc284bdbdc7e0ef5bb2dd4215ed12cdfe4ac523d849c74b6fdfe0ca",
+      "rollback_differences": {
+        "baseline.diff": 0,
+        "g3-baseline.diff": 0
+      }
+    },
+    "ledger14_stop": {
+      "file": "run-eo00c3d6/RESULT.json",
+      "result": "PASS",
+      "sha256": "ca66a73d83bd3d8b18034b93beecfb0deb5b1cf0c7e92dda45cb2798704bca5e",
+      "rollback_differences": {
+        "baseline.diff": 0,
+        "g3-baseline.diff": 0
+      }
+    },
+    "ledger14_timeout": {
+      "file": "run-_6hmdk06/RESULT.json",
+      "result": "PASS",
+      "sha256": "da0d2765c5169ff960223dfb73c28c581fac01b556eb489a5dae271babaa4cc5",
+      "rollback_differences": {
+        "baseline.diff": 0,
+        "g3-baseline.diff": 0
+      }
+    },
+    "m5_path": {
+      "file": "run-bq1qsiz4/RESULT.json",
+      "result": "PASS",
+      "sha256": "8f010c0e8b272db63f6bad43aa3f07f006bdf7f3e5258c31a8cf5f5e20d6e16c",
+      "rollback_differences": {
+        "baseline.diff": 0,
+        "g3-baseline.diff": 0
+      }
+    },
+    "m7-driver": {
+      "file": "run-ujqszm9w/RESULT.json",
+      "result": "PASS",
+      "sha256": "688c91cacaa1b0e44b531f522da8b29fa4c2f859c31e3aead6ed299c0fcb57c4",
+      "rollback_differences": {
+        "baseline.diff": 0,
+        "g3-baseline.diff": 0
+      }
+    },
+    "m7-guards-final": {
+      "file": "run-qolnjtli/RESULT.json",
+      "result": "PASS",
+      "sha256": "353fa4f9f499be392a7447559ce5fb726763e45b0014696810e4f53ab427e40b",
+      "rollback_differences": {
+        "baseline.diff": 0,
+        "g3-baseline.diff": 0
+      }
+    },
+    "m7-guards": {
+      "file": "run-u5tc2fno/RESULT.json",
+      "result": "FAIL",
+      "sha256": "7fb95470eacde1a9081dfadcae1c9388f9c701ea0c2ac4c84255be310b060fb7",
+      "rollback_differences": {}
+    },
+    "m7-legacy14-final": {
+      "file": "run-qhn78jfd/RESULT.json",
+      "result": "PASS",
+      "sha256": "3232647a42af6c8a9e22407c07ad6f2a23e6d032a41d307e47640cd033675d71",
+      "rollback_differences": {
+        "baseline.diff": 0,
+        "g3-baseline.diff": 0
+      }
+    },
+    "m7-legacy14": {
+      "file": "run-oc37m0hb/RESULT.json",
+      "result": "FAIL",
+      "sha256": "3e284102e434b5b66fbefac41a20b145106c910427a9947224357c57474bee7e",
+      "rollback_differences": {}
+    },
+    "m7-old-final": {
+      "file": "run-n_qo1v1u/RESULT.json",
+      "result": "PASS",
+      "sha256": "f39ae7cf93fd84665344f3348557ab84bf404a0e4bb8fffce345b5b13ed5a76b",
+      "rollback_differences": {
+        "baseline.diff": 0,
+        "g3-baseline.diff": 0
+      }
+    },
+    "third-driver": {
+      "file": "run-en803nnz/RESULT.json",
+      "result": "PASS",
+      "sha256": "03a53769c3231839903e4c67271718aa13bcc04b7d7ef00c2ee352c52d05459d",
+      "rollback_differences": {
+        "baseline.diff": 0,
+        "g3-baseline.diff": 0
+      }
+    },
+    "third-guards": {
+      "file": "run-3zcd9bx1/RESULT.json",
+      "result": "PASS",
+      "sha256": "0a2a2a3f77eee89f9cae39a08977926d0967fa67aba4b661da20b812b78e3b2d",
+      "rollback_differences": {
+        "baseline.diff": 0,
+        "g3-baseline.diff": 0
+      }
+    },
+    "third-legacy14-final": {
+      "file": "run-1iwhsfbl/RESULT.json",
+      "result": "PASS",
+      "sha256": "b29056dd740999700aa4022a177c5bf5b4bf7f204382bb5071a2d837dd2c7bd1",
+      "rollback_differences": {
+        "baseline.diff": 0,
+        "g3-baseline.diff": 0
+      }
+    },
+    "third-maintenance": {
+      "file": "run-yrk0kezx/RESULT.json",
+      "result": "PASS",
+      "sha256": "cd2aac5bcc46ce9cc70b975f240f2c2c5b9f23a957f6fd9aa8fa471f68f6c260",
+      "rollback_differences": {
+        "baseline.diff": 0,
+        "g3-baseline.diff": 0
+      }
+    },
+    "third-old": {
+      "file": "run-9w12__tu/RESULT.json",
+      "result": "PASS",
+      "sha256": "00a24961a6570f1c32bdcb00f04228bc874872c507da94e64f18ccb638a71c90",
+      "rollback_differences": {
+        "baseline.diff": 0,
+        "g3-baseline.diff": 0
+      }
+    },
+    "third-path": {
+      "file": "run-6_bgqk2b/RESULT.json",
+      "result": "PASS",
+      "sha256": "09b0110dacc1cfd6b35914c9e363ef944cf8d814ffb4fc82a318fec69ee24c72",
+      "rollback_differences": {
+        "baseline.diff": 0,
+        "g3-baseline.diff": 0
+      }
+    }
+  },
+  "additional_results": [
+    {
+      "file": "H2-62-RESULT.json",
+      "result": "PASS 62/62",
+      "sha256": "2d34dc022d0ac1991653de36c388ab223e22ddad868dc4ef03745d177dd15c7f"
+    },
+    {
+      "file": "THIRD-62-RESULT.json",
+      "result": "PASS 62/62",
+      "sha256": "ff833df1236b1df1fbad1078bc0f7502049c44a818aaa8a0014bb3c9949c5498"
+    },
+    {
+      "file": "PG-INDEX-RESULT.json",
+      "result": "PASS archived run checks",
+      "sha256": "402cf8a487edf22a0b506524e69cfe5ca5a12f02eb63b6c2481db701b87071fa"
+    },
+    {
+      "file": "ISOLATION-COMPARISON-RESULT.json",
+      "result": "PASS same eight failures and no new failure",
+      "sha256": "3f893c0b1233e1c433fd0e509dc1e5ac4cf180dbb7fd98f5c2092de62a477738"
+    },
+    {
+      "file": "THIRD-ENTRY-GRAPH-RESULT.json",
+      "result": "PASS exam of 37 Edge entries, six POSTONA autopilot entries, one generation graph",
+      "sha256": "364ae2e27173e08087ada4233039ae38921610b16238ee085c8361113c66b81e"
+    },
+    {
+      "file": "offline/isolation-before.log",
+      "result": "15 pass, eight known failures",
+      "sha256": "c78529fefb80391b0a7953b6632db971f8a78cf2c4ab1696e2d38a53063fe62c"
+    },
+    {
+      "file": "offline/isolation-h2.log",
+      "result": "15 pass, same eight failures",
+      "sha256": "d0faebd40bd7e3662eaa64409240ad736c303dcc6c969c6578b5fac727dea3c1"
+    },
+    {
+      "file": "offline/maintenance-and-ledger.log",
+      "result": "50 pass, one reported H4 integration fixture failure; scoped maintenance PASS",
+      "sha256": "f7f2803f8c3ab1c543e04b1d443ea73bef6993a0b13a54429ef69f6af78400d5"
+    },
+    {
+      "file": "offline/third-isolation.log",
+      "result": "PASS 23/23",
+      "sha256": "38dd7c6fe9737743246c5810bfcab0429287ef94951ae9edf3dea3e5677c2078"
+    },
+    {
+      "file": "offline/third-common-ai.log",
+      "result": "PASS 165/165",
+      "sha256": "e9c8c791f629058128bef1f6463b3a5709704d499ace7aece3365f9027bf25b3"
+    },
+    {
+      "file": "offline/third-entry-check.log",
+      "result": "PASS six entries",
+      "sha256": "02599ea630ceef4d39eb4815b5b711bf4d3bd034e2f9d414c1ce606a6873f746"
+    },
+    {
+      "file": "offline/third-maintenance-and-wiring.log",
+      "result": "PASS 57/57",
+      "sha256": "ce58c72b43f60ceb06635c2b14e2a313172bb60b6a7731a3f3b55463fc726a9d"
+    },
+    {
+      "file": "../run-ujqszm9w/m7-observations/scope-kabumori.json",
+      "result": "PASS full-column records, counters, events identical",
+      "sha256": "1e541daa06478decd3256b5c9c1034f7c2dc6f0ba07697f793f6bf535f1381cc"
+    },
+    {
+      "file": "../run-ujqszm9w/m7-observations/scope-manual_post_generation.json",
+      "result": "PASS full-column records, counters, events identical",
+      "sha256": "978cc353a04101729a23e7fb21cf41480b9c6a522d5fba28322b8da7aff76e16"
+    },
+    {
+      "file": "../run-en803nnz/m7-observations/scope-kabumori.json",
+      "result": "PASS full-column records, counters, events identical",
+      "sha256": "95ea37189a7aa8635f5f9a6a9da4125d8906dd7c0e569692d67e01b09d90ecb3"
+    },
+    {
+      "file": "../run-en803nnz/m7-observations/scope-manual_post_generation.json",
+      "result": "PASS full-column records, counters, events identical",
+      "sha256": "239ac026e36c9812f90fa59eab910acdbaa3aba55c1d1cffce4b206f403d416f"
+    },
+    {
+      "file": "../run-rv3sehrj/MAINTENANCE-RESULT.json",
+      "result": "PASS 503/401/200/200; 2 then 0; eight sessions closed",
+      "sha256": "a99f5b690ebc6e97afd436bb41fa62c1752aaf9aa22f8a4c2824dd7d6a5978d0"
+    },
+    {
+      "file": "../run-rv3sehrj/maintenance-durable.json",
+      "result": "PASS one released, one unknown, one upper bound charge",
+      "sha256": "97b963a1198f1b566b78a1df7b5e8e963e49e468554b75aa5ed800583c575cc8"
+    },
+    {
+      "file": "../run-yrk0kezx/MAINTENANCE-RESULT.json",
+      "result": "PASS 503/401/200/200; 2 then 0; eight sessions closed",
+      "sha256": "a99f5b690ebc6e97afd436bb41fa62c1752aaf9aa22f8a4c2824dd7d6a5978d0"
+    },
+    {
+      "file": "../run-yrk0kezx/maintenance-durable.json",
+      "result": "PASS one released, one unknown, one upper bound charge",
+      "sha256": "97b963a1198f1b566b78a1df7b5e8e963e49e468554b75aa5ed800583c575cc8"
+    }
+  ]
+}
