@@ -38,6 +38,7 @@ test('the two actions disclose their separate data, login and published posts be
   const { postona_end, account_delete } = POSTONA_END_VS_ACCOUNT_DELETE;
   assert.equal(postona_end.title, 'POSTONAの利用を終了');
   assert.equal(account_delete.title, '共通アカウントを削除');
+  assert.match(postona_end.removes.join(), /自動投稿の設定、自動投稿への同意、AIが作った投稿の案/u);
   assert.match(postona_end.keeps.join(), /ログイン用のアカウント.*かぶモリ/u);
   assert.match(account_delete.removes.join(), /ログイン用のアカウント.*すべてのサービス/u);
   for (const copy of [postona_end, account_delete]) assert.match(copy.keeps.join(), /すでに公開された投稿/u);
@@ -112,6 +113,8 @@ test('six server count cases keep X and Threads separate, omit zero and preserve
     const [heading, ...lines] = deletionResultLines(result);
     assert.match(heading, fields.outcome ? /すでに終了/u : /ログイン用のアカウントとかぶモリのデータは残っています/u);
     assert.deepEqual(lines.map((line) => {
+      assert.match(line, /確認できなかった投稿/u);
+      assert.doesNotMatch(line, /予約/u);
       const provider = line.startsWith('Threads') ? 'Threads' : 'X';
       return provider + ':' + (line.match(/(\d+)件/u)?.[1] ?? (line.includes('件数を確認できませんでした') ? 'unknown' : 'missing'));
     }), expected);
@@ -148,12 +151,19 @@ test('the client constants match the shared API and the signed-out banner still 
   assert.match(authScreen, /onPress=\{dismissDeletionNotice\}/u);
 });
 
-async function screenHarness({ enabled = true, released = true, responseMissing = false } = {}) {
+async function screenHarness({ enabled = true, released = true, responseMissing = false, sessionChangeNotice = false } = {}) {
   const ctx = { userId: 'test-user', sessionId: 'test-session' };
   const calls = [];
   const auth = {
     accountDeletion: enabled ? 'available' : 'setup_pending',
     deletionContext: ctx,
+    deletionSessionChangeNotice: sessionChangeNotice ? ctx : null,
+    claimDeletionSessionChangeNotice: (context) => {
+      if (auth.deletionSessionChangeNotice !== context) return false;
+      auth.deletionSessionChangeNotice = null;
+      calls.push('notice-claimed');
+      return true;
+    },
     readiness: () => ({ usableNow: true }),
     email: { signIn: true },
     deletionProviders: async () => { calls.push('identities'); return ['email']; },
@@ -248,7 +258,7 @@ async function screenHarness({ enabled = true, released = true, responseMissing 
   const settled = () => new Promise((resolve) => setImmediate(resolve));
   render();
   await settled();
-  return { render, calls, settled };
+  return { render, calls, settled, changeUser: () => { auth.deletionContext = { userId: 'different-user', sessionId: 'different-session' }; } };
 }
 
 test('screen: disabled build renders both choices as pending and mounts no network effects', async () => {
@@ -300,4 +310,14 @@ test('screen: a failed response shows uncertainty and the preview instead of suc
   assert.match(shown.text, /読み直した利用状況：POSTONAの利用は継続中/u);
   assert.doesNotMatch(shown.text, /POSTONAの利用を終了しました/u);
   assert.deepEqual(h.calls, ['preview', 'identities', 'withdraw']);
+});
+
+test('the new deletion screen shows the generic session notice once and scopes it to its owner', async () => {
+  const h = await screenHarness({ sessionChangeNotice: true });
+  const notice = /ログイン状態が変わったため中止しました/gu;
+  assert.equal([...h.render().text.matchAll(notice)].length, 1);
+  assert.equal([...h.render().text.matchAll(notice)].length, 1);
+  assert.equal(h.calls.filter((call) => call === 'notice-claimed').length, 1);
+  h.changeUser();
+  assert.doesNotMatch(h.render().text, notice);
 });

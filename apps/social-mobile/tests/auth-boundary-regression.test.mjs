@@ -355,6 +355,7 @@ test('an identity change before dispatch refuses an old proof and a switch midfl
     assert.deepEqual(h.signOuts, []);
     assert.deepEqual(h.removed, []);
     assert.equal(h.render().deletionNotice, null);
+    assert.equal(h.render().deletionSessionChangeNotice, null, 'A → B → A cannot carry the older notice');
   }
   const h = await deletionHarness();
   const input = await h.prepare();
@@ -364,4 +365,47 @@ test('an identity change before dispatch refuses an old proof and a switch midfl
   response(h.sessionB);
   assert.equal((await pending).code, 'SESSION_CHANGED');
   assert.deepEqual(h.requests.map(({ body }) => body.action), ['preview']);
+});
+
+test('only a same-account session change gets one generic notice when a mutation reply is discarded', async () => {
+  for (const action of ['withdraw_postona', 'delete_common_account']) {
+    let finish;
+    const pending = new Promise((resolve) => { finish = resolve; });
+    const h = await deletionHarness({ onMutation: () => pending });
+    const input = await h.prepare(action);
+    const result = h.render().deleteAccount(input);
+    await new Promise((resolve) => setImmediate(resolve));
+    h.emit('SIGNED_IN', session(h.userId, 'renewed-session'));
+    const next = h.render().deletionContext;
+    finish(reply({ ok: true, outcome: action === 'withdraw_postona' ? 'ended' : 'deleted', x_posts_unconfirmed: 9 }));
+    assert.deepEqual(plain(await result), { ok: false, code: 'SESSION_CHANGED' });
+    const auth = h.render();
+    assert.equal(auth.deletionSessionChangeNotice, next);
+    assert.equal(auth.claimDeletionSessionChangeNotice(input.context), false);
+    assert.equal(auth.claimDeletionSessionChangeNotice(next), true);
+    assert.equal(auth.claimDeletionSessionChangeNotice(next), false);
+    assert.equal(h.render().deletionSessionChangeNotice, null);
+    assert.equal(h.render().deletionNotice, null);
+    assert.deepEqual(h.signOuts, []);
+    assert.deepEqual(h.requests.map(({ body }) => body.action), ['preview', action]);
+  }
+});
+
+test('a queued session notice is discarded when a different account signs in before display', async () => {
+  let finish;
+  const pending = new Promise((resolve) => { finish = resolve; });
+  const h = await deletionHarness({ onMutation: () => pending });
+  const input = await h.prepare();
+  const result = h.render().deleteAccount(input);
+  await new Promise((resolve) => setImmediate(resolve));
+  h.emit('SIGNED_IN', session(h.userId, 'renewed-session'));
+  finish(reply({ ok: false, error: 'AUTH_REQUIRED' }, 401));
+  assert.equal((await result).code, 'SESSION_CHANGED');
+  const next = h.render().deletionContext;
+  assert.equal(h.render().deletionSessionChangeNotice, next);
+  h.emit('SIGNED_IN', h.sessionB);
+  const auth = h.render();
+  assert.equal(auth.deletionSessionChangeNotice, null);
+  assert.equal(auth.claimDeletionSessionChangeNotice(next), false);
+  assert.equal(auth.claimDeletionSessionChangeNotice(auth.deletionContext), false);
 });

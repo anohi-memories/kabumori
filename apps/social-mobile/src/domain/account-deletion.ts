@@ -38,6 +38,7 @@ export const POSTONA_END_VS_ACCOUNT_DELETE = {
       'X連携（Xの認可の取り消しと、保存していた認証情報の削除）',
       'Threads連携（POSTONA内の連携情報と投稿の設定）',
       '予約中の投稿と、投稿の履歴・実行記録',
+      '自動投稿の設定、自動投稿への同意、AIが作った投稿の案',
     ],
     keeps: ['ログイン用のアカウント', 'かぶモリの利用状況とデータ', 'XやThreadsにすでに公開された投稿'],
     reversible: 'あとから利用登録をやり直すことはできますが、削除したデータは元に戻りません。',
@@ -255,8 +256,8 @@ export function deletionResultLines(result: DeletionSuccess): string[] {
 export function deletionCountLines(result: UnconfirmedPosts): string[] {
   const lines: string[] = [];
   for (const [provider, count] of [['X', result.xPostsUnconfirmed], ['Threads', result.threadsPostsUnconfirmed]] as const) {
-    if (count === null) lines.push(`${provider}で投稿結果を確認できなかった予約の件数を確認できませんでした。実際の投稿は${provider}でご確認ください。`);
-    else if (count !== undefined && count > 0) lines.push(`${provider}への投稿結果を確認できなかった予約が${count}件あります。実際に投稿されたかどうかは、${provider}でご確認ください。`);
+    if (count === null) lines.push(`${provider}で投稿結果を確認できなかった投稿の件数を確認できませんでした。実際の投稿は${provider}でご確認ください。`);
+    else if (count !== undefined && count > 0) lines.push(`${provider}への投稿結果を確認できなかった投稿が${count}件あります。実際に投稿されたかどうかは、${provider}でご確認ください。`);
   }
   return lines;
 }
