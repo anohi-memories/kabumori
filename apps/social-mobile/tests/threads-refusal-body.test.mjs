@@ -1,6 +1,7 @@
 // G1 TASK 49 (found on the iOS Simulator with the native rig): Expo's fetch hands supabase-js a Response that is not
 // `instanceof Response`, so the connect / disconnect runtimes read every refusal as the generic failure. They now read any context
 // that reads as JSON; a context that does not stays the generic failure. Real source, transpiled; React Native modules stubbed.
+import * as enrollment from '../src/domain/service-enrollment.ts';
 import * as boundedAuth from '../src/domain/auth-reply.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -31,6 +32,7 @@ async function connectDeps(context) {
     'expo-web-browser': { openAuthSessionAsync: async () => ({ type: 'cancel' }), dismissAuthSession() {} },
     'react-native': { Platform: { OS: 'ios', Version: '18.0' } },
     '@/domain/threads-connect': connectDomain,
+    '@/domain/service-enrollment': enrollment,
     '@/domain/auth-reply': boundedAuth,
     '@/lib/supabase': { supabase: supabaseAnswering(context) },
   });

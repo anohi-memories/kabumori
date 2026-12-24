@@ -14,6 +14,8 @@ import ts from 'typescript';
 import { createClient } from '@supabase/supabase-js';
 import * as threadsDomain from '../src/domain/threads-connect.ts';
 import * as disconnectDomain from '../src/domain/threads-disconnect.ts';
+import * as enrollment from '../src/domain/service-enrollment.ts';
+import * as boundedAuth from '../src/domain/auth-reply.ts';
 import * as recoveryBinding from '../src/domain/recovery-binding.ts';
 import { xConnectAuthSessionOptions } from '../src/features/x-connect/auth-session-options.ts';
 import * as oauth from '../src/lib/x-oauth-onboarding.ts';
@@ -91,7 +93,7 @@ async function loadTs(rel, modules, extra = {}) {
     transpiled.set(rel, ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } }).outputText);
   }
   const mod = { exports: {} };
-  vm.runInNewContext(transpiled.get(rel), { module: mod, exports: mod.exports, URL, Response, setTimeout, clearTimeout, Promise, ...extra,
+  vm.runInNewContext(transpiled.get(rel), { module: mod, exports: mod.exports, URL, Response, AbortController, setTimeout, clearTimeout, Promise, ...extra,
     require: (n) => { assert.ok(Object.hasOwn(modules, n), `unexpected import ${n} in ${rel}`); return modules[n]; } }, { filename: rel });
   return mod.exports;
 }
@@ -129,6 +131,8 @@ async function threadsScreen(p, session = p.session) {
     },
     'react-native': { Platform: { OS: 'ios', Version: '18.0' } },
     '@/domain/threads-connect': threadsDomain,
+    '@/domain/auth-reply': boundedAuth,
+    '@/domain/service-enrollment': enrollment,
     '@/features/threads-connect/threads-connect-starter': starter,
     ...base,
   });
