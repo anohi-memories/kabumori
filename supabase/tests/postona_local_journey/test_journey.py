@@ -25,7 +25,7 @@ class Journey(unittest.TestCase):
         patches=ui.changes()
         self.assertEqual(len(patches),4)
         for path,copy in patches.items():
-            self.assertNotEqual(copy,w.source(path,w.LOCK['app']).decode())
+            self.assertNotEqual(copy,w.source(path,w.REF).decode())
             self.assertTrue(c.BASE in copy or 'APP_ENABLED = true' in copy)
 
     def test_stage_order(self):

@@ -16,8 +16,8 @@ import guard as g
 import world as w
 import runtime
 
-TASK='postona-h4-local-environment-build-20261224-18'
-ROOT=Path.home()/'Developer/postona-pg17-runs/h4-local-journey-20261224-18'
+TASK='postona-h4-local-environment-run-20261225-19'
+ROOT=Path.home()/'Developer/postona-pg17-runs/h4-local-journey-20261225-19'
 PREFIX='supabase/tests/postona_local_journey/'
 ALLOWED=(PREFIX,'docs/postona/m7/rollout-order.md','docs/postona/m7/local-environment.md',
          'docs/postona/m7/readonly-check/check-output','docs/postona/m7/readonly-check/README.md')
@@ -35,10 +35,6 @@ def current():
         g.expect(PREFIX+name in names,'A_NOT_COMMITTED')
     g.expect(ALLOWED[3] in names,'B_NOT_COMMITTED')
     return head
-
-
-def future_ok(step):
-    return step['swap_bytes']<8*g.GIB and step['disk_bytes']>=25*g.GIB
 
 
 def snapshot(out,name,data):
@@ -92,7 +88,7 @@ def execute(phase):
             try:
                 stack.preflight()
                 stage='stack'
-                g.expect(future_ok(g.metrics()),'HOST_PRESSURE')
+                stack.check_pressure()
                 runtime.initialize(stack,ROOT)
                 r['network']='LOOPBACK_ONLY'
                 stage='install'
@@ -108,7 +104,8 @@ def execute(phase):
                 for sig in (signal.SIGINT,signal.SIGTERM,signal.SIGHUP):
                     signal.signal(sig,signal.SIG_IGN)
                 stack.cleanup()
-                g.expect(stack.finish['own_removed']==len(stack.ids) and stack.finish['machine'] in
+                g.expect(stack.finish.get('socket_removed',True) and stack.finish['own_removed']==len(stack.ids)
+                         and stack.finish['machine'] in
                          ('untouched','stopped','held_busy'),'CLEANUP_PENDING')
     except BaseException as exc:
         r['status']='NOT_RUN' if stage in ('initial','gate','preflight') and not stack.ids else 'FAIL'

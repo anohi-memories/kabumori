@@ -29,8 +29,8 @@ globalThis.fetch = localFetch;
 
 function connect(user:"h4_api"|"h4_daily"|"h4_sender"): PgConnect {
   return async () => {
-    // Port is inside a single network namespace with no external interface.
-    const client = new Client({hostname:"127.0.0.1",port:5432,user,database:"postgres",
+    // The driver derives the Unix socket filename from the directory and port.
+    const client = new Client({host_type:"socket",hostname:"/var/run/postgresql",port:5432,user,database:"postgres",
       password:Deno.env.get("H4_FIXTURE_PASSWORD"),tls:{enabled:false},connection:{attempts:1}});
     await client.connect();
     return {client,release:()=>client.end()};

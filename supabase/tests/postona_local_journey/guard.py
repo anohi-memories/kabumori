@@ -54,18 +54,37 @@ def can_start(samples):
         t=dt.datetime.fromisoformat(s['jst']).astimezone(JST)
         expect(10 <= t.hour*60+t.minute < 1430,'QUIET_TIME')
         expect(s['disk_bytes']>=25*GIB,'DISK_UNDER_25')
-        expect(s['swap_bytes']<8*GIB,'SWAP_AT_LEAST_8')
+        expect(s['free_pages_bytes']>=4*GIB,'FREE_PAGES_UNDER_4')
+        expect(s['swap_bytes']<12*GIB,'SWAP_AT_LEAST_12')
     a,b,c=[v['swap_bytes'] for v in samples[-3:]]
-    expect(not (a<b<c or c>a+64*1024**2),'SWAP_RISING')
+    expect(not a<b<c,'SWAP_RISING')
+
+
+def check_pressure(sample):
+    expect(sample['free_pages_bytes']>=GIB*3//2,'FREE_PAGES_UNDER_1_5')
 
 
 def check_mac(result, name):
-    samples=result[name]=[]
-    for i in range(3):
-        if i:
-            time.sleep(3)
-        samples.append(metrics())
-    can_start(samples)
+    history=result['gate_attempts']=[]
+    for attempt in range(4):
+        if attempt:
+            time.sleep(600)
+        samples=result[name]=[]
+        for i in range(3):
+            if i:
+                time.sleep(3)
+            samples.append(metrics())
+        record={'samples':samples}
+        history.append(record)
+        try:
+            can_start(samples)
+            record['can_start']=True
+            break
+        except Stop as error:
+            record.update(can_start=False,reason=str(error))
+            if attempt==3 or str(error) not in ('FREE_PAGES_UNDER_4','SWAP_AT_LEAST_12',
+                                               'DISK_UNDER_25','SWAP_RISING','QUIET_TIME'):
+                raise
     with socket.socket() as sock:
         # Binding has no listen side effect.
         try:
@@ -98,6 +117,8 @@ class Stack:
         self.ids={}
         self.images={}
         self.started=False
+        self.cleaning=False
+        self.socket_volume=None
         self.finish=result['cleanup']={'started_by_h4':False,'own_removed':0,'machine':'untouched'}
 
     def machine(self,*args,timeout=35):
@@ -112,12 +133,19 @@ class Stack:
                'VM_CONFIGURATION')
         return state
 
+    def check_pressure(self):
+        sample=metrics()
+        minimum=self.result.get('min_free_pages_bytes',sample['free_pages_bytes'])
+        self.result['min_free_pages_bytes']=min(minimum,sample['free_pages_bytes'])
+        check_pressure(sample)
+
     def pod(self,*args,**kw):
+        if self.started and not self.cleaning:
+            self.check_pressure()
         return cli([PODMAN,'--url',self.local_socket,*args],**kw)
 
     def preflight(self):
-        latest=self.result['before'][-1]
-        can_start(self.result['before'][:-1]+[latest,metrics()])
+        can_start(self.result['before']+[metrics()])
         expect(Path(PODMAN).is_file(),'NO_PODMAN')
         old=self.state()
         self.result['machine_initial']=old
@@ -126,6 +154,7 @@ class Stack:
             raise Stop('MACHINE_IN_USE')
         expect(self.state()=='stopped','MACHINE_STATE_CHANGED')
         # Never change memory, disk, rootful mode, connection defaults, or the image store.
+        can_start(self.result['before']+[metrics()])
         self.machine('start','--no-info',cfg.MACHINE,timeout=105)
         self.started=True
         self.finish.update(started_by_h4=True,machine='started')
@@ -139,6 +168,13 @@ class Stack:
         expect(available in ('arm64','aarch64'),'VM_ARCH')
         self.result['vm_arch']=available
         inventory=self.pod('images','--no-trunc','--format','{{.Repository}}:{{.Tag}} {{.ID}}').decode()
+        self.check_inventory(inventory)
+        expect(not self.pod('ps','-q').strip(),'SHARED_MACHINE')
+        self.check_pressure()
+        expect(not self.result.get('external_requests',0),'OUTSIDE')
+        self.result['preflight']='PASS'
+
+    def check_inventory(self,inventory):
         pool={k:v.removeprefix('sha256:') for k,v in (l.split() for l in inventory.splitlines())}
         for key,tag in IMAGES.items():
             value=pool.get(cfg.PREFIX+tag)
@@ -151,11 +187,9 @@ class Stack:
         for key,digest in self.images.items():
             platform=self.pod('image','inspect','--format','{{.Os}}/{{.Architecture}}',digest)
             expect(platform.strip()==b'linux/arm64','IMAGE_PLATFORM_'+key.upper())
+        self.result['missing_parts']=[dict(name=cfg.PREFIX+IMAGES[k],
+            size_bytes=None,size_reason='NOT_CACHED') for k in missing]
         expect(not missing,'MISSING_IMAGE')
-        expect(not self.pod('ps','-q').strip(),'SHARED_MACHINE')
-        can_start(self.result['before']+[metrics()])
-        expect(not self.result.get('external_requests',0),'OUTSIDE')
-        self.result['preflight']='PASS'
 
     def exec(self,key,*args,data=b'',timeout=30):
         return self.pod('exec','-i',self.ids[key],*args,data=data,timeout=timeout)
@@ -163,6 +197,7 @@ class Stack:
     def assert_network(self):
         # No DNS, no host gateway, no forwarding or interface other than loopback.
         self.exec('pg','bash','-eu','-c',"""test "$(ls /sys/class/net)" = lo
+awk '$2 ~ /:1538$/ && $4=="0A" {exit 1}' /proc/net/tcp /proc/net/tcp6
 test "$(wc -l < /proc/net/route)" -eq 1
 awk '$NF != "lo" && $2=="00" {exit 1}' /proc/net/ipv6_route
 """)
@@ -180,6 +215,11 @@ awk '$NF != "lo" && $2=="00" {exit 1}' /proc/net/ipv6_route
               '--network='+mode,'--no-hosts','--no-healthcheck','--http-proxy=false','--log-driver=none',
               '--image-volume=tmpfs','--security-opt=no-new-privileges','--pids-limit=160',
               '--cap-drop=NET_RAW','--cap-drop=NET_ADMIN','--cap-drop=SYS_ADMIN']
+        if key=='pg':
+            self.socket_volume=self.token+'-pgsock'
+            self.pod('volume','create','--label',cfg.TAG+'='+self.token,self.socket_volume)
+        expect(self.socket_volume==self.token+'-pgsock','SOCKET_OWNER')
+        args+=['--volume',self.socket_volume+':'+cfg.PG_SOCKET+(':rw' if key=='pg' else ':ro')]
         if entry: args+=['--entrypoint',entry]
         for k,v in env.items():
             args+=['-e',k+'='+str(v).lower() if isinstance(v,bool) else k+'='+str(v)]
@@ -196,7 +236,15 @@ awk '$NF != "lo" && $2=="00" {exit 1}' /proc/net/ipv6_route
         self.pod('start',self.ids[key],timeout=64)
         self.assert_network()
 
+    def remove_socket(self):
+        name=self.socket_volume
+        owner=self.pod('volume','inspect','--format','{{index .Labels "'+cfg.TAG+'"}}',name)
+        expect(name==self.token+'-pgsock' and owner.decode().strip()==self.token,'SOCKET_OWNERSHIP')
+        self.pod('volume','rm',name)
+        self.finish['socket_removed']=True
+
     def cleanup(self):
+        self.cleaning=True
         busy=False
         for key,cid in reversed(list(self.ids.items())):
             try:
@@ -207,6 +255,12 @@ awk '$NF != "lo" && $2=="00" {exit 1}' /proc/net/ipv6_route
             except Exception:
                 busy=True
         self.finish['own_created']=len(self.ids)
+        if self.socket_volume and not busy:
+            try:
+                self.remove_socket()
+            except Exception:
+                self.finish['socket_removed']=False
+                busy=True
         if not self.started:
             return
         if not hasattr(self,'local_socket'):

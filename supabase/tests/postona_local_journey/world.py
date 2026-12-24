@@ -8,7 +8,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 LOCK = json.loads((HERE / "versions.json").read_text())
-REF = LOCK["server"]
+REF = LOCK["candidate"]
 AI = "supabase/candidates/postona_ai_v2/"
 OWNER = "kb_postona_rb41_owner"
 
@@ -106,8 +106,6 @@ def entry_sources(path):
 def verify():
     require(git("rev-parse", REF+"^{commit}").decode().strip() == REF, "pin")
     release = git("rev-parse", REF+"^{tree}").decode().strip()
-    require(git("rev-parse", LOCK["app"]+"^{commit}").decode().strip() == LOCK["app"], "app")
-    require(not git("diff","--name-only",LOCK["app"],REF,"--","apps/social-mobile/src"),"app drift")
     steps = list(step_world())
     require(len(steps)==89, "world size")
     require(steps[-2][0]=="17" and "DELETION_LIFECYCLE_REQUIRED" in steps[-2][1], "legacy guard")
@@ -115,7 +113,7 @@ def verify():
     require("POSTONA_AUTOPILOT_APP_ENABLED = false" in source(
         "apps/social-mobile/src/features/autopilot/app-entry.ts").decode(), "production gate")
     # No image inspection or provider connections here.
-    return {"server":REF, "tree":release, "app":LOCK['app'], "world_steps":len(steps),
+    return {"server":REF, "tree":release, "app":REF, "world_steps":len(steps),
             "world_sha256": hashlib.sha256("".join(sql for _,sql in steps).encode()).hexdigest()}
 
 

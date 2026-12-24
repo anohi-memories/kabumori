@@ -4,6 +4,7 @@ import hashlib
 import hmac
 import json
 
+PG_SOCKET='/var/run/postgresql'
 PORT=55721
 HOST='127.0.0.1'
 BASE='http://127.0.0.1:55721'
@@ -28,10 +29,10 @@ def fixture_jwt(role):
 
 def settings():
     pg='postgres://'
-    dsn=lambda role:pg+role+':'+PASS+'@127.0.0.1:5432/postgres'
+    dsn=lambda role:pg+role+':'+PASS+'@localhost/postgres?host='+PG_SOCKET
     return {
       'pg':dict(POSTGRES_PASSWORD=PASS,POSTGRES_DB='postgres',PGPASSWORD=PASS,JWT_SECRET=SIGN,
-                POSTGRES_HOST='127.0.0.1',PGPORT='5432',POSTGRES_PORT='5432',JWT_EXP='3600'),
+                PGHOST=PG_SOCKET,POSTGRES_HOST=PG_SOCKET,PGPORT='5432',POSTGRES_PORT='5432',JWT_EXP='3600'),
       'auth':dict(GOTRUE_API_HOST=HOST,GOTRUE_API_PORT=9999,GOTRUE_SITE_URL=BASE,
         API_EXTERNAL_URL=BASE+'/auth/v1',GOTRUE_DB_DRIVER='postgres',GOTRUE_DB_DATABASE_URL=dsn('supabase_auth_admin'),
         GOTRUE_JWT_SECRET=SIGN,GOTRUE_JWT_EXP=3600,GOTRUE_JWT_DEFAULT_GROUP_NAME='authenticated',

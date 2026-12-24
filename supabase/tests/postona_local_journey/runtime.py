@@ -15,13 +15,17 @@ def initialize(stack, run):
     # Deliberately rendered only under the private run directory.
     gateway=run/'work/routes.yml'
     gateway.write_text(c.kong())
-    stack.add('pg',env['pg'],('postgres','-c','listen_addresses=127.0.0.1',
+    stack.add('pg',env['pg'],('postgres','-c','listen_addresses=',
+             '-c','unix_socket_directories='+c.PG_SOCKET,
              '-c','shared_buffers=64MB','-c','max_connections=65',
              '-c','max_worker_processes=6','-c','log_statement=none'))
     stack.start('pg')
     stack.pg=stack.ids["pg"]
     ready(stack,'psql-ready',lambda:stack.exec('pg','pg_isready','-U','postgres','-q'),110)
     stack.assert_network()
+    guard.expect(sql(stack,"SELECT current_setting('listen_addresses')='' AND inet_server_addr() IS NULL;")=='t',
+                 'PG_NOT_SOCKET_ONLY')
+    stack.result['pg_connection']='unix_only'
     for key in ('auth','rest','storage','gateway','edge'):
         entry={'edge':('/usr/local/bin/edge-runtime',['start','--main-service','/tmp/h4',
                                                      '--port','9000','--ip','127.0.0.1']),
@@ -45,10 +49,15 @@ def initialize(stack, run):
 def ready(stack, step, call, seconds=60):
     deadline=time.monotonic()+seconds
     while time.monotonic() < deadline:
+        stack.check_pressure()
         try:
             call()
             return
-        except (guard.Stop,subprocess.TimeoutExpired):
+        except guard.Stop as exc:
+            if not str(exc).startswith('LOCAL_CLI_'):
+                raise
+            time.sleep(1)
+        except subprocess.TimeoutExpired:
             time.sleep(1)
     raise guard.Stop('READY_'+step.upper())
 
@@ -209,7 +218,7 @@ def journey(stack):
     # Wait for the real slot, sampling host pressure instead of sleeping through a host overload.
     while delay>0:
         time.sleep(min(8,delay+0.1))
-        guard.expect(guard.metrics()['swap_bytes']<8*guard.GIB,'SWAP_DURING_JOURNEY')
+        stack.check_pressure()
         delay=(due-datetime.now(timezone.utc)).total_seconds()
     worker('send',0)
     passed(sql(stack,"SELECT count(*) FROM postona_x_resv.reservations WHERE status='published';")=='0',
