@@ -1,0 +1,77 @@
+#!/usr/bin/env python3
+"""Validate one JSON result read from stdin. Never echo result data."""
+import json
+import re
+import sys
+
+MAX_BYTES = 16 * 1024 * 1024
+PATTERNS = (
+    re.compile(r"[\w.!#$%&'*+/=?^_{|}~-]{1,64}@(?:[\w-]{1,63}\.){1,16}[\w-]{1,63}", re.IGNORECASE),
+    re.compile(r"\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b", re.IGNORECASE),
+    re.compile(r"(?i)\b[a-z][a-z0-9+.-]{0,31}://|\bwww\."),
+    re.compile(r"(?i)(?:\b(?:sk|pk)-(?:[a-z0-9_-]{8,})|\b(?:sb_(?:secret|publishable)_|gh[pousr]_|github_pat_|xox[baprs]-|AIza|AKIA|ASIA)[a-z0-9_-]{10,})"),
+    re.compile(r"\beyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\b"),
+    re.compile(r"(?i)-----BEGIN [A-Z ]*PRIVATE KEY-----|\bBearer[ \t]+[a-z0-9._~-]{12,}"),
+    re.compile(r"(?i)\b(?:password|api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret)\s*[:=]\s*['\"]?[a-z0-9_./+=~-]{12,}"),
+)
+
+
+class InvalidJSON(ValueError):
+    pass
+
+
+def pairs(items):
+    result = {}
+    for key, value in items:
+        if key in result:
+            raise InvalidJSON()
+        result[key] = value
+    return result
+
+
+def reject_constant(_):
+    raise InvalidJSON()
+
+
+def suspicious(value):
+    return isinstance(value, str) and any(pattern.search(value) for pattern in PATTERNS)
+
+
+def find(value):
+    # Object positions are indexes, not keys: a key itself may be sensitive.
+    pending = [(value, "$")]
+    while pending:
+        item, path = pending.pop()
+        if suspicious(item):
+            return path
+        if isinstance(item, dict):
+            for i, (key, child) in enumerate(item.items()):
+                if suspicious(key):
+                    return f"{path}/key[{i}]"
+                pending.append((child, f"{path}/value[{i}]"))
+        elif isinstance(item, list):
+            pending.extend((child, f"{path}/item[{i}]") for i, child in enumerate(item))
+    return None
+
+
+def main():
+    try:
+        raw = sys.stdin.buffer.read(MAX_BYTES + 1)
+        if len(raw) > MAX_BYTES:
+            raise InvalidJSON()
+        result = json.loads(raw.decode("utf-8"), object_pairs_hook=pairs, parse_constant=reject_constant)
+        if not isinstance(result, (dict, list)):
+            raise InvalidJSON()
+    except (ValueError, RecursionError, OSError):
+        print("STOP: invalid or oversized JSON", file=sys.stderr)
+        return 2
+    location = find(result)
+    if location is not None:
+        print(f"STOP: sensitive pattern at {location}", file=sys.stderr)
+        return 1
+    print("OK")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,258 @@
+BEGIN READ ONLY;
+SET LOCAL statement_timeout = '5s';
+SET LOCAL lock_timeout = '1s';
+SET LOCAL search_path = pg_catalog;
+
+WITH catalog_relations AS (
+  SELECT c.*, n.nspname, n.oid AS namespace_oid
+  FROM pg_class AS c JOIN pg_namespace AS n ON n.oid=c.relnamespace
+),
+world_owner AS (
+  SELECT relowner FROM catalog_relations WHERE nspname='postona_x_resv' AND relname='reservations'
+),
+target(name) AS (
+  VALUES ('brands'), ('brand_settings'), ('social_accounts'), ('social_account_oauth_states'),
+         ('daily_content_plans'), ('published_content_fingerprints'), ('scheduled_posts'),
+         ('posting_windows'), ('publish_claims'), ('post_execution_logs')
+),
+target_rel AS (
+  SELECT t.name, c.*
+  FROM target AS t
+  LEFT JOIN catalog_relations AS c ON c.nspname='public' AND c.relname=t.name
+),
+definitions AS (
+  SELECT r.name, CASE
+    WHEN r.oid IS NULL THEN jsonb_build_object('status', 'absent')
+    WHEN r.relkind NOT IN ('r','p') THEN jsonb_build_object('status', 'unavailable', 'kind', r.relkind)
+    ELSE jsonb_build_object(
+      'status', 'present', 'schema', 'public', 'name', r.name, 'kind', r.relkind,
+      'owner', pg_get_userbyid(r.relowner), 'persistence', r.relpersistence,
+      'access_method', (SELECT a.amname FROM pg_am AS a WHERE a.oid = r.relam),
+      'options', r.reloptions,
+      'rls_enabled', r.relrowsecurity, 'rls_forced', r.relforcerowsecurity,
+      'replica_identity', r.relreplident,
+      'partition_key', CASE WHEN r.relkind='p' THEN pg_get_partkeydef(r.oid) END,
+      'partition_bound', pg_get_expr(r.relpartbound, r.oid),
+      'parents', COALESCE((SELECT jsonb_agg(i.inhparent::regclass::text ORDER BY i.inhseqno) FROM pg_inherits AS i WHERE i.inhrelid=r.oid),'[]'),
+      'columns', COALESCE((
+        SELECT jsonb_agg(jsonb_build_object(
+          'name', a.attname, 'type', format_type(a.atttypid, a.atttypmod),
+          'nullable', NOT a.attnotnull, 'default_expression', pg_get_expr(d.adbin, d.adrelid),
+          'identity', a.attidentity, 'generated', a.attgenerated,
+          'collation', CASE WHEN a.attcollation <> ty.typcollation THEN
+            (SELECT format('%I.%I', nn.nspname, co.collname) FROM pg_collation AS co
+              JOIN pg_namespace AS nn ON nn.oid=co.collnamespace WHERE co.oid=a.attcollation) END,
+          'acl', COALESCE((
+            SELECT jsonb_agg(jsonb_build_object(
+              'grantor', pg_get_userbyid(g.grantor),
+              'grantee', CASE WHEN g.grantee=0 THEN NULL ELSE pg_get_userbyid(g.grantee) END,
+              'privilege', g.privilege_type, 'grantable', g.is_grantable)
+              ORDER BY g.grantee, g.grantor, g.privilege_type)
+            FROM aclexplode(a.attacl) AS g
+          ), '[]'),
+          'sequences', COALESCE((
+            SELECT jsonb_agg(jsonb_build_object(
+              'schema', sn.nspname, 'name', sc.relname, 'dependency', sd.deptype,
+              'owner', pg_get_userbyid(sc.relowner), 'acl_uses_default', sc.relacl IS NULL,
+              'acl', COALESCE((
+                SELECT jsonb_agg(jsonb_build_object(
+                  'grantor', pg_get_userbyid(g.grantor),
+                  'grantee', CASE WHEN g.grantee=0 THEN NULL ELSE pg_get_userbyid(g.grantee) END,
+                  'privilege', g.privilege_type, 'grantable', g.is_grantable
+                ) ORDER BY g.grantee, g.grantor, g.privilege_type)
+                FROM aclexplode(COALESCE(sc.relacl,acldefault('s',sc.relowner))) AS g
+              ),'[]'),
+              'type', format_type(s.seqtypid,NULL), 'start', s.seqstart, 'increment', s.seqincrement,
+              'min', s.seqmin, 'max', s.seqmax, 'cache', s.seqcache, 'cycle', s.seqcycle
+            ) ORDER BY sn.nspname, sc.relname)
+            FROM pg_depend AS sd
+            JOIN pg_class AS sc ON sc.oid=sd.objid AND sc.relkind='S'
+            JOIN pg_namespace AS sn ON sn.oid=sc.relnamespace
+            JOIN pg_sequence AS s ON s.seqrelid=sc.oid
+            WHERE sd.classid='pg_class'::regclass AND sd.refclassid='pg_class'::regclass
+              AND sd.refobjid=r.oid AND sd.refobjsubid=a.attnum AND sd.deptype IN ('a','i')
+          ),'[]')
+        ) ORDER BY a.attnum)
+        FROM pg_attribute AS a
+        JOIN pg_type AS ty ON ty.oid=a.atttypid
+        LEFT JOIN pg_attrdef AS d ON d.adrelid=a.attrelid AND d.adnum=a.attnum
+        WHERE a.attrelid = r.oid AND a.attnum > 0 AND NOT a.attisdropped
+      ), '[]'),
+      'constraints', COALESCE((
+        SELECT jsonb_agg(jsonb_build_object(
+          'name', c.conname, 'kind', c.contype, 'definition', pg_get_constraintdef(c.oid),
+          'validated', c.convalidated, 'local', c.conislocal, 'inherit_count', c.coninhcount
+        ) ORDER BY c.conname)
+        FROM pg_constraint AS c WHERE c.conrelid = r.oid
+      ), '[]'),
+      'indexes', COALESCE((
+        SELECT jsonb_agg(jsonb_build_object(
+          'name', x.relname, 'definition', pg_get_indexdef(i.indexrelid),
+          'constraint', (SELECT c.conname FROM pg_constraint AS c WHERE c.conindid=i.indexrelid
+                          AND c.conrelid=r.oid AND c.contype IN ('p','u','x')),
+          'valid', i.indisvalid, 'ready', i.indisready,
+          'clustered', i.indisclustered, 'replica_identity', i.indisreplident
+        ) ORDER BY x.relname)
+        FROM pg_index AS i JOIN pg_class AS x ON x.oid=i.indexrelid WHERE i.indrelid = r.oid
+      ), '[]'),
+      'policies', COALESCE((
+        SELECT jsonb_agg(jsonb_build_object(
+          'name', p.polname, 'command', p.polcmd, 'permissive', p.polpermissive,
+          'roles', (SELECT jsonb_agg(CASE WHEN role_oid=0 THEN NULL ELSE pg_get_userbyid(role_oid) END
+                                    ORDER BY role_oid) FROM unnest(p.polroles) AS u(role_oid)),
+          'using', pg_get_expr(p.polqual,p.polrelid), 'with_check', pg_get_expr(p.polwithcheck,p.polrelid)
+        ) ORDER BY p.polname)
+        FROM pg_policy AS p WHERE p.polrelid=r.oid
+      ), '[]'),
+      'triggers', COALESCE((
+        SELECT jsonb_agg(jsonb_build_object(
+          'name', t.tgname, 'enabled', t.tgenabled, 'definition', pg_get_triggerdef(t.oid)
+        ) ORDER BY t.tgname)
+        FROM pg_trigger AS t WHERE t.tgrelid=r.oid AND NOT t.tgisinternal
+      ), '[]'),
+      'acl', (
+        SELECT jsonb_agg(jsonb_build_object(
+          'grantor', pg_get_userbyid(g.grantor),
+          'grantee', CASE WHEN g.grantee=0 THEN NULL ELSE pg_get_userbyid(g.grantee) END,
+          'privilege', g.privilege_type, 'grantable', g.is_grantable
+        ) ORDER BY g.grantee, g.grantor, g.privilege_type)
+        FROM aclexplode(COALESCE(r.relacl, acldefault('r', r.relowner))) AS g
+      ),
+      'acl_uses_default', r.relacl IS NULL
+    ) END AS details
+  FROM target_rel AS r
+),
+wanted_relation(name) AS (VALUES
+  ('auth.users'),('auth.identities'),('auth.sessions'),('storage.objects'),('storage.buckets'),
+  ('vault.secrets'),('vault.decrypted_secrets'),('cron.job'),('supabase_migrations.schema_migrations'),
+  ('public.brand_memberships'),('public.profiles'),('public.common_accounts'),('public.service_entitlements'),
+  ('public.x_account_refresh_state_v2'),('public.x_account_refresh_rollout'),('public.social_mobile_account_deletions'),
+  ('private.account_lifecycle_operations'),('private.account_lifecycle_release_gates'),
+  ('postona_x_resv.reservations'),('postona_threads_resv.reservations'),
+  ('postona_ai.generation_claims_v2'),('postona_ai.threads_refresh_ops_v2'),('postona_ai.unconfirmed_posts_v2'),
+  ('ai_ledger.reservations'),('ai_ledger.budget_policies'),('ai_ledger.usage_events'),('ai_calls.consumer_calls')
+),
+relation_details AS (
+  SELECT w.name, jsonb_build_object(
+    'status', CASE WHEN c.oid IS NULL THEN 'absent' ELSE 'present' END,
+    'owner_superuser', o.rolsuper, 'owner_can_login', o.rolcanlogin,
+    'same_owner_as_x_reservations', c.relowner=(SELECT relowner FROM world_owner),
+    'rls_enabled', c.relrowsecurity, 'rls_forced', c.relforcerowsecurity,
+    'service_can_select', CASE WHEN c.relkind IN ('r','p','v','m','f') THEN has_table_privilege(s.oid,c.oid,'SELECT') END,
+    'user_can_select', CASE WHEN c.relkind IN ('r','p','v','m','f') THEN has_table_privilege(a.oid,c.oid,'SELECT') END,
+    'definition_md5', CASE WHEN c.oid IS NOT NULL THEN md5(COALESCE((
+      SELECT jsonb_agg(jsonb_build_array(at.attname, format_type(at.atttypid,at.atttypmod),
+                       at.attnotnull, at.attidentity, at.attgenerated, pg_get_expr(d.adbin,d.adrelid))
+                       ORDER BY at.attnum)::text
+      FROM pg_attribute AS at LEFT JOIN pg_attrdef AS d
+        ON d.adrelid=at.attrelid AND d.adnum=at.attnum
+      WHERE at.attrelid=c.oid AND at.attnum>0 AND NOT at.attisdropped
+    ),'[]')) END
+  ) AS details
+  FROM wanted_relation AS w LEFT JOIN catalog_relations AS c
+    ON c.nspname=split_part(w.name,'.',1) AND c.relname=split_part(w.name,'.',2)
+  LEFT JOIN pg_roles AS o ON o.oid=c.relowner
+  LEFT JOIN pg_roles AS s ON s.rolname='service_role'
+  LEFT JOIN pg_roles AS a ON a.rolname='authenticated'
+),
+wanted_function(sig) AS (VALUES
+  ('auth.uid()'),('vault.create_secret(text,text,text,uuid)'),('vault.update_secret(uuid,text,text,text,uuid)'),
+  ('private.account_lifecycle_cleanup_authorized(uuid)'),('private.postona_personal_session()'),
+  ('private.postona_personal_worker_verdict(uuid,text,text,bigint)'),
+  ('public.claim_service_deletion(uuid,text,uuid,uuid,uuid,integer)'),
+  ('public.finish_owned_service_deletion(uuid,text,uuid,uuid)'),('public.social_mobile_account_deletion_scope(uuid)'),
+  ('public.social_mobile_account_deletion_stop_x(uuid,uuid)'),('public.social_mobile_account_deletion_x_unconfirmed_ack(uuid,text)'),
+  ('public.cleanup_threads_provider_footprint(uuid)'),('public.threads_provider_connection_state(uuid)'),
+  ('public.threads_cleanup_authorized(uuid)'),('public.postona_ai_service_end_erase(uuid)'),
+  ('public.postona_ai_unconfirmed_threads_v2(uuid)'),('public.ai_ledger_reserve(jsonb)'),('public.ai_ledger_erase_user(jsonb)'),
+  ('public.ai_calls_claim(jsonb)'),('public.ai_calls_recovery_candidates(jsonb)'),('public.postona_x_refresh_precheck_v1(text)'),
+  ('postona_g4_credential.threads_publish_credential_verdict(uuid,text)'),
+  ('postona_g4_credential.x_publish_credential_verdict(uuid,text)'),
+  ('postona_x_resv.g4_x_account_verified(uuid,text)'),('postona_x_resv.x_credential_generation(text)'),
+  ('postona_threads_resv.g4_threads_account_verified(uuid,text)'),('postona_threads_resv.threads_credential_generation(text)'),
+  ('public.threads_account_credential_expires_at(text)'),
+  ('postona_x_resv.row_publishable(postona_x_resv.reservations)'),('postona_x_resv.pin_claim_credential()'),
+  ('postona_ai.g4_send_credential_source_v2(uuid,text,text)'),('postona_ai.start_v2(uuid,uuid)'),
+  ('postona_threads_resv.claim_due(text,integer,integer)'),('postona_threads_resv.preflight(uuid,uuid)'),
+  ('public.threads_manual_publish_authorize(uuid,text,boolean)'),
+  ('postona_ai.ai_overview_v2(text)'),('postona_ai.m4b_connection_v2(uuid,text,text)'),
+  ('postona_ai.service_end_remains_v2(uuid)'),('postona_ai.threads_refresh_begin_v2(text,uuid)'),
+  ('postona_ai.generation_ai_ledger_internal_v2(text,uuid,integer,uuid,timestamp with time zone,text,numeric,jsonb)'),
+  ('postona_ai.generation_ledger_recover_v2(integer)')
+),
+function_details AS (
+  SELECT w.sig, jsonb_build_object(
+    'status', CASE WHEN p.oid IS NULL THEN 'absent' ELSE 'present' END,
+    'owner_superuser', o.rolsuper, 'owner_can_login', o.rolcanlogin,
+    'same_owner_as_x_reservations', p.proowner=(SELECT relowner FROM world_owner),
+    'owner_is_g3', o.rolname='postona_ai_g3_owner', 'definer', p.prosecdef, 'volatility', p.provolatile,
+    'empty_path', p.proconfig @> ARRAY['search_path=""'], 'short_lock_timeout', p.proconfig @> ARRAY['lock_timeout=3s'],
+    'body_md5', md5(p.prosrc), 'body_sha256', encode(sha256(convert_to(p.prosrc,'UTF8')),'hex'),
+    'execute', (SELECT jsonb_object_agg(r.rolname,has_function_privilege(r.oid,p.oid,'EXECUTE'))
+                FROM pg_roles AS r WHERE r.rolname IN ('anon','authenticated','service_role','authenticator',
+                  'postona_resv_worker','postona_ai_daily_runner','postona_x_refresh_runner','postona_threads_refresh_runner'))
+  ) AS details
+  FROM wanted_function AS w
+  LEFT JOIN LATERAL (
+    SELECT p.* FROM pg_proc AS p JOIN pg_namespace AS n ON n.oid=p.pronamespace
+    WHERE n.nspname=split_part(w.sig,'.',1)
+      AND p.proname=split_part(split_part(w.sig,'.',2),'(',1)
+      AND replace(format('%I.%I(%s)',n.nspname,p.proname,oidvectortypes(p.proargtypes)),', ',',')=w.sig
+  ) AS p ON true
+  LEFT JOIN pg_roles AS o ON o.oid=p.proowner
+),
+wanted_role(name) AS (VALUES ('anon'),('authenticated'),('service_role'),('authenticator'),
+  ('postona_resv_api'),('postona_resv_worker'),('postona_ai_daily_runner'),('postona_x_refresh_runner'),
+  ('postona_threads_refresh_runner'),('postona_ai_g3_owner'),('postona_ai_g4_owner'),
+  ('postona_ai_g5_owner'),('postona_ai_stop_owner')
+),
+role_details AS (
+  SELECT w.name, jsonb_build_object(
+    'status', CASE WHEN r.oid IS NULL THEN 'absent' ELSE 'present' END,
+    'login', r.rolcanlogin, 'superuser', r.rolsuper, 'inherit', r.rolinherit,
+    'bypass_rls', r.rolbypassrls, 'create_role', r.rolcreaterole, 'create_db', r.rolcreatedb,
+    'memberships', (SELECT jsonb_build_object(
+        'known_roles', COALESCE(jsonb_agg(jsonb_build_object('member', linked.name,
+          'set', m.set_option, 'inherit', m.inherit_option, 'admin', m.admin_option)
+          ORDER BY linked.name, m.set_option, m.inherit_option, m.admin_option) FILTER (WHERE linked.name IS NOT NULL),'[]'),
+        'other_login_count', count(*) FILTER (WHERE linked.name IS NULL AND member.rolcanlogin)
+      ) FROM pg_auth_members AS m JOIN pg_roles AS member ON member.oid=m.member
+        LEFT JOIN wanted_role AS linked ON linked.name=member.rolname WHERE m.roleid=r.oid)
+  ) AS details
+  FROM wanted_role AS w LEFT JOIN pg_roles AS r ON r.rolname=w.name
+),
+migration_relation AS (
+  SELECT oid,namespace_oid,relkind FROM catalog_relations
+  WHERE nspname='supabase_migrations' AND relname='schema_migrations'
+),
+migration AS (
+  SELECT CASE
+    WHEN NOT EXISTS (SELECT 1 FROM migration_relation) THEN jsonb_build_object('status','absent','versions','[]'::jsonb)
+    WHEN NOT EXISTS (
+      SELECT 1 FROM migration_relation AS m JOIN pg_attribute AS a ON a.attrelid=m.oid
+      WHERE m.relkind='r' AND has_schema_privilege(m.namespace_oid,'USAGE') AND a.attname='version' AND a.attnum>0 AND NOT a.attisdropped
+        AND a.atttypid IN ('text'::regtype,'varchar'::regtype)
+        AND has_column_privilege(m.oid,a.attnum,'SELECT') AND NOT row_security_active(m.oid)
+    ) THEN jsonb_build_object('status','unavailable','versions','[]'::jsonb)
+    ELSE jsonb_build_object('status','present','versions', (
+      SELECT t.payload::jsonb FROM XMLTABLE('/table/row' PASSING query_to_xml(
+        $migration$SELECT COALESCE(jsonb_agg(version::text ORDER BY version::text),'[]'::jsonb) AS payload
+          FROM ONLY supabase_migrations.schema_migrations WHERE version::text ~ '^[0-9]{14}$'$migration$,
+        false, false, ''
+      ) COLUMNS payload text PATH 'payload') AS t
+    ))
+  END AS detail
+)
+SELECT jsonb_build_object(
+  'stage','catalog', 'server_version_num',current_setting('server_version_num')::integer,
+  'extensions', (SELECT COALESCE(jsonb_object_agg(e.extname,jsonb_build_object('schema', n.nspname,'version',e.extversion)), '{}')
+                 FROM pg_extension AS e JOIN pg_namespace AS n ON n.oid=e.extnamespace
+                 WHERE e.extname IN ('pgcrypto','supabase_vault','pg_cron')),
+  'base_tables', (SELECT jsonb_object_agg(name,details) FROM definitions),
+  'other_relations', (SELECT jsonb_object_agg(name,details) FROM relation_details),
+  'functions', (SELECT jsonb_object_agg(sig,details) FROM function_details),
+  'roles', (SELECT jsonb_object_agg(name,details) FROM role_details),
+  'migration_history', (SELECT detail FROM migration),
+  'same_ai_schema_owner', (SELECT count(*)=2 AND count(DISTINCT nspowner)=1 FROM pg_namespace WHERE nspname IN ('ai_ledger','ai_calls'))
+) AS result;
+ROLLBACK;
