@@ -86,7 +86,8 @@ export default function AccountDeletionScreen() {
 type Scoped<T> = { context: DeletionContext; value: T };
 
 function DeletionControls({ context }: { context: DeletionContext }) {
-  const { readiness, email, reauthenticate, deletionProviders, previewDeletion, deleteAccount } = useAuth();
+  const { readiness, email, reauthenticate, deletionProviders, previewDeletion, deleteAccount,
+    deletionSessionChangeNotice, claimDeletionSessionChangeNotice } = useAuth();
   const [preview, setPreview] = useState<Scoped<DeletionPreview> | null>(null);
   const [providers, setProviders] = useState<Scoped<string[]> | null>(null);
   const [action, setAction] = useState<DeletionAction | null>(null);
@@ -127,6 +128,17 @@ function DeletionControls({ context }: { context: DeletionContext }) {
     });
     return () => { active = false; };
   }, [context, deletionProviders, loadPreview]);
+
+  useEffect(() => {
+    if (deletionSessionChangeNotice !== context) return;
+    let active = true;
+    void Promise.resolve().then(() => {
+      if (active && claimDeletionSessionChangeNotice(context)) {
+        setFeedback({ context, value: { lines: [deletionErrorMessage('SESSION_CHANGED')], success: false } });
+      }
+    });
+    return () => { active = false; };
+  }, [claimDeletionSessionChangeNotice, context, deletionSessionChangeNotice]);
 
   const password = passwordEntry?.context === context ? passwordEntry.value : '';
   const phrase = phraseEntry?.context === context ? phraseEntry.value : '';
