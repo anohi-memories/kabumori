@@ -149,12 +149,17 @@ test('app gap: the Kabumori client does not map the Phase 4/6 and M7 cleanup ans
   assert.ok(!/acknowledged_remote_unverified/u.test(client), 'the Kabumori client sends no acknowledgement');
 });
 
-test('app gap: the POSTONA app deletes through the legacy X saga, not through account-delete (no lifecycle, no acknowledgement)', () => {
-  const client = read('../../apps/social-mobile/src/domain/account-deletion.ts');
-  assert.match(client, /ACCOUNT_DELETION_FUNCTION = 'social-mobile-account-delete'/u);
-  assert.ok(!/account-delete/u.test(client.replaceAll('social-mobile-account-delete', '')), 'it never calls the common account-delete function');
-  assert.ok(!/withdraw_postona|acknowledged_remote_unverified|delete_common_account/u.test(client));
-  // the legacy saga does not know the common lifecycle either (no entitlement, no lease, no provider results)
-  const saga = read('../functions/social-mobile-account-delete/delete_logic.ts');
-  assert.ok(!/service_entitlements|common_accounts|claim_service_deletion|begin_service_deletion/u.test(saga));
+test('POSTONA uses only account-delete for preview, service withdrawal and common deletion with explicit confirmation', () => {
+  const domain = read('../../apps/social-mobile/src/domain/account-deletion.ts');
+  const provider = read('../../apps/social-mobile/src/providers/auth-provider.tsx');
+  assert.doesNotMatch(domain + provider, /social-mobile-account-delete/u, 'the app must not call the legacy X saga');
+  assert.match(domain, /ACCOUNT_DELETION_FUNCTION = 'account-delete'/u);
+  assert.deepEqual([...provider.matchAll(/\/functions\/v1\/([^\x60]+)\x60/gu)].map((match) => match[1]), ['${ACCOUNT_DELETION_FUNCTION}']);
+  assert.match(provider, /callDeletion\(\{ action: 'preview' \}/u);
+  assert.match(domain, /type DeletionAction = 'withdraw_postona' \| 'delete_common_account'/u);
+  assert.match(domain, /POSTONA_END_CONFIRMATION = 'END_POSTONA_SERVICE'/u);
+  assert.match(domain, /COMMON_ACCOUNT_DELETE_CONFIRMATION = 'DELETE_COMMON_ACCOUNT'/u);
+  assert.match(provider, /const common = action === 'delete_common_account'/u);
+  assert.match(provider, /callDeletion\(\{\s*action,\s*confirmation: common \? COMMON_ACCOUNT_DELETE_CONFIRMATION : POSTONA_END_CONFIRMATION,/u);
+  assert.match(provider, /acknowledgeThreads \? \{ acknowledged_remote_unverified: \['threads'\] \} : \{\}/u);
 });
