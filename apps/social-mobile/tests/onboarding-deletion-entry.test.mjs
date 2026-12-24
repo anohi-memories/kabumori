@@ -135,7 +135,7 @@ test('the deletion screen needs no Home providers, so it works before Home and k
   const screen = await readFile(new URL('../src/app/account-deletion.tsx', import.meta.url), 'utf8');
   assert.doesNotMatch(screen, /data-provider|active-account-provider|useDataStatus|useActiveAccount/u);
   assert.match(screen, /accountDeletion !== 'available'|!enabled/u, 'feature-off state stays truthful');
-  assert.match(screen, /sameDeletionContext/u, 'session pinning unchanged');
+  assert.match(screen, /proof\?\.context === context/u, 'the proof is pinned to the current session context');
   assert.match(screen, /reauthenticate\(/u, 'recent-auth unchanged');
   assert.match(screen, /ACCOUNT_DELETION_CONFIRM_PHRASE/u, 'typed confirmation unchanged');
   const gate = await readFile(new URL('../src/features/onboarding/onboarding-gate.tsx', import.meta.url), 'utf8');
