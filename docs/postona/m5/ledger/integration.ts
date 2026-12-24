@@ -308,7 +308,7 @@ assert.equal((await ledgerRows(missing)).length, 0);
 pass("real ledger missing policy prevents provider");
 
 await query(
-  "INSERT INTO ai_ledger.budget_policies(policy_key,scope_provider,scope_application,scope_feature,scope_subject_kind,per_user,period,max_estimated_usd,max_usd_per_call,max_calls) VALUES('integration.postona.user','openai','postona','post_generation','user',true,'day',100,1,100)",
+  "INSERT INTO ai_ledger.budget_policies(policy_key,scope_provider,scope_application,scope_feature,scope_logical_role,scope_subject_kind,per_user,period,max_estimated_usd,max_usd_per_call,max_calls) VALUES('postona.autopilot.user.day','openai','postona','autopilot_generation','postona.autopilot.generate','user',true,'day',100,1,100),('postona.autopilot.all.day','openai','postona','autopilot_generation','postona.autopilot.generate','user',false,'day',100,1,100)",
 );
 
 const concurrent = await clone();

@@ -140,8 +140,8 @@ function validCall(context: BudgetCallContext, callId: string): boolean {
   return context.callId === callId &&
     (context.attempt === 1 || context.attempt === 2) &&
     context.provider === "openai" && context.application === "postona" &&
-    context.feature === "post_generation" &&
-    context.logicalRole === "postona.post.generate" &&
+    context.feature === "autopilot_generation" &&
+    context.logicalRole === "postona.autopilot.generate" &&
     (context.subject === undefined || context.subject.kind === "system") &&
     identifier(context.model) !== null;
 }

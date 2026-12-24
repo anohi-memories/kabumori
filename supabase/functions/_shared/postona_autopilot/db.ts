@@ -72,6 +72,13 @@ export function createDbSession(connections: { daily: PgConnect; worker: PgConne
     return value;
   }
   const maintenance: MaintenanceDb = {
+    async recoverGenerationLedger() {
+      const row = object(await call(daily, "SELECT postona_ai.generation_ledger_recover_v2(100)::text"));
+      ok(row);
+      const total = count(row.released) + count(row.unknown);
+      if (total > 100) throw new Error("AUTOPILOT_DB_ANSWER");
+      return total;
+    },
     async sweepGeneration() {
       return count(await call(daily, "SELECT to_jsonb(postona_ai.generation_sweep_v2())::text"));
     },
