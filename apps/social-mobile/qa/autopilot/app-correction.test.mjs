@@ -248,11 +248,12 @@ test('one malformed row keeps neighboring posts and strips untrusted details', (
 });
 
 test('disabled direct route renders preparation without loading any connected module', () => {
-  let connected = 0;
+  let connected = 0, target;
   const jsx = (type, props) => ({ type, props });
   const stubs = {
     'react/jsx-runtime': { jsx, jsxs: jsx },
     'react': { lazy: (loader) => ({ loader }), Suspense: 'Suspense' },
+    'expo-router': { useRouter: () => ({ dismissTo: (href) => { target = href; } }) },
     'react-native': { Text: 'Text' },
     '@/components/ui': { Screen: 'Screen', styles: { muted: {} } },
     '@/features/autopilot/app-entry': entry,
@@ -266,7 +267,9 @@ test('disabled direct route renders preparation without loading any connected mo
   const route = load('../../src/app/autopilot/index.tsx', stubs);
   const tree = route.default();
   assert.equal(entry.POSTONA_AUTOPILOT_APP_ENABLED, false);
-  assert.equal(tree.props.children.props.children, '準備中です');
+  assert.match(tree.props.children[0].props.children, /自動投稿は準備中.*ホーム/u);
+  tree.props.children[1].props.onPress();
+  assert.equal(target, '/');
   assert.equal(connected, 0);
   const home = text('../../src/app/(tabs)/index.tsx');
   assert.match(
@@ -355,7 +358,7 @@ test('in-flight former scope responses and unsent continuation are fenced', asyn
 test('future enabled app host passes own workspace/token and routes to existing connection page', async () => {
   const user = '11111111-1111-4111-8111-111111111111';
   const auth = login(user, '33333333-3333-4333-8333-333333333333');
-  let selected = 'personal-brand';
+  let selected = 'personal-brand', reloads = 0;
   const pushes = [];
   const jsx = (type, props) => ({ type, props });
   const Dashboard = 'ConnectedAutopilotPanel';
@@ -371,7 +374,7 @@ test('future enabled app host passes own workspace/token and routes to existing 
     '@/providers/auth-provider': { useAuth: () => ({ session: auth }) },
     '@/providers/data-provider': {
       useDataStatus: () => ({
-        status: 'ready',
+        status: 'ready', reload: () => { reloads++; },
         snapshot: { personalWorkspaceId: 'personal-brand', workspace: { id: 'personal-brand' } },
       }),
     },
@@ -399,6 +402,7 @@ test('future enabled app host passes own workspace/token and routes to existing 
   connected.props.onConnection('x');
   connected.props.onConnection('threads');
   assert.deepEqual(pushes, ['/accounts', '/accounts']);
+  assert.equal(reloads, 2, 'refresh stale shared connection state on both paths');
   selected = 'another-brand';
   assert.equal(EnabledAutopilotPage().type, 'Screen');
   const panel = text('../../src/features/autopilot/connected-panel.tsx');

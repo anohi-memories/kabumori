@@ -3,6 +3,7 @@
 // React / RN / router), driven by scripted stand-ins of the stores and by G3's REAL stores over a scripted fetch. Their
 // "saved" proves the screen and the wiring only -- not that a real server adopted anything. Nothing leaves the process.
 import test from 'node:test';
+import { Buffer } from 'node:buffer';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
@@ -312,6 +313,8 @@ test('gates OFF (G3\'s real disabled stores): the reason is shown, nothing is of
   chip(tree, 'Threads').onPress();
   tree = await h.render();
   assert.ok(has(tree, 'Threadsの予約は、公開前の準備中のため'));
+  button(tree, '投稿予定を見る').onPress();
+  assert.equal(h.world.dismissed.at(-1), '/(tabs)/schedule');
   assert.equal(button(tree, 'Threadsに予約する').disabled, true);
   field(tree, 'Threadsの本文').onChangeText('こんにちは');
   field(tree, 'Threadsの日時').onChangeText('2026-11-01 09:30');

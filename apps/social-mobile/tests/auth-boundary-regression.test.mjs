@@ -1,6 +1,7 @@
 // H1 focused acceptance regressions. Exact app source, synthetic sessions only.
 // No live Auth/OAuth requests, provider credentials, or database calls.
 import test from 'node:test';
+import { Buffer } from 'node:buffer';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
@@ -208,6 +209,31 @@ async function deletionHarness({ onMutation, onPreview = () => reply(previewBody
   };
   return { ...harness, requests, prepare, userId };
 }
+
+test('a fresh verification can be resumed once and cannot survive an account round trip', async () => {
+  const h = await deletionHarness();
+  for (const switchOwner of [false, true]) {
+    const auth = h.render();
+    const result = await auth.reauthenticate(auth.deletionContext, 'email', 'fixture-password', undefined, 'withdraw_postona');
+    assert.equal(result.ok, true);
+    const fresh = h.render();
+    assert.equal(fresh.pendingDeletionContext, result.context);
+    assert.equal(fresh.takeDeletionContinuation(auth.deletionContext), null);
+    if (switchOwner) {
+      h.emit('SIGNED_IN', h.sessionB);
+      assert.equal(h.render().pendingDeletionContext, null);
+      h.emit('SIGNED_IN', fresh.session);
+      assert.equal(h.render().takeDeletionContinuation(result.context), null);
+    } else {
+      const resumed = fresh.takeDeletionContinuation(result.context);
+      assert.equal(resumed.action, 'withdraw_postona');
+      assert.equal(resumed.challenge, false);
+      assert.equal(fresh.takeDeletionContinuation(result.context), null);
+    }
+    assert.equal(h.render().pendingDeletionContext, null);
+    assert.deepEqual(h.requests, []);
+  }
+});
 
 test('POSTONA withdrawal retains the login and only the confirmed common delete clears the device login', async () => {
   const h = await deletionHarness({ onMutation: ({ action }) => reply(action === 'withdraw_postona'

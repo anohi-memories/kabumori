@@ -56,6 +56,13 @@ import {
 import { authReleaseReadiness, type AppAuthConfig, type AuthReleaseReport, type ProviderReleaseReadiness } from '@/domain/auth-release-readiness';
 import { nextRecoveryBinding, recoveryMatches, sessionIdOf, type RecoveryBinding } from '@/domain/recovery-binding';
 
+type DeletionContinuation = {
+  context: DeletionContext;
+  action: DeletionAction;
+  challenge: boolean;
+  appleAuthorizationCode?: string;
+};
+
 type AuthContextValue = {
   /** The app session without provider OAuth credentials. */
   session: Session | null;
@@ -83,10 +90,12 @@ type AuthContextValue = {
   deletionNotice: string | null;
   dismissDeletionNotice: () => void;
   deletionContext: DeletionContext | null;
+  pendingDeletionContext: DeletionContext | null;
+  takeDeletionContinuation: (context: DeletionContext) => DeletionContinuation | null;
   deletionSessionChangeNotice: DeletionContext | null;
   claimDeletionSessionChangeNotice: (context: DeletionContext) => boolean;
   /** A fresh sign-in with one of the user's own methods, pinned to the session it produced. */
-  reauthenticate: (context: DeletionContext, method: ReauthMethod, password?: string, continuing?: DeletionAction) => Promise<{ ok: true; context: DeletionContext; appleAuthorizationCode?: string } | { ok: false; cancelled?: boolean; message: string }>;
+  reauthenticate: (context: DeletionContext, method: ReauthMethod, password?: string, continuing?: DeletionAction, selected?: DeletionAction) => Promise<{ ok: true; context: DeletionContext; appleAuthorizationCode?: string } | { ok: false; cancelled?: boolean; message: string }>;
   deletionProviders: (context: DeletionContext) => Promise<string[] | null>;
   previewDeletion: (context: DeletionContext) => Promise<DeletionPreview>;
   deleteAccount: (input: DeletionRequest) => Promise<DeletionOutcome>;
@@ -135,6 +144,17 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const lastDeletionPreview = useRef<{ context: DeletionContext; preview: ReadyDeletionPreview } | null>(null);
   const threadsChallenge = useRef<{ context: DeletionContext; action: DeletionAction; version: number } | null>(null);
   const mutationInFlight = useRef(false);
+  // A fresh sign-in can remount the entire enrollment tree. Hand off only
+  // the selected operation and its one-use proof to that exact new login.
+  const continuation = useRef<DeletionContinuation | null>(null);
+  const [pendingDeletionContext, setPendingDeletionContext] = useState<DeletionContext | null>(null);
+  const takeDeletionContinuation = useCallback((context: DeletionContext) => {
+    const pending = continuation.current;
+    if (pending?.context !== context || deletionContextRef.current !== context) return null;
+    continuation.current = null;
+    setPendingDeletionContext(null);
+    return pending;
+  }, []);
 
   useEffect(() => {
     if (!supabase) return;
@@ -152,6 +172,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
       }
       const context = next.userId && next.sessionId ? { userId: next.userId, sessionId: next.sessionId } : null;
       deletionContextRef.current = context;
+      continuation.current = null;
+      setPendingDeletionContext(null);
       if (pendingDeletionSessionChangeNotice.current) {
         const notice = sameUser ? context : null;
         pendingDeletionSessionChangeNotice.current = notice;
@@ -248,8 +270,10 @@ export function AuthProvider({ children }: PropsWithChildren) {
     return linkOAuthProvider(supabase, host, provider, userId);
   }, [build, readiness, session?.user.id]);
 
-  const reauthenticate = useCallback<AuthContextValue['reauthenticate']>(async (context, method, password, continuing) => {
+  const reauthenticate = useCallback<AuthContextValue['reauthenticate']>(async (context, method, password, continuing, selected) => {
     if (accountDeletion !== 'available' || deletionContextRef.current !== context) return NO_BACKEND;
+    continuation.current = null;
+    setPendingDeletionContext(null);
     const revision = accountRevision.current;
     const pending = threadsChallenge.current;
     // Transfer a pending challenge only through a deliberate fresh authentication for that operation.
@@ -289,6 +313,10 @@ export function AuthProvider({ children }: PropsWithChildren) {
     reauthenticatedContext.current = fresh;
     if (pending?.context === context && pending.action === continuing) {
       threadsChallenge.current = { ...pending, context: fresh };
+    }
+    if (selected && fresh !== context) {
+      continuation.current = { context: fresh, action: selected, challenge: threadsChallenge.current?.action === selected, appleAuthorizationCode };
+      setPendingDeletionContext(fresh);
     }
     return { ok: true, context: fresh, appleAuthorizationCode };
   }, [build, email.signIn, readiness, session?.user.email, session?.user.id]);
@@ -366,6 +394,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
     if (common && preview.appleCodeRequired && !appleAuthorizationCode) return { ok: false, code: 'APPLE_REAUTH_REQUIRED' };
 
     mutationInFlight.current = true;
+    continuation.current = null;
+    setPendingDeletionContext(null);
     threadsChallenge.current = null;
     const startingAccount = accountRevision.current;
     const discardStaleMutation = (): DeletionOutcome => {
@@ -500,6 +530,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
     },
     accountDeletion,
     deletionContext,
+    pendingDeletionContext,
+    takeDeletionContinuation,
     deletionSessionChangeNotice,
     claimDeletionSessionChangeNotice,
     deletionProviders,
@@ -508,7 +540,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     reauthenticate,
     previewDeletion,
     deleteAccount,
-  }), [claimDeletionSessionChangeNotice, deleteAccount, deletionContext, deletionNotice, deletionProviders, deletionSessionChangeNotice, email, error, linkProvider, loading, previewDeletion, readiness, reauthenticate, recovery, releaseReport, session, settings, signInWithProvider]);
+  }), [claimDeletionSessionChangeNotice, deleteAccount, deletionContext, deletionNotice, deletionProviders, deletionSessionChangeNotice, email, error, linkProvider, loading, previewDeletion, pendingDeletionContext, readiness, reauthenticate, recovery, releaseReport, session, settings, signInWithProvider, takeDeletionContinuation]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
