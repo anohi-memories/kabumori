@@ -1,202 +1,53 @@
-import { parseFeatureConfig } from "../ai_gateway/postona_post_assist_edge.ts";
-import { resolveProviderApiKey } from "../ai_provider/secrets.ts";
-import type { PgConnect } from "../postona_reservations/postgres_db.ts";
-import { createDriverConnect } from "../postona_reservations/postgres_driver.ts";
+import { REFRESH_TIMEOUT_MS } from "../social/threads_token_refresh.ts";
 import { xOAuthClientRegistryFromEnv } from "../x_v2_account_refresh.ts";
-import {
-  abortable,
-  type DbSession,
-  type TextGenerator,
-  until,
-} from "./contracts.ts";
+import type { DbSession } from "./contracts.ts";
 import { createDbSession } from "./db.ts";
-import { createGenerationContextReader } from "./generation_context_db.ts";
-import { createGenerationLedgerBudget } from "./generation_ledger_db.ts";
 import {
-  autopilotGenerationPolicy,
-  createAutopilotGenerator,
-  POSTONA_AUTOPILOT_GENERATION_ENABLED,
-} from "./generator.ts";
+  DAILY_DATABASE_URL,
+  databaseUrl,
+  guarded,
+  type RuntimeEnv,
+  type RuntimeOptions,
+  runtimePorts,
+  unavailable,
+  unusedConnection,
+} from "./runtime_common.ts";
+import { createThreadsRefreshDb } from "./threads_refresh_db.ts";
+import type { createThreadsRefreshHandler } from "./threads_refresh_http.ts";
+import type { ThreadsRefreshDb } from "./threads_refresh_lane.ts";
 import type {
-  createGenerateHandler,
   createMaintenanceHandler,
   createRefreshHandler,
   createSendHandler,
 } from "./worker_http.ts";
 
 export const AUTOPILOT_RUNTIME_ENV = Object.freeze({
-  daily: "POSTONA_AUTOPILOT_DAILY_DATABASE_URL",
+  daily: DAILY_DATABASE_URL,
   send: "POSTONA_AUTOPILOT_SEND_DATABASE_URL",
   xRefresh: "POSTONA_AUTOPILOT_X_REFRESH_DATABASE_URL",
-  feature: "POSTONA_AUTOPILOT_GENERATION_FEATURE",
-  openai: "OPENAI_API_KEY",
-  // Reserved for the later Threads refresh task.
   threadsRefresh: "POSTONA_AUTOPILOT_THREADS_REFRESH_DATABASE_URL",
 });
 
-type Env = { get(name: string): string | undefined };
-type RuntimeOptions = Readonly<{
-  connectFactory?: typeof createDriverConnect;
-  generatorFactory?: typeof createAutopilotGenerator;
-  fetch?: typeof fetch;
-  timeoutMs?: number;
-}>;
 type RuntimeParts = {
-  generate: NonNullable<Parameters<typeof createGenerateHandler>[1]>;
   send: NonNullable<Parameters<typeof createSendHandler>[1]>;
   xRefresh: NonNullable<Parameters<typeof createRefreshHandler>[1]>;
+  threadsRefresh: NonNullable<
+    Parameters<typeof createThreadsRefreshHandler>[1]
+  >;
   maintenance: NonNullable<Parameters<typeof createMaintenanceHandler>[1]>;
 };
 
-const unavailable = () => new Error("AUTOPILOT_RUNTIME_UNAVAILABLE");
-const unusedConnection: PgConnect = () => Promise.reject(unavailable());
-
-// The connection factory itself is lazy. Verify the URL shape before a test
-// substitution or the existing production factory can construct a connector.
-function databaseUrl(env: Env, name: string): string {
-  const raw = env.get(name);
-  if (!raw || /[\s\x00-\x1f\x7f]/u.test(raw)) throw unavailable();
-  const url = new URL(raw);
-  if (
-    !["postgres:", "postgresql:"].includes(url.protocol) || !url.hostname ||
-    !url.username || !url.password || url.pathname.length < 2 ||
-    url.search || url.hash || (url.port && Number(url.port) < 1)
-  ) throw unavailable();
-  // The driver decodes these components. Reject bad escapes before any factory.
-  for (const part of [url.username, url.password, url.pathname]) {
-    if (/[\x00-\x1f\x7f]/u.test(decodeURIComponent(part))) throw unavailable();
-  }
-  return raw;
-}
-
-function generationFeature(env: Env) {
-  const feature = parseFeatureConfig(env.get(AUTOPILOT_RUNTIME_ENV.feature));
-  if (!feature || !autopilotGenerationPolicy(feature)) throw unavailable();
-  return feature;
-}
-
-/** Allow only the specified official HTTPS origins. Never follow a redirect,
- * and bound both headers and body even if the underlying fetch ignores abort.
- */
-function restrictedFetch(
-  transport: typeof fetch,
-  origins: readonly string[],
-  timeoutMs: number,
-): typeof fetch {
-  if (!Number.isSafeInteger(timeoutMs) || timeoutMs <= 0) throw unavailable();
-  return async (input, init) => {
-    try {
-      const url = new URL(input instanceof Request ? input.url : String(input));
-      if (
-        !origins.includes(url.origin) || url.username || url.password ||
-        url.hash
-      ) throw unavailable();
-      return await until(timeoutMs, (deadline) => {
-        const signals = [deadline];
-        if (input instanceof Request) signals.push(input.signal);
-        if (init?.signal) signals.push(init.signal);
-        const signal = AbortSignal.any(signals);
-        return abortable(signal, async () => {
-          const response = await transport(input, {
-            ...init,
-            redirect: "error",
-            signal,
-          });
-          if (
-            response.redirected || response.type === "opaqueredirect" ||
-            (response.status >= 300 && response.status < 400)
-          ) {
-            void response.body?.cancel().catch(() => undefined);
-            throw unavailable();
-          }
-          signal.throwIfAborted();
-          const body = response.body === null
-            ? null
-            : await response.arrayBuffer();
-          signal.throwIfAborted();
-          return new Response(body, {
-            status: response.status,
-            statusText: response.statusText,
-            headers: response.headers,
-          });
-        });
-      });
-    } catch {
-      throw unavailable();
-    }
-  };
-}
-
-function guarded<T>(work: () => T): T {
-  try {
-    return work();
-  } catch {
-    throw unavailable();
-  }
-}
-
-/** Assembly only. Property access/callbacks are invoked by worker_http's
- * synchronous factory after its gate and authentication. No settings, DB
- * connections, or native transports are acquired while creating the parts.
+/** Assemble lazy dependencies. The handlers only call them after their gates
+ * and worker authentication. Assembly does not consult the environment.
  */
 export function createAutopilotRuntimeParts(
-  env: Env,
+  env: RuntimeEnv,
   options: RuntimeOptions = {},
 ): RuntimeParts {
-  const connect = (databaseUrl: string) =>
-    (options.connectFactory ?? createDriverConnect)({ databaseUrl });
-  const transport = (origins: readonly string[], timeoutMs: number) =>
-    restrictedFetch(
-      options.fetch ?? globalThis.fetch,
-      origins,
-      options.timeoutMs ?? timeoutMs,
-    );
-
-  let generationDb: DbSession | undefined;
+  const { connect, transport } = runtimePorts(options);
   let sendDb: DbSession | undefined;
-
+  let threadsRefreshDb: ThreadsRefreshDb | undefined;
   return {
-    generate: {
-      // worker_http reads generator twice before calling db(), without an
-      // await. Each access replaces the snapshot; db() consumes the latest
-      // one, so no earlier request can supply its settings to a later one.
-      get generator(): TextGenerator | undefined {
-        generationDb = undefined;
-        // Do not claim and fail work while the production generator's own
-        // static gate is still off. Synthetic factories are explicit test seams.
-        if (
-          !POSTONA_AUTOPILOT_GENERATION_ENABLED && !options.generatorFactory
-        ) {
-          return undefined;
-        }
-        return guarded(() => {
-          const url = databaseUrl(env, AUTOPILOT_RUNTIME_ENV.daily);
-          const feature = generationFeature(env);
-          const key = resolveProviderApiKey("openai", (name) => env.get(name));
-          if (!key.ok) throw unavailable();
-          const daily = connect(url);
-          const generator =
-            (options.generatorFactory ?? createAutopilotGenerator)({
-              feature,
-              context: createGenerationContextReader(daily),
-              budgetForClaim: createGenerationLedgerBudget(daily),
-              readEnv: (name) =>
-                name === AUTOPILOT_RUNTIME_ENV.openai
-                  ? key.key.reveal()
-                  : undefined,
-              fetch: transport(["https://api.openai.com"], feature.timeoutMs),
-            });
-          generationDb = createDbSession({ daily, worker: unusedConnection });
-          return generator;
-        });
-      },
-      db() {
-        const db = generationDb;
-        generationDb = undefined;
-        if (!db) throw unavailable();
-        return db;
-      },
-    },
     send: {
       // No simulated callback. With the real-send gate off worker_http
       // returns 503 without touching either accessor.
@@ -242,6 +93,26 @@ export function createAutopilotRuntimeParts(
             fetchImpl: transport(["https://api.x.com"], 5_000),
           };
         });
+      },
+    },
+    threadsRefresh: {
+      transport() {
+        threadsRefreshDb = undefined;
+        return guarded(() => {
+          const url = databaseUrl(env, AUTOPILOT_RUNTIME_ENV.threadsRefresh);
+          const fetchImpl = transport(
+            ["https://graph.threads.net"],
+            REFRESH_TIMEOUT_MS,
+          );
+          threadsRefreshDb = createThreadsRefreshDb(connect(url));
+          return fetchImpl;
+        });
+      },
+      db() {
+        const db = threadsRefreshDb;
+        threadsRefreshDb = undefined;
+        if (!db) throw unavailable();
+        return db;
       },
     },
     maintenance: {
