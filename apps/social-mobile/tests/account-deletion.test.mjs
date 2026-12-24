@@ -217,6 +217,8 @@ async function screenHarness({ enabled = true, released = true, responseMissing 
     '@/constants/theme': { colors: {} },
     '@/components/ui': { Card: 'Card', Pill: 'Pill', Screen: 'Screen', SectionTitle: 'SectionTitle', styles: {} },
     '@/domain/auth-flows': { PROVIDER_LABELS: { email: 'メール' } },
+    'expo-router': { useRouter: () => ({ dismissTo() {} }) },
+    '@/features/service-enrollment/service-lifecycle': { useServiceLifecycle: () => ({}) },
     '@/domain/account-deletion': deletion,
     '@/domain/legal-links': { LEGAL_LINK_LABELS: { support: 'お問い合わせ' } },
     '@/lib/legal-config': { LEGAL_LINKS: { support: {} } },

@@ -3,6 +3,7 @@
 // auth session only with `preferUniversalLinks: true` on iOS 17.4+ (and the Associated Domains entitlement for the
 // host) -- otherwise it falls back to a scheme-only session that never returns. Android returns via a verified App
 // Link. X keeps its custom scheme, unchanged. Fake hosts only; no network, no real OAuth.
+import * as boundedAuth from '../src/domain/auth-reply.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -82,6 +83,7 @@ async function runtimeWith({ os, version, extra, ios, android }) {
     'react-native': { Platform: { OS: os, Version: version } },
     '@/domain/threads-connect': domain,
     '@/domain/recovery-binding': recoveryBinding,
+    '@/domain/auth-reply': boundedAuth,
     '@/lib/supabase': { supabase: null },
   };
   const source = await readFile(new URL('../src/features/threads-connect/threads-connect-runtime.ts', import.meta.url), 'utf8');

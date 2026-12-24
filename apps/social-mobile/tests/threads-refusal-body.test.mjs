@@ -1,6 +1,7 @@
 // G1 TASK 49 (found on the iOS Simulator with the native rig): Expo's fetch hands supabase-js a Response that is not
 // `instanceof Response`, so the connect / disconnect runtimes read every refusal as the generic failure. They now read any context
 // that reads as JSON; a context that does not stays the generic failure. Real source, transpiled; React Native modules stubbed.
+import * as boundedAuth from '../src/domain/auth-reply.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -14,7 +15,7 @@ const transpile = (source) => ts.transpileModule(source, { compilerOptions: { ta
 async function load(rel, stubs) {
   const module = { exports: {} };
   const require = (name) => { assert.ok(Object.hasOwn(stubs, name), `unexpected import ${name}`); return stubs[name]; };
-  vm.runInNewContext(transpile(await read(rel)), { module, exports: module.exports, require, Response, setTimeout, clearTimeout, Promise });
+  vm.runInNewContext(transpile(await read(rel)), { module, exports: module.exports, require, Response, AbortController, setTimeout, clearTimeout, Promise });
   return module.exports;
 }
 /** What Expo's fetch gives supabase-js: a response-like object, NOT `instanceof Response`. */
@@ -30,6 +31,7 @@ async function connectDeps(context) {
     'expo-web-browser': { openAuthSessionAsync: async () => ({ type: 'cancel' }), dismissAuthSession() {} },
     'react-native': { Platform: { OS: 'ios', Version: '18.0' } },
     '@/domain/threads-connect': connectDomain,
+    '@/domain/auth-reply': boundedAuth,
     '@/lib/supabase': { supabase: supabaseAnswering(context) },
   });
   return runtime.productionThreadsConnectDeps(() => ({ userId: 'u', token: 't' }));

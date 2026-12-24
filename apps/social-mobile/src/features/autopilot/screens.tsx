@@ -195,11 +195,16 @@ function PostRow({ post }: { post: Post }) {
   </Card>;
 }
 
-export function AutopilotHistory({ posts, truncated = false, startAtEnd = false }: { posts: readonly Post[] | null; truncated?: boolean; startAtEnd?: boolean }) {
+export function AutopilotHistory({ posts, truncated = false, startAtEnd = false, onRetry, reading = false }: { reading?: boolean; onRetry?: () => void; posts: readonly Post[] | null; truncated?: boolean; startAtEnd?: boolean }) {
   const {scheduled:upcoming,history}=partitionPosts(posts??[]);
   return <PageBody startAtEnd={startAtEnd}>
     <Header title="今日の予定と履歴" subtitle="SNS別の予定と、確認できた投稿の状況です。日本時間で表示します。" />
-    {posts === null ? <Card><Text style={styles.body}>{UNKNOWN}</Text></Card> : <>
+    {reading ? (
+      <Card><Text style={styles.body}>今日の予定と履歴を読み込んでいます…</Text></Card>
+    ) : posts === null ? <Card>
+      <Text style={styles.body}>{UNKNOWN}。予定と履歴を読み込めませんでした。</Text>
+      {onRetry ? <SecondaryButton label="予定と履歴を読み直す" onPress={onRetry} /> : null}
+    </Card> : <>
       {truncated ? <Text style={styles.warning}>一部の投稿を表示しています。</Text> : null}
       <SectionTitle>今日の予定</SectionTitle>
       {upcoming?.length ? upcoming.map((post) => <PostRow key={post.ref} post={post} />) : <Card><Text style={styles.muted}>予定はありません。</Text></Card>}

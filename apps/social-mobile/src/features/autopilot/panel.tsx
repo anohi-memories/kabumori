@@ -94,6 +94,8 @@ export function AutopilotPanel(
         {s.page === 'history'
           ? (
             <AutopilotHistory
+              reading={s.readingHistory}
+              onRetry={s.retryHistory}
               posts={s.posts?.posts ?? null}
               truncated={s.posts?.truncated ?? false}
               startAtEnd={tail && initialPage === 'history'}

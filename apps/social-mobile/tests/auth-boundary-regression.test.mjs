@@ -1,5 +1,6 @@
 // H1 focused acceptance regressions. Exact app source, synthetic sessions only.
 // No live Auth/OAuth requests, provider credentials, or database calls.
+import * as boundedAuth from '../src/domain/auth-reply.ts';
 import test from 'node:test';
 import { Buffer } from 'node:buffer';
 import assert from 'node:assert/strict';
@@ -111,6 +112,7 @@ async function providerHarness({ fetchImpl = null, deletionEnabled = false, expi
     'expo-constants': { default: { expoConfig: {} } },
     'react-native': { Platform: { OS: 'ios' } },
     'expo-linking': { getInitialURL: async () => null, addEventListener: () => ({ remove() {} }) },
+    '@/domain/auth-reply': boundedAuth,
     '@/lib/supabase': { supabase: client,
       getSupabaseConfig: () => ({ ok: true, config: { url: 'https://fixture.supabase.co', publishableKey: 'sb_publishable_fixture' } }),
       getSupabaseHost: () => 'fixture.supabase.co' },
