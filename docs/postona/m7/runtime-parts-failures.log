@@ -1,0 +1,28 @@
+Task postona-h4-runtime-parts-20261223-12
+Baseline after H1 integration: d349c5f9b922e13289cbb57bc35973185ab22e7e.
+AI isolation before/after: 12 passed, 9 failed; same nine test names.
+Baseline: autopilot generator and generation ledger imports/reach are already
+unregistered; existing threads_connect_entry.ts has two unresolved candidate
+imports. The synthetic reference tests also fail on the existing widened tree.
+Delta: ai_provider AUTHORIZED_REFERENCES needs the following exact paths:
+  _shared/postona_autopilot/runtime.ts -> ../ai_provider/secrets.ts
+  _shared/postona_autopilot/runtime_test.ts -> ../ai_provider/model_catalog.ts
+  (runtime_test.ts imports listModelSpecs)
+AUTHORIZED_REACHERS adds _shared/postona_autopilot/runtime.ts.
+AUTHORIZED_PROVIDER_IMPORTS adds
+  _shared/postona_autopilot/runtime.ts -> _shared/ai_provider/secrets.ts -> resolveProviderApiKey
+ai_gateway/isolation_test.ts adds functions/_shared/postona_autopilot/runtime.ts
+  with imports buildAppPolicySet / FeatureConfig and parseFeatureConfig.
+The entry points and existing unresolved imports are unchanged.
+No allowlist edits were made.
+
+Synthetic cost-bound counterexample (no I/O):
+  syntheticBoundaryCost: 0.06067700002279505
+  runtimePreflightAccepts: true
+  actualGenerationPolicyAccepts: false
+  actualPolicyAcceptsNormalCost: true
+The actual generator content is private. The shared config-only registry
+preflight does not prove the exact generation cost bound before DB work.
+A future approved change must expose/reuse the generator's actual policy
+validation synchronously before constructing generation deps. The static
+generation and worker gates are still off, and runtime is not attached.
