@@ -1,0 +1,873 @@
+{
+  "task_id": "postona-h3-sql18-independent-20261224-15",
+  "target": "ca5173a099a56c21a8b9bc2c53d6c13fcb301b01",
+  "tree": "bca3f65448bb6171e206a430f5f7daf60198b8f2",
+  "base": "e44c91775e33f3302843301f651dd04a27abe772",
+  "addendum": "1c878402ab7bf116a3ad70de10a388d8b32dffa7",
+  "oracle_sha256": "22b8cdff5dc2e1f46cda3a2f9628a4e83b4046d4b275334cdb140c6da829dd76",
+  "fixed": {
+    "17": 53,
+    "18": 11
+  },
+  "cases": {
+    "withdraw_postona_only": {
+      "result": "PASS"
+    },
+    "delete_common_postona_only": {
+      "result": "PASS"
+    },
+    "withdraw_kabumori_postona_only": {
+      "result": "PASS"
+    },
+    "withdraw_both": {
+      "result": "PASS"
+    },
+    "delete_common_both": {
+      "result": "PASS"
+    },
+    "withdraw_kabumori_both": {
+      "result": "PASS"
+    },
+    "withdraw_kabumori_ended": {
+      "result": "PASS"
+    },
+    "delete_common_kabumori_ended": {
+      "result": "PASS"
+    },
+    "withdraw_kabumori_kabumori_ended": {
+      "result": "PASS"
+    },
+    "delete_default_gate": {
+      "result": "PASS"
+    },
+    "media_default_gate": {
+      "result": "PASS"
+    },
+    "autopilot_erase_inventory": {
+      "result": "PASS"
+    },
+    "old_acquire_active_new": {
+      "result": "PASS"
+    },
+    "old_acquire_active_existing": {
+      "result": "PASS"
+    },
+    "old_acquire_ended_new": {
+      "result": "PASS"
+    },
+    "old_acquire_ended_existing": {
+      "result": "PASS"
+    },
+    "old_acquire_missing_new": {
+      "result": "PASS"
+    },
+    "old_acquire_missing_existing": {
+      "result": "PASS"
+    },
+    "old_acquire_authorized": {
+      "result": "PASS"
+    },
+    "old_release": {
+      "result": "PASS"
+    },
+    "deleting_blocks_generation_claim": {
+      "result": "PASS"
+    },
+    "deleting_blocks_generation_save": {
+      "result": "PASS"
+    },
+    "deleting_blocks_send_start": {
+      "result": "PASS"
+    },
+    "deleting_blocks_x_refresh_start": {
+      "result": "PASS"
+    },
+    "deleting_blocks_threads_refresh_start": {
+      "result": "PASS"
+    },
+    "inflight_defers_x_send_inflight": {
+      "result": "PASS"
+    },
+    "inflight_defers_threads_send_inflight": {
+      "result": "PASS"
+    },
+    "inflight_defers_x_refresh_inflight": {
+      "result": "PASS"
+    },
+    "inflight_defers_threads_refresh_inflight": {
+      "result": "PASS"
+    },
+    "erase_busy": {
+      "result": "PASS"
+    },
+    "erase_postona_post_in_flight": {
+      "result": "PASS"
+    },
+    "erase_credential_refresh_in_progress": {
+      "result": "PASS"
+    },
+    "erase_postona_reservations_remain": {
+      "result": "PASS"
+    },
+    "erase_postona_ai_data_remains": {
+      "result": "PASS"
+    },
+    "erase_malformed": {
+      "result": "PASS"
+    },
+    "erase_transport_lost": {
+      "result": "PASS"
+    },
+    "erase_success": {
+      "result": "PASS"
+    },
+    "ownership_lost": {
+      "result": "PASS"
+    },
+    "restart_after_failure": {
+      "result": "PASS"
+    },
+    "restart_after_lost_success": {
+      "result": "PASS"
+    },
+    "double_press": {
+      "result": "PASS"
+    },
+    "ended_skips_erase": {
+      "result": "PASS"
+    },
+    "unregistered_skips_erase": {
+      "result": "PASS"
+    },
+    "counts_x_0_threads_0": {
+      "result": "PASS"
+    },
+    "counts_x_1_threads_0": {
+      "result": "PASS"
+    },
+    "counts_x_0_threads_1": {
+      "result": "PASS"
+    },
+    "counts_x_1_threads_2": {
+      "result": "PASS"
+    },
+    "counts_x_1_threads_None": {
+      "result": "PASS"
+    },
+    "counts_x_0_threads_None": {
+      "result": "PASS"
+    },
+    "counts_replay": {
+      "result": "PASS"
+    },
+    "counts_expiry_and_owner": {
+      "result": "PASS"
+    },
+    "rejoin": {
+      "result": "PASS"
+    },
+    "scope_existing_kept": {
+      "result": "PASS"
+    },
+    "audit_erasure": {
+      "result": "PASS"
+    },
+    "audit_erasure_rollback": {
+      "result": "PASS"
+    },
+    "instant_creating_container_recent": {
+      "result": "PASS"
+    },
+    "instant_publishing_recent": {
+      "result": "PASS"
+    },
+    "instant_publishing_old": {
+      "result": "PASS"
+    },
+    "instant_publish_returned_old": {
+      "result": "PASS"
+    },
+    "instant_uncertain_old": {
+      "result": "PASS"
+    },
+    "instant_creating_container_old": {
+      "result": "PASS"
+    },
+    "instant_evidence_shape": {
+      "result": "PASS"
+    },
+    "alternate_path_evidence": {
+      "result": "PASS"
+    },
+    "instant_count_mixed": {
+      "result": "PASS"
+    }
+  },
+  "supplement": {
+    "recent_retry:creating_container": {
+      "status": 409,
+      "cleanup": "blocked",
+      "code": "PUBLISH_IN_FLIGHT",
+      "retained": true,
+      "message": "連携しているSNS（Threadsなど）のデータをまだ削除できていません。時間をおいてもう一度お試しください。続く場合はお問い合わせください。",
+      "resumed": 200,
+      "evidence": 0
+    },
+    "recent_retry:publishing": {
+      "status": 409,
+      "cleanup": "blocked",
+      "code": "PUBLISH_IN_FLIGHT",
+      "retained": true,
+      "message": "連携しているSNS（Threadsなど）のデータをまだ削除できていません。時間をおいてもう一度お試しください。続く場合はお問い合わせください。",
+      "resumed": 200,
+      "evidence": 1
+    },
+    "legacy:inner_first": [
+      [
+        "old",
+        409,
+        "DELETION_BLOCKED_NON_X_ACCOUNT_PRESENT"
+      ],
+      [
+        "outer",
+        409,
+        "PROVIDER_CLEANUP_BLOCKED"
+      ],
+      [
+        "old",
+        409,
+        "DELETION_BLOCKED_NON_X_ACCOUNT_PRESENT"
+      ]
+    ],
+    "legacy:outer_first": [
+      [
+        "outer",
+        409,
+        "PROVIDER_CLEANUP_BLOCKED"
+      ],
+      [
+        "old",
+        409,
+        "DELETION_BLOCKED_NON_X_ACCOUNT_PRESENT"
+      ],
+      [
+        "outer",
+        409,
+        "PROVIDER_CLEANUP_BLOCKED"
+      ]
+    ],
+    "actual_acquire:in_flight:current_first": {
+      "steps": [
+        [
+          "paused",
+          409
+        ]
+      ],
+      "before_resume": [
+        2,
+        1,
+        "active",
+        0
+      ],
+      "resume": 409,
+      "others_kabumori_login_unchanged": true
+    },
+    "actual_acquire:in_flight:legacy_first": {
+      "steps": [
+        [
+          "before",
+          409
+        ],
+        [
+          "paused",
+          409
+        ]
+      ],
+      "before_resume": [
+        2,
+        1,
+        "active",
+        0
+      ],
+      "resume": 409,
+      "others_kabumori_login_unchanged": true
+    },
+    "actual_acquire:no_post:current_first": {
+      "steps": [
+        [
+          "inside_x_cleanup",
+          200
+        ],
+        [
+          "paused",
+          500
+        ]
+      ],
+      "before_resume": [
+        0,
+        1,
+        "active",
+        0
+      ],
+      "resume": 200,
+      "others_kabumori_login_unchanged": true
+    },
+    "actual_acquire:no_post:legacy_first": {
+      "steps": [
+        [
+          "before",
+          500
+        ],
+        [
+          "inside_x_cleanup",
+          200
+        ],
+        [
+          "paused",
+          500
+        ]
+      ],
+      "before_resume": [
+        0,
+        1,
+        "active",
+        0
+      ],
+      "resume": 200,
+      "others_kabumori_login_unchanged": true
+    },
+    "actual_acquire:completed_cleanup:current_first": {
+      "steps": [
+        [
+          "inside_x_cleanup",
+          200
+        ],
+        [
+          "paused",
+          500
+        ]
+      ],
+      "before_resume": [
+        0,
+        1,
+        "active",
+        1
+      ],
+      "resume": 200,
+      "others_kabumori_login_unchanged": true
+    },
+    "actual_acquire:completed_cleanup:legacy_first": {
+      "steps": [
+        [
+          "before",
+          409
+        ],
+        [
+          "inside_x_cleanup",
+          200
+        ],
+        [
+          "paused",
+          500
+        ]
+      ],
+      "before_resume": [
+        0,
+        1,
+        "active",
+        1
+      ],
+      "resume": 200,
+      "others_kabumori_login_unchanged": true
+    }
+  },
+  "physical": {
+    "overlap_record": {
+      "wait_seen": true,
+      "record": "recorded",
+      "cleanup": {
+        "code": "LOCAL_REMOVED",
+        "outcome": "local_removed_remote_unverified"
+      },
+      "witness": {
+        "count": 1,
+        "manual": true,
+        "outcome": "PUBLISH_RETURNED"
+      },
+      "evidence_isolation": true
+    },
+    "overlap_delete": {
+      "wait_seen": true,
+      "record": "refused",
+      "cleanup": {
+        "code": "LOCAL_REMOVED",
+        "outcome": "local_removed_remote_unverified"
+      },
+      "witness": {
+        "count": 1,
+        "manual": true,
+        "outcome": "PUBLISH_INTERRUPTED"
+      },
+      "evidence_isolation": true
+    },
+    "audit_erasure_rollback": {
+      "actual": {
+        "audit_delta": 0,
+        "other_changes": 0
+      },
+      "code": "POSTONA_AI_DATA_REMAINS"
+    },
+    "audit_erasure": {
+      "actual": {
+        "owned_threads_audit": 0,
+        "owned_x_audit": 0,
+        "other_owner_audit_delta": 0
+      },
+      "before": [
+        1,
+        1
+      ],
+      "finish": "ended"
+    },
+    "alternate_path_evidence": {
+      "actual": {
+        "evidence_created": 1,
+        "duplicate_created_on_replay": 0
+      },
+      "disconnect": "DISCONNECT_DISABLED",
+      "alternative": "direct synthetic connection FK cascade"
+    },
+    "alt_details": {
+      "code": "PUBLISH_OUTCOME_UNKNOWN",
+      "expiry": true,
+      "fields": [
+        "expires_at",
+        "origin",
+        "outcome_code",
+        "provider",
+        "recorded_at",
+        "reservation_id",
+        "scheduled_at",
+        "subject_sha256"
+      ],
+      "origin": "manual",
+      "created": true,
+      "subject": true,
+      "provider": "threads",
+      "no_payload": true
+    },
+    "expiry": [
+      1,
+      0,
+      1,
+      0
+    ]
+  },
+  "mixed": {
+    "body": {
+      "ok": true,
+      "outcome": "ended",
+      "providers": {
+        "x": "done",
+        "threads": "local_removed_remote_unverified"
+      },
+      "remote_unverified": [
+        "threads"
+      ],
+      "x_posts_unconfirmed": 1,
+      "threadsPostsUnconfirmed": 2
+    },
+    "repeat": {
+      "ok": true,
+      "outcome": "already_ended",
+      "providers": {
+        "x": "done",
+        "threads": "local_removed_remote_unverified"
+      },
+      "remote_unverified": [
+        "threads"
+      ],
+      "x_posts_unconfirmed": 1,
+      "threadsPostsUnconfirmed": 2
+    },
+    "lines": [
+      "Xへの投稿結果を確認できなかった投稿が1件あります。実際に投稿されたかどうかは、Xでご確認ください。",
+      "Threadsへの投稿結果を確認できなかった投稿が2件あります。実際に投稿されたかどうかは、Threadsでご確認ください。"
+    ],
+    "trace": [
+      "common_account_deletion_eligibility",
+      "common_account_provider_snapshot",
+      "begin_service_deletion",
+      "claim_service_deletion",
+      "common_account_service_end_result",
+      "common_account_provider_snapshot",
+      "acknowledge_owned_remote_unverified",
+      "renew_service_deletion_claim",
+      "threads_provider_connection_state",
+      "renew_service_deletion_claim",
+      "renew_service_deletion_claim",
+      "cleanup_threads_provider_footprint",
+      "threads:local_removed_remote_unverified:LOCAL_REMOVED",
+      "renew_service_deletion_claim",
+      "renew_service_deletion_claim",
+      "record_owned_service_deletion_provider_result",
+      "renew_service_deletion_claim",
+      "x_cleanup",
+      "inner:social_mobile_account_deletion_preview",
+      "inner:social_mobile_account_deletion_x_precheck",
+      "inner:social_mobile_account_deletion_record",
+      "inner:social_mobile_account_deletion_acquire",
+      "inner:social_mobile_account_deletion_stop_x",
+      "inner:social_mobile_account_deletion_credentials",
+      "inner:social_mobile_account_deletion_mark_x_revoked",
+      "inner:social_mobile_account_deletion_stop_x",
+      "inner:social_mobile_account_deletion_purge",
+      "inner:social_mobile_account_deletion_finalize",
+      "record_owned_service_deletion_x_unconfirmed",
+      "social_mobile_account_deletion_x_unconfirmed_ack",
+      "record_owned_service_deletion_provider_result",
+      "renew_service_deletion_claim",
+      "postona_ai_service_end_erase",
+      "finish_owned_service_deletion",
+      "common_account_service_end_result",
+      "postona_ai_unconfirmed_threads_v2",
+      "release_service_deletion_claim",
+      "common_account_deletion_eligibility",
+      "common_account_service_end_result",
+      "postona_ai_unconfirmed_threads_v2"
+    ],
+    "ack": 1,
+    "manual": {
+      "kind": "manual",
+      "only": [
+        "expires_at",
+        "origin",
+        "outcome_code",
+        "provider",
+        "recorded_at",
+        "reservation_id",
+        "scheduled_at",
+        "subject_sha256"
+      ],
+      "scope": true,
+      "ninety": true,
+      "outcome": "PUBLISH_OUTCOME_UNKNOWN"
+    },
+    "reservations": 1
+  },
+  "source_evidence": {
+    "h3-sql18-20261224-15/repro/COMMON-RESULT.json": "0f14e3fc9c4e0cf648c72650623d9b76ddc78598dda86e843fd35855fa8cd28a",
+    "run-k6re5ly8/BRIDGE-RESULT.json": "47e419414b0a39666b3d2237f9ffc681a55d3c0ab0b4d5256985712089b82d68",
+    "run-iocfm2pp/retirement-observations/OBSERVATIONS.json": "2e9076c38205aceac60e4ebd3242663461b4b28ee767734bfb3cad42478835b3",
+    "run-edlh3tr4/retirement-observations/OBSERVATIONS.json": "358089baa0726ef84ed96fc5345f305618099269e1398053498e35b36984cf5a"
+  },
+  "runs": {
+    "race18-audit": {
+      "path": "run-v0xzn5hx/RESULT.json",
+      "sha256": "f0f392ab31d63f27069a5272305da68f15bbc5c7e9ed3564b616c836916acb63",
+      "result": "FAIL",
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true,
+      "tcp": false,
+      "failed_stages": [
+        "up-18_m7_deletion_remainders.sql",
+        "independent-retirement-driver"
+      ],
+      "retirement-observations/OBSERVATIONS.json": "9d4a25d7c0b4a61fcf90e8ad8c73b14b1fd4c023bfa29da315b8a10e8518104c"
+    },
+    "race18-audit2": {
+      "path": "run-edlh3tr4/RESULT.json",
+      "sha256": "7a24012166107c3c237923566f5f954a9f557d6f0205d93825f1a37bad90c3e9",
+      "result": "PASS",
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true,
+      "tcp": false,
+      "down18_diff_bytes": 0,
+      "down17_diff_bytes": 0,
+      "baseline.diff_bytes": 0,
+      "g3-baseline.diff_bytes": 0,
+      "retirement-observations/OBSERVATIONS.json": "358089baa0726ef84ed96fc5345f305618099269e1398053498e35b36984cf5a"
+    },
+    "race18-bound": {
+      "path": "run-9io4s075/RESULT.json",
+      "sha256": "b95b6a2702253be669d48b8adcf52c05f222632d38738c6f533cea3473acaf7f",
+      "result": "PASS",
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true,
+      "tcp": false,
+      "down18_diff_bytes": 0,
+      "down17_diff_bytes": 0,
+      "baseline.diff_bytes": 0,
+      "g3-baseline.diff_bytes": 0,
+      "retirement-observations/OBSERVATIONS.json": "06d5e2e1a83be04593e7352498b43c4c084b048a6b2436c62577a508640ef7c9"
+    },
+    "race18": {
+      "path": "run-6jgrmzc5/RESULT.json",
+      "sha256": "a35c2bfd64aad0a8d93a0542d48e62608dfd1b7912acc5183b07f7dfc1ee7d9e",
+      "result": "PASS",
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true,
+      "tcp": false,
+      "down18_diff_bytes": 0,
+      "down17_diff_bytes": 0,
+      "baseline.diff_bytes": 0,
+      "g3-baseline.diff_bytes": 0,
+      "retirement-observations/OBSERVATIONS.json": "0236f25305a0c15b34403628cd84f374a02b029e2f3e20cc130aff26987bdec5"
+    },
+    "retirement18": {
+      "path": "run-iocfm2pp/RESULT.json",
+      "sha256": "7a9b83ef0a0d67072cb7673cb66675365a524f57f7e24d658895c850b3823106",
+      "result": "PASS",
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true,
+      "tcp": false,
+      "down18_diff_bytes": 0,
+      "down17_diff_bytes": 0,
+      "baseline.diff_bytes": 0,
+      "g3-baseline.diff_bytes": 0,
+      "retirement-observations/OBSERVATIONS.json": "2e9076c38205aceac60e4ebd3242663461b4b28ee767734bfb3cad42478835b3"
+    },
+    "wire18-complete": {
+      "path": "run-d0lotapl/RESULT.json",
+      "sha256": "0a9da1253381e2d313f7794af7fca2cc0a8857ea67e1bc08ae2773d0217500f3",
+      "result": "PASS",
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true,
+      "tcp": false,
+      "down18_diff_bytes": 0,
+      "down17_diff_bytes": 0,
+      "baseline.diff_bytes": 0,
+      "g3-baseline.diff_bytes": 0,
+      "BRIDGE-RESULT.json": "97e9e0c9353f5b56800b9ef5d701536d2ed2d3d1ff7478d3276cf5bf3a99d6a0"
+    },
+    "wire18-direct": {
+      "path": "run-w5nw2kqa/RESULT.json",
+      "sha256": "91646ed8a9e1e32a870583c8d17dc491500cc4c85116f90187d854d86bf39796",
+      "result": "PASS",
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true,
+      "tcp": false,
+      "down18_diff_bytes": 0,
+      "down17_diff_bytes": 0,
+      "baseline.diff_bytes": 0,
+      "g3-baseline.diff_bytes": 0,
+      "BRIDGE-RESULT.json": "e3de5a2de33e25ba5e48ef020dc8749dd0a59872d104a38b6911fe8ea24b55bb"
+    },
+    "wire18-extra": {
+      "path": "run-1yitegwi/RESULT.json",
+      "sha256": "36da8ec37fe55d223efe7187222631fbb6bd570fea8ec40854dbd45142ba168f",
+      "result": "PASS",
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true,
+      "tcp": false,
+      "down18_diff_bytes": 0,
+      "down17_diff_bytes": 0,
+      "baseline.diff_bytes": 0,
+      "g3-baseline.diff_bytes": 0,
+      "BRIDGE-RESULT.json": "98c86259ae79a75062eb91a17198ee311505210df46485d1270603e068413940"
+    },
+    "wire18-full": {
+      "path": "run-k3_7u1d6/RESULT.json",
+      "sha256": "3cb9bd03add690dfe8719e1114e330598e38d2c2513d4722546e5d722f07f1d3",
+      "result": "FAIL",
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true,
+      "tcp": false,
+      "failed_stages": [
+        "up-18_m7_deletion_remainders.sql"
+      ],
+      "BRIDGE-RESULT.json": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "wire18-nested": {
+      "path": "run-eqs4oif9/RESULT.json",
+      "sha256": "8b200b29454f1beeae453ccb902dd88d75df80a77c71a2e0fcdfced5ddf4e3c7",
+      "result": "PASS",
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true,
+      "tcp": false,
+      "down18_diff_bytes": 0,
+      "down17_diff_bytes": 0,
+      "baseline.diff_bytes": 0,
+      "g3-baseline.diff_bytes": 0,
+      "BRIDGE-RESULT.json": "b8aa027d42b544cbf4347d8bf87fd67dcccd11f3fd2ee05553ee63245e69f6cb"
+    },
+    "wire18-oracle": {
+      "path": "run-8pyhqu6d/RESULT.json",
+      "sha256": "58f164f7d6d47438899d3f60bb498402a187cb6a555c7cdf3bba0bd9ce0b417b",
+      "result": "PASS",
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true,
+      "tcp": false,
+      "down18_diff_bytes": 0,
+      "down17_diff_bytes": 0,
+      "baseline.diff_bytes": 0,
+      "g3-baseline.diff_bytes": 0,
+      "BRIDGE-RESULT.json": "6bd070a77109ba1bfbe6576abdc44225638197ccfc78ec3ec3ea91e6b1ad1ed2"
+    },
+    "wire18-reserved": {
+      "path": "run-k6re5ly8/RESULT.json",
+      "sha256": "fc3e9065ba8c5597224b584a73e0ec8da1157b8e832b8b40de1ed4a6810e593f",
+      "result": "PASS",
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true,
+      "tcp": false,
+      "down18_diff_bytes": 0,
+      "down17_diff_bytes": 0,
+      "baseline.diff_bytes": 0,
+      "g3-baseline.diff_bytes": 0,
+      "BRIDGE-RESULT.json": "47e419414b0a39666b3d2237f9ffc681a55d3c0ab0b4d5256985712089b82d68"
+    },
+    "wire18-split": {
+      "path": "run-b3xcxfj3/RESULT.json",
+      "sha256": "04f4ace2708a4082f890f70a05b9999b653de9cf0ccb4288f9fb928909283986",
+      "result": "PASS",
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true,
+      "tcp": false,
+      "down18_diff_bytes": 0,
+      "down17_diff_bytes": 0,
+      "baseline.diff_bytes": 0,
+      "g3-baseline.diff_bytes": 0,
+      "BRIDGE-RESULT.json": "4ff89f2a266db97e6cee4a2e7dfcce03a8c8517be97ef77b1309704c68eca8f0"
+    },
+    "wire18": {
+      "path": "run-cw2cly64/RESULT.json",
+      "sha256": "b61e332f5eb5512845d0e71e506c69b9b1c704b4876db453b32959d7cf8c47de",
+      "result": "FAIL",
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true,
+      "tcp": false,
+      "failed_stages": [
+        "rollout-down"
+      ],
+      "down18_diff_bytes": 0,
+      "down17_diff_bytes": 0,
+      "baseline.diff_bytes": 0,
+      "BRIDGE-RESULT.json": "c359d12ffd40c241946edd5cd9697ca9e8f0f8d12b9d6442c563dfb167859f32"
+    }
+  },
+  "offline": {
+    "ai": {
+      "passed": 165,
+      "failed": 0
+    },
+    "consumer": {
+      "passed": 29,
+      "failed": 0
+    },
+    "postona": {
+      "passed": 409,
+      "failed": 0
+    },
+    "deletion": {
+      "passed": 197,
+      "failed": 0
+    },
+    "social": {
+      "passed": 219,
+      "failed": 0
+    },
+    "threads-wiring": {
+      "passed": 294,
+      "failed": 0
+    },
+    "app": {
+      "passed": 1130,
+      "failed": 0
+    },
+    "qa": {
+      "passed": 39,
+      "failed": 0
+    },
+    "excluded": [
+      "T49 (2): .env.local write/read",
+      "operator script (1): environment file read"
+    ],
+    "app_checks": [
+      "app 0",
+      "qa 0",
+      "tsc 0",
+      "lint 0"
+    ],
+    "isolation": 23,
+    "hashes": {
+      "ai.check": "1fc0c96a00b8f29c927b56bf408753a1fe8a8b1b17300a7d0f09a64d55eff12b",
+      "ai.log": "845750ac100da3aecd3ca197e80400ad7c038ab82d812c72ba26a1514fbad6e2",
+      "ai.paths": "f8bb2e21600ac618304bb5aaf6ca04f9b29aa28277efbd80901358dfd837f012",
+      "app.log": "1a9586173ac92b579944dd691295de4062db32c24bdd88f91c4f4b862025cbed",
+      "consumer.check": "99888d03a3295ce995e7f7435f270c06c19d9b191c7eab11b765b916a62602b0",
+      "consumer.log": "e62a891e8959c72076fb03dcc849cb61e8c8f617cfe12c11dfd36df77d11f279",
+      "consumer.paths": "0d0e7efb81442ca112856eee449b0bb003012dfe620a369dbf3f69f23e764f6a",
+      "deletion.check": "cb497cd4cafd5480fb82abf8f137cd47e899c0cc713bd46a43666dc8cb4f1c57",
+      "deletion.log": "815e01e6f7917297862f295c9cb1c9827d35a026010feec2d6fcbce4023677cc",
+      "deletion.paths": "82024691141d945189966cc718bed273a0d5d1028a2cf0e7c51c8ffd1fb4829f",
+      "lint.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "npm.log": "37e03f177c825abf3300d5b7b553d0774a8f00544e12710346fd854a384e765b",
+      "postona.check": "33a8a9269ba12915f88d28a116bab09b7e77c25fd6f3056a00a03b45b693d2f6",
+      "postona.log": "fb468f681d597146b02c899467a05d47476017f25f7201b3e7832e5ada1dbd47",
+      "postona.paths": "dcaf2834be11b96ce21098727824ea4f18de0fce68c6523b6d6f84fe0586f1b3",
+      "qa.log": "023720df2266baeb9341c33264cddc330f13cef5ceb959f307c9fd749ea9e111",
+      "social.check": "3709eb63c1b09108292748937b15b29fce9eb35467bcdade0c25d373c823bff5",
+      "social.log": "ae48c3d4b927a9952840a51f28eb79e9486d80d891c2cded740336404ed1f869",
+      "social.paths": "7d31f6c869a55cb1b7f1b64fd1b746a376f2660786d8518064a5dc7789788b73",
+      "threads-wiring.check": "20f1e070bfdd2e8f5dea0d01bc0a196c1708bf2a86e9725afacdc82d2a8fc3f6",
+      "threads-wiring.log": "0066003d3033229336e4701a252afbe7ff95c32d5a8a5d641e74f39c72e1a06b",
+      "threads.check": "fa67029dc1784ac0bb0a86431d549c1b53286cfaecbbbaa3330e9d3dc99235e2",
+      "threads.paths": "c82d4478c9e0331a7dce42dc2ffe1c8be349451e336cf5243ca2d5c2f99291ec",
+      "tsc.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "common_ai_total": 194
+  },
+  "no_go": true,
+  "production_changes": 0,
+  "oracle_addendum_sha256": "f514a0b3d677cd3e0f394a677e35f57e5ed6c02b75d1b2994a34da109cef9cf6",
+  "evidence_dir": "h3-sql18-20261224-15",
+  "acl": {
+    "new": "postona_ai.unconfirmed_manual_keep_v2()",
+    "changed_bodies": [
+      "postona_ai.service_end_remains_v2(uuid)",
+      "public.cleanup_threads_provider_footprint(uuid)",
+      "public.postona_ai_service_end_erase(uuid)"
+    ],
+    "rights": {
+      "public": false,
+      "foreign": 0,
+      "attached": 1
+    }
+  },
+  "case_evidence": {
+    "retirement": "run-iocfm2pp",
+    "wire": "run-k6re5ly8",
+    "audit_and_race": "run-edlh3tr4",
+    "common": "COMMON-RESULT.json"
+  },
+  "harness_notes": {
+    "race18": "audit fixture unseeded",
+    "race18-bound": "first successful race, audit snapshot comparison session changed; superseded",
+    "race18-audit": "observer received a connection object rather than a uuid",
+    "wire18": "X fixture retained audit rows at rollback",
+    "wire18-full": "missing brace in independent TS",
+    "wire18-extra": "absent X checkpoint precondition for erase_success; corrected on real X evidence fixture",
+    "wire18-split": "legacy X transport stand-in insufficient for provider cleanup",
+    "wire18-direct": "direct revoke simulated interrupt before provider retirement; superseded",
+    "wire18-reserved": "final run for wire, rollback, ACL"
+  },
+  "regression_notes": [
+    "social 219 from 18 files; Threads-wiring overlaps social. Do not add counts.",
+    "T49 2 native + operator 1 excluded by environment prohibition. No real platform, provider or Auth-admin actions."
+  ]
+}
