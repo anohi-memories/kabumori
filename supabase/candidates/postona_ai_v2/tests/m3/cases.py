@@ -235,7 +235,15 @@ class Cases(XRegression,ThreadsCases,MaintenanceCases,LedgerCases,M5Cases,Reader
         eq(self.finish_service()['status'],'ended','normal end')
 
     def erase_all(self,o):
-        self.prepare(o)
+        self.m6_setup(o,'service end with both refresh histories')
+        self.slot=o.query("SELECT date_trunc('minute',clock_timestamp())::text;")
+        self.age(o)
+        with self.connection('postgres') as runner:
+            runner.query('SET ROLE postona_threads_refresh_runner;')
+            op=uid()
+            lease=runner.query(f"SELECT code||':'||lease_token FROM postona_ai.threads_refresh_begin_v2({lit(self.threads_account)},{q(op)});").split(':')
+            eq(lease[0],'ok','Threads refresh start')
+            eq(runner.query(f"SELECT postona_ai.threads_refresh_release_v2({q(op)},{q(lease[1])},'THREADS_REFRESH_REJECTED');"),'not_rotated','Threads refresh release')
         self.save(o)
         # Fill refresh tables through existing production candidate entrypoints.
         o.query(f"""UPDATE public.x_account_refresh_state_v2 SET access_expires_at=clock_timestamp()+interval '100 seconds',last_refreshed_at=clock_timestamp() WHERE social_account_id={lit(self.x_account)};
