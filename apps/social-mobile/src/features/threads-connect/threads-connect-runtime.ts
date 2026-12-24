@@ -1,3 +1,4 @@
+import { loginSessionIdOf } from '@/domain/service-enrollment';
 import { authReply } from '@/domain/auth-reply';
 import Constants from 'expo-constants';
 import * as Linking from 'expo-linking';
@@ -37,15 +38,22 @@ export function productionThreadsConnectDeps(session: () => { userId: string; to
     registeredCallback: delivery.ok ? delivery.callback : null,
     unavailableCode: delivery.ok ? undefined : delivery.code,
     session,
-    async invoke(body, token) {
+    async invoke(body, originalToken) {
+      let token = originalToken;
       if (!supabase) return { ok: false, payload: { error: 'AUTH_REQUIRED' } };
       // Auth events can arrive between the start reply and the browser being
       // dismissed, before React commits the new login. Never forward a stale callback.
       if (body.action === 'callback') {
         const live = await authReply(supabase.auth.getSession()).catch(() => null);
-        if (!live || live.error || live.data.session?.access_token !== token) {
+        const current = session();
+        const fresh = live?.data.session;
+        const expected = current && loginSessionIdOf(current.userId, originalToken);
+        if (live?.error || !current || !expected || !fresh || fresh.user.id !== current.userId ||
+          loginSessionIdOf(current.userId, current.token) !== expected ||
+          loginSessionIdOf(current.userId, fresh.access_token) !== expected) {
           return { ok: false, payload: { error: 'AUTH_REQUIRED' } };
         }
+        token = fresh.access_token;
       }
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 15000);

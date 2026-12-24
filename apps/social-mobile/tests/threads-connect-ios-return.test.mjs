@@ -6,6 +6,8 @@
 import * as boundedAuth from '../src/domain/auth-reply.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { Buffer } from 'node:buffer';
+import * as enrollment from '../src/domain/service-enrollment.ts';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 import ts from 'typescript';
@@ -74,7 +76,7 @@ test('the starter reports the device reason and makes no request when there is n
   assert.match(domain.connectFailureCopy('UNIVERSAL_LINK_UNSUPPORTED'), /iOS 17\.4/u);
 });
 
-async function runtimeWith({ os, version, extra, ios, android }) {
+async function runtimeWith({ os, version, extra, ios, android, sdk = null }) {
   const opened = [];
   const modules = {
     'expo-constants': { __esModule: true, default: { expoConfig: { extra, ios, android } } },
@@ -84,12 +86,13 @@ async function runtimeWith({ os, version, extra, ios, android }) {
     '@/domain/threads-connect': domain,
     '@/domain/recovery-binding': recoveryBinding,
     '@/domain/auth-reply': boundedAuth,
-    '@/lib/supabase': { supabase: null },
+    '@/domain/service-enrollment': enrollment,
+    '@/lib/supabase': { supabase: sdk },
   };
   const source = await readFile(new URL('../src/features/threads-connect/threads-connect-runtime.ts', import.meta.url), 'utf8');
   const module = { exports: {} };
   vm.runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText,
-    { module, exports: module.exports, require: (name) => { assert.ok(Object.hasOwn(modules, name), `unexpected import ${name}`); return modules[name]; }, setTimeout });
+    { module, exports: module.exports, require: (name) => { assert.ok(Object.hasOwn(modules, name), `unexpected import ${name}`); return modules[name]; }, AbortController, clearTimeout, setTimeout });
   return { runtime: module.exports, opened };
 }
 
@@ -128,3 +131,36 @@ test('app.json still has no real callback host, app links or bundle id (operator
   assert.equal(app.android?.intentFilters, undefined);
   assert.equal(app.scheme, 'kabumori-social');
 });
+
+const firstLogin = '11111111-1111-4111-8111-111111111111';
+const secondLogin = '22222222-2222-4222-8222-222222222222';
+function syntheticSession(id, loginId, sequence) {
+  const claims = Buffer.from(JSON.stringify({ sub: id, session_id: loginId, iat: sequence })).toString('base64url');
+  return { user: { id }, access_token: 'e30.' + claims + '.synthetic' };
+}
+
+for (const [scenario, live, allowed] of [
+  ['refresh in the same login', syntheticSession('a', firstLogin, 2), true],
+  ['new login of the same person', syntheticSession('a', secondLogin, 2), false],
+  ['different person even with matching session id', syntheticSession('b', firstLogin, 2), false],
+  ['signed out', null, false],
+  ['missing session id', syntheticSession('a', null, 2), false],
+  ['mismatched subject', { ...syntheticSession('b', firstLogin, 2), user: { id: 'a' } }, false],
+]) {
+  test('Threads callback at the SDK boundary: ' + scenario, async () => {
+    const initial = syntheticSession('a', firstLogin, 1);
+    const calls = [];
+    const sdk = {
+      auth: { getSession: async () => ({ data: { session: live }, error: null }) },
+      functions: { invoke: async (_name, options) => {
+        calls.push(options.headers.Authorization === 'Bearer ' + live?.access_token);
+        return { data: { ok: true }, error: null };
+      } },
+    };
+    const { runtime } = await runtimeWith({ os: 'ios', version: '17.4', sdk });
+    const deps = runtime.productionThreadsConnectDeps(() => ({ userId: 'a', token: initial.access_token }));
+    const result = await deps.invoke({ action: 'callback' }, initial.access_token);
+    assert.equal(result.ok, allowed);
+    assert.deepEqual(calls, allowed ? [true] : []);
+  });
+}

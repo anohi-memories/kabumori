@@ -35,6 +35,8 @@ import ts from 'typescript';
 import { createClient } from '@supabase/supabase-js';
 import * as threadsDomain from '../src/domain/threads-connect.ts';
 import * as disconnectDomain from '../src/domain/threads-disconnect.ts';
+import * as enrollment from '../src/domain/service-enrollment.ts';
+import * as boundedAuth from '../src/domain/auth-reply.ts';
 import * as recoveryBinding from '../src/domain/recovery-binding.ts';
 import * as publishDomain from '../src/domain/threads-manual-publish.ts';
 
@@ -203,7 +205,7 @@ async function loadTs(rel, modules) {
     transpiled.set(rel, ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } }).outputText);
   }
   const mod = { exports: {} };
-  vm.runInNewContext(transpiled.get(rel), { module: mod, exports: mod.exports, URL, Response, setTimeout, clearTimeout, Promise,
+  vm.runInNewContext(transpiled.get(rel), { module: mod, exports: mod.exports, URL, Response, AbortController, setTimeout, clearTimeout, Promise,
     require: (n) => { assert.ok(Object.hasOwn(modules, n), `unexpected import ${n} in ${rel}`); return modules[n]; } }, { filename: rel });
   return mod.exports;
 }
@@ -230,7 +232,12 @@ async function screen({ session, configured = true }) {
   const expoConfig = configured
     ? { extra: { threadsConnectCallbackUrl: CALLBACK }, ios: { associatedDomains: [`applinks:${host}`] } }
     : CONFIGURED;
-  const supabaseModule = { supabase: client };
+  // The fixture signs synthetic sessions outside the SDK. Keep the real
+  // functions client, and surface its current simulated login to the runtime.
+  const supabaseModule = { supabase: {
+    functions: client.functions,
+    auth: { getSession: async () => ({ data: { session: auth.session }, error: null }) },
+  } };
   const base = { '@/lib/supabase': supabaseModule, '@/providers/auth-provider': { useAuth: () => ({ session: auth.session }) } };
   const starter = await loadTs('features/threads-connect/threads-connect-starter.ts', {
     '@/domain/threads-connect': threadsDomain, '@/domain/recovery-binding': recoveryBinding,
@@ -251,6 +258,8 @@ async function screen({ session, configured = true }) {
     },
     'react-native': { Platform: { OS: 'ios', Version: '18.0' } },
     '@/domain/threads-connect': threadsDomain,
+    '@/domain/auth-reply': boundedAuth,
+    '@/domain/service-enrollment': enrollment,
     '@/features/threads-connect/threads-connect-starter': starter,
     ...base,
   });
