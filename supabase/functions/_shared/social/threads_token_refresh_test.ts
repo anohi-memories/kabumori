@@ -21,7 +21,14 @@ const OLD = "THQVJoffline_OLD_token_LEAKCHECK_0123456789";
 const NEW = "THQVJoffline_NEW_token_LEAKCHECK_9876543210";
 const ok200 = (over: Record<string, unknown> = {}) => JSON.stringify({ access_token: NEW, token_type: "bearer", expires_in: 60 * 86400, ...over });
 
-test("the flag is off and the only production importer and reachable entry are the disabled M6 lane", async () => {
+function assertRuntimeTimeoutOnly(source: string): void {
+  const references = source.split(/\r?\n/u).filter((line) => line.includes("threads_token_refresh"));
+  assert.deepEqual(references.map((line) => line.trim()), [
+    'import { REFRESH_TIMEOUT_MS } from "../social/threads_token_refresh.ts";',
+  ]);
+}
+
+test("the flag is off, the runtime imports only the timeout, and only one entry wires the refresh lane", async () => {
   assert.equal(THREADS_TOKEN_REFRESH_ENABLED, false);
   const root = new URL("../../", import.meta.url);
   const importers: string[] = [];
@@ -44,14 +51,27 @@ test("the flag is off and the only production importer and reachable entry are t
     }
   };
   await walk(root);
-  assert.deepEqual(importers, [new URL("_shared/postona_autopilot/threads_refresh_lane.ts", root).pathname]);
+  const runtime = new URL("_shared/postona_autopilot/runtime.ts", root);
+  assert.deepEqual(importers.sort(), [
+    runtime.pathname,
+    new URL("_shared/postona_autopilot/threads_refresh_lane.ts", root).pathname,
+  ]);
+  const runtimeSource = await Deno.readTextFile(runtime);
+  assertRuntimeTimeoutOnly(runtimeSource);
+  const extraName = runtimeSource.replace(
+    "import { REFRESH_TIMEOUT_MS }", "import { REFRESH_TIMEOUT_MS, createThreadsTokenRefresher }",
+  );
+  assert.notEqual(extraName, runtimeSource);
+  assert.throws(() => assertRuntimeTimeoutOnly(extraName), assert.AssertionError);
   assert.deepEqual(laneImporters, [new URL("_shared/postona_autopilot/threads_refresh_http.ts", root).pathname]);
   assert.deepEqual(httpImporters, [new URL("postona-autopilot-threads-refresh/index.ts", root).pathname]);
   const http = await Deno.readTextFile(new URL("_shared/postona_autopilot/threads_refresh_http.ts", root));
   assert.match(http, /POSTONA_AUTOPILOT_THREADS_REFRESH_ENABLED\s*=\s*false as const/);
   assert.match(http, /enabled:boolean=POSTONA_AUTOPILOT_THREADS_REFRESH_ENABLED/);
   const entry = await Deno.readTextFile(new URL("postona-autopilot-threads-refresh/index.ts", root));
-  assert.match(entry, /handler=createThreadsRefreshHandler\(\{get:name=>Deno\.env\.get\(name\)\}\)/);
+  assert.match(entry, /const env = \{ get: \(name: string\) => Deno\.env\.get\(name\) \};/u);
+  assert.match(entry, /export const handler = createThreadsRefreshHandler\(\s*env,\s*createAutopilotRuntimeParts\(env\)\.threadsRefresh,?\s*\);/u);
+  assert.match(entry, /if \(import\.meta\.main\) Deno\.serve\(handler\);/u);
   const source = await Deno.readTextFile(new URL("./threads_token_refresh.ts", import.meta.url));
   assert.doesNotMatch(source, /Deno\.(env|serve)|console\.(log|warn|error)|^import /m, "pure: no env, no server, no logging, no imports");
 });
