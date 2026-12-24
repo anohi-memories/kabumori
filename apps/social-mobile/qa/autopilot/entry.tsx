@@ -7,7 +7,7 @@ import { providerName } from '../../src/features/autopilot/contract.ts';
 import { AutopilotFixture, initialSettings, sampleSlotTimes, type Scenario } from './fixture.ts';
 import { qaRoute, type Page } from './route.ts';
 
-const scenarioLabels: Record<Scenario, string> = { normal: '通常（運転中）', paused: '停止中', reconnect: '要再接続', unknown: '状態未確認', 'enable-fails': '同意保存後ON失敗', 'read-fails': '読み直し失敗' };
+const scenarioLabels: Record<Scenario, string> = { normal: '通常（運転中）', paused: '停止中', reconnect: '要再接続', 'reconnect-soon': '接続期限接近', unknown: '状態未確認', 'enable-fails': '同意保存後ON失敗', 'read-fails': '読み直し失敗' };
 
 function QaScreens({ initialPage, scenario, tail, onScenario }: { initialPage: Page; scenario: Scenario; tail: boolean; onScenario: (scenario: Scenario, page: Page) => void }) {
   const [fixture] = useState(() => new AutopilotFixture(scenario));

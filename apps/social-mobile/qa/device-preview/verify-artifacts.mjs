@@ -38,6 +38,8 @@ const delegate = await readFile(join(ios, appFolder, 'AppDelegate.swift'), 'utf8
 const props = JSON.parse(await readFile(join(ios, 'Podfile.properties.json'), 'utf8'));
 assert.equal(props.EX_DEV_CLIENT_NETWORK_INSPECTOR, 'false');
 assert.match(pbx, /PRODUCT_BUNDLE_IDENTIFIER = "?com\.anohi\.postona\.offlinepreview\.h5"?;/u);
+assert.match(plist, /EXExpoAppSceneDelegate/u);
+assert.match(delegate, /ExpoReactNativeFactoryProvider/u);
 assert.match(delegate, /Bundle\.main\.url\(forResource: "main", withExtension: "jsbundle"\)/u);
 assert.doesNotMatch(plist + entitlements, /aps-environment|remote-notification|com\.apple\.developer\.associated-domains/u);
 const artifacts = [bundle, mapText, JSON.stringify(app), pbx, plist, entitlements];
@@ -46,4 +48,4 @@ for (const artifact of artifacts) {
   for (const value of productionIds) assert.ok(!artifact.includes(value), 'Product identifier found in preview artifact');
   assert.ok(!/https?:\/\/[a-zA-Z0-9.-]+\.supabase\.co|sb_(?:publishable|secret)_[A-Za-z0-9_-]{12,}/u.test(artifact), 'Provider endpoint or credential literal found in preview artifact');
 }
-console.log(JSON.stringify({ result: 'PASS', sourceMapModules: sources.length, productServiceModules: 0, productionStaticIdentifiersChecked: productionIds.length, productionCredentials: 0, pushEntitlement: false, nativeReleaseBundlePath: true }));
+console.log(JSON.stringify({ result: 'PASS', sourceMapModules: sources.length, productServiceModules: 0, productionStaticIdentifiersChecked: productionIds.length, productionCredentials: 0, pushEntitlement: false, nativeReleaseBundlePath: true, sceneLifecycle: true }));

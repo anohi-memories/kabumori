@@ -49,3 +49,20 @@ Simulatorを確認する場合も、H5専用端末だけを選び、Releaseで�
 ## 2026-12-23：最新の画面再読込と部品の取得前確認
 
 再読込修正HEAD `6e05430ec35523838f553b10466ef10c56afee88` でRelease JS bundleとiOS prebuildを再生成し、内容検査も合格しました。ネイティブビルド前に承認された `repo1.maven.org` へHTTP HEADを送ったところ、RN 0.86.3のCore/Dependencies（Debug/Release）とHermes 250829098.0.17（Debug/Release）の6件すべてが `repo.reactnative.dev` へ301を返しました。転送先は現在の許可対象外のため、追従も取得も行っていません。アーカイブのサイズは転送先での確認が必要です。次の取得には転送先の明示許可、続いて3GB上限内のサイズ確認とチェックサム照合が必要です。Simulator用.appは未生成です。
+
+## 2026-12-23：M6見本のSimulator確認（今回成功）
+
+追加承認後、React Native 0.86.3のCore/DependenciesのDebug/Release、Hermes 250829098.0.17のDebug/Release（6アーカイブ）とSHA256を `repo.reactnative.dev` から取得・全件照合しました。合計217,235,972 bytes。既存ローカルJS依存を再利用し、製品や共通の依存は変更していません。Podfile.lockを生成し、取得済みReleaseアーカイブから通信禁止で87 Podを準備しました。
+
+iOS 27ではUISceneが必須のため、`configure-native.mjs` が独立見本だけExpo SDK57の `ExpoAppSceneDelegate` を使うようにします。Xcode内のSwiftPM manifest sandboxが外側の通信拒否と衝突したため、今回のSimulator専用コピーではローカルExpoModulesJSIをSwiftPMでRelease arm64に直接コンパイルし、同じ公開ヘッダ・Swift module・フレームワークのレイアウトに構成しました。Simulator用のローカル一時コピー内だけの対応で、元の依存や製品を変えていません。iPhone向けのビルドにはこのSimulator専用バイナリや一時スクリプトを流用せず、通常のネイティブビルドで対象デバイス用フレームワークを生成してください。
+
+- 独立Simulator用Release `.app`：`/tmp/postona-h5-m6-preview-20261223/artifacts/POSTONA.app`
+- H5専用Simulator：`POSTONA H5 M6 Preview 20261223`（`CEED78CF-DD17-4A1A-9D68-B52079FCFAA1`）
+- 4画面のUI試験と画面写真8枚：`/tmp/postona-h5-m6-preview-20261223/screenshots/`
+- 完全な試験結果：`/tmp/postona-h5-m6-preview-20261223/ui-test-unix.xcresult`。結果PASS、120回の当該アプリPID観測でTCP/UDPソケット0、nettop 24回はネットワーク接続行なし。XCTestのUnix IPCだけ許可しTCP/UDPは拒否しました。
+
+### iPhoneで使うとき
+
+1. 新しい見本専用フォルダでこのREADMEの構成準備とiOS prebuild、`configure-native.mjs`を実行し、確認済みの依存（版固定、SHA256照合）を使ってPodを解決します。今回は取得済みのReleaseアーカイブをローカル指定できることを確認済みです。
+2. Xcodeで見本専用の `POSTONA.xcworkspace` を開き、通常のiPhone用ExpoModulesJSIビルドを行います。`com.anohi.postona.offlinepreview.h5` を確認し、自分のTeamを選び、iPhoneを接続してRunのBuild Configurationを **Release** に設定します。
+3. 自分で署名・導入し、機内モードで4画面を操作してください。今回、iPhone用ビルド・署名・Appleへのログイン・導入は実行していません。

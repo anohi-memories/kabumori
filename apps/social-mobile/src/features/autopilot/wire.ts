@@ -25,6 +25,7 @@ export type ProviderOverview = {
   accountHandle: string | null;
   state: ProviderState;
   stopped: boolean;
+  reconnectSoon: boolean;
   settings: Settings | null;
   settingsVersion: number;
   slotTimes: string[];
@@ -248,6 +249,7 @@ function decodeProvider(v: unknown): ProviderOverview | null {
     accountHandle: v.accountHandle,
     state: v.state as ProviderState,
     stopped: v.stopped,
+    reconnectSoon: v.provider === 'threads' && v.reconnectSoon === true,
     settings,
     settingsVersion: v.settingsVersion,
     slotTimes: [...v.slotTimes],
