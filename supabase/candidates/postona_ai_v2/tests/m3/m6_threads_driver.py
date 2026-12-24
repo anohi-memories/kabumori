@@ -9,6 +9,7 @@ import time
 import json
 import subprocess
 from pathlib import Path
+from deno_env import deno_env
 from acl import lit
 from run import eq, uid, rpc, code
 import fixture
@@ -172,7 +173,7 @@ class ThreadsCases:
         if mode!='entry':
             cmd.extend([f'--allow-net=unix:{self.socket}/.s.PGSQL.{self.port}',f'--allow-read={self.socket}',f'--allow-write={self.socket}/.s.PGSQL.{self.port}'])
         cmd.extend([str(path),mode,str(self.socket),json.dumps({'accounts':accounts})])
-        result=subprocess.run(cmd,capture_output=True,text=True,timeout=60,env={'PATH':'/usr/bin:/bin','HOME':str(Path.home())})
+        result=subprocess.run(cmd,capture_output=True,text=True,timeout=60,env=deno_env())
         if result.returncode:
             raise RuntimeError('local TS probe failed; inspect redacted fixture result')
         output=json.loads(result.stdout.splitlines()[-1])

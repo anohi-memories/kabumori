@@ -2,6 +2,7 @@
 import json
 import subprocess
 from pathlib import Path
+from deno_env import deno_env
 from acl import lit
 from run import eq, uid
 import fixture
@@ -56,7 +57,7 @@ class MaintenanceCases:
             cmd=['/opt/homebrew/bin/deno','run','--cached-only','--no-config','--no-lock','--node-modules-dir=none','--no-prompt',
                  f'--allow-net=unix:{self.socket}/.s.PGSQL.{self.port}',f'--allow-read={self.socket}',
                  f'--allow-write={self.socket}/.s.PGSQL.{self.port}',str(path),str(self.socket),str(self.port),str(expected)]
-            subprocess.run(cmd,check=True,timeout=45,env={'PATH':'/usr/bin:/bin','HOME':str(Path.home()),'DENO_DIR':str(Path.home()/'Developer/postona-deno-cache')})
+            subprocess.run(cmd,check=True,timeout=45,env=deno_env())
         with self.connection('postgres') as blocker:
             blocker.query('BEGIN;')
             eq(blocker.query(f'SELECT reservation_id FROM postona_ai.unconfirmed_posts_v2 WHERE reservation_id={q(locked)} FOR UPDATE;'),locked,'confirmed locked row')
