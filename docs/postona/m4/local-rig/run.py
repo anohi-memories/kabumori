@@ -30,7 +30,7 @@ def listeners():
 
 
 class LocalRig(previous.M5Path):
-    candidate_count = 15
+    candidate_count = 16
     fixture_other = False
     fixture_additional = ()
 

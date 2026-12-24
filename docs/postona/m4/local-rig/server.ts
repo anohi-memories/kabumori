@@ -47,7 +47,12 @@ let sequence = 0;
 let refreshCalls = 0;
 let refreshMode: "success" | "invalid" = "success";
 
-await query("INSERT INTO ai_ledger.budget_policies(policy_key,scope_provider,scope_application,scope_feature,scope_subject_kind,per_user,period,max_estimated_usd,max_usd_per_call,max_calls) VALUES('h1.rig','openai','postona','post_generation','user',true,'day',5,1,50)");
+await query(`INSERT INTO ai_ledger.budget_policies (
+  policy_key, scope_provider, scope_application, scope_feature, scope_logical_role,
+  scope_subject_kind, per_user, period, max_estimated_usd, max_usd_per_call, max_calls
+) VALUES
+  ('postona.autopilot.all.day','openai','postona','autopilot_generation','postona.autopilot.generate','user',false,'day',5,1,50),
+  ('postona.autopilot.user.day','openai','postona','autopilot_generation','postona.autopilot.generate','user',true,'day',5,1,50)`);
 const daily = connect("h3_m2_daily");
 const model = listModelSpecs().find(s => s.provider === "openai")!;
 const feature = { enabled: true, revision: "h1-local-rig", provider: "openai", model: model.id,

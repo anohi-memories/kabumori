@@ -103,7 +103,9 @@ function fixture(options: Options = {}) {
             queryArray({ text }) {
               queries.push({ url: databaseUrl, sql: text });
               let rows: unknown[][] = [];
-              if (text.includes("generation_claim_v2")) {
+              if (text.includes("generation_ledger_recover_v2")) {
+                rows = [[JSON.stringify({ code: "ok", released: 0, unknown: 0 })]];
+              } else if (text.includes("generation_claim_v2")) {
                 rows = [[JSON.stringify({ code: "ok", claims: [] })]];
               } else if (
                 text.includes("generation_sweep_v2") ||
@@ -384,6 +386,10 @@ Deno.test("authenticated generation, send, X refresh, Threads refresh and mainte
   assert.equal(typeof f.generators[1]?.budgetForClaim, "function");
   assert.equal(f.generators[1]?.readEnv(names.openai), key);
   assert.equal(f.generators[1]?.readEnv(names.send), undefined);
+  assert.deepEqual(
+    f.queries.filter(({ sql }) => sql.includes("generation_ledger_recover_v2")).map(({ url }) => url),
+    [database("daily")],
+  );
   for (const { url, sql } of f.queries) {
     if (/generation_|daily_runner/u.test(sql)) {
       assert.equal(url, database("daily"));

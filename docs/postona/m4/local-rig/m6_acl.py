@@ -21,6 +21,11 @@ def write_expectation(base, target):
     for name,(args,returns,volatility,owner,execute) in new.items():
      assert name not in contract['functions'];contract['functions'][name]={'args':args,'returns':returns,'owner':owner,'execute':execute,'volatility':volatility,'lock_timeout_required':True}
     assert len(contract['tables'])==13 and len(contract['functions'])==91
+    contract['design'] += ' + M7 design 60 ledger recovery'
+    contract['functions']['generation_ledger_recover_v2'] = {
+        'args': 'integer', 'returns': 'jsonb', 'owner': world,
+        'execute': ['postona_ai_daily_runner'], 'volatility': 'v', 'lock_timeout_required': True,
+    }
     target.write_text(json.dumps(contract,indent=2)+'\n');return contract
 
 def verify_refresh_acl(db, contract):

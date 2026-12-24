@@ -87,10 +87,11 @@ Deno.test("no other function or app file imports the gateway (an Edge entry need
       if (!(e instanceof Deno.errors.NotFound)) throw e;
     }
   }
-  // The M5 generator uses two gateway helpers, without an Edge entry.
+  // The scheduled generator and its runtime use separate, exact gateway imports.
   // SQL 14 supplies the claim-bound authority instead of an interactive login.
   assert.deepEqual(found.sort(), [
     "functions/_shared/postona_autopilot/generator.ts",
+    "functions/_shared/postona_autopilot/runtime_generate.ts",
     "functions/postona-post-assist/index.ts",
   ]);
   const generator = await Deno.readTextFile(new URL("_shared/postona_autopilot/generator.ts", FUNCTIONS));
@@ -102,6 +103,10 @@ Deno.test("no other function or app file imports the gateway (an Edge entry need
     ["app_policies.ts", ["buildAppPolicySet", "type FeatureConfig"]],
     ["postona_post_assist.ts", ["xWeightedLength"]],
   ]);
+  const runtime = await Deno.readTextFile(new URL("_shared/postona_autopilot/runtime_generate.ts", FUNCTIONS));
+  const approvedGatewayImport = 'import { parseFeatureConfig } from "../ai_gateway/postona_post_assist_edge.ts";';
+  assert.ok(runtime.includes(approvedGatewayImport));
+  assert.equal(runtime.match(/ai_gateway\//gu)?.length, 1);
   const entry = await Deno.readTextFile(new URL("postona-post-assist/index.ts", FUNCTIONS));
   assert.deepEqual([...entry.matchAll(/from\s+["']([^"']+)["']/gu)].map((m) => m[1]), ["../_shared/ai_gateway/postona_post_assist_edge.ts"]);
 });
