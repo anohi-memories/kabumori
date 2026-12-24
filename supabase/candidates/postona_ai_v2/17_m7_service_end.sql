@@ -121,4 +121,23 @@ end;
 $$;
 
 
+-- Legacy acquire remains available to a live lifecycle owner. An old row may
+-- release its lease even after ownership is lost; it cannot acquire a new one.
+CREATE FUNCTION private.guard_social_mobile_deletion_lifecycle() RETURNS trigger
+LANGUAGE plpgsql SET search_path = '' AS $$
+BEGIN
+  IF NEW.lease_token IS NOT NULL
+     AND private.account_lifecycle_cleanup_authorized(NEW.user_id) IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'DELETION_LIFECYCLE_REQUIRED' USING ERRCODE = 'P0001';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+REVOKE ALL ON FUNCTION private.guard_social_mobile_deletion_lifecycle()
+  FROM PUBLIC, anon, authenticated, service_role;
+
+CREATE TRIGGER social_mobile_deletion_lifecycle_required
+BEFORE INSERT OR UPDATE OF lease_token ON public.social_mobile_account_deletions
+FOR EACH ROW EXECUTE FUNCTION private.guard_social_mobile_deletion_lifecycle();
+
 COMMIT;

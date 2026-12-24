@@ -32,6 +32,9 @@ BEGIN
 END;
 $$;
 
+DROP TRIGGER social_mobile_deletion_lifecycle_required ON public.social_mobile_account_deletions;
+DROP FUNCTION private.guard_social_mobile_deletion_lifecycle();
+
 REVOKE EXECUTE ON FUNCTION public.threads_provider_connection_state(uuid) FROM service_role;
 REVOKE EXECUTE ON FUNCTION public.cleanup_threads_provider_footprint(uuid) FROM service_role;
 
