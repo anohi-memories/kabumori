@@ -1,3 +1,4 @@
+import * as boundedAuth from '../../src/domain/auth-reply.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -384,7 +385,9 @@ test('future enabled app host passes own workspace/token and routes to existing 
     '@/features/personal-workspace/personal-workspace-provider': {
       usePersonalWorkspace: () => ({ view: { kind: 'ready', workspaceId: 'personal-brand' } }),
     },
+    '@/domain/auth-reply': boundedAuth,
     '@/lib/supabase': {
+      supabase: { auth: { getSession: async () => ({ data: { session: auth } }) } },
       getSupabaseConfig: () => ({
         ok: true,
         config: { url: 'https://example.invalid', publishableKey: 'sb_publishable_fixture' },

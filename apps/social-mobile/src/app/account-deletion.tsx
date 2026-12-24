@@ -20,6 +20,8 @@ import {
 } from '@/domain/account-deletion';
 import { LEGAL_LINK_LABELS } from '@/domain/legal-links';
 import { LEGAL_LINKS } from '@/lib/legal-config';
+import { useRouter } from 'expo-router';
+import { useServiceLifecycle } from '@/features/service-enrollment/service-lifecycle';
 import { useAuth } from '@/providers/auth-provider';
 
 const inputStyle = { borderColor: colors.border, borderWidth: 1, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 9, color: colors.ink, backgroundColor: '#FFFFFF' };
@@ -86,6 +88,15 @@ export default function AccountDeletionScreen() {
 type Scoped<T> = { context: DeletionContext; value: T };
 
 function DeletionControls({ context }: { context: DeletionContext }) {
+  const { onWithdrawal } = useServiceLifecycle();
+  const router = useRouter();
+  function leaveService(notice: string) {
+    if (!onWithdrawal) return;
+    // The outer gate unmounts the entire stack. Do not reopen this deep link
+    // with a previous destructive route after the person explicitly returns.
+    router.dismissTo('/');
+    onWithdrawal(notice);
+  }
   const { readiness, email, reauthenticate, deletionProviders, previewDeletion, deleteAccount,
     deletionSessionChangeNotice, claimDeletionSessionChangeNotice, pendingDeletionContext, takeDeletionContinuation } = useAuth();
   const [preview, setPreview] = useState<Scoped<DeletionPreview> | null>(null);
@@ -99,19 +110,43 @@ function DeletionControls({ context }: { context: DeletionContext }) {
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
   const previewRequest = useRef(0);
+  const previewInFlight = useRef<DeletionContext | null>(null);
+  const providerRequest = useRef(0);
   const mounted = useRef(false);
-
-  const loadPreview = useCallback(async () => {
-    const request = ++previewRequest.current;
-    setPreview(null);
-    const result = await previewDeletion(context);
-    if (mounted.current && request === previewRequest.current) setPreview({ context, value: result });
-  }, [context, previewDeletion]);
-
+  const [providerFailure, setProviderFailure] = useState<DeletionContext | null>(null);
   useEffect(() => {
     mounted.current = true;
     return () => { mounted.current = false; };
   }, []);
+
+  const loadMethods = useCallback(async () => {
+    const request = ++providerRequest.current;
+    setProviderFailure(null);
+    const result = await deletionProviders(context);
+    if (!mounted.current || providerRequest.current !== request) return;
+    if (result) setProviders({ context, value: result });
+    else setProviderFailure(context);
+  }, [context, deletionProviders]);
+
+  const loadPreview = useCallback(async () => {
+    if (previewInFlight.current === context) return;
+    previewInFlight.current = context;
+    const request = ++previewRequest.current;
+    setPreview(null);
+    const result = await previewDeletion(context);
+    if (request === previewRequest.current) previewInFlight.current = null;
+    if (!mounted.current || request !== previewRequest.current) return;
+    setPreview({ context, value: result });
+    return result;
+  }, [context, previewDeletion]);
+
+  // Opening the screen alone never changes the gate or starts a retry loop.
+  async function checkOutcome() {
+    const result = await loadPreview();
+    if (result?.ok && result.postonaStatus === 'ended') {
+      leaveService('利用状況を読み直しました。POSTONAの利用は終了しています。');
+    }
+  }
 
   useEffect(() => {
     let active = true;
@@ -122,12 +157,10 @@ function DeletionControls({ context }: { context: DeletionContext }) {
       setProof((current) => current?.context === context ? current : null);
       setChallenge((current) => current?.context === context ? current : null);
       void loadPreview();
-      void deletionProviders(context).then((result) => {
-        if (active && result) setProviders({ context, value: result });
-      });
+      void loadMethods();
     });
     return () => { active = false; };
-  }, [context, deletionProviders, loadPreview]);
+  }, [context, loadMethods, loadPreview]);
 
   useEffect(() => {
     if (deletionSessionChangeNotice !== context) return;
@@ -230,7 +263,9 @@ function DeletionControls({ context }: { context: DeletionContext }) {
         setProof(null);
         setChallenge(null);
         setPhraseEntry(null);
-        setFeedback({ context, value: { lines: deletionResultLines(outcome), success: true } });
+        const lines = deletionResultLines(outcome);
+        setFeedback({ context, value: { lines, success: true } });
+        if (action === 'withdraw_postona') leaveService(lines.join('\n'));
         return;
       }
       if (outcome.code === 'SESSION_CHANGED') return;
@@ -243,6 +278,10 @@ function DeletionControls({ context }: { context: DeletionContext }) {
       setProof(null);
       setPhraseEntry(null);
       if (outcome.preview) setPreview({ context, value: outcome.preview });
+      if (outcome.code === 'UNCONFIRMED' && !outcome.preview) setPreview(null);
+      if (action === 'withdraw_postona' && outcome.preview?.ok && outcome.preview.postonaStatus === 'ended') {
+        leaveService('利用状況を読み直しました。POSTONAの利用は終了しています。');
+      }
       setFeedback({ context, value: { lines: [deletionErrorMessage(outcome.code, action), ...deletionCountLines(outcome)],
         success: false, uncertain: outcome.code === 'UNCONFIRMED' } });
     } finally {
@@ -267,7 +306,7 @@ function DeletionControls({ context }: { context: DeletionContext }) {
       {shown === null ? <ActivityIndicator color={colors.primary} /> : !shown.ok ? (
         <Card>
           <Text style={styles.muted}>{deletionErrorMessage(shown.code)}</Text>
-          <ActionButton label="もう一度読み込む" onPress={() => void loadPreview()} disabled={busy} />
+          <ActionButton label="もう一度読み込む" onPress={() => void checkOutcome()} disabled={busy} />
         </Card>
       ) : shown.postonaStatus === 'ended' ? <Text style={styles.muted}>現在の利用状況：POSTONAの利用は終了しています。</Text> : null}
       {ready && action && !deletionBlocker(ready, action) && !message?.success ? (
@@ -286,7 +325,12 @@ function DeletionControls({ context }: { context: DeletionContext }) {
               </View>
             ) : null}
             <Text style={strongText}>本人確認</Text>
-            {pinned ? <Pill tone="success">本人確認が済みました</Pill> : linked === null ? <ActivityIndicator color={colors.primary} /> : null}
+            {pinned ? <Pill tone="success">本人確認が済みました</Pill> : providerFailure === context ? (
+              <>
+                <Text style={styles.muted}>本人確認の方法を読み込めませんでした。通信状態を確認してください。</Text>
+                <ActionButton label="本人確認の方法を読み直す" onPress={() => void loadMethods()} disabled={busy} />
+              </>
+            ) : linked === null ? <ActivityIndicator color={colors.primary} /> : null}
             {!pinned && linked !== null && methods.length === 0 ? <Text style={styles.muted}>本人確認に使えるログイン方法は現在準備中です。</Text> : null}
             {!pinned ? methods.map((method) => (
               <View key={method} style={{ gap: 6 }}>
@@ -308,7 +352,10 @@ function DeletionControls({ context }: { context: DeletionContext }) {
       {message ? (
         <Card><Pill tone={message.success ? 'success' : 'warning'}>{message.success ? '手続き結果' : 'お知らせ'}</Pill>
           {message.lines.map((line) => <Text key={line} style={styles.muted}>{line}</Text>)}
-          {recoveryStatus ? <Text style={styles.muted}>{recoveryStatus}</Text> : null}</Card>
+          {recoveryStatus ? <Text style={styles.muted}>{recoveryStatus}</Text> : null}
+          {message.uncertain && action === 'withdraw_postona' && ready && !deletionBlocker(ready, 'withdraw_postona') && ready.postonaStatus === 'active' ? (
+            <ActionButton label="利用状況をもう一度確認する" onPress={() => void checkOutcome()} disabled={busy} />
+          ) : null}</Card>
       ) : null}
     </>
   );

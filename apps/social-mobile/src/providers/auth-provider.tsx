@@ -1,3 +1,4 @@
+import { authReply } from '@/domain/auth-reply';
 import type { Session } from '@supabase/supabase-js';
 import Constants from 'expo-constants';
 import * as Linking from 'expo-linking';
@@ -183,10 +184,14 @@ export function AuthProvider({ children }: PropsWithChildren) {
       lastDeletionPreview.current = null;
       setDeletionContext(context);
     };
-    void supabase.auth.getSession().then(({ data, error: sessionError }) => {
+    void authReply(supabase.auth.getSession()).then(({ data, error: sessionError }) => {
       if (!mounted || authEventSeen) return;
       updateSession(data.session);
-      if (sessionError) setError('認証セッションを復元できませんでした。');
+      if (sessionError) setError('ログイン状態を復元できませんでした。もう一度ログインしてください。');
+      setLoading(false);
+    }).catch(() => {
+      if (!mounted || authEventSeen) return;
+      setError('ログイン状態を確認できませんでした。通信状態を確認して、もう一度ログインしてください。');
       setLoading(false);
     });
     const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
@@ -194,7 +199,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       updateSession(nextSession);
       // A signed-in session ends the "deleted" notice of the previous account.
       if (nextSession) setDeletionNotice(null);
-      setError(null);
+      setError(event === 'SIGNED_OUT' ? 'ログインが終了しました。続けるにはもう一度ログインしてください。' : null);
       setLoading(false);
       // Recovery is bound to the exact user + session of the recovery link; any other
       // session (another user, a new sign-in, sign-out) ends it.
@@ -287,7 +292,9 @@ export function AuthProvider({ children }: PropsWithChildren) {
     let passwordSessionId: string | null = null;
     if (method === 'email') {
       if (!address || !password || !email.signIn) return { ok: false, message: authFlowMessage('provider_disabled') };
-      const { data, error: reauthError } = await supabase.auth.signInWithPassword({ email: address, password });
+      const checked = await authReply(supabase.auth.signInWithPassword({ email: address, password })).catch(() => null);
+      if (!checked) return { ok: false, message: '本人確認の返事が届きませんでした。通信状態を確認して、本人確認からやり直してください。' };
+      const { data, error: reauthError } = checked;
       if (reauthError) return { ok: false, message: signInErrorMessage(reauthError) };
       if (data.user?.id !== userId) { await supabase.auth.signOut(); return { ok: false, message: authFlowMessage('link_user_mismatch') }; }
       passwordSessionId = sessionIdOf(data.session);
@@ -304,7 +311,9 @@ export function AuthProvider({ children }: PropsWithChildren) {
     }
     // Pin the confirmation to the exact user + session this sign-in produced.
     const fresh = deletionContextRef.current;
-    const { data } = await supabase.auth.getSession();
+    const verified = await authReply(supabase.auth.getSession()).catch(() => null);
+    if (!verified || verified.error) return { ok: false, message: '本人確認の状態を確認できませんでした。もう一度本人確認をしてください。' };
+    const { data } = verified;
     if (!fresh || deletionContextRef.current !== fresh || fresh.userId !== userId || accountRevision.current !== revision
       || (method === 'email' && fresh.sessionId !== passwordSessionId)
       || !sameDeletionContext(fresh, { userId: data.session?.user.id ?? null, sessionId: sessionIdOf(data.session) })) {
@@ -341,11 +350,11 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const deletionProviders = useCallback<AuthContextValue['deletionProviders']>(async (context) => {
     if (accountDeletion !== 'available' || !supabase || deletionContextRef.current !== context) return null;
     try {
-      const { data, error: identityError } = await supabase.auth.getUserIdentities();
+      const { data, error: identityError } = await authReply(supabase.auth.getUserIdentities());
       if (deletionContextRef.current !== context) return null;
-      return identityError ? [] : data.identities.map((identity) => identity.provider);
+      return identityError ? null : data.identities.map((identity) => identity.provider);
     } catch {
-      return [];
+      return null;
     }
   }, []);
 
@@ -353,7 +362,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     if (accountDeletion !== 'available' || !supabase || !config.ok) return { ok: false, code: 'FAILED' };
     if (deletionContextRef.current !== context) return { ok: false, code: 'SESSION_CHANGED' };
     try {
-      const { data } = await supabase.auth.getSession();
+      const { data } = await authReply(supabase.auth.getSession());
       if (deletionContextRef.current !== context
         || !sameDeletionContext(context, { userId: data.session?.user.id ?? null, sessionId: sessionIdOf(data.session) })
         || !data.session) return { ok: false, code: 'SESSION_CHANGED' };
@@ -410,7 +419,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     try {
       let current: Session | null;
       try {
-        const { data } = await supabase.auth.getSession();
+        const { data } = await authReply(supabase.auth.getSession());
         current = data.session;
       } catch {
         return deletionContextRef.current !== context ? discardStaleMutation() : { ok: false, code: 'AUTH_REQUIRED' };
@@ -475,7 +484,9 @@ export function AuthProvider({ children }: PropsWithChildren) {
       if (!supabase) return { ok: false, message: error ?? 'Supabase接続設定がありません。' };
       if (!email.signIn) return { ok: false, message: authFlowMessage('provider_disabled') };
       setError(null);
-      const { error: signInError } = await supabase.auth.signInWithPassword({ email: address, password });
+      const result = await authReply(supabase.auth.signInWithPassword({ email: address, password })).catch(() => null);
+      if (!result) return { ok: false, message: 'ログインの返事が届きません。通信状態を確認し、ログイン画面のままならもう一度お試しください。' };
+      const { error: signInError } = result;
       if (signInError) { const message = signInErrorMessage(signInError); setError(message); return { ok: false, message }; }
       return { ok: true };
     },
@@ -526,6 +537,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       setSession(null);
       recoveryRef.current = null;
       setRecovery(null);
+      setError(null);
       return { ok: true };
     },
     accountDeletion,

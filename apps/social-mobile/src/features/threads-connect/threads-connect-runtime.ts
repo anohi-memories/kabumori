@@ -1,3 +1,4 @@
+import { authReply } from '@/domain/auth-reply';
 import Constants from 'expo-constants';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
@@ -38,10 +39,21 @@ export function productionThreadsConnectDeps(session: () => { userId: string; to
     session,
     async invoke(body, token) {
       if (!supabase) return { ok: false, payload: { error: 'AUTH_REQUIRED' } };
+      // Auth events can arrive between the start reply and the browser being
+      // dismissed, before React commits the new login. Never forward a stale callback.
+      if (body.action === 'callback') {
+        const live = await authReply(supabase.auth.getSession()).catch(() => null);
+        if (!live || live.error || live.data.session?.access_token !== token) {
+          return { ok: false, payload: { error: 'AUTH_REQUIRED' } };
+        }
+      }
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 15000);
       const { data, error } = await supabase.functions.invoke<unknown>(THREADS_CONNECT_FUNCTION, {
         body,
+        signal: controller.signal,
         headers: { Authorization: `Bearer ${token}` },
-      });
+      }).catch(() => ({ data: null, error: { context: null } })).finally(() => clearTimeout(timer));
       if (!error) return { ok: true, payload: data };
       const response = (error as { context?: unknown }).context as { clone?: () => { json: () => Promise<unknown> }; json?: () => Promise<unknown> } | null | undefined;
       // G1 TASK 49 (found on the iOS Simulator): Expo's fetch answers with a Response that is not `instanceof Response`, so every refusal
@@ -52,6 +64,11 @@ export function productionThreadsConnectDeps(session: () => { userId: string; to
         } catch {
           /* the generic failure below */
         }
+      }
+      // A missing callback response can follow a successful exchange. Read
+      // the shared list before offering another attempt, never resend a code.
+      if (body.action === 'callback') {
+        return { ok: false, payload: { error: 'COMPLETE_OUTCOME_UNKNOWN', reconciliation_required: true } };
       }
       return { ok: false, payload: null };
     },

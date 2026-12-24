@@ -47,22 +47,24 @@ export function AuthScreen() {
     inFlight.current = true;
     setBusy('email'); setMessage(null);
     try {
-    if (mode === 'sign_in') {
-      const result = await auth.signIn(trimmed, password);
-      if (!result.ok) setMessage({ tone: 'error', text: result.message ?? 'ログインできませんでした。' });
-    } else if (mode === 'sign_up') {
-      const result = await auth.signUpWithEmail(trimmed, password);
-      if (!result.ok) setMessage({ tone: 'error', text: result.message });
-      // Identical for a new address and an already-registered one (no enumeration).
-      else if (result.outcome === 'check_email') {
-        // Only after the request actually succeeded.
-        setMessage({ tone: 'info', text: SIGN_UP_CHECK_EMAIL_MESSAGE });
-        setSignUpSentAt(Date.now()); setNow(Date.now());
+      if (mode === 'sign_in') {
+        const result = await auth.signIn(trimmed, password);
+        if (!result.ok) setMessage({ tone: 'error', text: result.message ?? 'ログインできませんでした。' });
+      } else if (mode === 'sign_up') {
+        const result = await auth.signUpWithEmail(trimmed, password);
+        if (!result.ok) setMessage({ tone: 'error', text: result.message });
+        // Identical for a new address and an already-registered one (no enumeration).
+        else if (result.outcome === 'check_email') {
+          // Only after the request actually succeeded.
+          setMessage({ tone: 'info', text: SIGN_UP_CHECK_EMAIL_MESSAGE });
+          setSignUpSentAt(Date.now()); setNow(Date.now());
+        }
+      } else {
+        const result = await auth.requestPasswordReset(trimmed);
+        setMessage({ tone: result.ok ? 'info' : 'error', text: result.message });
       }
-    } else {
-      const result = await auth.requestPasswordReset(trimmed);
-      setMessage({ tone: result.ok ? 'info' : 'error', text: result.message });
-    }
+    } catch {
+      setMessage({ tone: 'error', text: '通信できませんでした。接続を確認し、もう一度お試しください。' });
     } finally {
       inFlight.current = false;
       setBusy(null);

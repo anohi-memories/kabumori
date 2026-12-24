@@ -68,6 +68,17 @@ export function mountApp({ sdk, send, browser, storage, callback }, { release = 
     createElement: (name) => new Host(name, document),
     createTextNode: (value) => Object.assign(new Host('#text', document), { nodeValue: value }),
   };
+  // Advance only request deadlines. Short UI timers still use the event loop.
+  const deadlines = new Map();
+  function schedule(fn, ms, ...args) {
+    if (ms < 1000) return setTimeout(fn, ms, ...args);
+    const key = {};
+    deadlines.set(key, () => fn(...args));
+    return key;
+  }
+  function cancel(key) {
+    if (!deadlines.delete(key)) clearTimeout(key);
+  }
   const previous = globalThis.window;
   const previousAct = globalThis.IS_REACT_ACT_ENVIRONMENT;
   globalThis.window = document.defaultView = { document, HTMLIFrameElement: class {}, event: undefined };
@@ -124,7 +135,7 @@ export function mountApp({ sdk, send, browser, storage, callback }, { release = 
   };
   const runtime = vm.createContext({
     __DEV__: false, process: { env }, fetch: send, console, URL, URLSearchParams, Request, Response, Headers,
-    setTimeout, clearTimeout, AbortController, atob, btoa, TextDecoder, TextEncoder, crypto, structuredClone,
+    setTimeout: schedule, clearTimeout: cancel, AbortController, atob, btoa, TextDecoder, TextEncoder, crypto, structuredClone,
   });
   const cache = new Map();
   function load(spec, parent = rootPath) {
@@ -175,6 +186,15 @@ export function mountApp({ sdk, send, browser, storage, callback }, { release = 
     return found;
   };
   return {
+    expireTimers: () => settle(() => {
+      for (const [key, fn] of [...deadlines]) if (deadlines.delete(key)) fn();
+    }),
+    twice: (pattern) => settle(() => {
+      const btn = label(pattern);
+      if (btn.disabled) throw Error('Disabled button: ' + pattern);
+      btn.onPress();
+      btn.onPress();
+    }),
     confirm: () => settle(() => {
       const choice = confirmDialog?.find((action) => action.style === 'destructive');
       if (!choice) throw Error('Missing confirmation');

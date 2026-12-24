@@ -189,6 +189,7 @@ export function journeyServer() {
       assert.ok(ended);
       assert.equal(body.p_expected_lifecycle_version, lifecycle.state.version);
       ended = false;
+      lifecycle.state.services.x_autopost = 'active';
     }
     const result = ended ? { status: 'reenroll_required', service, lifecycle_version: lifecycle.state.version }
       : { status: 'active', service, started: !workspaceReady || restart, shared_account: !workspaceReady };
@@ -299,8 +300,12 @@ export function journeyServer() {
     get login() { return session?.user.id; },
     get connections() { return changeCount; },
     get ended() { return ended; },
+    expireSession() {
+      session = null;
+      for (const notify of listeners) notify('SIGNED_OUT', null);
+    },
     switchPerson() {
-      changeCount = 0; changesAtRestart = 0;
+      changeCount = 0; changesAtRestart = 0; stopped = false;
       posts.length = 0;
       Object.assign(sns, { x: { ...blank(), connected: true }, threads: blank() });
       login(OTHER);

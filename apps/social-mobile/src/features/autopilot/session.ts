@@ -68,9 +68,11 @@ export function useAutopilotSession(
   const foregroundSource = options.foregroundSource;
   const [overview, setOverview] = useState<Overview | null>(options.initialOverview ?? null);
   const [page, setPage] = useState<Page>(options.initialPage);
-  const historyRequest = useMemo(() => page === 'history' && overview ? { overview, port } : null, [page, overview, port]);
+  const [historyAttempt, setHistoryAttempt] = useState(0);
+  const historyRequest = useMemo(() => page === 'history' && overview ? { overview, port, historyAttempt } : null, [page, overview, port, historyAttempt]);
   const [historyResult, setHistoryResult] = useState<{ request: NonNullable<typeof historyRequest>; value: PostsResult | null } | null>(null);
   const posts = historyRequest && historyResult?.request === historyRequest ? historyResult.value : null;
+  const readingHistory = historyRequest !== null && historyResult?.request !== historyRequest;
   const [provider, setProvider] = useState<Provider>('x');
   const [draft, setDraft] = useState<Settings>(() =>
     draftFor(options.initialOverview ?? null, 'x', initial)
@@ -200,6 +202,10 @@ export function useAutopilotSession(
     setAgreement(null);
     setFeedback(null);
   }
+  function retryHistory() {
+    if (!overview) void refresh();
+    else if (!pendingHistoryReads.current) setHistoryAttempt((value) => value + 1);
+  }
   function navigate(next: Page) {
     if (busyRef.current) return;
     setPage(next);
@@ -259,6 +265,8 @@ export function useAutopilotSession(
   return {
     overview,
     posts,
+    readingHistory,
+    retryHistory,
     page,
     provider,
     draft,

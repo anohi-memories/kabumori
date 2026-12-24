@@ -62,6 +62,7 @@ async function gateHarness({ input, userId = 'user-1', acknowledged = false, ide
     '@/features/reservations/x-reconnect-signal': xSignal,
     '@/features/x-connect/use-x-connect': { useXConnect: () => ({ state: state.connectState ?? 'idle', stateText: '', verifiedHandle: null, connect: async () => {} }) },
     '@/lib/supabase': { supabase: {} },
+    '@/features/personal-workspace/personal-workspace-provider': { usePersonalWorkspace: () => ({ view: { kind: 'idle' } }) },
     '@/providers/data-provider': { useDataStatus: () => ({ reload() {} }) },
     // The deletion screen is stubbed to prove WHICH component is shown; it never needs Home providers.
     '@/app/account-deletion': { __esModule: true, default: function AccountDeletionScreen() { return null; } },
