@@ -1,6 +1,6 @@
 # POSTONA M7 本番導入順の調査
 
-**PRODUCTION_NO_GO。** これは適用候補の順序と停止条件の文書。Gitの固定ソースとH2途中報告を照合し、DB起動、SQL実行、本番読取りは行っていない。前回の [rollout-inventory.md](rollout-inventory.md) は01〜14の出所と試験環境の内訳。設計70 v1.1による第4候補の照合案。H1の統合固定、H3の独立試験、ちゃの受入は別判定。[Mac内での通し試験案](local-environment.md)も未実行。
+**PRODUCTION_NO_GO。** これは適用候補の順序と停止条件の文書。Gitの固定ソースとH2途中報告を照合し、DB起動、SQL実行、本番読取りは行っていない。前回の [rollout-inventory.md](rollout-inventory.md) は01〜14の出所と試験環境の内訳。設計73 v1.0。第3候補はちゃが承認し、12/24 18:31に `postona/trunk`（`d2cbff0cf2ef0fccfce471f0a283aa6bf4e178c2`）へ統合済み。第4候補は `ca5173a099a56c21a8b9bc2c53d6c13fcb301b01`（[H3への固定通知](https://github.com/anohi-memories/kabumori/issues/330)）。受入・本番許可は別判定。[Mac内の通し試験](../../../supabase/tests/postona_local_journey/README.md)。
 
 | 参照 | 固定値 |
 | --- | --- |
@@ -124,7 +124,7 @@
 | 99 ◆ | `candidates/postona_ai_v2/16_m7_generation_ledger.sql` @ `022ca957` | 無 | 14のinternal MD5、共通ledger/erasure、旧scope行0 | 新scope autopilot_generation、2 essential policy必須、recoverはdailyのみ・既存他scope不変 | `down/16_m7_generation_ledger_down.sql` を後続停止・逆順で照合 | 予約/送信前まで。open reserved/sentでdown拒否。精算・課金は戻せない |
 | 100 ◆ | `candidates/postona_ai_v2/17_m7_service_end.sql` @ `34b71db8` | 無 | 10/15、G5 Phase 6/8/10、Threads owner-only cleanup、旧処理を隔離 | common accountもsocial_only、Threads件数と2権限、G5の許可のない新規・再取得を拒否、返却可 | 18を先に戻し、入口停止下で `down/17_m7_service_end_down.sql` を照合 | 防御解除で旧直行復活。資格・Auth削除後に復元不可 |
 | 101 ◆ | `candidates/postona_ai_v2/18_m7_deletion_remainders.sql` @ `ec7d2ca8` | 無 | 17、既存3関数の本文・所有者・設定、両SNSのaudit、手動投稿履歴、10/15 | 監査・更新の残件、90日証跡、15分境界のblockedと再試行、他人・共有台帳の保持 | `down/18_m7_deletion_remainders_down.sql` で照合後に旧3関数へ。既存証跡は保持 | 消去済み行は戻らない。古いdownや処理中の巻戻し禁止 |
-| 102 ◆ | 退会の入口とアプリを同じ期間内に切替（§3） | 適用なし | SQL 17・18適用確認、旧直行遮断・既存処理の排出 | 内側X → account-delete → アプリ。本人・別人、旧版拒否、終了と共通削除の区別 | 新規受付停止、操作の進行地点と証跡を照合 | 外部連携の解除・データ消去・配布済みアプリは一括で戻せない |
+| 102 ◆ | 退会の入口とアプリを同じ期間内に切替（§3） | 適用なし | 受付を閉じて旧処理を排出、SQL 17・18適用確認 | 内側X → account-delete → アプリ。本人・別人、旧直行の並行試験、終了と共通削除の区別 | 新規受付停止、操作の進行地点と証跡を照合 | 外部連携の解除・データ消去・配布済みアプリは一括で戻せない |
 <!-- rows=102 SQL=96 main=31 absent=65 shared=76 -->
 
 ### 01〜18の切替境界
@@ -159,7 +159,7 @@ W-G4Rの13試験段（W01/05/08/09/10/17/18/27/28/33/34/57/72）は適用から�
 
 | 順 | 導入・確認するもの | 古いアプリで退会を押すとどうなるか |
 | --- | --- | --- |
-| 準備 | 旧版の設定と入口を確認し、旧版からの直接実行を閉じる。新旧とも本人確認を維持 | 設定が閉じた旧版では「アプリ内でのアカウント削除は、現在準備中です。」と出て操作できない。古い有効版が残る可能性も考える。 |
+| 準備 | 未配布を確認し、切替中は退会の受付を閉じる。新旧とも本人確認を維持 | 設定が閉じた旧版では「アプリ内でのアカウント削除は、現在準備中です。」と出て操作できない。以下の旧版は検証用の比較対象。 |
 | 1 | SQL 17。旧入口の開始・再取得と返却を別々に確認 | G5の退会処理が始まっていない旧版からの直接依頼は、削除を始める権限の取得時に拒否。該当箇所まで到達すると旧画面は「アカウントを削除できませんでした。時間をおいてもう一度お試しください。」と表示。 |
 | 2 | SQL 18。両SNSの監査・残件、即時投稿の境界と再試行を検査 | 旧入口は手順1と同じ条件で拒否。18の再試行案内は旧版に届かない。 |
 | 3 | G5内側用の `social-mobile-account-delete` → 新 `account-delete`。正しい本人、操作の種類、再認証、権限、証跡を確認 | 旧版の呼出先は内側Xのまま。旧版からの直接実行を閉じ続ける。新入口へ操作なし・旧 `delete` を送ると400 `ACTION_REQUIRED`。H5版の案内は「操作を確認できませんでした。アプリを最新版にしてからお試しください。」。旧版は別の入口を使うため、更新の案内は出ない。 |
@@ -174,9 +174,9 @@ W-G4Rの13試験段（W01/05/08/09/10/17/18/27/28/33/34/57/72）は適用から�
 | X以外の連携が残る | 処理権を取る前に409 `DELETION_BLOCKED_NON_X_ACCOUNT_PRESENT`。「このアカウントは、ここでは削除できません。お問い合わせください。」 |
 | 旧処理権が有効で期限内 | 409 `DELETION_IN_PROGRESS`。「削除の処理中です。しばらく待ってから、もう一度お試しください。」 |
 
-旧版もG5内部も `social-mobile-account-delete` に `preview`・`delete` を送る。G5の `account-delete/http.ts` は本人のトークンで呼ぶ。新入口の `preview` で POSTONAが利用中なら内側の `preview` が `social_only` を返すことを照合する。再認証後にThreadsの外部権限が残る可能性があれば本人が内容を確認してから進める。URLを一括で遮断すると新しい退会も止まる。内側の正規呼出しを識別できる仕組みと並行試験がそろうまで、受付再開を保留する。
+旧版もG5内部も `social-mobile-account-delete` に `preview`・`delete` を送る。G5の `account-delete/http.ts` は本人のトークンで呼ぶ。新入口の `preview` で POSTONAが利用中なら内側の `preview` が `social_only` を返すことを照合する。再認証後にThreadsの外部権限が残る可能性があれば本人が内容を確認してから進める。設計73 §2で未配布を確認。内側の呼出しを見分ける追加機構は設けず、退会受付を閉じた一つの切替時間帯に17 → 修正版18 → 両入口 → アプリの順で入れ替え、確認後に受付を再開する。
 
-確認や監査記録は処理権の取得前にもあり得る。17が見る `private.account_lifecycle_cleanup_authorized` は共通削除の後片付け中か、`x_autopost` の利用終了中で、対象者の有効期限内の処理権があるかを確認する。呼出元との一致は引数で検査しない。同じ人の対象となる別の処理が有効な場合や発行済みの旧処理権まで一律に拒否できるとは断定できない。G5内部の正規処理を保ち、旧版と並行した直行・再取得・返却を隔離試験で確認するまで公開停止。
+確認や監査記録は処理権の取得前にもあり得る。17が見る `private.account_lifecycle_cleanup_authorized`（段38）は共通削除の後片付け中か、`x_autopost` の利用終了中で、対象者の有効期限内の処理権があるかを確認する。呼出元との一致は引数で検査しない。同じ人の対象となる別の処理が有効な場合や発行済みの旧処理権まで一律に拒否できるとは断定できない。H3が同じ人の新しい退会中に内側を直接呼び、他人への影響、送信中の消去、ログインの消失を個別確認。いずれかが起きれば受付を止めたまま追加の保護策を検討する。
 
 18の初版 `f4456c21` はThreads即時投稿中に運営確認を求めた。[H2の修正版](https://github.com/anohi-memories/kabumori/issues/329#issuecomment-8027802030)では `creating_container` / `publishing` の最終更新から15分以内（ちょうど15分を含む）は消去前に `blocked / PUBLISH_IN_FLIGHT`。他の不明結果がなければ、`threads_provider_cleanup.ts` → `lifecycle_logic.ts` の409 `PROVIDER_CLEANUP_BLOCKED` → H5の案内「連携しているSNS（Threadsなど）のデータをまだ削除できていません。時間をおいてもう一度お試しください。」。15分を超えたら状態を読み直す。`SECRET_SHARED` と `CLEANUP_FAILED` は引き続き `reconciliation_required`（運営確認）。予約送信中の `POSTONA_POST_IN_FLIGHT` とは表示が異なる。応答と文言は固定ソースで照合した。画面を動かした結果は未取得。downの本文照合値もH2修正版でそろえる。
 
@@ -186,7 +186,7 @@ W-G4Rの13試験段（W01/05/08/09/10/17/18/27/28/33/34/57/72）は適用から�
 
 | 入口 | SQL・設定の前提 | SQL/Edgeの片側だけ先に出したとき |
 | --- | --- | --- |
-| `social-mobile-account-delete`（G5からの内側X saga） | 20260928160000、F3の001/002、Threadsの後片付け済み、17のscope・旧直行ガード、18のThreads清掃 | **新Edge先**ではstop_x/precheck/ACKが未成立。**旧EdgeのままSQL先**では停止/証跡を呼ばない版が残り、資格・workspace消去の順違い、または旧経路直行が残る。既存開始/再開を隔離し、新G5の内側呼出だけを許可する窓で切替。Edgeを消すとG5のX cleanupまで止まる。 |
+| `social-mobile-account-delete`（G5からの内側X saga） | 20260928160000、F3の001/002、Threadsの後片付け済み、17のscope・旧直行ガード、18のThreads清掃 | **新Edge先**ではstop_x/precheck/ACKが未成立。**旧EdgeのままSQL先**では停止/証跡を呼ばない版が残り、資格・workspace消去の順違い、または旧経路直行が残る。既存開始/再開を隔離し、新。受付を止めて新旧を同時に切替。H3が同一人の並行操作を試す。 |
 | `account-delete`（G5 shared） | Phase 1/2/3a/3b/4/5/6/8/9/10、F3 002、Threads cleanup、10/15/17/18、内側X新Edge | **新Edge先**では `claim_service_deletion`、Threads cleanup、erase/countなどが欠け、途中で止まり得る。**SQL先・旧Edge継続**では3aの旧unowned書込/Phase 6の旧POSTONA finish拒否、10の終了guardに対応できない。両退会Edge・必須SQLの整合まで退会の当該操作枠を閉じる。managed Auth release gateのblockedは別。かぶモリ単独終了、共通削除の既存利用があればG5の窓承認が必要。 |
 | `postona-autopilot-generate` | 11/13/14/16、共通AI登録、専用DAILY接続、16の両policy、生成機能設定とworker認証 | **ONのEdge先**ではclaim/context/ledger不足。**新16＋旧生成ON**ではscope/必須上限の対応が確認できない。16切替時は旧scope残存を照合し、H2の対応コードを同版にする。事前の静的OFF配備は業務用には動かない。 |
 | `postona-autopilot-send` | 04–09/11/15、専用SEND接続、X/Threads資格・送信契約、real-send承認 | **ONのEdge先**では開始・資格RPC不足。**SQL先・旧X/Threads caller稼働**では04/07/09/15が旧claim/手動/資格lease境界も変更。停止中の新workerだけに依存せず既存作業の保留確認・回帰が必要。 |
@@ -197,7 +197,7 @@ W-G4Rの13試験段（W01/05/08/09/10/17/18/27/28/33/34/57/72）は適用から�
 
 配備前の設定台帳には名前のみ記録する。APIは `POSTONA_AUTOPILOT_DATABASE_URL`、生成/掃除の日次は `POSTONA_AUTOPILOT_DAILY_DATABASE_URL`、送信/掃除は `POSTONA_AUTOPILOT_SEND_DATABASE_URL`、専用延長は `POSTONA_AUTOPILOT_X_REFRESH_DATABASE_URL` / `POSTONA_AUTOPILOT_THREADS_REFRESH_DATABASE_URL`。workerの `POSTONA_AUTOPILOT_WORKER_SECRET`、生成設定 `POSTONA_AUTOPILOT_GENERATION_FEATURE` と `OPENAI_API_KEY`、X既存OAuth resolverの設定は当該scopeの所有者が確認する。値や接続先を文書に置かない。
 
-リリース手順の案。第3候補（設計65のH1統合順、共通AI登録込み）と第4候補（17・18修正版・新account-delete・H5アプリ）のH3独立試験とちゃの承認→本番読取りの個別許可→正式DDL/既存定義の照合→G5/F3の退会窓を予約→対象SQLと両Edgeを互換版で切替、同一主体と別主体でread-back→5worker/APIは静的OFFのまま配備検討→確認が済んだ入口と対象だけ個別に有効化。既存サービスの作業中leaseがある場合は中止条件を決める。静的印の変更、実送信、provider資格回転、料金、Cron、秘密/LOGIN、release gate開放は各担当の別承認。
+リリース手順の案。第3候補はちゃが承認済み（12/24 18:31、統合済み）。第4候補（17・18修正版・新account-delete・H5アプリ）のH3独立試験とちゃの承認→本番読取りの個別許可→正式DDL/既存定義の照合→G5/F3の退会窓を予約→対象SQLと両Edgeを互換版で切替、同一主体と別主体でread-back→5worker/APIは静的OFFのまま配備検討→確認が済んだ入口と対象だけ個別に有効化。既存サービスの作業中leaseがある場合は中止条件を決める。静的印の変更、実送信、provider資格回転、料金、Cron、秘密/LOGIN、release gate開放は各担当の別承認。
 
 ## 4. かぶモリと共有境界
 
@@ -503,7 +503,7 @@ WHERE jobname ILIKE '%postona%' OR jobname ILIKE '%ledger%' OR jobname ILIKE '%r
 1. くろちゃん・G5/G3/G4・共有DB担当で、GAPの正式DDLとG4/G3候補群を採用した1本の前方チェーンを選び、管理環境の版、同一owner条件、個人profile、正式LOGINとmembershipを確定する。
 2. H1/G5/F3・H2・H5で、17の旧直行対策、18の退会結果、両退会Edgeとアプリの切替同時性、旧処理再開、managed Authのidentity fenceと公開条件を決める。かぶモリ単独/共通削除を含む合成回帰を必須とする。
 3. G6・H2で、共有台帳/保存/消去の採用版、新scopeの2policy、旧行の回復、専用・共通回復の役割分担、他サービスの上限と既存行保全を決める。
-4. H1がH2修正版を含む第4候補を固定し、H3が独立試験。第3候補の共通AI登録と旧試験の差分も確認する。順序、partial rollout、up/downと失敗・再試行を隔離環境で再現した上で、ちゃが候補ごとに受入を判断する。
+4. H1がH2修正版を含む第4候補を固定済み。H3が独立試験。第3候補の共通AI登録と旧試験の差分も確認する。順序、partial rollout、up/downと失敗・再試行を隔離環境で再現した上で、ちゃが候補ごとに受入を判断する。
 5. 友也さんとちゃが本番読取りを許可する場合、対象project、許可するカタログと集計、実施担当、時間窓を指定する。読取り承認は書込み承認とは別。各◆の共存、復旧手段、影響、ゲート開放条件を確認するまで本番NO_GO。
 
 **NOT_RUN。** 使い捨てPG17の起動、SQLの構文/適用/rollback実行、本番/共有DBの読取り、migration履歴・実DDL・実role/ACLの確認、Edge deploy、Cron、Secrets、実OAuth/SNS/有料AI、push/PR/merge、製品試験は文書限定のため未実施。本番の存在・実適用・実行中状態はすべて未確認。文書と固定Gitオブジェクトの照合のみ。

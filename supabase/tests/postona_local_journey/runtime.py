@@ -1,0 +1,244 @@
+"""Disposable six-part Supabase stack. Every address below is in one private netns.
+All values minted by config.py are deliberately synthetic. Never use a managed URL.
+"""
+import json
+import time
+import subprocess
+from pathlib import Path
+import config as c
+import guard
+import world as w
+
+
+def initialize(stack, run):
+    env=c.settings()
+    # Deliberately rendered only under the private run directory.
+    gateway=run/'work/routes.yml'
+    gateway.write_text(c.kong())
+    stack.add('pg',env['pg'],('postgres','-c','listen_addresses=127.0.0.1',
+             '-c','shared_buffers=64MB','-c','max_connections=65',
+             '-c','max_worker_processes=6','-c','log_statement=none'))
+    stack.start('pg')
+    stack.pg=stack.ids["pg"]
+    ready(stack,'psql-ready',lambda:stack.exec('pg','pg_isready','-U','postgres','-q'),110)
+    stack.assert_network()
+    for key in ('auth','rest','storage','gateway','edge'):
+        entry={'edge':('/usr/local/bin/edge-runtime',['start','--main-service','/tmp/h4',
+                                                     '--port','9000','--ip','127.0.0.1']),
+               'rest':('/bin/postgrest',[])}.get(key)
+        stack.add(key,env[key],entry[1] if entry else [],entry[0] if entry else None)
+        if key=='gateway':
+            stack.mount_copy(key,gateway,'/tmp/routes.yml')
+        if key=='edge':
+            stack.mount_copy(key,run/'work/offline','/tmp/h4')
+        stack.start(key)
+        if key=='auth':
+            ready(stack,'auth',lambda:probe(stack,9999,'/health'))
+        if key=='storage':
+            ready(stack,'storage',lambda:probe(stack,5000,'/status'))
+    ready(stack,'edge',lambda:probe(stack,8000,'/functions/v1/health'))
+    ready(stack,'rest',lambda:probe(stack,8000,'/rest/v1/'))
+    stack.assert_network()
+    return stack
+
+
+def ready(stack, step, call, seconds=60):
+    deadline=time.monotonic()+seconds
+    while time.monotonic() < deadline:
+        try:
+            call()
+            return
+        except (guard.Stop,subprocess.TimeoutExpired):
+            time.sleep(1)
+    raise guard.Stop('READY_'+step.upper())
+
+
+def probe(stack,port,path):
+    guard.expect(port in (5000,8000,9999,9000),'INTERNAL_PORT')
+    stack.exec('pg','curl','-q','--noproxy','*','--fail','--connect-timeout','1','--max-time','2',
+               '-so','/dev/null','http://127.0.0.1:'+str(port)+path,timeout=6)
+
+
+def sql(stack, text, admin=False, timeout=90):
+    # Never use a host, external DB name, inherited PG variables or a volume.
+    guard.expect('pg' in stack.ids,'NO_PG')
+    role='supabase_admin' if admin else 'postgres'
+    data=text.encode()
+    cmd=['psql','-X','-qAt','-U',role,'-v','ON_ERROR_STOP=1','-d','postgres','-f','-']
+    return stack.exec('pg',*cmd,data=data,timeout=timeout).decode().strip()
+
+
+def install(stack):
+    # Runtime migrations must have finished; fixture stand-ins must stay out.
+    stack.assert_network()
+    sql(stack,w.BEFORE,admin=True)
+    sql(stack,"""CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA extensions;
+    CREATE EXTENSION IF NOT EXISTS supabase_vault WITH SCHEMA vault;
+    GRANT USAGE ON SCHEMA vault TO postgres;
+    GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA vault TO postgres;
+    GRANT SELECT ON vault.decrypted_secrets TO postgres;
+    GRANT SELECT,DELETE ON vault.secrets TO postgres;
+    GRANT CREATE ON DATABASE postgres TO postgres;
+    GRANT USAGE ON SCHEMA auth TO postgres;
+    GRANT SELECT ON auth.users,auth.sessions,auth.identities TO postgres;
+    GRANT SELECT,DELETE ON storage.objects,storage.buckets TO postgres;""",True)
+    applied=stack.result['schema_groups']=[]
+    for label,body in w.step_world():
+        stack.result['loading']=label
+        sql(stack,body,admin=(label=='W57'))
+        applied.append(label)
+    sql(stack,w.AFTER.replace(' LOGIN NOINHERIT;', " LOGIN NOINHERIT PASSWORD '"+c.PASS+"';"))
+    sql(stack,"""GRANT SELECT ON public.profiles,public.brands,public.brand_memberships,public.social_accounts TO authenticated;
+      GRANT USAGE ON SCHEMA public TO service_role;
+
+      NOTIFY pgrst,'reload schema';""")
+    guard.expect(len(applied)==89,'CHANGED_PLAN')
+    stack.result['loading']='complete'
+
+
+def request(stack, method, path, body=None, token=None, worker=False):
+    """Only H4's private Kong. Do not open a port on the Mac for the headless test."""
+    from urllib.parse import urlsplit
+    guard.expect(method in ('POST','GET') and path.startswith(('/auth/v1/','/rest/v1/rpc/','/functions/v1/')),
+                 'ROUTE')
+    url=urlsplit(path)
+    guard.expect(not (url.scheme or url.netloc or url.fragment or '..' in path or '\\' in path
+                      or any(ord(x)<33 or ord(x)>126 for x in path)), 'BAD_ROUTE')
+    raw=json.dumps(body,separators=(',',':')).encode() if body is not None else b''
+    opts=['curl','-q','--noproxy','*','--silent','--max-time','55','--max-redirs','0',
+          '-X',method,'--write-out','\n%{http_code}','-H','Content-Type: application/json',
+          '-H','apikey: '+c.fixture_jwt('anon')]
+    if token:
+        guard.expect(token.count('.')==2 and all(t not in token for t in ['\r','\n']),'FIXTURE_TOKEN')
+        opts+=['-H','Authorization: Bearer '+token]
+    if worker:
+        opts+=['-H','x-postona-autopilot-worker-secret: '+c.WORKER]
+    if body is not None:
+        opts+=['--data-binary','@-']
+    reply=stack.exec('pg',*opts,c.PRIVATE+path,data=raw,timeout=61)
+    bodytext,code=reply.rsplit(b'\n',1)
+    guard.expect(len(bodytext)<512000 and (int(code)<300 or int(code)>=400),'REDIRECT')
+    return int(code),json.loads(bodytext or b'{}')
+
+
+def local_auth(stack,label,signup=False):
+    guard.expect(label in ('a','b'),'SYNTHETIC_PERSON')
+    data=dict(email="walker-"+label+"@example.invalid",password=c.PASS+'-'+label)
+    if signup:
+        code,_=request(stack,'POST','/auth/v1/signup',data)
+        guard.expect(code in (200,201),'SIGNUP_'+label.upper())
+    code,session=request(stack,'POST','/auth/v1/token?grant_type=password',data)
+    guard.expect(code==200 and session['user']['email']==data['email'] and session['access_token'],
+                 'SIGNIN_'+label.upper())
+    return session['user']['id'],session['access_token']
+
+
+def enroll(stack,token):
+    for fn in ['start_x_autopost_service','postona_ensure_my_personal_workspace']:
+        code,value=request(stack,'POST','/rest/v1/rpc/'+fn,{},token)
+        guard.expect(code==200 and value.get('status') in ('active','ready'),fn.upper())
+
+
+def journey(stack):
+    from datetime import datetime,timezone,timedelta
+    audit=stack.result['assertions']=[]
+    def passed(check,name):
+        guard.expect(check,name)
+        audit.append(name)
+    def person(label):
+        local_auth(stack,label,True)
+        user,token=local_auth(stack,label)
+        enroll(stack,token)
+        return user,token
+    def logged(payload,token):
+        return request(stack,'POST','/functions/v1/postona-autopilot-api',payload,token)
+    def edge(action,**args):
+        status,reply=logged(dict(action=action,brand=brand,**args),auth)
+        guard.expect(status==200 and reply.get('ok') is True,'API_'+action.upper())
+        return reply
+    def worker(name,count):
+        code,result=request(stack,'POST','/functions/v1/'+name,{},worker=True)
+        passed(code==200 and result['processed']==count and result['errors']==0 and result['send']==0
+               and result['refused']==0 and result['ai']==1,'WORKER_'+name.upper())
+    def snapshot(uid):
+        import uuid
+        u=str(uuid.UUID(uid))
+        return sql(stack,f"""SELECT jsonb_build_object(
+        'auth', (SELECT jsonb_build_array(r.id,r.last_sign_in_at,r.deleted_at) FROM auth.users r WHERE r.id='{u}'),
+        'common', (SELECT to_jsonb(r) FROM public.common_accounts r WHERE r.user_id='{u}'),
+        'services',(SELECT jsonb_agg(to_jsonb(r) ORDER BY service_key) FROM public.service_entitlements r WHERE user_id='{u}'),
+        'brands',(SELECT jsonb_agg(to_jsonb(b) ORDER BY b.id) FROM public.brands b
+          JOIN public.brand_memberships m ON b.id=m.brand_id WHERE m.user_id='{u}'),
+        'plans',(SELECT jsonb_agg(to_jsonb(p)) FROM postona_ai.plans_v2 p WHERE user_id='{u}'),
+        'runs',(SELECT count(*) FROM postona_ai.runs_v2 WHERE user_id='{u}'))::text;""")
+    # Only the synthetic caller is enrolled. No product emails, external SMTP or providers.
+    a,auth=person('a')
+    b,other=person('b')
+    passed(a!=b,'TWO_REAL_SESSIONS')
+    previous=snapshot(b)
+    brand,seed=w.synthetic_x(a)
+    sql(stack,seed)
+    passed(True,'LOCAL_PROVIDER')
+    gates=request(stack,'POST','/functions/v1/gate-control',{},auth)
+    passed(gates==(200,{'api':503,'worker':503}),'PRODUCT_GATE_CLOSED')
+    passed(logged(dict(action='overview',brand=brand),other)[0]==403,'OTHER_PERSON_REFUSED')
+    state=edge('overview')['overview']
+    x=next(p for p in state['providers'] if p['provider']=='x')
+    now=datetime.now(timezone(timedelta(hours=9)))
+    minute=now.hour*60+now.minute
+    guard.expect(minute<=1436,'SLOT_WINDOW')
+    fmt=lambda n:f'{n//60:02}:{n%60:02}'
+    start=fmt(minute+2)
+    edge('save_with_consent',provider='x',settings=dict(theme='架空の朝の散歩',tone='plain',
+         perDay=1,start=start,end=fmt(min(1439,minute+32))),
+         expectedSettingsVersion=x['settingsVersion'],termsVersion=state['terms']['version'])
+    edge('enable',provider='x')
+    updated=edge('overview')['overview']
+    passed(any(p['provider']=='x' and p['state']=='running' and p['slotTimes']==[start]
+               for p in updated['providers']),'CONSENT_AND_SCHEDULE')
+    worker('generate',1)
+    period={'from':(now-timedelta(hours=1)).isoformat(),'to':(now+timedelta(days=1)).isoformat()}
+    records=edge('posts',**period)['posts']
+    passed(len(records)==1 and records[0]['state']=='scheduled' and records[0]['provider']=='x'
+           and records[0]['body']=='合成の朝の散歩本文','READ_PERSISTED_POST')
+    edge('pause',scope='all')
+    passed(edge('overview')['overview']['stopAll'] is True,'STOPPED')
+    due=datetime.fromisoformat(records[0]['at'].replace('Z','+00:00'))
+    delay=(due-datetime.now(timezone.utc)).total_seconds()
+    guard.expect(0<delay<182,'SLOT_ALREADY_ELAPSED')
+    # Wait for the real slot, sampling host pressure instead of sleeping through a host overload.
+    while delay>0:
+        time.sleep(min(8,delay+0.1))
+        guard.expect(guard.metrics()['swap_bytes']<8*guard.GIB,'SWAP_DURING_JOURNEY')
+        delay=(due-datetime.now(timezone.utc)).total_seconds()
+    worker('send',0)
+    passed(sql(stack,"SELECT count(*) FROM postona_x_resv.reservations WHERE status='published';")=='0',
+           'ZERO_PUBLISHED')
+    u,session=local_auth(stack,'a')
+    passed(u==a,'FRESH_REAUTH')
+    withdraw(stack,session)
+    passed(True,'WITHDRAW_VERIFIED')
+    passed(sql(stack,f"""SELECT NOT EXISTS(SELECT 1 FROM postona_ai.runs_v2 WHERE user_id='{a}')
+     AND NOT EXISTS(SELECT 1 FROM public.social_accounts WHERE brand_id='{brand}')
+     AND EXISTS(SELECT 1 FROM public.service_entitlements WHERE service_key='x_autopost' AND status='ended' AND user_id='{a}')
+     AND EXISTS(SELECT 1 FROM auth.users WHERE id='{a}');""")=='t','SCOPED_ERASURE')
+    passed(local_auth(stack,'a')[0]==a,'SIGN_IN_AGAIN')
+    passed(previous==snapshot(b),'B_UNCHANGED')
+    stack.assert_network()
+    passed(len(stack.ids)==6,'NO_EXTERNAL_PATH')
+
+
+def withdraw(stack,session):
+    passed=guard.expect
+    def deletion(data):
+        return request(stack,'POST','/functions/v1/account-delete',data,session)
+    status,v=deletion({'action':'preview'})
+    passed(status==200 and v.get("ok") is True,'WITHDRAW_PREVIEW')
+    payload={'action':'withdraw_postona','confirmation':'END_POSTONA_SERVICE',
+             'acknowledged_remote_unverified':[]}
+    status,out=deletion(payload)
+    if status==409 and out.get('error')=='REMOTE_UNVERIFIED_ACK_REQUIRED':
+        guard.expect({j['provider'] for j in out['providers']}=={'threads'},'UNEXPECTED_ACK')
+        payload['acknowledged_remote_unverified']=['threads']
+        status,out=deletion(payload)
+    passed(status==200 and out.get('outcome')=='ended','WITHDRAW_POSTONA')

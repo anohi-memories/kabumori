@@ -54,6 +54,45 @@ def find(value):
     return None
 
 
+# Only names belonging to the ten approved tables can be reported. The
+# indexes from find() stay authoritative, even for repeated or nested text.
+CATALOG_TABLES = {
+    "brands", "brand_settings", "social_accounts", "social_account_oauth_states",
+    "daily_content_plans", "published_content_fingerprints", "scheduled_posts",
+    "posting_windows", "publish_claims", "post_execution_logs",
+}
+
+
+def default_url(result, location):
+    if not isinstance(result, dict) or result.get("stage") != "catalog":
+        return None
+    tables = result.get("base_tables")
+    if not isinstance(tables, dict):
+        return None
+    for table, definition in tables.items():
+        if table not in CATALOG_TABLES or not isinstance(definition, dict):
+            continue
+        columns = definition.get("columns")
+        if not isinstance(columns, list):
+            continue
+        for i, col in enumerate(columns):
+            if not isinstance(col, dict) or "default_expression" not in col:
+                continue
+            name = col.get("name")
+            if not isinstance(name, str) or not re.fullmatch("[a-z][a-z0-9_]{0,62}", name) or suspicious(name):
+                continue
+            expr = col["default_expression"]
+            if not isinstance(expr, str) or not PATTERNS[2].search(expr):
+                continue
+            expected = (f"$/value[{list(result).index('base_tables')}]"
+                        f"/value[{list(tables).index(table)}]"
+                        f"/value[{list(definition).index('columns')}]"
+                        f"/item[{i}]/value[{list(col).index('default_expression')}]")
+            if expected == location:
+                return f"STOP: {table}.{name} 初期値がURL形式"
+    return None
+
+
 def main():
     try:
         raw = sys.stdin.buffer.read(MAX_BYTES + 1)
@@ -67,7 +106,7 @@ def main():
         return 2
     location = find(result)
     if location is not None:
-        print(f"STOP: sensitive pattern at {location}", file=sys.stderr)
+        print(default_url(result, location) or f"STOP: sensitive pattern at {location}", file=sys.stderr)
         return 1
     print("OK")
     return 0
