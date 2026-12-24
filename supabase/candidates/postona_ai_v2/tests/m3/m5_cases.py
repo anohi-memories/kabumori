@@ -100,6 +100,8 @@ class M5Cases:
         expected={'slot_times_v2','generation_claim_v2','generation_save_v2','generation_fail_v2','generation_sweep_v2','generation_context_v2','generate_save_v2','generate_save_retry_v2'}
         if o.query("SELECT to_regprocedure('postona_ai.generation_ai_reserve_v2(uuid,integer,text,numeric)') IS NOT NULL;")=='t':
             expected.update({'generation_ai_reserve_v2','generation_ai_mark_sent_v2','generation_ai_settle_v2','generation_ai_release_v2'})
+        if o.query("SELECT to_regprocedure('postona_ai.generation_ledger_recover_v2(integer)') IS NOT NULL;")=='t':
+            expected.add('generation_ledger_recover_v2')
         actual={r['function'] for r in rows if r['schema']=='postona_ai'}
         eq(actual,expected,'exact daily runner v2 functions')
         # No relation privileges anywhere in v2 / ledger / calls. No use of
@@ -208,7 +210,7 @@ class M5Cases:
                 eq(code(person.query(rpc('update_settings_with_consent_v2',lit(self.brand),lit(provider),lit(json.dumps(settings))+'::jsonb',str(current['version'])+'::bigint',lit(fixture.TERMS)))),'ok','private marker actually included in synthetic claim')
         # Preserve real scheduling and consent. The probe's assertions use a
         # genuine claim ID in each failure case and no claim for the path.
-        o.query("INSERT INTO ai_ledger.budget_policies(policy_key,scope_application,scope_feature,scope_subject_kind,per_user,period,max_estimated_usd,max_calls) VALUES('h3-strict-ts','postona','post_generation','user',true,'day',1,10);")
+        o.query("INSERT INTO ai_ledger.budget_policies(policy_key,scope_provider,scope_application,scope_feature,scope_logical_role,scope_subject_kind,per_user,period,max_estimated_usd,max_usd_per_call,max_calls) VALUES('postona.autopilot.user.day','openai','postona','autopilot_generation','postona.autopilot.generate','user',true,'day',100,1,100),('postona.autopilot.all.day','openai','postona','autopilot_generation','postona.autopilot.generate','user',false,'day',100,1,100) ON CONFLICT DO NOTHING;")
         who={'user':self.user,'brand':self.brand}
         if mode!='path':
             with self.connection(fixture.DAILY) as d:
