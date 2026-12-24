@@ -325,28 +325,49 @@ export function createSyntheticAutopilotGenerator(
   });
 }
 
+/** Check the actual generation policy synchronously, before any runtime
+ * dependencies are constructed. The shared registry checks the real prompt,
+ * schema, maximum input bytes and all configured attempts. Return only the
+ * validated settings and model metadata; generation content stays private.
+ */
+export function autopilotGenerationPolicy(feature: FeatureConfig) {
+  try {
+    const plan = buildAppPolicySet({ [FEATURE]: feature }, {
+      [FEATURE]: {
+        systemInstructions: INSTRUCTIONS,
+        schema: SCHEMA,
+        validate: (value) => parsedPosts(value) !== null,
+      },
+    });
+    const policy = plan.registry.get(FEATURE);
+    if (
+      !policy || policy.provider !== "openai" ||
+      !plan.planAllowlist.has(FEATURE)
+    ) {
+      return null;
+    }
+    const spec = findModelSpec(policy.model);
+    if (!spec || spec.provider !== "openai") return null;
+    const {
+      systemInstructions: _instructions,
+      schema: _schema,
+      validate: _validate,
+      ...settings
+    } = policy;
+    return Object.freeze({ ...settings, spec });
+  } catch {
+    return null;
+  }
+}
+
 function createGenerator(options: AutopilotGeneratorOptions): TextGenerator {
   return {
     async generate(claim, signal) {
       try {
         assertActive(signal);
         checkClaim(claim);
-        // The existing POSTONA policy catalog restricts personal-data
-        // providers; the model and mandatory cost ceiling come from its config.
-        const plan = buildAppPolicySet({ [FEATURE]: options.feature }, {
-          [FEATURE]: {
-            systemInstructions: INSTRUCTIONS,
-            schema: SCHEMA,
-            validate: (value) => parsedPosts(value) !== null,
-          },
-        });
-        const policy = plan.registry.get(FEATURE);
-        if (
-          !policy || policy.provider !== "openai" ||
-          !plan.planAllowlist.has(FEATURE)
-        ) throw failure();
-        const spec = findModelSpec(policy.model);
-        if (!spec || spec.provider !== "openai") throw failure();
+        const policy = autopilotGenerationPolicy(options.feature);
+        if (!policy) throw failure();
         const context = parseGenerationContext(
           await abortable(
             signal,
@@ -374,9 +395,9 @@ function createGenerator(options: AutopilotGeneratorOptions): TextGenerator {
           logicalRole: policy.logicalRole,
           provider: policy.provider,
           model: policy.model,
-          systemInstructions: policy.systemInstructions,
+          systemInstructions: INSTRUCTIONS,
           userContent,
-          jsonSchema: policy.schema,
+          jsonSchema: SCHEMA,
           reasoningEffort: policy.reasoningEffort,
           maxOutputTokens: policy.maxOutputTokens,
           timeoutMs: policy.timeoutMs,
@@ -393,7 +414,7 @@ function createGenerator(options: AutopilotGeneratorOptions): TextGenerator {
           },
           callId,
         };
-        const bound = upperBoundAttemptCostUsd(spec, request);
+        const bound = upperBoundAttemptCostUsd(policy.spec, request);
         if (
           !(Number.isFinite(policy.maxCostUsdPerOperation) &&
             policy.maxCostUsdPerOperation > 0 &&
