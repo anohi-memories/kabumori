@@ -143,6 +143,12 @@ that PostgREST and Storage accept until they expire (the project's JWT expiry, 1
 Finite re-reads narrow every window; they do not close the last one. The "not gated" rows and the
 identity link are enforcement prerequisites (§9).
 
+> **Phase 4 update (source candidate `20261012130000_common_account_core_service_fence.sql`, not applied):**
+> the "re-create a profile" row is gated at the database for every creator (the profile root fence, and
+> `ensure_my_profile()` is a wrapper of the Phase 2 start): see `phase4-core-integration.md` section 3.
+> The X workspace and Storage rows stay as above (other owners' writers; the generic fence and the Phase 3b
+> writer guard are what they attach). The Auth identity link is unchanged.
+
 ## 7. Storage
 
 A read-only, `service_role`-only inventory (`common_account_deletion_storage_objects`) lists
@@ -180,6 +186,9 @@ cascades away), and the old read-back still answered `completed`. Corrected:
    the final decision, if and only if a real-project proof shows GoTrue refuses to create or link an identity
    for a banned user), (b) an Auth hook under our control that refuses it, or (c) an enforcing guard that
    can see identities inside the Auth cascade with a proven cascade order. Plus the §9 writer gates.
+   Phase 3b feasibility (`phase3b-identity-writer-fence-feasibility.md`): (a) alone does not hold at GoTrue
+   source level (a manual link begun before a ban completes after it), (b) has no identity-link hook; the
+   gate stays blocked pending a disposable real-project proof. The §9 writer gate exists as an unwired guard.
 
 ## 9. Enforcement readiness inventory (nothing switched on)
 
