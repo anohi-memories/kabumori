@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 
 import type { AppleRevocationOutcome } from './apple_outcome.ts';
-import { DELETE_CONFIRMATION, type LifecycleDeps, type LifecycleRpcName, type XCleanupOutcome } from './lifecycle_logic.ts';
+import { DELETE_CONFIRMATION, type LifecycleDeps, type LifecycleRpcName, type XCleanupOutcome, type XCleanupResult } from './lifecycle_logic.ts';
 
 export const NOW = 1_800_000_000;
 export const USER = '11111111-1111-4111-8111-111111111111';
@@ -42,7 +42,7 @@ export type WorldOptions = {
   gate?: 'open' | 'blocked';
   storage?: StorageObject[];
   bucketsOwned?: boolean;
-  xRun?: XCleanupOutcome[];
+  xRun?: (XCleanupOutcome | XCleanupResult)[];
   xPreviewFails?: boolean;
   sessionRevoke?: boolean[];
   appleRevoke?: (AppleRevocationOutcome | 'throw')[];
@@ -57,12 +57,25 @@ export type WorldOptions = {
   lateWorkspace?: boolean;
   completeOverride?: (Record<string, unknown> | 'error')[];
   rpcError?: LifecycleRpcName;
+  /** The record read of an end answers something that is not an answer (a stray function of another shape). */
+  malformedEndResult?: boolean;
   /** The named RPC fails (database error) this many times, then works. */
   rpcFailOnce?: Partial<Record<LifecycleRpcName, number>>;
+  /**
+   * The saga's answers to the snapshot acknowledgement, in order (then the default: acknowledged). 'error' = the call
+   * fails. The fake keeps the snapshots it was asked for in `state.xAcks`.
+   */
+  xAckAnswers?: (Record<string, unknown> | 'error')[];
   /** Between the first prepare and the revalidation, an object is uploaded. */
   uploadBeforeRevalidation?: boolean;
   /** Awaited at the entry of an external step (barriers for true overlap). */
   hooks?: Partial<Record<Hook, () => Promise<void>>>;
+  /** A Threads account is connected in the person's workspace (the fake of social_accounts.platform = 'threads'). */
+  threads?: boolean;
+  /** Further platforms connected in the workspace (an unknown provider). */
+  otherPlatforms?: string[];
+  /** Entitlements of OTHER services the person holds (a future app): present in the eligibility, never touched. */
+  otherServices?: { service_key: string; status: string }[];
 };
 
 /** Fake of the Phase 1/2/3a lifecycle database plus Auth/Storage/Apple/X, with the same answers. */
@@ -77,6 +90,7 @@ export function world(options: WorldOptions = {}) {
   const deleteLogin = [...(options.deleteLogin ?? [])];
   const completeOverride = [...(options.completeOverride ?? [])];
   const failOnce: Partial<Record<LifecycleRpcName, number>> = { ...(options.rpcFailOnce ?? {}) };
+  const xAckAnswers = [...(options.xAckAnswers ?? [])];
   let reappear = options.storageReappear ?? 0;
   let ids = 0;
   const newId = () => `00000000-0000-4000-8000-${String(++ids).padStart(12, '0')}`;
@@ -99,6 +113,17 @@ export function world(options: WorldOptions = {}) {
       external: null | 'apple_revocation' | 'managed_auth_delete'; externalStarted: number; intent: null | string[];
     },
     xServiceOp: null as string | null,
+    /** The snapshots the caller acknowledged to the X saga's durable checkpoint (F3 PR #204), in order. */
+    xAcks: [] as string[],
+    /** The complete arguments of every acknowledgement (never a bare count). */
+    xAckArgs: [] as Record<string, unknown>[],
+    /** The POSTONA service deletion (Phase 6): its own lease, fence, per-provider results and acknowledgement. */
+    svc: null as null | {
+      id: string; status: 'in_progress' | 'completed' | 'aborted'; lease: string | null; leaseExpires: number; fence: number;
+      results: Record<string, string>; ack: string[] | null;
+      recon: { x_posts_unconfirmed?: number; x_unconfirmed_snapshots?: string[] };
+    },
+    threads: options.threads ?? false,
     revokedTokens: new Set<string>(),
     lateUploadDone: false,
     calls: { apple: 0, delete: 0, x: 0, sessions: 0 },
@@ -110,8 +135,10 @@ export function world(options: WorldOptions = {}) {
     if (state.op?.status === 'in_progress') state.op.status = 'login_removed';
     state.account = 'active';
   };
-  const serviceList = () => (['kabumori', 'x_autopost'] as const)
-    .filter((key) => state.services[key] !== null).map((key) => ({ service_key: key, status: state.services[key] }));
+  const serviceList = (): { service_key: string; status: string | null }[] => [
+    ...(['kabumori', 'x_autopost'] as const).filter((key) => state.services[key] !== null).map((key) => ({ service_key: key as string, status: state.services[key] })),
+    ...(options.otherServices ?? []),
+  ];
   const remainingServices = () => serviceList().filter((s) => s.status !== 'ended').map((s) => s.service_key);
   /** The open operation when `lease` is its unexpired lease (private.account_lifecycle_owned_operation). */
   const owned = (args: Record<string, unknown>) => {
@@ -160,15 +187,136 @@ export function world(options: WorldOptions = {}) {
       state.services.x_autopost = 'deleting';
       state.version += 1;
       state.xServiceOp = newId();
+      state.svc = { id: state.xServiceOp, status: 'in_progress', lease: null, leaseExpires: 0, fence: 0, results: {}, ack: null, recon: {} };
       return { status: 'started', operation_id: state.xServiceOp };
     },
-    finish_service_deletion: (args) => {
-      assert.equal(args.p_operation_id, state.xServiceOp);
-      if (state.xWorkspace) return { status: 'not_ready', reason: 'SERVICE_FOOTPRINT_REMAINS' };
+    // The Phase 6 database refuses POSTONA through the legacy entry point.
+    finish_service_deletion: () => ({ status: 'blocked', reason: 'OWNED_FINISH_REQUIRED' }),
+    claim_service: (args) => {
+      const svc = state.svc;
+      if (!svc || args.p_operation_id !== svc.id || !state.login) return { status: 'not_found' };
+      if (svc.status !== 'in_progress') return { status: 'not_in_progress' };
+      if (args.p_account_operation_id !== undefined && args.p_account_operation_id !== null) {
+        const op = state.op;
+        if (!op || args.p_account_operation_id !== op.id || op.status !== 'in_progress' || op.lease !== args.p_account_lease || op.leaseExpires <= state.clock) {
+          return { status: 'lease_lost' };
+        }
+      } else if (state.account !== 'active' || (state.op && state.op.status === 'in_progress')) {
+        return { status: 'blocked', reason: 'ACCOUNT_DELETION_IN_PROGRESS' };
+      }
+      if (state.services.x_autopost !== 'deleting') return { status: 'blocked', reason: 'LIFECYCLE_STATE_INCONSISTENT' };
+      if (svc.lease && svc.leaseExpires > state.clock) return { status: 'in_progress' };
+      svc.lease = newId();
+      svc.leaseExpires = state.clock + Number(args.p_lease_seconds);
+      svc.fence += 1;
+      svc.results = {
+        x: 'pending', ...(state.threads ? { threads: 'pending' } : {}),
+        ...Object.fromEntries((options.otherPlatforms ?? []).map((platform) => [platform, 'pending'])), ...svc.results,
+      };
+      return { status: 'acquired', lease: svc.lease, fence: svc.fence, provider_results: { ...svc.results }, acknowledged: [...(svc.ack ?? [])] };
+    },
+    renew_service: (args) => {
+      const svc = state.svc;
+      if (!svc || svc.status !== 'in_progress' || svc.lease !== args.p_lease || svc.leaseExpires <= state.clock) return { status: 'lease_lost' };
+      svc.leaseExpires = state.clock + Number(args.p_lease_seconds);
+      return { status: 'owned', fence: svc.fence };
+    },
+    release_service: (args) => {
+      const svc = state.svc;
+      if (!svc || svc.lease !== args.p_lease) return { status: 'not_owned' };
+      svc.lease = null;
+      svc.leaseExpires = 0;
+      return { status: 'released' };
+    },
+    record_provider_result: (args) => {
+      const svc = state.svc;
+      if (!svc || svc.status !== 'in_progress' || svc.lease !== args.p_lease || svc.leaseExpires <= state.clock) return { status: 'lease_lost' };
+      const provider = String(args.p_provider);
+      const result = String(args.p_result);
+      const existing = svc.results[provider];
+      if ((existing === 'local_removed_remote_unverified' || existing === 'confirmed_remote_revoked') && result !== 'confirmed_remote_revoked') {
+        return { status: 'recorded', kept: existing };
+      }
+      svc.results[provider] = result;
+      return { status: 'recorded' };
+    },
+    acknowledge_unverified: (args) => {
+      const svc = state.svc;
+      if (!svc || svc.status !== 'in_progress' || svc.lease !== args.p_lease || svc.leaseExpires <= state.clock) return { status: 'lease_lost' };
+      svc.ack = [...new Set([...(svc.ack ?? []), ...(args.p_providers as string[])])].sort();
+      return { status: 'recorded' };
+    },
+    finish_owned_service: (args) => {
+      const svc = state.svc;
+      if (!svc || svc.status !== 'in_progress' || svc.lease !== args.p_lease || svc.leaseExpires <= state.clock) return { status: 'lease_lost' };
+      if (!('x' in svc.results)) return { status: 'not_ready', reason: 'PROVIDER_RESULTS_UNSETTLED', providers: ['x'] };
+      const settled = ['done', 'not_connected', 'confirmed_remote_revoked', 'local_removed_remote_unverified'];
+      const unsettled = Object.entries(svc.results).filter(([, v]) => !settled.includes(v)).map(([k]) => k).sort();
+      if (unsettled.length) return { status: 'not_ready', reason: 'PROVIDER_RESULTS_UNSETTLED', providers: unsettled };
+      // an acknowledged provider that only says "not connected" (its removal's answer was lost) is still unverified
+      const unverified = Object.entries(svc.results)
+        .filter(([k, v]) => v === 'local_removed_remote_unverified' || (v === 'not_connected' && (svc.ack ?? []).includes(k)))
+        .map(([k]) => k).sort();
+      if (unverified.length && !unverified.every((k) => (svc.ack ?? []).includes(k))) {
+        return { status: 'not_ready', reason: 'REMOTE_UNVERIFIED_NOT_ACKNOWLEDGED', providers: unverified };
+      }
+      if (state.xWorkspace || state.threads) return { status: 'not_ready', reason: 'SERVICE_FOOTPRINT_REMAINS' };
       state.services.x_autopost = 'ended';
       state.version += 1;
-      return { status: 'ended' };
+      svc.status = 'completed';
+      svc.lease = null;
+      return { status: 'ended', provider_results: { ...svc.results }, remote_unverified: unverified };
     },
+    record_reconciliation: (args) => {
+      const svc = state.svc;
+      if (!svc || svc.status !== 'in_progress' || svc.lease !== args.p_lease || svc.leaseExpires <= state.clock) return { status: 'lease_lost' };
+      const fact = String(args.p_fact);
+      const count = Number(args.p_count);
+      if (fact !== 'x_posts_unconfirmed' || !Number.isInteger(count) || count < 1) throw new Error('ACCOUNT_LIFECYCLE_RECONCILIATION_FACT_INVALID');
+      svc.recon.x_posts_unconfirmed = Math.max(svc.recon.x_posts_unconfirmed ?? 0, count);
+      return { status: 'recorded', count: svc.recon.x_posts_unconfirmed };
+    },
+    record_x_unconfirmed: (args) => {
+      const svc = state.svc;
+      const count = Number(args.p_count);
+      const snapshot = args.p_snapshot;
+      if (!Number.isInteger(count) || count < 1 || count > 100000 || typeof snapshot !== 'string' || !/^[0-9a-f]{64}$/u.test(snapshot)) {
+        throw new Error('ACCOUNT_LIFECYCLE_X_UNCONFIRMED_INVALID');
+      }
+      if (!svc || svc.status !== 'in_progress' || svc.lease !== args.p_lease || svc.leaseExpires <= state.clock) return { status: 'lease_lost' };
+      const sets = svc.recon.x_unconfirmed_snapshots ?? [];
+      if (!sets.includes(snapshot)) {
+        if (sets.length >= 16) throw new Error('ACCOUNT_LIFECYCLE_X_UNCONFIRMED_TOO_MANY');
+        sets.push(snapshot);
+      }
+      svc.recon = { x_posts_unconfirmed: Math.max(svc.recon.x_posts_unconfirmed ?? 0, count), x_unconfirmed_snapshots: sets };
+      return { status: 'recorded', count: svc.recon.x_posts_unconfirmed, snapshots: sets.length };
+    },
+    ack_x_unconfirmed: (args) => {
+      state.xAckArgs.push({ ...args });
+      if (typeof args.p_snapshot === 'string') state.xAcks.push(args.p_snapshot);
+      const scripted = xAckAnswers.shift();
+      if (scripted === 'error') throw new Error('ack failed');
+      if (scripted) return scripted;
+      // Without a script the saga holds exactly the set it was asked for: acknowledged, cleared.
+      return typeof args.p_snapshot === 'string' ? { status: 'acknowledged', replay: false, cleared: 1 } : { status: 'snapshot_required' };
+    },
+    service_end_result: () => {
+      if (options.malformedEndResult) return { weird: true };
+      const svc = state.svc;
+      if (!svc) return { status: 'none' };
+      const acked = svc.ack ?? [];
+      return {
+        status: svc.status, operation_id: svc.id, provider_results: { ...svc.results },
+        remote_unverified: Object.entries(svc.results)
+          .filter(([k, v]) => v === 'local_removed_remote_unverified' || (v === 'not_connected' && acked.includes(k))).map(([k]) => k).sort(),
+        acknowledged: [...acked], reconciliation: { ...svc.recon },
+      };
+    },
+    provider_snapshot: () => ({
+      workspace: 'u_fixture',
+      platforms: [...(state.xWorkspace ? ['x'] : []), ...(state.threads ? ['threads'] : []), ...(options.otherPlatforms ?? [])],
+    }),
     begin_account_deletion: (args) => {
       if (state.account === 'deleting' && state.op) return { status: 'in_progress', operation_id: state.op.id, lifecycle_version: state.version };
       if (args.p_expected_lifecycle_version !== state.version) return { status: 'lifecycle_changed', lifecycle_version: state.version };
@@ -359,10 +507,11 @@ export function world(options: WorldOptions = {}) {
         effects.push('x:run');
         state.calls.x += 1;
         await hook('x');
-        const outcome = shift(xRun, 'done' as XCleanupOutcome);
+        const answer = shift(xRun, 'done' as XCleanupOutcome | XCleanupResult);
+        const outcome = typeof answer === 'string' ? answer : answer.outcome;
         if (outcome === 'done') state.xWorkspace = false;
         if (outcome === 'login_deleted') { state.xWorkspace = false; removeLogin(); }
-        return outcome;
+        return answer;
       },
     },
     deleteLogin: async (userId) => {

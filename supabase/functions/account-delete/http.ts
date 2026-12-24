@@ -5,6 +5,7 @@
 //   preview                -> read-only state for the confirmation screens
 //   withdraw_kabumori      -> かぶモリの利用を終了 (the login and other services stay)
 //   delete_common_account  -> 共通アカウントを削除 (the whole person, lifecycle-ordered)
+//   withdraw_postona       -> POSTONAの利用を終了 (X and every connected provider; the login and Kabumori stay)
 // Anything else -- including the legacy call with no body, which used to hard-delete the login -- is
 // refused with ACTION_REQUIRED before any request leaves this function.
 //
@@ -17,12 +18,16 @@ import {
   handleDeleteCommonAccount,
   handlePreview,
   handleWithdrawKabumori,
+  handleWithdrawPostona,
   type LifecycleDeps,
   type LifecycleRpcName,
   type RpcResult,
   type XCleanupOutcome,
+  type XCleanupResult,
 } from './lifecycle_logic.ts';
 import { revokeAppleGrantOutcome } from './apple_outcome.ts';
+import { providerRegistration } from './provider_registry.ts';
+import { xUnconfirmedPairOf } from './x_unconfirmed.ts';
 
 export const RPC_NAMES: Record<LifecycleRpcName, string> = {
   release_gate: 'common_account_deletion_release_gate',
@@ -41,6 +46,20 @@ export const RPC_NAMES: Record<LifecycleRpcName, string> = {
   storage_objects: 'common_account_deletion_storage_objects',
   complete: 'complete_common_account_deletion',
   record_error: 'record_common_account_deletion_error',
+  claim_service: 'claim_service_deletion',
+  renew_service: 'renew_service_deletion_claim',
+  release_service: 'release_service_deletion_claim',
+  record_provider_result: 'record_owned_service_deletion_provider_result',
+  acknowledge_unverified: 'acknowledge_owned_remote_unverified',
+  finish_owned_service: 'finish_owned_service_deletion',
+  provider_snapshot: 'common_account_provider_snapshot',
+  record_reconciliation: 'record_owned_service_deletion_reconciliation',
+  // Phase 10: the pair (count, evidence-set snapshot) is recorded in the end's own durable state BEFORE it is
+  // acknowledged to F3's saga; the count-only recorder above remains for a saga answer that names no set.
+  record_x_unconfirmed: 'record_owned_service_deletion_x_unconfirmed',
+  service_end_result: 'common_account_service_end_result',
+  // F3's saga (PR #204): the caller acknowledges the exact snapshot it has recorded in its own state (never a count).
+  ack_x_unconfirmed: 'social_mobile_account_deletion_x_unconfirmed_ack',
 };
 
 /** The existing X deletion saga, reached as the X app reaches it. */
@@ -50,25 +69,62 @@ type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
 const json = (body: unknown, status: number) => Response.json(body, { status });
 
-/** Maps the X saga's fixed error codes onto the adapter's outcomes; anything unknown is a failure. */
-export function xOutcomeOf(status: number, body: unknown): XCleanupOutcome {
-  const data = typeof body === 'object' && body !== null ? body as Record<string, unknown> : {};
-  if (status >= 200 && status < 300 && data.ok === true) {
-    return data.login_deleted === false ? 'done' : data.login_deleted === true ? 'login_deleted' : 'failed';
+/** F3's BLOCK_REASONS (supabase/functions/social-mobile-account-delete/delete_logic.ts), mirrored. */
+export const X_BLOCK_REASONS = [
+  'ADMIN_ACCOUNT', 'OWNS_OTHER_WORKSPACE', 'WORKSPACE_NOT_SELF_SERVICE', 'SHARED_WORKSPACE', 'WORKSPACE_ROLE_MISMATCH',
+  'POSTING_IN_PROGRESS', 'CREDENTIAL_REFRESH_IN_PROGRESS', 'CREDENTIAL_OWNERSHIP_AMBIGUOUS', 'UNEXPECTED_DEPENDENT_DATA',
+  'NON_X_ACCOUNT_PRESENT', 'UNKNOWN',
+] as const;
+
+/**
+ * Maps the X saga's answer onto a TYPED result (F3's PR #189 contract, `xServiceEndOutcomeOf`; mirrored here because a
+ * function bundle cannot import another function's source -- the overlay test supabase/tests/
+ * common_account_phase8_integrated_test.ts holds the two mappers equal on every answer the saga can give).
+ * Nothing ambiguous is `done`: an unknown shape, a missing `login_deleted`, a malformed count are failures.
+ */
+export function xResultOf(status: number, body: unknown): XCleanupResult {
+  const data = typeof body === 'object' && body !== null && !Array.isArray(body) ? body as Record<string, unknown> : {};
+  if (status === 200 && data.ok === true) {
+    if (data.login_deleted === true) return { outcome: 'login_deleted' };
+    if (data.login_deleted !== false) return { outcome: 'failed' };
+    // The count and the name of the evidence set come together or not at all (F3 PR #204): a count without its
+    // snapshot (or the reverse, or a malformed one) is not an answer this end can bind an acknowledgement to.
+    const pair = xUnconfirmedPairOf(data.x_posts_unconfirmed, data.x_unconfirmed_snapshot);
+    if (pair === 'invalid') return { outcome: 'failed' };
+    return pair ? { outcome: 'done', unconfirmedPosts: pair.count, unconfirmedSnapshot: pair.snapshot } : { outcome: 'done' };
   }
   const error = typeof data.error === 'string' ? data.error : '';
-  if (error === 'DELETION_IN_PROGRESS') return 'in_progress';
-  if (error === 'SCOPE_CHANGED' || error === 'SCOPE_REQUIRED') return 'scope_refused';
-  if (error.startsWith('DELETION_BLOCKED_') || error === 'DELETION_OPERATOR_REQUIRED') return 'blocked';
-  return 'failed';
+  if (error === 'DELETION_IN_PROGRESS') return { outcome: 'in_progress' };
+  if (error === 'SCOPE_CHANGED' || error === 'SCOPE_REQUIRED') return { outcome: 'scope_refused' };
+  if (error.startsWith('DELETION_BLOCKED_')) {
+    // F3's BLOCK_REASONS (mirrored; the contract test compares the two lists). A reason this server does not know
+    // is a failure, as F3's own mapper says: never a typed, retryable block.
+    const reason = error.slice('DELETION_BLOCKED_'.length);
+    return (X_BLOCK_REASONS as readonly string[]).includes(reason) ? { outcome: 'blocked', reason } : { outcome: 'failed' };
+  }
+  if (error === 'DELETION_OPERATOR_REQUIRED') return { outcome: 'blocked', reason: 'OPERATOR_REQUIRED' };
+  // The remote authorization is NOT verified revoked / the local state must be read back before any retry.
+  if (error === 'X_REVOKE_FAILED' || error === 'CREDENTIALS_CHANGED' || error === 'FINALIZE_FAILED') return { outcome: 'failed', reason: error };
+  return { outcome: 'failed' };
 }
 
-export function createHandler(env: { get: (name: string) => string | undefined }, fetchImpl: FetchLike = fetch) {
+/** The word of {@link xResultOf}; kept for callers (and tests) that only need the outcome. */
+export function xOutcomeOf(status: number, body: unknown): XCleanupOutcome {
+  return xResultOf(status, body).outcome;
+}
+
+export function createHandler(
+  env: { get: (name: string) => string | undefined },
+  fetchImpl: FetchLike = fetch,
+  // The provider registration is injectable so that an integration test can hold the SHIPPED (empty, fail-closed)
+  // registry and the reviewed candidate side by side; production always uses the default.
+  registrationOf: typeof providerRegistration = providerRegistration,
+) {
   return async (req: Request): Promise<Response> => {
     if (req.method !== 'POST') return json({ ok: false, error: 'METHOD_NOT_ALLOWED' }, 405);
     const body = await req.json().catch(() => null) as { action?: unknown } | null;
     const action = body?.action;
-    if (action !== 'preview' && action !== 'withdraw_kabumori' && action !== 'delete_common_account') {
+    if (action !== 'preview' && action !== 'withdraw_kabumori' && action !== 'withdraw_postona' && action !== 'delete_common_account') {
       return json({ ok: false, error: 'ACTION_REQUIRED' }, 400);
     }
     const supabaseUrl = env.get('SUPABASE_URL');
@@ -91,6 +147,7 @@ export function createHandler(env: { get: (name: string) => string | undefined }
       return { status: response.status, body: await response.json().catch(() => null) };
     };
 
+    const registration = registrationOf({ supabaseUrl, serviceKey, fetchImpl });
     const deps: LifecycleDeps = {
       getUser: async (token) => {
         const response = await fetchImpl(`${supabaseUrl}/auth/v1/user`, { headers: asPerson(token) });
@@ -127,6 +184,8 @@ export function createHandler(env: { get: (name: string) => string | undefined }
       },
       // A typed outcome (H2 rereview R2): an ambiguous answer is 'unknown', never a failure.
       revokeApple: apple ? (code, subjects) => revokeAppleGrantOutcome(apple, code, subjects, Math.floor(Date.now() / 1000), fetchImpl) : null,
+      providers: registration.adapters,
+      providerRemoteRevoke: registration.remoteRevoke,
       x: {
         preview: async (token) => {
           const { status, body: answer } = await callX(token, { action: 'preview' });
@@ -138,7 +197,7 @@ export function createHandler(env: { get: (name: string) => string | undefined }
           const { status, body: answer } = await callX(token, {
             action: 'delete', confirmation: X_DELETE_CONFIRMATION, expected_scope: 'social_only',
           });
-          return xOutcomeOf(status, answer);
+          return xResultOf(status, answer);
         },
       },
       deleteLogin: async (userId) => {
@@ -162,7 +221,9 @@ export function createHandler(env: { get: (name: string) => string | undefined }
         ? await handlePreview({ authorization }, deps)
         : action === 'withdraw_kabumori'
           ? await handleWithdrawKabumori({ authorization, body }, deps)
-          : await handleDeleteCommonAccount({ authorization, body }, deps);
+          : action === 'withdraw_postona'
+            ? await handleWithdrawPostona({ authorization, body }, deps)
+            : await handleDeleteCommonAccount({ authorization, body }, deps);
       return json(result.body, result.status);
     } catch {
       return json({ ok: false, error: 'FAILED' }, 500);

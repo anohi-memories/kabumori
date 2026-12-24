@@ -71,7 +71,20 @@ test('the legacy direct delete is gone: no module deletes a login outside the li
   assert.ok(logic.indexOf("call(deps, 'complete'") > deleteAt, 'the read-back follows it');
   // Success is only ever the verified read-back.
   assert.equal(logic.match(/outcome: 'deleted'/gu)?.length, 1);
-  assert.match(logic, /if \(done\?\.status === 'completed' && done\.login_deleted === true\) \{\n\s+return \{ status: 200, body: \{ ok: true, outcome: 'deleted' \} \};/u);
+  assert.match(logic, /if \(done\?\.status === 'completed' && done\.login_deleted === true\) \{\n\s+return \{ status: 200, body: \{ ok: true, outcome: 'deleted'(, \.\.\.\(Object\.keys\(providerSummary\)\.length \? \{ providers: providerSummary \} : \{\}\))?(, \.\.\.\(remoteUnverified\.length \? \{ remote_unverified: remoteUnverified \} : \{\}\))?(, \.\.\.\(xPostsUnconfirmed > 0 \? \{ x_posts_unconfirmed: xPostsUnconfirmed \} : \{\}\))? \} \};/u);
+  // Phase 6: POSTONA is ended only through the owned path -- the legacy finish is never called, the service lease is
+  // claimed before X is touched, every provider answer is recorded, and the owner's end precedes Kabumori.
+  assert.ok(!/call\(deps, 'finish_service_deletion'/u.test(logic), 'the legacy finish (refused by the database for POSTONA) is not used');
+  const end = logic.slice(logic.indexOf('async function endPostona'), logic.indexOf('// Preview (read-only)'));
+  const at = (needle: string) => end.indexOf(needle);
+  assert.ok(at("call(deps, 'claim_service'") > 0 && at("call(deps, 'claim_service'") < at('runProviderCleanups('), 'the service lease before anything is touched');
+  assert.ok(at("call(deps, 'acknowledge_unverified'") > 0 && at("call(deps, 'acknowledge_unverified'") < at('runProviderCleanups('),
+    'the acknowledgement is recorded before any removal');
+  assert.ok(at('runProviderCleanups(') < at('deps.x.run(token)') && at('deps.x.run(token)') < at("call(deps, 'finish_owned_service'"),
+    'the providers, then X (the saga would send a non-X account to an operator), then the owner ends it');
+  assert.ok(at("call(deps, 'record_provider_result'") > 0, 'every answer is recorded');
+  const flow = logic.slice(logic.indexOf('async function ownedDeletion'));
+  assert.ok(flow.indexOf('await endPostona(') > 0 && flow.indexOf('await endPostona(') < flow.indexOf("call(deps, 'withdraw_kabumori'"), 'POSTONA ends before Kabumori');
 });
 
 test('the function uses only owned lifecycle calls and never the operator reconciliation', async () => {
@@ -105,13 +118,13 @@ test('the Apple step uses the typed account-delete adapter, never the boolean X 
   }
 });
 
-test('routing refuses everything but the three lifecycle actions before any request', async () => {
+test('routing refuses everything but the four lifecycle actions before any request', async () => {
   const http = code(await read('supabase/functions/account-delete/http.ts'));
   const guard = http.indexOf("return json({ ok: false, error: 'ACTION_REQUIRED' }, 400);");
   const firstFetch = http.indexOf('fetchImpl(');
   const envRead = http.indexOf("env.get('SUPABASE_URL')");
   assert.ok(guard > 0 && guard < envRead && guard < firstFetch);
-  assert.match(http, /if \(action !== 'preview' && action !== 'withdraw_kabumori' && action !== 'delete_common_account'\) \{/u);
+  assert.match(http, /if \(action !== 'preview' && action !== 'withdraw_kabumori' && action !== 'withdraw_postona' && action !== 'delete_common_account'\) \{/u);
   assert.ok(!/console\./u.test(http) && !/console\./u.test(code(await read('supabase/functions/account-delete/lifecycle_logic.ts'))));
 });
 
@@ -156,4 +169,30 @@ test('the profile RPC takes no id argument and derives the user from auth.uid()'
   assert.match(migrationSource, /v_user_id uuid := \(select auth\.uid\(\)\)/);
   assert.ok(!/ensure_my_profile\(\s*p_/.test(migrationSource));
   assert.match(migrationSource, /grant execute on function public\.ensure_my_profile\(\) to authenticated;/);
+});
+
+test('Phase 10: the X unconfirmed set is recorded under its own name before it is acknowledged, and a bare count is never sent', async () => {
+  const logic = code(await read('supabase/functions/account-delete/lifecycle_logic.ts'));
+  const http = code(await read('supabase/functions/account-delete/http.ts'));
+  const unconfirmed = code(await read('supabase/functions/account-delete/x_unconfirmed.ts'));
+  // The only acknowledgement argument builder is the snapshot-bound one; the count-only argument is gone.
+  assert.ok(!/\bp_expected\b/u.test(logic) && !/\bp_expected\b/u.test(http) && !/\bp_expected\b/u.test(unconfirmed), 'no count-only acknowledgement argument');
+  assert.equal(logic.match(/call\(deps, 'ack_x_unconfirmed'/gu)?.length, 1, 'one acknowledgement call site');
+  assert.match(logic, /call\(deps, 'ack_x_unconfirmed', xUnconfirmedAckArgs\(userId, pair\.snapshot\)\)/u);
+  assert.match(http, /ack_x_unconfirmed: 'social_mobile_account_deletion_x_unconfirmed_ack'/u);
+  assert.match(http, /record_x_unconfirmed: 'record_owned_service_deletion_x_unconfirmed'/u);
+  // Inside the one settle function the pair is recorded (and its lease checked) before every acknowledgement, and the
+  // acknowledgement result is read only through the mapper that mirrors F3's.
+  const settle = logic.slice(logic.indexOf('const settleUnconfirmed'), logic.indexOf('try {', logic.indexOf('const settleUnconfirmed')));
+  assert.ok(settle.indexOf("call(deps, 'record_x_unconfirmed'") > 0, 'the pair is recorded');
+  assert.ok(settle.indexOf("call(deps, 'record_x_unconfirmed'") < settle.indexOf("call(deps, 'ack_x_unconfirmed'"), 'recorded before acknowledged');
+  assert.ok(settle.indexOf("kept === 'lease_lost'") > 0 && settle.indexOf("kept === 'lease_lost'") < settle.indexOf("call(deps, 'ack_x_unconfirmed'"), 'a lost lease stops before the acknowledgement');
+  assert.ok(settle.includes('xUnconfirmedAckOutcomeOf('), 'the answer is read through the typed mapper');
+  // Everything that records or acknowledges happens before X is recorded as done, and so before the end can finish.
+  const end = logic.slice(logic.indexOf('async function endPostona'), logic.indexOf('// Preview (read-only)'));
+  assert.ok(end.indexOf('settleUnconfirmed(unconfirmedPosts, unconfirmedSnapshot)') > 0
+    && end.indexOf('settleUnconfirmed(unconfirmedPosts, unconfirmedSnapshot)') < end.indexOf("record('x', outcome === 'done'")
+    && end.indexOf("record('x', outcome === 'done'") < end.indexOf("call(deps, 'finish_owned_service'"));
+  // The saga's snapshot pattern is the one place that decides what a snapshot looks like.
+  assert.equal(unconfirmed.match(/\[0-9a-f\]\{64\}/gu)?.length, 1);
 });
