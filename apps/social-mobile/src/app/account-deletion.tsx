@@ -1,189 +1,287 @@
-import type { UserIdentity } from '@supabase/supabase-js';
-import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Linking, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { colors } from '@/constants/theme';
 import { Card, Pill, Screen, SectionTitle, styles } from '@/components/ui';
 import { PROVIDER_LABELS } from '@/domain/auth-flows';
 import {
   ACCOUNT_DELETION_CONFIRM_PHRASE,
-  DELETION_TIMING,
+  POSTONA_END_VS_ACCOUNT_DELETE,
+  REMOTE_UNVERIFIED,
+  deletionBlocker,
+  deletionCountLines,
   deletionErrorMessage,
-  deletionItems,
-  deletionNeedsFreshReauth,
   deletionPlatformSupport,
-  deletionResultMessage,
+  deletionResultLines,
   reauthMethods,
-  sameDeletionContext,
+  type DeletionAction,
   type DeletionContext,
   type DeletionPreview,
   type ReauthMethod,
 } from '@/domain/account-deletion';
 import { LEGAL_LINK_LABELS } from '@/domain/legal-links';
-import { sessionIdOf } from '@/domain/recovery-binding';
 import { LEGAL_LINKS } from '@/lib/legal-config';
-import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/providers/auth-provider';
 
 const inputStyle = { borderColor: colors.border, borderWidth: 1, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 9, color: colors.ink, backgroundColor: '#FFFFFF' };
+const strongText = { color: colors.ink, fontWeight: '800' } as const;
+const ACTIONS = {
+  withdraw_postona: POSTONA_END_VS_ACCOUNT_DELETE.postona_end,
+  delete_common_account: POSTONA_END_VS_ACCOUNT_DELETE.account_delete,
+} as const;
 
-/**
- * Self-service account deletion. Shows exactly what the server will delete
- * (scope from the server preview), requires a fresh sign-in with one of the
- * user's own methods plus a typed confirmation, pins both to that exact
- * user + session, and reports success only when the server confirmed it.
- */
+function ActionButton({ label, onPress, disabled, danger }: { label: string; onPress: () => void; disabled?: boolean; danger?: boolean }) {
+  return (
+    <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress}
+      style={({ pressed }) => [styles.button, danger && { backgroundColor: colors.danger }, pressed && styles.buttonPressed, disabled && { opacity: 0.5 }]}>
+      <Text style={styles.buttonText}>{label}</Text>
+    </Pressable>
+  );
+}
+
+function ActionSummary({ action, pending, children }: { action: DeletionAction; pending?: boolean; children?: ReactNode }) {
+  const copy = ACTIONS[action];
+  return (
+    <Card>
+      <Text style={strongText}>{copy.title}</Text>
+      {pending ? <Pill tone="warning">準備中</Pill> : null}
+      <Text style={styles.muted}>削除されるもの</Text>
+      {copy.removes.map((line) => <Text key={line} style={styles.muted}>・{line}</Text>)}
+      <Text style={styles.muted}>残るもの</Text>
+      {copy.keeps.map((line) => <Text key={line} style={styles.muted}>・{line}</Text>)}
+      <Text style={styles.muted}>{copy.reversible}</Text>
+      {children}
+    </Card>
+  );
+}
+
 export default function AccountDeletionScreen() {
-  const { session, accountDeletion, readiness, email, reauthenticate, previewDeletion, deleteAccount } = useAuth();
-  const [preview, setPreview] = useState<DeletionPreview | null>(null);
-  const [providers, setProviders] = useState<string[] | null>(null);
-  const [password, setPassword] = useState('');
-  const [phrase, setPhrase] = useState('');
-  const [reauthed, setReauthed] = useState<{ context: DeletionContext; appleAuthorizationCode?: string } | null>(null);
-  const [busy, setBusy] = useState<string | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
-  const userId = session?.user.id ?? null;
-  const sessionId = sessionIdOf(session);
-  const support = LEGAL_LINKS.support;
+  const { accountDeletion, deletionContext } = useAuth();
   const enabled = accountDeletion === 'available';
-
-  const loadPreview = useCallback(async () => {
-    setPreview(null);
-    setPreview(await previewDeletion());
-  }, [previewDeletion]);
-
-  useEffect(() => {
-    if (!enabled || !userId) return;
-    let cancelled = false;
-    void Promise.resolve().then(async () => {
-      const result = await previewDeletion();
-      if (!cancelled) setPreview(result);
-    });
-    return () => { cancelled = true; };
-  }, [enabled, previewDeletion, userId]);
-
-  useEffect(() => {
-    if (!supabase || !userId) return;
-    const client = supabase;
-    let cancelled = false;
-    void Promise.resolve().then(async () => {
-      const { data, error } = await client.auth.getUserIdentities();
-      if (!cancelled) setProviders(error ? [] : (data.identities as UserIdentity[]).map((identity) => identity.provider));
-    });
-    return () => { cancelled = true; };
-  }, [userId]);
-
-  // A confirmation only counts for the exact user + session it was made in.
-  const pinned = reauthed && sameDeletionContext(reauthed.context, { userId, sessionId }) ? reauthed : null;
-  const ready = preview?.ok ? preview : null;
-  const platform = ready
-    ? deletionPlatformSupport({ appleCodeRequired: ready.appleCodeRequired, appleSupported: ready.appleSupported, nativeAppleAvailable: Platform.OS === 'ios' && readiness('apple').usableNow })
-    : null;
-  // A login deletion of a Sign in with Apple user needs the native Apple re-authentication (it yields the code).
-  const methods = ready?.appleCodeRequired
-    ? (['apple'] as ReauthMethod[])
-    : reauthMethods(providers ?? [], (method) => (method === 'email' ? email.signIn : readiness(method).usableNow));
-  const items = ready ? deletionItems(ready.scope) : null;
-  const canSubmit = Boolean(pinned && ready && platform === 'supported' && phrase.trim() === ACCOUNT_DELETION_CONFIRM_PHRASE && busy === null);
-
-  async function confirmIdentity(method: ReauthMethod) {
-    setBusy(method); setMessage(null);
-    const result = await reauthenticate(method, method === 'email' ? password : undefined);
-    setBusy(null);
-    setPassword('');
-    if (result.ok) setReauthed({ context: result.context, appleAuthorizationCode: result.appleAuthorizationCode });
-    else if (!result.cancelled) setMessage(result.message);
-  }
-
-  async function submit() {
-    if (!pinned || !ready || !canSubmit) return;
-    setBusy('delete'); setMessage(null);
-    const outcome = await deleteAccount({ context: pinned.context, scope: ready.scope, appleAuthorizationCode: pinned.appleAuthorizationCode });
-    setBusy(null);
-    // An Apple authorization code is single-use: never keep it for another attempt.
-    setReauthed((current) => (current ? { context: current.context } : null));
-    if (outcome.ok) {
-      Alert.alert('削除しました', deletionResultMessage(outcome));
-      return;
-    }
-    if (deletionNeedsFreshReauth(outcome.code)) { setReauthed(null); setPhrase(''); }
-    if (outcome.code === 'SCOPE_CHANGED') void loadPreview();
-    setMessage(deletionErrorMessage(outcome.code));
-  }
-
+  const supportHref = LEGAL_LINKS.support.href;
   return (
     <Screen>
       <ScrollView contentContainerStyle={{ gap: 16 }}>
-        <SectionTitle detail={DELETION_TIMING}>アカウントの削除</SectionTitle>
-
+        <SectionTitle>サービスの利用終了とアカウントの削除</SectionTitle>
         {!enabled ? (
-          <Card>
-            <Pill tone="warning">準備中</Pill>
-            <Text style={styles.muted}>アプリ内でのアカウント削除は、現在準備中です。</Text>
-            {support.href ? (
-              <Pressable accessibilityRole="link" onPress={() => { if (support.href) void Linking.openURL(support.href); }} style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}>
+          <>
+            <ActionSummary action="withdraw_postona" pending />
+            <ActionSummary action="delete_common_account" pending />
+            {supportHref ? (
+              <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(supportHref)}
+                style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}>
                 <Text style={styles.buttonText}>{LEGAL_LINK_LABELS.support}</Text>
               </Pressable>
             ) : null}
-          </Card>
-        ) : preview === null ? (
-          <Card><ActivityIndicator color={colors.primary} /></Card>
-        ) : !preview.ok ? (
-          <Card>
-            <Text style={styles.muted}>{deletionErrorMessage(preview.code)}</Text>
-            <Pressable accessibilityRole="button" onPress={() => void loadPreview()} style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}>
-              <Text style={styles.buttonText}>もう一度読み込む</Text>
-            </Pressable>
-          </Card>
-        ) : (
-          <>
-            <Card>
-              <Text style={{ color: colors.ink, fontWeight: '800' }}>削除されるもの</Text>
-              {items?.deleted.map((item) => <Text key={item} style={styles.muted}>・{item}</Text>)}
-              <Text style={{ color: colors.ink, fontWeight: '800', marginTop: 8 }}>削除されないもの</Text>
-              {items?.kept.map((item) => <Text key={item} style={styles.muted}>・{item}</Text>)}
-            </Card>
-
-            {platform === 'apple_native_required' ? (
-              <Card><Text style={styles.muted}>Appleでログインしているアカウントの削除は、iPhoneアプリから行ってください。</Text></Card>
-            ) : platform === 'apple_unavailable' ? (
-              <Card><Text style={styles.muted}>{deletionErrorMessage('APPLE_REVOCATION_UNAVAILABLE')}</Text></Card>
-            ) : (
-              <>
-                <Card>
-                  <Text style={{ color: colors.ink, fontWeight: '800' }}>1. 本人確認</Text>
-                  {pinned ? <Pill tone="success">本人確認が済みました（10分以内に削除してください）</Pill> : null}
-                  {!pinned && providers === null ? <ActivityIndicator color={colors.primary} /> : null}
-                  {!pinned && providers !== null && methods.length === 0 ? <Text style={styles.muted}>本人確認に使えるログイン方法が現在準備中のため、削除できません。</Text> : null}
-                  {!pinned ? methods.map((method) => (
-                    <View key={method} style={{ gap: 6 }}>
-                      {method === 'email' ? (
-                        <TextInput value={password} onChangeText={setPassword} placeholder="パスワード" secureTextEntry autoCapitalize="none" autoComplete="current-password" style={inputStyle} />
-                      ) : null}
-                      <Pressable accessibilityRole="button" disabled={busy !== null || (method === 'email' && !password)} onPress={() => void confirmIdentity(method)} style={({ pressed }) => [styles.button, pressed && styles.buttonPressed, (busy !== null || (method === 'email' && !password)) && { opacity: 0.5 }]}>
-                        {busy === method ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>{PROVIDER_LABELS[method]}で本人確認</Text>}
-                      </Pressable>
-                    </View>
-                  )) : null}
-                </Card>
-                <Card>
-                  <Text style={{ color: colors.ink, fontWeight: '800' }}>2. 確認の入力</Text>
-                  <Text style={styles.muted}>削除する場合は「{ACCOUNT_DELETION_CONFIRM_PHRASE}」と入力してください。</Text>
-                  <TextInput value={phrase} onChangeText={setPhrase} autoCapitalize="none" style={inputStyle} />
-                  <Pressable
-                    accessibilityRole="button"
-                    disabled={!canSubmit}
-                    onPress={() => void submit()}
-                    style={({ pressed }) => [styles.button, { backgroundColor: colors.danger }, pressed && styles.buttonPressed, !canSubmit && { opacity: 0.5 }]}
-                  >
-                    {busy === 'delete' ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>{ready?.scope === 'social_and_login' ? 'アカウントを完全に削除' : 'このアプリのデータを削除'}</Text>}
-                  </Pressable>
-                </Card>
-              </>
-            )}
           </>
+        ) : deletionContext ? (
+          <DeletionControls key={deletionContext.userId} context={deletionContext} />
+        ) : (
+          <Card><Text style={styles.muted}>{deletionErrorMessage('AUTH_REQUIRED')}</Text></Card>
         )}
-        {message ? <Pill tone="warning">{message}</Pill> : null}
       </ScrollView>
     </Screen>
+  );
+}
+
+type Scoped<T> = { context: DeletionContext; value: T };
+
+function DeletionControls({ context }: { context: DeletionContext }) {
+  const { readiness, email, reauthenticate, deletionProviders, previewDeletion, deleteAccount } = useAuth();
+  const [preview, setPreview] = useState<Scoped<DeletionPreview> | null>(null);
+  const [providers, setProviders] = useState<Scoped<string[]> | null>(null);
+  const [action, setAction] = useState<DeletionAction | null>(null);
+  const [passwordEntry, setPasswordEntry] = useState<Scoped<string> | null>(null);
+  const [phraseEntry, setPhraseEntry] = useState<Scoped<string> | null>(null);
+  const [proof, setProof] = useState<Scoped<{ appleAuthorizationCode?: string }> | null>(null);
+  const [challenge, setChallenge] = useState<Scoped<DeletionAction> | null>(null);
+  const [feedback, setFeedback] = useState<Scoped<{ lines: string[]; success: boolean; uncertain?: boolean }> | null>(null);
+  const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
+  const previewRequest = useRef(0);
+  const mounted = useRef(false);
+
+  const loadPreview = useCallback(async () => {
+    const request = ++previewRequest.current;
+    setPreview(null);
+    const result = await previewDeletion(context);
+    if (mounted.current && request === previewRequest.current) setPreview({ context, value: result });
+  }, [context, previewDeletion]);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    void Promise.resolve().then(() => {
+      if (!active) return;
+      setPasswordEntry((current) => current?.context === context ? current : null);
+      setPhraseEntry((current) => current?.context === context ? current : null);
+      setProof((current) => current?.context === context ? current : null);
+      setChallenge((current) => current?.context === context ? current : null);
+      void loadPreview();
+      void deletionProviders(context).then((result) => {
+        if (active && result) setProviders({ context, value: result });
+      });
+    });
+    return () => { active = false; };
+  }, [context, deletionProviders, loadPreview]);
+
+  const password = passwordEntry?.context === context ? passwordEntry.value : '';
+  const phrase = phraseEntry?.context === context ? phraseEntry.value : '';
+  const shown = preview?.context === context ? preview.value : null;
+  const ready = shown?.ok ? shown : null;
+  const linked = providers?.context === context ? providers.value : null;
+  const pinned = proof?.context === context ? proof.value : null;
+  const threadsRequired = challenge?.context === context && challenge.value === action;
+  const message = feedback?.context === context ? feedback.value : null;
+  const recoveryStatus = message?.uncertain && ready
+    ? action === 'withdraw_postona' && ready.postonaStatus === 'active'
+      ? '読み直した利用状況：POSTONAの利用は継続中です。'
+      : action === 'delete_common_account' && ready.accountStatus === 'deleting'
+        ? '読み直した利用状況：共通アカウントの削除手続き中です。'
+        : null
+    : null;
+  const commonNeedsApple = action === 'delete_common_account' && ready?.appleCodeRequired === true;
+  const platform = deletionPlatformSupport({
+    appleCodeRequired: commonNeedsApple,
+    appleSupported: ready?.appleSupported === true,
+    nativeAppleAvailable: Platform.OS === 'ios' && readiness('apple').usableNow,
+  });
+  const methods = reauthMethods(linked ?? [], (method) => (
+    commonNeedsApple ? method === 'apple' && readiness('apple').usableNow : method === 'email' ? email.signIn : readiness(method).usableNow
+  ));
+  const canSubmit = Boolean(ready && action && !deletionBlocker(ready, action) && pinned && platform === 'supported'
+    && (!commonNeedsApple || pinned.appleAuthorizationCode) && phrase.trim() === ACCOUNT_DELETION_CONFIRM_PHRASE && !busy);
+
+  function select(next: DeletionAction) {
+    if (busyRef.current) return;
+    setAction(next);
+    setFeedback(null);
+    setProof(null);
+    setChallenge(null);
+    setPasswordEntry(null);
+    setPhraseEntry(null);
+    if (message?.success) void loadPreview();
+  }
+
+  async function confirmIdentity(method: ReauthMethod) {
+    if (busyRef.current || !action || !ready || deletionBlocker(ready, action) || !methods.includes(method)) return;
+    busyRef.current = true;
+    setBusy(true);
+    setFeedback(null);
+    try {
+      const result = await reauthenticate(context, method, method === 'email' ? password : undefined, threadsRequired ? action : undefined);
+      if (!mounted.current) return;
+      if (result.ok) {
+        setProof({ context: result.context, value: { appleAuthorizationCode: result.appleAuthorizationCode } });
+        if (threadsRequired) setChallenge({ context: result.context, value: action });
+      } else if (!result.cancelled) {
+        setFeedback({ context, value: { lines: [result.message], success: false } });
+      }
+    } catch {
+      if (mounted.current) setFeedback({ context, value: { lines: [deletionErrorMessage('REAUTH_REQUIRED')], success: false } });
+    } finally {
+      busyRef.current = false;
+      if (mounted.current) { setBusy(false); setPasswordEntry(null); }
+    }
+  }
+
+  async function submit(acknowledgeThreads: boolean) {
+    if (busyRef.current || !ready || !action || !pinned || !canSubmit || acknowledgeThreads !== threadsRequired) return;
+    busyRef.current = true;
+    setBusy(true);
+    setFeedback(null);
+    // Apple authorization codes are single-use. Drop the local copy before any response.
+    setProof({ context, value: {} });
+    try {
+      const outcome = await deleteAccount({ context, action, preview: ready, appleAuthorizationCode: pinned.appleAuthorizationCode, acknowledgeThreads });
+      if (!mounted.current) return;
+      if (outcome.ok) {
+        setProof(null);
+        setChallenge(null);
+        setPhraseEntry(null);
+        setFeedback({ context, value: { lines: deletionResultLines(outcome), success: true } });
+        return;
+      }
+      if (outcome.code === 'SESSION_CHANGED') return;
+      if (outcome.threadsAcknowledgementRequired) {
+        setChallenge({ context, value: action });
+        if (commonNeedsApple) setProof(null);
+        return;
+      }
+      setChallenge(null);
+      setProof(null);
+      setPhraseEntry(null);
+      if (outcome.preview) setPreview({ context, value: outcome.preview });
+      setFeedback({ context, value: { lines: [deletionErrorMessage(outcome.code, action), ...deletionCountLines(outcome)],
+        success: false, uncertain: outcome.code === 'UNCONFIRMED' } });
+    } finally {
+      busyRef.current = false;
+      if (mounted.current) setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      {(['withdraw_postona', 'delete_common_account'] as const).map((option) => {
+        const blocker = ready ? deletionBlocker(ready, option) : null;
+        return (
+          <ActionSummary key={option} action={option} pending={blocker === 'COMMON_ACCOUNT_DELETION_UNAVAILABLE'}>
+            {blocker ? <Text style={styles.muted}>{deletionErrorMessage(blocker, option)}</Text> : null}
+            {ready && !blocker && (action !== option || message?.success) ? (
+              <ActionButton label={option === 'withdraw_postona' ? '利用終了の手続きへ' : '共通アカウント削除の手続きへ'} onPress={() => select(option)} disabled={busy} />
+            ) : null}
+          </ActionSummary>
+        );
+      })}
+      {shown === null ? <ActivityIndicator color={colors.primary} /> : !shown.ok ? (
+        <Card>
+          <Text style={styles.muted}>{deletionErrorMessage(shown.code)}</Text>
+          <ActionButton label="もう一度読み込む" onPress={() => void loadPreview()} disabled={busy} />
+        </Card>
+      ) : shown.postonaStatus === 'ended' ? <Text style={styles.muted}>現在の利用状況：POSTONAの利用は終了しています。</Text> : null}
+      {ready && action && !deletionBlocker(ready, action) && !message?.success ? (
+        platform !== 'supported' ? (
+          <Card><Text style={styles.muted}>{platform === 'apple_native_required'
+            ? 'Appleでログインしている場合は、iPhoneアプリから共通アカウントを削除してください。'
+            : deletionErrorMessage('APPLE_REVOCATION_UNAVAILABLE')}</Text></Card>
+        ) : (
+          <Card>
+            <Text style={strongText}>{ACTIONS[action].title}</Text>
+            {threadsRequired ? (
+              <View style={{ gap: 6 }}>
+                <Text style={styles.muted}>{REMOTE_UNVERIFIED.threads.local}</Text>
+                <Text style={styles.muted}>{REMOTE_UNVERIFIED.threads.remote}</Text>
+                {commonNeedsApple && !pinned ? <Text style={styles.muted}>続けるにはAppleでもう一度本人確認をしてください。</Text> : null}
+              </View>
+            ) : null}
+            <Text style={strongText}>本人確認</Text>
+            {pinned ? <Pill tone="success">本人確認が済みました</Pill> : linked === null ? <ActivityIndicator color={colors.primary} /> : null}
+            {!pinned && linked !== null && methods.length === 0 ? <Text style={styles.muted}>本人確認に使えるログイン方法は現在準備中です。</Text> : null}
+            {!pinned ? methods.map((method) => (
+              <View key={method} style={{ gap: 6 }}>
+                {method === 'email' ? (
+                  <TextInput value={password} onChangeText={(value) => setPasswordEntry({ context, value })} placeholder="パスワード" secureTextEntry autoCapitalize="none"
+                    autoComplete="current-password" style={inputStyle} editable={!busy} />
+                ) : null}
+                <ActionButton label={PROVIDER_LABELS[method] + 'で本人確認'} onPress={() => void confirmIdentity(method)} disabled={busy || (method === 'email' && !password)} />
+              </View>
+            )) : null}
+            <Text style={styles.muted}>続けるには「{ACCOUNT_DELETION_CONFIRM_PHRASE}」と入力してください。</Text>
+            <TextInput value={phrase} onChangeText={(value) => setPhraseEntry({ context, value })} autoCapitalize="none" style={inputStyle} editable={!busy} />
+            <ActionButton label={threadsRequired ? REMOTE_UNVERIFIED.threads.consent : ACTIONS[action].title}
+              onPress={threadsRequired ? () => void submit(true) : () => void submit(false)} disabled={!canSubmit} danger />
+            {busy ? <ActivityIndicator color={colors.primary} /> : null}
+          </Card>
+        )
+      ) : null}
+      {message ? (
+        <Card><Pill tone={message.success ? 'success' : 'warning'}>{message.success ? '手続き結果' : 'お知らせ'}</Pill>
+          {message.lines.map((line) => <Text key={line} style={styles.muted}>{line}</Text>)}
+          {recoveryStatus ? <Text style={styles.muted}>{recoveryStatus}</Text> : null}</Card>
+      ) : null}
+    </>
   );
 }

@@ -1,5 +1,7 @@
 # Social-mobile account deletion — production rollout runbook (preflight 2026-09-29)
 
+> 2026-12-24 追記。以下は旧削除経路の記録です。現行のモバイル画面は共有の `account-delete` に接続し、`preview`、`withdraw_postona`、`delete_common_account` を使用します。旧手順は現行クライアントのリリースには使用しません。クライアントのフラグは無効のままです。
+
 Preflight result: **READY_FOR_ROLLOUT_WITH_OPERATOR_GATES**. Nothing was applied or deployed (`production_mutation=0`).
 
 - Production was read only through catalog SELECTs, plus one aggregate count of Storage objects with an owner (0). No user rows, tokens or Vault plaintext were read.

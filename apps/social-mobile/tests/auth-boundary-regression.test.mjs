@@ -66,12 +66,12 @@ function session(userId, sessionId) {
   return { access_token: `synthetic.${payload}.signature`, user: { id: userId } };
 }
 
-async function providerHarness({ fetchImpl = null } = {}) {
+async function providerHarness({ fetchImpl = null, deletionEnabled = false, expireMutation = false } = {}) {
   const slots = []; let cursor = 0, first = true, subscriber;
   const effects = [];
   const sessionA = session('fixture-a', 'session-a'), sessionB = session('fixture-b', 'session-b');
   let currentSession = null, getSessionImpl = async () => ({ data: { session: currentSession }, error: null });
-  const updates = [], signOuts = [], removed = [];
+  const updates = [], signOuts = [], removed = [], identities = [];
   const react = {
     createContext: () => ({ Provider: {} }),
     useState: (initial) => {
@@ -88,9 +88,20 @@ async function providerHarness({ fetchImpl = null } = {}) {
     useCallback: (callback) => callback,
     useMemo: (factory) => factory(),
   };
+  let signedIn = 0;
   const client = { auth: {
     getSession: () => getSessionImpl(),
     onAuthStateChange: (callback) => { subscriber = callback; return { data: { subscription: { unsubscribe() {} } } }; },
+    getUserIdentities: async () => {
+      identities.push(currentSession?.user.id);
+      return { data: { identities: [{ provider: 'email' }] }, error: null };
+    },
+    signInWithPassword: async () => {
+      const fresh = session(currentSession.user.id, 'fresh-session-' + ++signedIn);
+      fresh.user.email = currentSession.user.email;
+      emit('SIGNED_IN', fresh);
+      return { data: { user: fresh.user, session: fresh }, error: null };
+    },
     updateUser: async () => { updates.push(currentSession?.user.id); return { error: null }; },
     signOut: async (options) => { signOuts.push(options ?? null); currentSession = null; subscriber('SIGNED_OUT', null); return { error: null }; },
   } };
@@ -114,7 +125,9 @@ async function providerHarness({ fetchImpl = null } = {}) {
   } }).outputText;
   const module = { exports: {} };
   vm.runInNewContext(js, {
-    module, exports: module.exports, process: { env: {} },
+    module, exports: module.exports, AbortController, clearTimeout,
+    setTimeout: expireMutation ? (callback) => setTimeout(callback, 0) : setTimeout,
+    process: { env: deletionEnabled ? { EXPO_PUBLIC_ACCOUNT_DELETION_ENABLED: 'true' } : {} },
     require: (name) => { assert.ok(Object.hasOwn(modules, name), `unexpected import ${name}`); return modules[name]; },
     fetch: async (url, init) => (String(url).endsWith('/auth/v1/settings') || !fetchImpl
       ? { ok: true, json: async () => ({ external: { email: true }, disable_signup: false }) }
@@ -124,7 +137,7 @@ async function providerHarness({ fetchImpl = null } = {}) {
   render(); first = false; effects.forEach((effect) => effect());
   await new Promise((resolve) => setImmediate(resolve));
   const emit = (event, nextSession) => { currentSession = nextSession; subscriber(event, nextSession); };
-  return { render, emit, updates, signOuts, removed, sessionA, sessionB, deferSession: () => {
+  return { render, emit, updates, signOuts, removed, identities, sessionA, sessionB, deferSession: () => {
     let resolve;
     getSessionImpl = () => new Promise((done) => { resolve = done; });
     return (nextSession) => resolve({ data: { session: nextSession }, error: null });
@@ -162,69 +175,193 @@ test('exact recovery user/session completes; sign-in switch and restart cannot r
 // Objects created inside the vm sandbox belong to another realm.
 const plain = (value) => JSON.parse(JSON.stringify(value));
 
-test('account deletion: success only on the server\'s explicit confirmation; pinned to the confirmed user + session', async () => {
+const previewBody = (overrides = {}) => ({
+  ok: true, account_status: 'active', lifecycle_version: 7,
+  services: [{ service: 'x_autopost', status: 'active' }, { service: 'kabumori', status: 'active' }],
+  blockers: [], deletion_in_progress: false, deletion_available: true,
+  apple: { required: false, supported: true, code_required: false },
+  x_cleanup: 'supported', providers: [], acknowledgement_required: ['threads'], postona_end_available: true,
+  ...overrides,
+});
+const reply = (body, status = 200) => ({ status, json: async () => body });
+
+async function deletionHarness({ onMutation, onPreview = () => reply(previewBody()), enabled = true, expireMutation = false } = {}) {
   const requests = [];
-  const uuid = '11111111-1111-4111-8111-111111111111';
-  const answers = [
-    { status: 200, body: { ok: true, scope: 'social_and_login', state: 'none', apple_supported: true, apple_code_required: false } },
-    { status: 500, body: { ok: false, error: 'X_REVOKE_FAILED' } },
-    { status: 200, body: {} },
-    { status: 409, body: { ok: false, error: 'DELETION_OPERATOR_REQUIRED' } },
-    null,
-    { status: 200, body: { ok: true, login_deleted: true } },
-  ];
-  const harness = await providerHarness({ fetchImpl: async (url, init) => {
-    requests.push({ url, init });
-    const answer = answers.shift();
-    if (!answer) throw new Error('network down');
-    return { status: answer.status, json: async () => answer.body };
+  const harness = await providerHarness({ deletionEnabled: enabled, expireMutation, fetchImpl: async (url, init) => {
+    assert.equal(url, 'https://fixture.supabase.co/functions/v1/account-delete');
+    const body = JSON.parse(init.body);
+    requests.push({ body, authorization: init.headers.Authorization });
+    return body.action === 'preview' ? onPreview() : onMutation(body, init.signal);
   } });
-  const mine = { ...session(uuid, 'session-u'), user: { id: uuid } };
-  const context = { userId: uuid, sessionId: 'session-u' };
+  const userId = '11111111-1111-4111-8111-111111111111';
+  const mine = session(userId, 'session-a');
+  mine.user.email = 'test@example.invalid';
   harness.emit('SIGNED_IN', mine);
-  assert.deepEqual(plain(await harness.render().previewDeletion()), { ok: true, scope: 'social_and_login', state: 'none', appleSupported: true, appleCodeRequired: false });
-  for (const expected of ['X_REVOKE_FAILED', 'FAILED', 'DELETION_OPERATOR_REQUIRED', 'FAILED']) {
-    assert.deepEqual(plain(await harness.render().deleteAccount({ context, scope: 'social_and_login' })), { ok: false, code: expected });
-    assert.deepEqual(harness.signOuts, [], 'no local sign-out without a confirmed deletion');
-  }
-  // H2 client-context issue: another user, or a new session of the same user, after confirmation.
-  const sent = requests.length;
-  harness.emit('SIGNED_IN', harness.sessionB);
-  assert.deepEqual(plain(await harness.render().deleteAccount({ context, scope: 'social_and_login' })), { ok: false, code: 'SESSION_CHANGED' });
-  harness.emit('SIGNED_IN', { ...session(uuid, 'session-u2'), user: { id: uuid } });
-  assert.deepEqual(plain(await harness.render().deleteAccount({ context, scope: 'social_and_login' })), { ok: false, code: 'SESSION_CHANGED' });
-  assert.equal(requests.length, sent, 'no request is made for a switched session');
-  harness.emit('SIGNED_IN', mine);
-  assert.equal(harness.render().deletionNotice, null, 'no notice before a confirmed deletion (failures never set one)');
-  assert.deepEqual(plain(await harness.render().deleteAccount({ context, scope: 'social_and_login', appleAuthorizationCode: 'apple-code' })), { ok: true, loginDeleted: true, loginKept: false });
-  // D2: the sign-in screen states the result (web has no Alert), and it can be dismissed.
-  assert.equal(harness.render().deletionNotice, 'アカウントを削除しました。ご利用ありがとうございました。');
-  harness.render().dismissDeletionNotice();
-  assert.equal(harness.render().deletionNotice, null);
-  assert.deepEqual(plain(harness.signOuts), [{ scope: 'local' }], 'local sign-out only after the server confirmed');
-  assert.deepEqual(harness.removed, [`social-mobile:onboarding:v1:${uuid}`]);
-  assert.equal(harness.render().session, null);
-  for (const { url, init } of requests) {
-    assert.equal(url, 'https://fixture.supabase.co/functions/v1/social-mobile-account-delete');
-    assert.equal(init.headers.Authorization, `Bearer ${mine.access_token}`);
-  }
-  assert.deepEqual(JSON.parse(requests[0].init.body), { action: 'preview' });
-  assert.deepEqual(JSON.parse(requests[1].init.body), { action: 'delete', confirmation: 'DELETE_MY_ACCOUNT', expected_scope: 'social_and_login' });
-  assert.deepEqual(JSON.parse(requests.at(-1).init.body), { action: 'delete', confirmation: 'DELETE_MY_ACCOUNT', expected_scope: 'social_and_login', apple_authorization_code: 'apple-code' });
+  const prepare = async (action = 'withdraw_postona') => {
+    const auth = harness.render();
+    const proof = await auth.reauthenticate(auth.deletionContext, 'email', 'fixture-password');
+    assert.equal(proof.ok, true);
+    const { context } = proof;
+    const preview = await harness.render().previewDeletion(context);
+    assert.equal(preview.ok, true);
+    return { context, action, preview };
+  };
+  return { ...harness, requests, prepare, userId };
+}
+
+test('POSTONA withdrawal retains the login and only the confirmed common delete clears the device login', async () => {
+  const h = await deletionHarness({ onMutation: ({ action }) => reply(action === 'withdraw_postona'
+    ? { ok: true, outcome: 'ended', x_posts_unconfirmed: 2 }
+    : { ok: true, outcome: 'deleted', x_posts_unconfirmed: 3, threadsPostsUnconfirmed: null }) });
+  const withdrawal = await h.prepare();
+  const freshAuthorization = 'Bearer ' + h.render().session.access_token;
+  const ended = await h.render().deleteAccount(withdrawal);
+  assert.equal(ended.outcome, 'ended');
+  assert.equal(h.render().session.user.id, h.userId);
+  assert.deepEqual(h.signOuts, []);
+  assert.deepEqual(h.removed, []);
+  assert.equal(h.render().deletionNotice, null);
+  assert.deepEqual(h.requests[1], {
+    body: { action: 'withdraw_postona', confirmation: 'END_POSTONA_SERVICE' },
+    authorization: freshAuthorization,
+  });
+
+  const common = await h.prepare('delete_common_account');
+  const deleted = await h.render().deleteAccount({ ...common, appleAuthorizationCode: 'unexpected-code' });
+  assert.equal(deleted.outcome, 'deleted');
+  assert.deepEqual(h.requests.at(-1).body, {
+    action: 'delete_common_account', confirmation: 'DELETE_COMMON_ACCOUNT', expected_lifecycle_version: 7,
+  });
+  assert.deepEqual(plain(h.signOuts), [{ scope: 'local' }]);
+  assert.deepEqual(h.removed, ['social-mobile:onboarding:v1:' + h.userId]);
+  assert.equal(h.render().session, null);
+  const notice = h.render().deletionNotice;
+  assert.match(notice, /共通アカウントを削除しました/u);
+  assert.match(notice, /Xへの投稿結果[^\n]*3件/u);
+  assert.match(notice, /Threads[^\n]*件数を確認できませんでした/u);
+  h.render().dismissDeletionNotice();
+  assert.equal(h.render().deletionNotice, null);
 });
 
-test('account deletion is setup-pending unless the build enables it', async () => {
-  const harness = await providerHarness();
-  assert.equal(harness.render().accountDeletion, 'setup_pending');
+test('build gate OFF blocks identities, preview, and both mutations at the provider', async () => {
+  const h = await deletionHarness({ enabled: false });
+  const auth = h.render();
+  assert.equal(auth.accountDeletion, 'setup_pending');
+  assert.equal(auth.deletionContext, null);
+  const context = { userId: 'fixture-a', sessionId: 'session-a' };
+  assert.equal(await auth.deletionProviders(context), null);
+  assert.equal((await auth.reauthenticate(context, 'email', 'fixture-password')).ok, false);
+  assert.equal((await auth.previewDeletion(context)).ok, false);
+  for (const action of ['withdraw_postona', 'delete_common_account']) {
+    assert.equal((await auth.deleteAccount({ context, action, preview: { ok: true } })).ok, false);
+  }
+  assert.deepEqual(h.identities, []);
+  assert.deepEqual(h.requests, []);
 });
 
-test('D2: a social-only deletion states that the login and Kabumori data remain; a new sign-in clears the notice', async () => {
-  const uuid = '11111111-1111-4111-8111-111111111111';
-  const harness = await providerHarness({ fetchImpl: async () => ({ status: 200, json: async () => ({ ok: true, login_deleted: false }) }) });
-  harness.emit('SIGNED_IN', { ...session(uuid, 'session-u'), user: { id: uuid } });
-  const result = await harness.render().deleteAccount({ context: { userId: uuid, sessionId: 'session-u' }, scope: 'social_only' });
-  assert.equal(result.ok, true);
-  assert.match(harness.render().deletionNotice, /このアプリのデータを削除しました。ログイン用アカウントと「かぶモリ」のデータは残っています/u);
-  harness.emit('SIGNED_IN', harness.sessionB);
-  assert.equal(harness.render().deletionNotice, null, 'the next signed-in session ends the notice');
+test('a server-closed common deletion cannot call the mutation, while service withdrawal can', async () => {
+  const h = await deletionHarness({
+    onPreview: () => reply(previewBody({ deletion_available: false })),
+    onMutation: () => reply({ ok: true, outcome: 'already_ended' }),
+  });
+  const common = await h.prepare('delete_common_account');
+  assert.equal((await h.render().deleteAccount(common)).code, 'COMMON_ACCOUNT_DELETION_UNAVAILABLE');
+  assert.deepEqual(h.requests.map(({ body }) => body.action), ['preview']);
+  assert.equal((await h.render().deleteAccount({ ...common, action: 'withdraw_postona' })).outcome, 'already_ended');
+});
+
+test('Threads acknowledgement is bound to a server challenge, an explicit request, and the selected operation', async () => {
+  const h = await deletionHarness({ onMutation: (body) => body.acknowledged_remote_unverified
+    ? reply({ ok: true, outcome: 'ended', remote_unverified: ['threads'] })
+    : reply({ ok: false, error: 'REMOTE_UNVERIFIED_ACK_REQUIRED', providers: [{ provider: 'threads', result: 'pending' }] }, 409) });
+  const input = await h.prepare();
+  assert.equal((await h.render().deleteAccount({ ...input, acknowledgeThreads: true })).code, 'ACKNOWLEDGEMENT_INVALID');
+  assert.equal(h.requests.length, 1, 'preview acknowledgement hints do not grant consent');
+  assert.equal((await h.render().deleteAccount(input)).threadsAcknowledgementRequired, true);
+  assert.equal('acknowledged_remote_unverified' in h.requests[1].body, false);
+  assert.equal((await h.render().deleteAccount({ ...input, action: 'delete_common_account', acknowledgeThreads: true })).code, 'ACKNOWLEDGEMENT_INVALID');
+  assert.equal(h.requests.length, 2);
+  assert.equal((await h.render().deleteAccount({ ...input, acknowledgeThreads: true })).outcome, 'ended');
+  assert.deepEqual(h.requests[2].body.acknowledged_remote_unverified, ['threads']);
+});
+
+test('an Apple common deletion sends a fresh code for the acknowledged retry and keeps the original action', async () => {
+  const h = await deletionHarness({
+    onPreview: () => reply(previewBody({ apple: { required: true, supported: true, code_required: true } })),
+    onMutation: (body) => body.acknowledged_remote_unverified
+      ? reply({ ok: true, outcome: 'deleted' })
+      : reply({ ok: false, error: 'REMOTE_UNVERIFIED_ACK_REQUIRED', providers: [{ provider: 'threads', result: 'pending' }] }, 409),
+  });
+  const input = await h.prepare('delete_common_account');
+  assert.equal((await h.render().deleteAccount({ ...input, appleAuthorizationCode: 'first-synthetic-code' })).threadsAcknowledgementRequired, true);
+  assert.equal((await h.render().deleteAccount({ ...input, acknowledgeThreads: true })).code, 'APPLE_REAUTH_REQUIRED');
+  const auth = h.render();
+  const proof = await auth.reauthenticate(auth.deletionContext, 'email', 'fixture-password', input.action);
+  const preview = await h.render().previewDeletion(proof.context);
+  assert.equal((await h.render().deleteAccount({ ...input, context: proof.context, preview, acknowledgeThreads: true, appleAuthorizationCode: 'second-synthetic-code' })).outcome, 'deleted');
+  const mutations = h.requests.filter(({ body }) => body.action === 'delete_common_account').map(({ body }) => body);
+  assert.deepEqual(mutations.map((body) => body.apple_authorization_code), ['first-synthetic-code', 'second-synthetic-code']);
+  assert.deepEqual(mutations[1].acknowledged_remote_unverified, ['threads']);
+});
+
+test('no usable response or fetch timeout triggers exactly one read-only preview, zero mutation replay', async () => {
+  for (const onMutation of [
+    async () => { throw new Error('network rejected'); },
+    () => ({ status: 200, json: async () => { throw new Error('missing JSON'); } }),
+    (_body, signal) => new Promise((_, reject) => signal.addEventListener('abort', () => reject(new Error('fixture timeout')))),
+  ]) {
+    let previews = 0;
+    const h = await deletionHarness({ expireMutation: true, onMutation, onPreview: () => reply(previewBody({
+      services: [{ service: 'x_autopost', status: ++previews === 1 ? 'active' : 'ended' }],
+    })) });
+    const input = await h.prepare();
+    const result = await h.render().deleteAccount(input);
+    assert.equal(result.code, 'UNCONFIRMED');
+    assert.equal(result.preview.postonaStatus, 'ended');
+    assert.deepEqual(h.requests.map(({ body }) => body.action), ['preview', 'withdraw_postona', 'preview']);
+    assert.deepEqual(h.signOuts, []);
+  }
+});
+
+test('a second immediate submit is refused even before another render', async () => {
+  let finish;
+  const pending = new Promise((resolve) => { finish = resolve; });
+  const h = await deletionHarness({ onMutation: () => pending });
+  const input = await h.prepare();
+  const { deleteAccount } = h.render();
+  const first = deleteAccount(input);
+  assert.equal((await deleteAccount(input)).code, 'DELETION_IN_PROGRESS');
+  finish(reply({ ok: true, outcome: 'ended' }));
+  assert.equal((await first).outcome, 'ended');
+  assert.deepEqual(h.requests.map(({ body }) => body.action), ['preview', 'withdraw_postona']);
+});
+
+test('an identity change before dispatch refuses an old proof and a switch midflight discards success or recovery', async () => {
+  for (const answer of [reply({ ok: true, outcome: 'deleted' }), null]) {
+    let finish;
+    const pending = new Promise((resolve, reject) => { finish = () => answer ? resolve(answer) : reject(new Error('network rejected')); });
+    const h = await deletionHarness({ onMutation: () => pending });
+    const input = await h.prepare('delete_common_account');
+    const original = h.render().session;
+    const result = h.render().deleteAccount(input);
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(h.requests.length, 2);
+    h.emit('SIGNED_IN', h.sessionB);
+    h.emit('SIGNED_IN', original);
+    finish();
+    assert.equal((await result).code, 'SESSION_CHANGED', 'switching away and back does not revive the pending result');
+    assert.equal((await h.render().deleteAccount(input)).code, 'SESSION_CHANGED');
+    assert.equal(h.requests.length, 2, 'no retry/read-back or further dispatch for a switched context');
+    assert.deepEqual(h.signOuts, []);
+    assert.deepEqual(h.removed, []);
+    assert.equal(h.render().deletionNotice, null);
+  }
+  const h = await deletionHarness();
+  const input = await h.prepare();
+  const response = h.deferSession();
+  const pending = h.render().deleteAccount(input);
+  h.emit('SIGNED_IN', h.sessionB);
+  response(h.sessionB);
+  assert.equal((await pending).code, 'SESSION_CHANGED');
+  assert.deepEqual(h.requests.map(({ body }) => body.action), ['preview']);
 });

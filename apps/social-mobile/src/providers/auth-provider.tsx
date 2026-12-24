@@ -19,10 +19,12 @@ import {
   type AuthFlowResult,
 } from '@/lib/auth-client-flows';
 import {
-  ACCOUNT_DELETION_CONFIRMATION,
+  COMMON_ACCOUNT_DELETE_CONFIRMATION,
+  POSTONA_END_CONFIRMATION,
   ACCOUNT_DELETION_FUNCTION,
   deletionAvailability,
-  deletionResultMessage,
+  deletionBlocker,
+  deletionResultLines,
   parseDeletionPreview,
   parseDeletionResponse,
   sameDeletionContext,
@@ -30,7 +32,9 @@ import {
   type DeletionContext,
   type DeletionOutcome,
   type DeletionPreview,
-  type DeletionScope,
+  type DeletionRequest,
+  type ReadyDeletionPreview,
+  type DeletionAction,
   type ReauthMethod,
 } from '@/domain/account-deletion';
 import { onboardingStorageKey } from '@/domain/onboarding';
@@ -78,19 +82,20 @@ type AuthContextValue = {
   /** Shown on the sign-in screen after a server-confirmed deletion (web has no Alert). */
   deletionNotice: string | null;
   dismissDeletionNotice: () => void;
-  /** A fresh sign-in with one of the user's own methods; must end as the same user. */
-  /** On success: the exact user + session the confirmation belongs to (deletion is pinned to it). */
-  reauthenticate: (method: ReauthMethod, password?: string) => Promise<{ ok: true; context: DeletionContext; appleAuthorizationCode?: string } | { ok: false; cancelled?: boolean; message: string }>;
-  /** Read-only: the scope and Apple needs the server would apply now. */
-  previewDeletion: () => Promise<DeletionPreview>;
-  /** Server-side deletion of the signed-in account; success only when the server confirmed it. */
-  deleteAccount: (input: { context: DeletionContext; scope: DeletionScope; appleAuthorizationCode?: string }) => Promise<DeletionOutcome>;
+  deletionContext: DeletionContext | null;
+  /** A fresh sign-in with one of the user's own methods, pinned to the session it produced. */
+  reauthenticate: (context: DeletionContext, method: ReauthMethod, password?: string, continuing?: DeletionAction) => Promise<{ ok: true; context: DeletionContext; appleAuthorizationCode?: string } | { ok: false; cancelled?: boolean; message: string }>;
+  deletionProviders: (context: DeletionContext) => Promise<string[] | null>;
+  previewDeletion: (context: DeletionContext) => Promise<DeletionPreview>;
+  deleteAccount: (input: DeletionRequest) => Promise<DeletionOutcome>;
 };
 const AuthContext = createContext<AuthContextValue | null>(null);
 const NO_BACKEND = { ok: false as const, message: 'Supabase接続設定がありません。' };
 // Build-time declaration of the providers configured for this build (static reference for Expo inlining).
 const DECLARED_PROVIDERS = process.env.EXPO_PUBLIC_AUTH_PROVIDERS;
 const ACCOUNT_DELETION_ENABLED = process.env.EXPO_PUBLIC_ACCOUNT_DELETION_ENABLED;
+const DELETION_RESPONSE_TIMEOUT_MS = 120_000;
+const accountDeletion = deletionAvailability({ enabledFlag: ACCOUNT_DELETION_ENABLED, backendAvailable: Boolean(supabase) });
 const CONFIGURED_PROVIDERS = parseConfiguredProviders(DECLARED_PROVIDERS);
 
 function appAuthConfig(config: ReturnType<typeof getSupabaseConfig>): AppAuthConfig {
@@ -119,18 +124,42 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const [recovery, setRecovery] = useState<RecoveryBinding>(null);
   const [deletionNotice, setDeletionNotice] = useState<string | null>(null);
   const recoveryRef = useRef<RecoveryBinding>(null);
+  const [deletionContext, setDeletionContext] = useState<DeletionContext | null>(null);
+  const deletionContextRef = useRef<DeletionContext | null>(null);
+  const accountRevision = useRef(0);
+  const reauthenticatedContext = useRef<DeletionContext | null>(null);
+  const lastDeletionPreview = useRef<{ context: DeletionContext; preview: ReadyDeletionPreview } | null>(null);
+  const threadsChallenge = useRef<{ context: DeletionContext; action: DeletionAction; version: number } | null>(null);
+  const mutationInFlight = useRef(false);
 
   useEffect(() => {
     if (!supabase) return;
     let mounted = true;
+    let authEventSeen = false;
+    const updateSession = (raw: Session | null) => {
+      setSession(appSession(raw));
+      if (accountDeletion !== 'available') return;
+      const next = { userId: raw?.user.id ?? null, sessionId: sessionIdOf(raw) };
+      if (sameDeletionContext(deletionContextRef.current, next)) return;
+      if (deletionContextRef.current?.userId !== (next.userId ?? undefined)) {
+        accountRevision.current++;
+        threadsChallenge.current = null;
+      }
+      const context = next.userId && next.sessionId ? { userId: next.userId, sessionId: next.sessionId } : null;
+      deletionContextRef.current = context;
+      reauthenticatedContext.current = null;
+      lastDeletionPreview.current = null;
+      setDeletionContext(context);
+    };
     void supabase.auth.getSession().then(({ data, error: sessionError }) => {
-      if (!mounted) return;
-      setSession(appSession(data.session));
+      if (!mounted || authEventSeen) return;
+      updateSession(data.session);
       if (sessionError) setError('認証セッションを復元できませんでした。');
       setLoading(false);
     });
     const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
-      setSession(appSession(nextSession));
+      authEventSeen = true;
+      updateSession(nextSession);
       // A signed-in session ends the "deleted" notice of the previous account.
       if (nextSession) setDeletionNotice(null);
       setError(null);
@@ -209,17 +238,25 @@ export function AuthProvider({ children }: PropsWithChildren) {
     return linkOAuthProvider(supabase, host, provider, userId);
   }, [build, readiness, session?.user.id]);
 
-  const reauthenticate = useCallback<AuthContextValue['reauthenticate']>(async (method, password) => {
+  const reauthenticate = useCallback<AuthContextValue['reauthenticate']>(async (context, method, password, continuing) => {
+    if (accountDeletion !== 'available' || deletionContextRef.current !== context) return NO_BACKEND;
+    const revision = accountRevision.current;
+    const pending = threadsChallenge.current;
+    // Transfer a pending challenge only through a deliberate fresh authentication for that operation.
+    if (pending?.context !== context || pending.action !== continuing) threadsChallenge.current = null;
+    reauthenticatedContext.current = null;
     const host = getSupabaseHost();
     const userId = session?.user.id;
     const address = session?.user.email;
-    if (!supabase || !host || !userId) return NO_BACKEND;
+    if (!supabase || !host || !userId || userId !== context.userId) return NO_BACKEND;
     let appleAuthorizationCode: string | undefined;
+    let passwordSessionId: string | null = null;
     if (method === 'email') {
       if (!address || !password || !email.signIn) return { ok: false, message: authFlowMessage('provider_disabled') };
       const { data, error: reauthError } = await supabase.auth.signInWithPassword({ email: address, password });
       if (reauthError) return { ok: false, message: signInErrorMessage(reauthError) };
       if (data.user?.id !== userId) { await supabase.auth.signOut(); return { ok: false, message: authFlowMessage('link_user_mismatch') }; }
+      passwordSessionId = sessionIdOf(data.session);
     } else {
       if (!readiness(method).usableNow) return { ok: false, message: authFlowMessage('provider_disabled') };
       if (method === 'apple' && applePath(build) === 'native') {
@@ -232,64 +269,147 @@ export function AuthProvider({ children }: PropsWithChildren) {
       }
     }
     // Pin the confirmation to the exact user + session this sign-in produced.
+    const fresh = deletionContextRef.current;
     const { data } = await supabase.auth.getSession();
-    const sessionId = sessionIdOf(data.session);
-    if (data.session?.user.id !== userId || !sessionId) return { ok: false, message: authFlowMessage('link_user_mismatch') };
-    return { ok: true, context: { userId, sessionId }, appleAuthorizationCode };
+    if (!fresh || deletionContextRef.current !== fresh || fresh.userId !== userId || accountRevision.current !== revision
+      || (method === 'email' && fresh.sessionId !== passwordSessionId)
+      || !sameDeletionContext(fresh, { userId: data.session?.user.id ?? null, sessionId: sessionIdOf(data.session) })) {
+      return { ok: false, message: authFlowMessage('link_user_mismatch') };
+    }
+    reauthenticatedContext.current = fresh;
+    if (pending?.context === context && pending.action === continuing) {
+      threadsChallenge.current = { ...pending, context: fresh };
+    }
+    return { ok: true, context: fresh, appleAuthorizationCode };
   }, [build, email.signIn, readiness, session?.user.email, session?.user.id]);
 
   const callDeletion = useCallback(async (payload: Record<string, unknown>, accessToken: string) => {
     if (!config.ok) throw new Error('no backend');
-    const response = await fetch(`${config.config.url.replace(/\/$/u, '')}/functions/v1/${ACCOUNT_DELETION_FUNCTION}`, {
-      method: 'POST',
-      headers: { apikey: config.config.publishableKey, Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
-    return { status: response.status, body: await response.json().catch(() => null) as unknown };
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), DELETION_RESPONSE_TIMEOUT_MS);
+    try {
+      const response = await fetch(`${config.config.url.replace(/\/$/u, '')}/functions/v1/${ACCOUNT_DELETION_FUNCTION}`, {
+        method: 'POST',
+        signal: controller.signal,
+        headers: { apikey: config.config.publishableKey, Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      return { status: response.status, body: await response.json().catch(() => null) as unknown };
+    } finally {
+      clearTimeout(timeout);
+    }
   }, [config]);
 
-  const previewDeletion = useCallback<AuthContextValue['previewDeletion']>(async () => {
-    if (!supabase || !config.ok) return { ok: false, code: 'FAILED' };
-    const { data } = await supabase.auth.getSession();
-    if (!data.session) return { ok: false, code: 'AUTH_REQUIRED' };
+  const deletionProviders = useCallback<AuthContextValue['deletionProviders']>(async (context) => {
+    if (accountDeletion !== 'available' || !supabase || deletionContextRef.current !== context) return null;
     try {
-      const { status, body } = await callDeletion({ action: 'preview' }, data.session.access_token);
-      return parseDeletionPreview(status, body);
+      const { data, error: identityError } = await supabase.auth.getUserIdentities();
+      if (deletionContextRef.current !== context) return null;
+      return identityError ? [] : data.identities.map((identity) => identity.provider);
     } catch {
+      return [];
+    }
+  }, []);
+
+  const previewDeletion = useCallback<AuthContextValue['previewDeletion']>(async (context) => {
+    if (accountDeletion !== 'available' || !supabase || !config.ok) return { ok: false, code: 'FAILED' };
+    if (deletionContextRef.current !== context) return { ok: false, code: 'SESSION_CHANGED' };
+    try {
+      const { data } = await supabase.auth.getSession();
+      if (deletionContextRef.current !== context
+        || !sameDeletionContext(context, { userId: data.session?.user.id ?? null, sessionId: sessionIdOf(data.session) })
+        || !data.session) return { ok: false, code: 'SESSION_CHANGED' };
+      const { status, body } = await callDeletion({ action: 'preview' }, data.session.access_token);
+      if (deletionContextRef.current !== context) return { ok: false, code: 'SESSION_CHANGED' };
+      const preview = parseDeletionPreview(status, body);
+      lastDeletionPreview.current = preview.ok ? { context, preview } : null;
+      return preview;
+    } catch {
+      if (deletionContextRef.current !== context) return { ok: false, code: 'SESSION_CHANGED' };
+      lastDeletionPreview.current = null;
       return { ok: false, code: 'FAILED' };
     }
   }, [callDeletion, config.ok]);
 
-  const deleteAccount = useCallback<AuthContextValue['deleteAccount']>(async ({ context, scope, appleAuthorizationCode }) => {
-    if (!supabase || !config.ok) return { ok: false, code: 'FAILED' };
-    const { data } = await supabase.auth.getSession();
-    const current = data.session;
-    if (!current) return { ok: false, code: 'AUTH_REQUIRED' };
-    // The confirmation belongs to one user + session; any switch cancels it.
-    if (!sameDeletionContext(context, { userId: current.user.id, sessionId: sessionIdOf(current) })) return { ok: false, code: 'SESSION_CHANGED' };
-    let outcome: DeletionOutcome;
-    try {
-      const { status, body } = await callDeletion({
-        action: 'delete',
-        confirmation: ACCOUNT_DELETION_CONFIRMATION,
-        expected_scope: scope,
-        ...(appleAuthorizationCode ? { apple_authorization_code: appleAuthorizationCode } : {}),
-      }, current.access_token);
-      outcome = parseDeletionResponse(status, body);
-    } catch {
-      outcome = { ok: false, code: 'FAILED' };
+  const deleteAccount = useCallback<AuthContextValue['deleteAccount']>(async ({ context, action, preview, appleAuthorizationCode, acknowledgeThreads }) => {
+    if (accountDeletion !== 'available' || !supabase || !config.ok) return { ok: false, code: 'FAILED' };
+    if (deletionContextRef.current !== context) return { ok: false, code: 'SESSION_CHANGED' };
+    if (mutationInFlight.current) return { ok: false, code: 'DELETION_IN_PROGRESS' };
+    if (reauthenticatedContext.current !== context) return { ok: false, code: 'REAUTH_REQUIRED' };
+    if (lastDeletionPreview.current?.context !== context || lastDeletionPreview.current.preview !== preview) {
+      return { ok: false, code: 'LIFECYCLE_CHANGED' };
     }
-    if (!outcome.ok) return outcome;
-    // The server confirmed: forget this device's session and per-user state.
-    try { await AsyncStorage.removeItem(onboardingStorageKey(current.user.id)); } catch { /* best effort */ }
-    await supabase.auth.signOut({ scope: 'local' });
-    setSession(null);
-    recoveryRef.current = null;
-    setRecovery(null);
-    // Stated on the sign-in screen: exactly what happened to the login.
-    setDeletionNotice(deletionResultMessage(outcome));
-    return outcome;
-  }, [callDeletion, config.ok]);
+    const blocked = deletionBlocker(preview, action);
+    if (blocked) return { ok: false, code: blocked };
+    const pending = threadsChallenge.current;
+    if (acknowledgeThreads && !(pending?.context === context && pending.action === action && pending.version === preview.lifecycleVersion)) {
+      return { ok: false, code: 'ACKNOWLEDGEMENT_INVALID' };
+    }
+    const common = action === 'delete_common_account';
+    if (common && preview.appleCodeRequired && !appleAuthorizationCode) return { ok: false, code: 'APPLE_REAUTH_REQUIRED' };
+
+    mutationInFlight.current = true;
+    threadsChallenge.current = null;
+    try {
+      let current: Session | null;
+      try {
+        const { data } = await supabase.auth.getSession();
+        current = data.session;
+      } catch {
+        return { ok: false, code: 'AUTH_REQUIRED' };
+      }
+      if (deletionContextRef.current !== context || !current
+        || !sameDeletionContext(context, { userId: current.user.id, sessionId: sessionIdOf(current) })) {
+        return { ok: false, code: 'SESSION_CHANGED' };
+      }
+
+      let outcome: DeletionOutcome;
+      try {
+        const { status, body } = await callDeletion({
+          action,
+          confirmation: common ? COMMON_ACCOUNT_DELETE_CONFIRMATION : POSTONA_END_CONFIRMATION,
+          ...(common ? { expected_lifecycle_version: preview.lifecycleVersion } : {}),
+          ...(common && preview.appleCodeRequired ? { apple_authorization_code: appleAuthorizationCode } : {}),
+          ...(acknowledgeThreads ? { acknowledged_remote_unverified: ['threads'] } : {}),
+        }, current.access_token);
+        outcome = parseDeletionResponse(action, status, body);
+      } catch {
+        outcome = { ok: false, code: 'UNCONFIRMED' };
+      }
+      if (deletionContextRef.current !== context) return { ok: false, code: 'SESSION_CHANGED' };
+      if (!outcome.ok) {
+        if (outcome.threadsAcknowledgementRequired) {
+          threadsChallenge.current = { context, action, version: preview.lifecycleVersion };
+        } else if (outcome.code === 'UNCONFIRMED' || outcome.code === 'LIFECYCLE_CHANGED'
+          || outcome.code === 'COMMON_ACCOUNT_DELETION_UNAVAILABLE') {
+          reauthenticatedContext.current = null;
+          const updated = await previewDeletion(context);
+          if (deletionContextRef.current !== context) return { ok: false, code: 'SESSION_CHANGED' };
+          return { ...outcome, preview: updated };
+        } else if (['REAUTH_REQUIRED', 'APPLE_REAUTH_REQUIRED', 'APPLE_REVOKE_FAILED', 'AUTH_REQUIRED'].includes(outcome.code)) {
+          reauthenticatedContext.current = null;
+        }
+        return outcome;
+      }
+
+      reauthenticatedContext.current = null;
+      lastDeletionPreview.current = null;
+      if (outcome.outcome !== 'deleted') return outcome;
+      // Only the confirmed deletion of the shared login clears the device's local login.
+      try { await AsyncStorage.removeItem(onboardingStorageKey(current.user.id)); } catch { /* best effort */ }
+      if (deletionContextRef.current !== context) return { ok: false, code: 'SESSION_CHANGED' };
+      const signOutRevision = accountRevision.current;
+      try { await supabase.auth.signOut({ scope: 'local' }); } catch { /* deletion already confirmed */ }
+      if (deletionContextRef.current === null && accountRevision.current === signOutRevision + 1) {
+        setDeletionNotice(deletionResultLines(outcome).join('\n'));
+      } else if (deletionContextRef.current !== context) {
+        return { ok: false, code: 'SESSION_CHANGED' };
+      }
+      return outcome;
+    } finally {
+      mutationInFlight.current = false;
+    }
+  }, [callDeletion, config.ok, previewDeletion]);
 
   const value = useMemo<AuthContextValue>(() => ({
     session, loading, error, backendAvailable: Boolean(supabase), readiness, email,
@@ -351,13 +471,15 @@ export function AuthProvider({ children }: PropsWithChildren) {
       setRecovery(null);
       return { ok: true };
     },
-    accountDeletion: deletionAvailability({ enabledFlag: ACCOUNT_DELETION_ENABLED, backendAvailable: Boolean(supabase) }),
+    accountDeletion,
+    deletionContext,
+    deletionProviders,
     deletionNotice,
     dismissDeletionNotice: () => setDeletionNotice(null),
     reauthenticate,
     previewDeletion,
     deleteAccount,
-  }), [deleteAccount, deletionNotice, email, error, linkProvider, loading, previewDeletion, readiness, reauthenticate, recovery, releaseReport, session, settings, signInWithProvider]);
+  }), [deleteAccount, deletionContext, deletionNotice, deletionProviders, email, error, linkProvider, loading, previewDeletion, readiness, reauthenticate, recovery, releaseReport, session, settings, signInWithProvider]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
