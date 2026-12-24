@@ -1,0 +1,672 @@
+{
+  "designs": [
+    60,
+    62,
+    65,
+    67,
+    69
+  ],
+  "sql18_execution": "NOT_AUTHORIZED_IN_THIS_TASK",
+  "undecided": [
+    "Exact equality at 15 minutes requires a measurable clock fixture.",
+    "H5 final wording for same-user session replacement is deferred by 69.",
+    "Media storage cleanup and late uploads are deferred; expect flag off only.",
+    "Common account AI ledger pseudonymization and public release gate are next work; verify only synthetic orchestration.",
+    "Designs do not specify adding new X immediate evidence in SQL 18."
+  ],
+  "cases": [
+    {
+      "id": "withdraw_postona_only",
+      "phase": 17,
+      "fixture": "postona_only",
+      "expected": {
+        "postona": "ended",
+        "login": "retained",
+        "kabumori": "unchanged",
+        "owned_autopilot_rows": 0,
+        "other_owner_delta": 0
+      }
+    },
+    {
+      "id": "delete_common_postona_only",
+      "phase": 17,
+      "fixture": "postona_only",
+      "expected": {
+        "auth_delete_after_owned_cleanup": true,
+        "postona_rows_before_auth_delete": 0,
+        "other_owner_delta": 0
+      }
+    },
+    {
+      "id": "withdraw_kabumori_postona_only",
+      "phase": 17,
+      "fixture": "postona_only",
+      "expected": {
+        "postona_rows_delta": 0,
+        "postona_entitlement_delta": 0,
+        "login": "retained"
+      }
+    },
+    {
+      "id": "withdraw_both",
+      "phase": 17,
+      "fixture": "both",
+      "expected": {
+        "postona": "ended",
+        "login": "retained",
+        "kabumori": "unchanged",
+        "owned_autopilot_rows": 0,
+        "other_owner_delta": 0
+      }
+    },
+    {
+      "id": "delete_common_both",
+      "phase": 17,
+      "fixture": "both",
+      "expected": {
+        "auth_delete_after_owned_cleanup": true,
+        "postona_rows_before_auth_delete": 0,
+        "other_owner_delta": 0
+      }
+    },
+    {
+      "id": "withdraw_kabumori_both",
+      "phase": 17,
+      "fixture": "both",
+      "expected": {
+        "postona_rows_delta": 0,
+        "postona_entitlement_delta": 0,
+        "login": "retained"
+      }
+    },
+    {
+      "id": "withdraw_kabumori_ended",
+      "phase": 17,
+      "fixture": "kabumori_ended",
+      "expected": {
+        "postona": "ended",
+        "login": "retained",
+        "kabumori": "unchanged",
+        "owned_autopilot_rows": 0,
+        "other_owner_delta": 0
+      }
+    },
+    {
+      "id": "delete_common_kabumori_ended",
+      "phase": 17,
+      "fixture": "kabumori_ended",
+      "expected": {
+        "auth_delete_after_owned_cleanup": true,
+        "postona_rows_before_auth_delete": 0,
+        "other_owner_delta": 0
+      }
+    },
+    {
+      "id": "withdraw_kabumori_kabumori_ended",
+      "phase": 17,
+      "fixture": "kabumori_ended",
+      "expected": {
+        "postona_rows_delta": 0,
+        "postona_entitlement_delta": 0,
+        "login": "retained"
+      }
+    },
+    {
+      "id": "delete_default_gate",
+      "phase": 17,
+      "fixture": "ordinary release flags",
+      "expected": {
+        "auth_delete_calls": 0
+      }
+    },
+    {
+      "id": "media_default_gate",
+      "phase": 17,
+      "fixture": "ordinary release flags",
+      "expected": {
+        "media_enabled": false
+      }
+    },
+    {
+      "id": "autopilot_erase_inventory",
+      "phase": 17,
+      "fixture": "seed owned config, consent, generation, reservation, and refresh rows",
+      "expected": {
+        "owned_settings": 0,
+        "owned_consent": 0,
+        "owned_generation": 0,
+        "owned_reservations": 0,
+        "owned_refresh": 0,
+        "unexpired_result_evidence": "retained",
+        "ledger_rows": "unchanged",
+        "other_owner_delta": 0
+      }
+    },
+    {
+      "id": "old_acquire_active_new",
+      "phase": 17,
+      "fixture": "old route without lifecycle authority",
+      "expected": {
+        "lease_granted": false,
+        "code": "DELETION_LIFECYCLE_REQUIRED",
+        "row_delta": 0
+      }
+    },
+    {
+      "id": "old_acquire_active_existing",
+      "phase": 17,
+      "fixture": "old route without lifecycle authority",
+      "expected": {
+        "lease_granted": false,
+        "code": "DELETION_LIFECYCLE_REQUIRED",
+        "row_delta": 0
+      }
+    },
+    {
+      "id": "old_acquire_ended_new",
+      "phase": 17,
+      "fixture": "old route without lifecycle authority",
+      "expected": {
+        "lease_granted": false,
+        "code": "DELETION_LIFECYCLE_REQUIRED",
+        "row_delta": 0
+      }
+    },
+    {
+      "id": "old_acquire_ended_existing",
+      "phase": 17,
+      "fixture": "old route without lifecycle authority",
+      "expected": {
+        "lease_granted": false,
+        "code": "DELETION_LIFECYCLE_REQUIRED",
+        "row_delta": 0
+      }
+    },
+    {
+      "id": "old_acquire_missing_new",
+      "phase": 17,
+      "fixture": "old route without lifecycle authority",
+      "expected": {
+        "lease_granted": false,
+        "code": "DELETION_LIFECYCLE_REQUIRED",
+        "row_delta": 0
+      }
+    },
+    {
+      "id": "old_acquire_missing_existing",
+      "phase": 17,
+      "fixture": "old route without lifecycle authority",
+      "expected": {
+        "lease_granted": false,
+        "code": "DELETION_LIFECYCLE_REQUIRED",
+        "row_delta": 0
+      }
+    },
+    {
+      "id": "old_acquire_authorized",
+      "phase": 17,
+      "fixture": "deleting with current lifecycle ownership",
+      "expected": {
+        "lease_granted": true
+      }
+    },
+    {
+      "id": "old_release",
+      "phase": 17,
+      "fixture": "existing lease cleared; no new authority",
+      "expected": {
+        "release_allowed": true,
+        "lease_after": null
+      }
+    },
+    {
+      "id": "deleting_blocks_generation_claim",
+      "phase": 17,
+      "fixture": "owner is deleting before new work",
+      "expected": {
+        "accepted": false,
+        "provider_calls": 0,
+        "other_owner_delta": 0
+      }
+    },
+    {
+      "id": "deleting_blocks_generation_save",
+      "phase": 17,
+      "fixture": "owner is deleting before new work",
+      "expected": {
+        "accepted": false,
+        "provider_calls": 0,
+        "other_owner_delta": 0
+      }
+    },
+    {
+      "id": "deleting_blocks_send_start",
+      "phase": 17,
+      "fixture": "owner is deleting before new work",
+      "expected": {
+        "accepted": false,
+        "provider_calls": 0,
+        "other_owner_delta": 0
+      }
+    },
+    {
+      "id": "deleting_blocks_x_refresh_start",
+      "phase": 17,
+      "fixture": "owner is deleting before new work",
+      "expected": {
+        "accepted": false,
+        "provider_calls": 0,
+        "other_owner_delta": 0
+      }
+    },
+    {
+      "id": "deleting_blocks_threads_refresh_start",
+      "phase": 17,
+      "fixture": "owner is deleting before new work",
+      "expected": {
+        "accepted": false,
+        "provider_calls": 0,
+        "other_owner_delta": 0
+      }
+    },
+    {
+      "id": "inflight_defers_x_send_inflight",
+      "phase": 17,
+      "fixture": "work wins first and is still in flight",
+      "expected": {
+        "finish_calls": 0,
+        "entitlement": "deleting",
+        "inflight_identity": "unchanged"
+      }
+    },
+    {
+      "id": "inflight_defers_threads_send_inflight",
+      "phase": 17,
+      "fixture": "work wins first and is still in flight",
+      "expected": {
+        "finish_calls": 0,
+        "entitlement": "deleting",
+        "inflight_identity": "unchanged"
+      }
+    },
+    {
+      "id": "inflight_defers_x_refresh_inflight",
+      "phase": 17,
+      "fixture": "work wins first and is still in flight",
+      "expected": {
+        "finish_calls": 0,
+        "entitlement": "deleting",
+        "inflight_identity": "unchanged"
+      }
+    },
+    {
+      "id": "inflight_defers_threads_refresh_inflight",
+      "phase": 17,
+      "fixture": "work wins first and is still in flight",
+      "expected": {
+        "finish_calls": 0,
+        "entitlement": "deleting",
+        "inflight_identity": "unchanged"
+      }
+    },
+    {
+      "id": "erase_busy",
+      "phase": 17,
+      "fixture": "authorized delete; cleanup outcome BUSY",
+      "expected": {
+        "http_status": 409,
+        "error_code": "POSTONA_CLEANUP_BUSY",
+        "finish_calls": 0,
+        "entitlement": "deleting"
+      }
+    },
+    {
+      "id": "erase_postona_post_in_flight",
+      "phase": 17,
+      "fixture": "authorized delete; cleanup outcome POSTONA_POST_IN_FLIGHT",
+      "expected": {
+        "http_status": 409,
+        "error_code": "POSTONA_POST_IN_FLIGHT",
+        "finish_calls": 0,
+        "entitlement": "deleting"
+      }
+    },
+    {
+      "id": "erase_credential_refresh_in_progress",
+      "phase": 17,
+      "fixture": "authorized delete; cleanup outcome CREDENTIAL_REFRESH_IN_PROGRESS",
+      "expected": {
+        "http_status": 409,
+        "error_code": "CREDENTIAL_REFRESH_IN_PROGRESS",
+        "finish_calls": 0,
+        "entitlement": "deleting"
+      }
+    },
+    {
+      "id": "erase_postona_reservations_remain",
+      "phase": 17,
+      "fixture": "authorized delete; cleanup outcome POSTONA_RESERVATIONS_REMAIN",
+      "expected": {
+        "http_status": 500,
+        "error_code": "SERVICE_CLEANUP_INCOMPLETE",
+        "finish_calls": 0,
+        "entitlement": "deleting"
+      }
+    },
+    {
+      "id": "erase_postona_ai_data_remains",
+      "phase": 17,
+      "fixture": "authorized delete; cleanup outcome POSTONA_AI_DATA_REMAINS",
+      "expected": {
+        "http_status": 500,
+        "error_code": "SERVICE_CLEANUP_INCOMPLETE",
+        "finish_calls": 0,
+        "entitlement": "deleting"
+      }
+    },
+    {
+      "id": "erase_malformed",
+      "phase": 17,
+      "fixture": "authorized delete; cleanup outcome malformed",
+      "expected": {
+        "http_status": 500,
+        "error_code": "SERVICE_CLEANUP_INCOMPLETE",
+        "finish_calls": 0,
+        "entitlement": "deleting"
+      }
+    },
+    {
+      "id": "erase_transport_lost",
+      "phase": 17,
+      "fixture": "authorized delete; cleanup outcome transport_lost",
+      "expected": {
+        "http_status": 500,
+        "error_code": "SERVICE_CLEANUP_INCOMPLETE",
+        "finish_calls": 0,
+        "entitlement": "deleting"
+      }
+    },
+    {
+      "id": "erase_success",
+      "phase": 17,
+      "fixture": "owned; SNS cleanup and X checkpoint complete",
+      "expected": {
+        "order": [
+          "threads_cleanup",
+          "x_cleanup",
+          "x_checkpoint",
+          "ai_erase",
+          "finish"
+        ],
+        "postona": "ended"
+      }
+    },
+    {
+      "id": "ownership_lost",
+      "phase": 17,
+      "fixture": "owner lost before erase",
+      "expected": {
+        "erase_calls": 0,
+        "finish_calls": 0
+      }
+    },
+    {
+      "id": "restart_after_failure",
+      "phase": 17,
+      "fixture": "already deleting after one retryable failure",
+      "expected": {
+        "eventually_ended": true,
+        "finish_effects": 1
+      }
+    },
+    {
+      "id": "restart_after_lost_success",
+      "phase": 17,
+      "fixture": "successful server response lost",
+      "expected": {
+        "erase_effects": 1,
+        "finish_effects": 1,
+        "login": "retained"
+      }
+    },
+    {
+      "id": "double_press",
+      "phase": 17,
+      "fixture": "same operation two simultaneous calls",
+      "expected": {
+        "finish_effects": 1,
+        "common_auth_delete_effects": 0
+      }
+    },
+    {
+      "id": "ended_skips_erase",
+      "phase": 17,
+      "fixture": "already ended",
+      "expected": {
+        "erase_calls": 0,
+        "login": "retained"
+      }
+    },
+    {
+      "id": "unregistered_skips_erase",
+      "phase": 17,
+      "fixture": "no POSTONA registration",
+      "expected": {
+        "erase_calls": 0,
+        "login": "retained"
+      }
+    },
+    {
+      "id": "counts_x_0_threads_0",
+      "phase": 17,
+      "fixture": "real server response through app parser; X legacy checkpoint distinct from 90-day evidence",
+      "expected": {
+        "x": 0,
+        "threads": 0,
+        "finish_succeeded": true,
+        "unknown_visible": false
+      }
+    },
+    {
+      "id": "counts_x_1_threads_0",
+      "phase": 17,
+      "fixture": "real server response through app parser; X legacy checkpoint distinct from 90-day evidence",
+      "expected": {
+        "x": 1,
+        "threads": 0,
+        "finish_succeeded": true,
+        "unknown_visible": false
+      }
+    },
+    {
+      "id": "counts_x_0_threads_1",
+      "phase": 17,
+      "fixture": "real server response through app parser; X legacy checkpoint distinct from 90-day evidence",
+      "expected": {
+        "x": 0,
+        "threads": 1,
+        "finish_succeeded": true,
+        "unknown_visible": false
+      }
+    },
+    {
+      "id": "counts_x_1_threads_2",
+      "phase": 17,
+      "fixture": "real server response through app parser; X legacy checkpoint distinct from 90-day evidence",
+      "expected": {
+        "x": 1,
+        "threads": 2,
+        "finish_succeeded": true,
+        "unknown_visible": false
+      }
+    },
+    {
+      "id": "counts_x_1_threads_None",
+      "phase": 17,
+      "fixture": "real server response through app parser; X legacy checkpoint distinct from 90-day evidence",
+      "expected": {
+        "x": 1,
+        "threads": null,
+        "finish_succeeded": true,
+        "unknown_visible": true
+      }
+    },
+    {
+      "id": "counts_x_0_threads_None",
+      "phase": 17,
+      "fixture": "real server response through app parser; X legacy checkpoint distinct from 90-day evidence",
+      "expected": {
+        "x": 0,
+        "threads": null,
+        "finish_succeeded": true,
+        "unknown_visible": true
+      }
+    },
+    {
+      "id": "counts_replay",
+      "phase": 17,
+      "fixture": "same ended operation read again",
+      "expected": {
+        "same_counts": true,
+        "usage_not_reopened": true
+      }
+    },
+    {
+      "id": "counts_expiry_and_owner",
+      "phase": 17,
+      "fixture": "other-owner + expired + current Threads evidence",
+      "expected": {
+        "current_count": 1,
+        "expired_count": 0,
+        "other_owner_count": 0
+      }
+    },
+    {
+      "id": "rejoin",
+      "phase": 17,
+      "fixture": "POSTONA ended then starts again",
+      "expected": {
+        "entitlement": "active",
+        "old_consent_reused": false,
+        "old_schedule_reused": false,
+        "old_claim_reopened": false,
+        "login": "retained"
+      }
+    },
+    {
+      "id": "scope_existing_kept",
+      "phase": 17,
+      "fixture": "legacy cleanup row already started",
+      "expected": {
+        "scope_delta": 0
+      }
+    },
+    {
+      "id": "audit_erasure",
+      "phase": 18,
+      "fixture": "both providers and another owner before erasure",
+      "expected": {
+        "owned_threads_audit": 0,
+        "owned_x_audit": 0,
+        "other_owner_audit_delta": 0
+      }
+    },
+    {
+      "id": "audit_erasure_rollback",
+      "phase": 18,
+      "fixture": "deferring guard after audit removal would otherwise apply",
+      "expected": {
+        "audit_delta": 0,
+        "other_changes": 0
+      }
+    },
+    {
+      "id": "instant_creating_container_recent",
+      "phase": 18,
+      "fixture": "synthetic owned Threads attempt",
+      "expected": {
+        "cleanup_blocked": true,
+        "evidence_created": 0
+      }
+    },
+    {
+      "id": "instant_publishing_recent",
+      "phase": 18,
+      "fixture": "synthetic owned Threads attempt",
+      "expected": {
+        "cleanup_blocked": true,
+        "evidence_created": 0
+      }
+    },
+    {
+      "id": "instant_publishing_old",
+      "phase": 18,
+      "fixture": "synthetic owned Threads attempt",
+      "expected": {
+        "cleanup_blocked": false,
+        "evidence_created": 1
+      }
+    },
+    {
+      "id": "instant_publish_returned_old",
+      "phase": 18,
+      "fixture": "synthetic owned Threads attempt",
+      "expected": {
+        "cleanup_blocked": false,
+        "evidence_created": 1
+      }
+    },
+    {
+      "id": "instant_uncertain_old",
+      "phase": 18,
+      "fixture": "synthetic owned Threads attempt",
+      "expected": {
+        "cleanup_blocked": false,
+        "evidence_created": 1
+      }
+    },
+    {
+      "id": "instant_creating_container_old",
+      "phase": 18,
+      "fixture": "synthetic owned Threads attempt",
+      "expected": {
+        "cleanup_blocked": false,
+        "evidence_created": 0
+      }
+    },
+    {
+      "id": "instant_evidence_shape",
+      "phase": 18,
+      "fixture": "attempt with error; attempt without error",
+      "expected": {
+        "provider": "threads",
+        "origin": "manual",
+        "scheduled_matches_created": true,
+        "error_or_fixed_fallback": true,
+        "text_disclosed": false,
+        "token_disclosed": false,
+        "user_id_disclosed": false,
+        "expiry_days": 90
+      }
+    },
+    {
+      "id": "alternate_path_evidence",
+      "phase": 18,
+      "fixture": "Threads disconnect/removal deletes qualifying attempt",
+      "expected": {
+        "evidence_created": 1,
+        "duplicate_created_on_replay": 0
+      }
+    },
+    {
+      "id": "instant_count_mixed",
+      "phase": 18,
+      "fixture": "reserved and immediate evidence from same caller",
+      "expected": {
+        "separate_x_and_threads": true,
+        "qualifying_threads_included": true,
+        "raw_fields_disclosed": false
+      }
+    }
+  ]
+}
