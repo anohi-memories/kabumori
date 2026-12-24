@@ -14,7 +14,7 @@ BEGIN
   FOR v_expected IN SELECT * FROM (VALUES
     ('postona_ai.service_end_remains_v2(uuid)', '7ff2637c3c99b44cc7ed40095b83ed9066f38726ec1c3291d25d87e5bdb811e5'),
     ('public.postona_ai_service_end_erase(uuid)', 'a465d6df1d508c02cf04f5258b35b100ac88f87ba36c3080fc64c9a6f46588e4'),
-    ('public.cleanup_threads_provider_footprint(uuid)', '78588d1c0f4953a15fe457274db233a03926c928319b397a0e237389442b5b48')
+    ('public.cleanup_threads_provider_footprint(uuid)', 'a30b662f0e3d7ce669a1094c6d726d168fd0d417564ec0293c2d6b983dace29a')
   ) e(signature, body_sha256) LOOP
     IF NOT EXISTS (
       SELECT 1 FROM pg_proc p

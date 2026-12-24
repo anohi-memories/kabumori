@@ -187,7 +187,7 @@ begin
              where t.social_account_id = v_account.id
                and t.status in ('creating_container', 'publishing')
                and t.updated_at >= statement_timestamp() - interval '15 minutes') then
-    return pg_catalog.jsonb_build_object('outcome', 'reconciliation_required', 'code', 'PUBLISH_IN_FLIGHT');
+    return pg_catalog.jsonb_build_object('outcome', 'blocked', 'code', 'PUBLISH_IN_FLIGHT');
   end if;
   v_secret := v_account.vault_access_token_secret_id;
   if v_secret is not null and exists (
