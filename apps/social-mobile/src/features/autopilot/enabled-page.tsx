@@ -13,7 +13,7 @@ import { isPublicKey } from './wire.ts';
 
 export function EnabledAutopilotPage() {
   const { session } = useAuth();
-  const { status, snapshot } = useDataStatus();
+  const { status, snapshot, reload } = useDataStatus();
   const { activeAccount } = useActiveAccount();
   const { view } = usePersonalWorkspace();
   const router = useRouter();
@@ -51,7 +51,11 @@ export function EnabledAutopilotPage() {
         supabaseUrl={config.config.url}
         anonKey={config.config.publishableKey}
         getAccessToken={token}
-        onConnection={() => router.push('/accounts')}
+        onConnection={() => {
+          // The overview may have seen an expired connection before the shared account list.
+          reload();
+          router.push('/accounts');
+        }}
       />
     </View>
   );

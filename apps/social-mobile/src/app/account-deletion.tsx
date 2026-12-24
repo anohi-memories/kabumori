@@ -87,7 +87,7 @@ type Scoped<T> = { context: DeletionContext; value: T };
 
 function DeletionControls({ context }: { context: DeletionContext }) {
   const { readiness, email, reauthenticate, deletionProviders, previewDeletion, deleteAccount,
-    deletionSessionChangeNotice, claimDeletionSessionChangeNotice } = useAuth();
+    deletionSessionChangeNotice, claimDeletionSessionChangeNotice, pendingDeletionContext, takeDeletionContinuation } = useAuth();
   const [preview, setPreview] = useState<Scoped<DeletionPreview> | null>(null);
   const [providers, setProviders] = useState<Scoped<string[]> | null>(null);
   const [action, setAction] = useState<DeletionAction | null>(null);
@@ -140,6 +140,22 @@ function DeletionControls({ context }: { context: DeletionContext }) {
     return () => { active = false; };
   }, [claimDeletionSessionChangeNotice, context, deletionSessionChangeNotice]);
 
+  useEffect(() => {
+    if (pendingDeletionContext !== context) return;
+    let active = true;
+    void Promise.resolve().then(() => {
+      if (!active) return;
+      const resumed = takeDeletionContinuation(context);
+      if (!resumed) return;
+      setAction(resumed.action);
+      setProof({ context, value: { appleAuthorizationCode: resumed.appleAuthorizationCode } });
+      setChallenge(resumed.challenge ? { context, value: resumed.action } : null);
+      // Never replay the typed confirmation or the withdrawal itself.
+      setPhraseEntry(null);
+    });
+    return () => { active = false; };
+  }, [context, pendingDeletionContext, takeDeletionContinuation]);
+
   const password = passwordEntry?.context === context ? passwordEntry.value : '';
   const phrase = phraseEntry?.context === context ? phraseEntry.value : '';
   const shown = preview?.context === context ? preview.value : null;
@@ -184,7 +200,7 @@ function DeletionControls({ context }: { context: DeletionContext }) {
     setBusy(true);
     setFeedback(null);
     try {
-      const result = await reauthenticate(context, method, method === 'email' ? password : undefined, threadsRequired ? action : undefined);
+      const result = await reauthenticate(context, method, method === 'email' ? password : undefined, threadsRequired ? action : undefined, action);
       if (!mounted.current) return;
       if (result.ok) {
         setProof({ context: result.context, value: { appleAuthorizationCode: result.appleAuthorizationCode } });

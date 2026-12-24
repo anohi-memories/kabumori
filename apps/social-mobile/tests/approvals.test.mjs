@@ -144,7 +144,11 @@ test('gate OFF (the source constant), sample data, no config, signed out, worksp
     [{ account: { ...ACCOUNT, brandId: 'team_brand' } }, 'other_workspace']]) {
     const h = await mount(options);
     const tree = await h.render();
-    assert.ok(has(tree, view.APPROVAL_BLOCK_TEXT[block]), block);
+    if (block === 'off') {
+      assert.ok(has(tree, '承認・却下は準備中'));
+      await h.press('ホームに戻る');
+      assert.deepEqual(h.world.pushes, ['/']);
+    } else assert.ok(has(tree, view.APPROVAL_BLOCK_TEXT[block]), block);
     assert.equal(button(tree, '承認に回す'), undefined, block);
     assert.equal(h.srv.calls.length, 0, block);
   }
@@ -767,7 +771,9 @@ test('T47 flag OFF (the shipped constant): the notification screen asks nothing 
   const srv = g3();
   const h = await mount({ srv, gate: false, screen: 'notifications' });
   const tree = await h.render();
-  assert.ok(has(tree, view.POSTONA_APPROVAL_UI_GATE_TEXT));
+  assert.ok(has(tree, 'お知らせは準備中'));
+  await h.press('ホームに戻る');
+  assert.deepEqual(h.world.pushes, ['/']);
   assert.equal(h.world.checks, 0);
   assert.equal(srv.requests.length, 0);
 });

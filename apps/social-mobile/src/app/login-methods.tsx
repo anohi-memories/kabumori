@@ -160,6 +160,14 @@ export default function LoginMethodsScreen() {
 
         <Card>
           <Text style={{ color: colors.ink, fontWeight: '800' }}>サポートと規約</Text>
+          {Object.values(LEGAL_LINKS).some((link) => !link.href) ? (
+            <>
+              <Text style={styles.muted}>「準備中」の項目はまだ開けません。ログイン方法はこの画面で確認できます。</Text>
+              <Pressable accessibilityRole="button" onPress={() => router.dismissTo('/(tabs)/settings')} style={styles.button}>
+                <Text style={styles.buttonText}>設定に戻る</Text>
+              </Pressable>
+            </>
+          ) : null}
           {(['privacy', 'terms', 'support'] as const).map((id) => {
             const link = LEGAL_LINKS[id];
             return (
