@@ -367,6 +367,9 @@ class Cases(XRegression,ThreadsCases,MaintenanceCases,LedgerCases,M5Cases,Reader
         # the product sweep before removing fixture reservations.
         if not self.fixture_users:return
         users=','.join(q(u) for u in self.fixture_users)
+        # generation_claim_v2 scans every enabled person. Retire only this
+        # case's settings so its next slot cannot fill another case's batch.
+        o.query(f"UPDATE postona_ai.settings_v2 SET enabled=false WHERE user_id IN ({users});")
         with self.connection(fixture.WORKER) as w:
             w.query("SELECT postona_ai.sweep_v2(clock_timestamp()+interval '2 hours');")
         for schema in ('postona_x_resv','postona_threads_resv'):

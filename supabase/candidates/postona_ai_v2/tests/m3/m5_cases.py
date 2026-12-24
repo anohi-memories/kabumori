@@ -2,6 +2,7 @@
 import json
 import subprocess
 from pathlib import Path
+from deno_env import deno_env
 from acl import lit
 from run import eq,uid,code,rpc
 from runtime import q
@@ -18,9 +19,17 @@ class M5Cases:
             raw=o.query(f"SELECT CASE WHEN a IS NULL THEN 'null'::jsonb ELSE (SELECT jsonb_agg(to_char(date '2000-01-01'+t,'HH24:MI') ORDER BY n) FROM unnest(a) WITH ORDINALITY u(t,n)) END FROM (SELECT postona_ai.slot_times_v2({f},{w}) a) s;")
             eq(json.loads(raw),case['expected'],'DB '+case['case'])
         print('DB slot cases:',len(cases),flush=True)
+        # The probe imports the actual app implementation relative to the isolated tree.
+        wire=Path('apps/social-mobile/src/features/autopilot/wire.ts')
+        target=product/wire
+        target.parent.mkdir(parents=True,exist_ok=True)
+        source=Path(__file__).resolve().parents[5]/wire
+        if not target.exists():
+            target.write_bytes(source.read_bytes())
+        assert target.read_bytes()==source.read_bytes(),'slot preview source mismatch'
         path=product/'h3_m5_slots.ts'
         path.write_bytes((Path(__file__).parent/'m5_slots.ts').read_bytes())
-        subprocess.run(['/opt/homebrew/bin/deno','run','--cached-only','--no-config','--no-lock','--node-modules-dir=none','--no-prompt',str(path),json.dumps(cases)],check=True,timeout=20,env={'PATH':'/usr/bin:/bin','HOME':str(Path.home())})
+        subprocess.run(['/opt/homebrew/bin/deno','run','--cached-only','--no-config','--no-lock','--node-modules-dir=none','--no-prompt',str(path),json.dumps(cases)],check=True,timeout=20,env=deno_env())
 
     def context_claim(self,o,items=None):
         c=uid(); u=q(self.user); b=lit(self.brand)
@@ -158,8 +167,8 @@ class M5Cases:
         self.m5_daily_acl(o)
 
     def m5_evidence_access(self,o):
-        # Design 37 allows exactly the three persistent routines below. The
-        # fourth touch is the transient rollback DO, not a callable RPC.
+        # SQL 17 adds the Threads count; 18 adds a manual evidence trigger.
+        # Rollback DO blocks are transient, not callable routines.
         roles=('anon','authenticated','authenticator','service_role','postona_resv_api','postona_ai_daily_runner','postona_resv_worker','postona_x_refresh_runner')
         names=','.join(lit(r) for r in roles)
         self.evidence_acl(o)
@@ -172,6 +181,10 @@ class M5Cases:
           WHERE p.prokind IN ('f','p') AND n.nspname NOT IN ('pg_catalog','information_schema')
           AND (lower(pg_get_functiondef(p.oid)) LIKE '%unconfirmed_posts_v2%' OR EXISTS (SELECT 1 FROM pg_depend d WHERE d.classid='pg_proc'::regclass AND d.objid=p.oid AND d.refclassid='pg_class'::regclass AND d.refobjid='postona_ai.unconfirmed_posts_v2'::regclass));"""))
         expected={('postona_ai','unconfirmed_keep_v2','', 'trigger'),('postona_ai','unconfirmed_purge_v2','integer','integer'),('public','postona_ai_service_end_erase','uuid','jsonb')}
+        expected.update({
+            ('public','postona_ai_unconfirmed_threads_v2','uuid','integer'),
+            ('postona_ai','unconfirmed_manual_keep_v2','','trigger'),
+        })
         print('evidence function inventory:',json.dumps(functions),flush=True)
         try:
             eq({(r['schema'],r['name'],r['args'],r['returns']) for r in functions},expected,'only approved evidence access routines')
@@ -186,6 +199,8 @@ class M5Cases:
         eq(o.query(f"SELECT count(*) FROM pg_roles r WHERE r.rolname IN ({names}) AND has_function_privilege(r.oid,'postona_ai.unconfirmed_keep_v2()','EXECUTE');"),'0','trigger cannot be invoked')
         eq(o.query(f"SELECT string_agg(r.rolname,',' ORDER BY r.rolname) FROM pg_roles r WHERE r.rolname IN ({names}) AND has_function_privilege(r.oid,'postona_ai.unconfirmed_purge_v2(integer)','EXECUTE');"),'postona_resv_worker','purge count only worker')
         eq(o.query(f"SELECT string_agg(r.rolname,',' ORDER BY r.rolname) FROM pg_roles r WHERE r.rolname IN ({names}) AND has_function_privilege(r.oid,'public.postona_ai_service_end_erase(uuid)','EXECUTE');"),'service_role','erase counts only service')
+        eq(o.query(f"SELECT count(*) FROM pg_roles r WHERE r.rolname IN ({names}) AND has_function_privilege(r.oid,'postona_ai.unconfirmed_manual_keep_v2()','EXECUTE');"),'0','manual evidence trigger cannot be invoked')
+        eq(o.query(f"SELECT string_agg(r.rolname,',' ORDER BY r.rolname) FROM pg_roles r WHERE r.rolname IN ({names}) AND has_function_privilege(r.oid,'public.postona_ai_unconfirmed_threads_v2(uuid)','EXECUTE');"),'service_role','Threads evidence count only service')
         # Confirm the count-only result contract via actual calls with a
         # generated synthetic evidence row; existing M3a tests validate all
         # erase outcome keys. A non-expired row must not be returned by purge.
@@ -219,7 +234,7 @@ class M5Cases:
         path=self.product_root.parent.parent/'h3_m5_strict_probe.ts'
         path.write_bytes((Path(__file__).parent/'m5_strict_probe.ts').read_bytes())
         command=['/opt/homebrew/bin/deno','run','--cached-only','--no-config','--no-lock','--node-modules-dir=none','--no-prompt',f'--allow-net=unix:{self.socket}/.s.PGSQL.{self.port}',f'--allow-read={self.socket}',f'--allow-write={self.socket}/.s.PGSQL.{self.port}',str(path),str(self.socket),str(self.port),json.dumps(who),mode]
-        subprocess.run(command,check=True,timeout=90,env={'PATH':'/usr/bin:/bin','HOME':str(Path.home())})
+        subprocess.run(command,check=True,timeout=90,env=deno_env())
 
     def m5_path(self,o):self.m5_strict_probe(o,'path')
     def m5_lost_reserve(self,o):self.m5_strict_probe(o,'lost_reserve')
