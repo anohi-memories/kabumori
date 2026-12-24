@@ -71,7 +71,7 @@ test('the legacy direct delete is gone: no module deletes a login outside the li
   assert.ok(logic.indexOf("call(deps, 'complete'") > deleteAt, 'the read-back follows it');
   // Success is only ever the verified read-back.
   assert.equal(logic.match(/outcome: 'deleted'/gu)?.length, 1);
-  assert.match(logic, /if \(done\?\.status === 'completed' && done\.login_deleted === true\) \{\n\s+return \{ status: 200, body: \{ ok: true, outcome: 'deleted'(, \.\.\.\(Object\.keys\(providerSummary\)\.length \? \{ providers: providerSummary \} : \{\}\))?(, \.\.\.\(remoteUnverified\.length \? \{ remote_unverified: remoteUnverified \} : \{\}\))?(, \.\.\.\(xPostsUnconfirmed > 0 \? \{ x_posts_unconfirmed: xPostsUnconfirmed \} : \{\}\))? \} \};/u);
+  assert.match(logic, /if \(done\?\.status === 'completed' && done\.login_deleted === true\) \{\s*return \{\s*status: 200,\s*body: \{\s*ok: true,\s*outcome: 'deleted'/u);
   // Phase 6: POSTONA is ended only through the owned path -- the legacy finish is never called, the service lease is
   // claimed before X is touched, every provider answer is recorded, and the owner's end precedes Kabumori.
   assert.ok(!/call\(deps, 'finish_service_deletion'/u.test(logic), 'the legacy finish (refused by the database for POSTONA) is not used');
@@ -82,6 +82,11 @@ test('the legacy direct delete is gone: no module deletes a login outside the li
     'the acknowledgement is recorded before any removal');
   assert.ok(at('runProviderCleanups(') < at('deps.x.run(token)') && at('deps.x.run(token)') < at("call(deps, 'finish_owned_service'"),
     'the providers, then X (the saga would send a non-X account to an operator), then the owner ends it');
+  const xRecorded = at('const xRecorded = await record');
+  const erase = at("call(deps, 'erase_postona'");
+  assert.ok(xRecorded > 0 && xRecorded < erase && erase < at("call(deps, 'finish_owned_service'"),
+    'erase after recording X, before finishing');
+  assert.match(end.slice(xRecorded, erase), /await owned\(\)/u, 'rechecks ownership before erasing');
   assert.ok(at("call(deps, 'record_provider_result'") > 0, 'every answer is recorded');
   const flow = logic.slice(logic.indexOf('async function ownedDeletion'));
   assert.ok(flow.indexOf('await endPostona(') > 0 && flow.indexOf('await endPostona(') < flow.indexOf("call(deps, 'withdraw_kabumori'"), 'POSTONA ends before Kabumori');

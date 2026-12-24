@@ -131,7 +131,7 @@ test('X posts whose result was never known: a separate line that says neither "p
 });
 
 // ---- what the real app clients map today (the expected/actual error list for the app owners) ----------------------
-test('app gap: the Kabumori client does not map the Phase 4/6 provider answers yet (they fall back to a generic text)', () => {
+test('app gap: the Kabumori client does not map the Phase 4/6 and M7 cleanup answers yet (they fall back to a generic text)', () => {
   const client = read('../../src/lib/account-deletion.ts');
   const map = /const DELETE_MESSAGES: Record<string, string> = \{([\s\S]*?)\n\};/u.exec(client);
   assert.ok(map, 'DELETE_MESSAGES found');
@@ -140,7 +140,8 @@ test('app gap: the Kabumori client does not map the Phase 4/6 provider answers y
   const unmapped = serverCodes.filter((code) => !mapped.has(code) && !withdrawCases.has(code)).sort();
   // Pinned: when an app owner maps one of these, this list shrinks and this test must be updated with the change.
   assert.deepEqual(unmapped, [
-    'ACKNOWLEDGEMENT_INVALID', 'ACTION_REQUIRED', 'FAILED', 'PROVIDER_ADAPTER_MISSING', 'PROVIDER_CLEANUP_BLOCKED',
+    'ACKNOWLEDGEMENT_INVALID', 'ACTION_REQUIRED', 'CREDENTIAL_REFRESH_IN_PROGRESS', 'FAILED',
+    'POSTONA_CLEANUP_BUSY', 'POSTONA_POST_IN_FLIGHT', 'PROVIDER_ADAPTER_MISSING', 'PROVIDER_CLEANUP_BLOCKED',
     'PROVIDER_REMOTE_UNVERIFIED', 'REMOTE_UNVERIFIED_ACK_REQUIRED', 'WITHDRAW_INCOMPLETE',
   ]);
   // and the client cannot send the acknowledgement or ask for POSTONA alone: no such action or field exists in it

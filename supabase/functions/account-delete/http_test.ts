@@ -36,6 +36,9 @@ function network(overrides: Record<string, (seen: Seen) => Response> = {}) {
     finish_service_deletion: () => ({ status: 'blocked', reason: 'OWNED_FINISH_REQUIRED' }),
     common_account_provider_snapshot: () => ({ workspace: 'u_fixture', platforms: ['x'] }),
     common_account_service_end_result: () => ({ status: 'none' }),
+    threads_provider_connection_state: () => ('not_connected'),
+    postona_ai_service_end_erase: () => ({ code: 'ok' }),
+    postona_ai_unconfirmed_threads_v2: () => 0,
     claim_service_deletion: () => ({ status: 'acquired', lease: SLEASE, fence: 1, provider_results: { x: 'pending' } }),
     renew_service_deletion_claim: () => ({ status: 'owned', fence: 1 }),
     release_service_deletion_claim: () => ({ status: 'released' }),
@@ -111,7 +114,7 @@ test('the legacy call (POST, no body) and any unknown action delete nothing and 
 test('delete over the network: each credential goes only where it belongs, and the login is removed last', async () => {
   const { seen, fetchImpl } = network();
   const response = await createHandler(env(), fetchImpl)(post({ action: 'delete_common_account', confirmation: DELETE_CONFIRMATION, expected_lifecycle_version: 5 }));
-  assert.deepEqual([response.status, await response.json()], [200, { ok: true, outcome: 'deleted', providers: { x: 'done' } }]);
+  assert.deepEqual([response.status, await response.json()], [200, { ok: true, outcome: 'deleted', providers: { x: 'done' }, threadsPostsUnconfirmed: 0 }]);
   const path = (s: Seen) => s.url.slice(URL_.length);
   for (const s of seen) {
     const p = path(s);
@@ -179,7 +182,7 @@ test('an Auth Admin failure is checked by reading the login back; a 404 is verif
   assert.deepEqual([(settled?.body as Record<string, unknown>)?.p_step, (settled?.body as Record<string, unknown>)?.p_outcome], ['managed_auth_delete', 'failed']);
   const gone = network({ '/auth/v1/admin/users/': () => new Response('{}', { status: 404 }) });
   const deleted = await createHandler(env(), gone.fetchImpl)(post({ action: 'delete_common_account', confirmation: DELETE_CONFIRMATION, expected_lifecycle_version: 5 }));
-  assert.deepEqual(await deleted.json(), { ok: true, outcome: 'deleted', providers: { x: 'done' } });
+  assert.deepEqual(await deleted.json(), { ok: true, outcome: 'deleted', providers: { x: 'done' }, threadsPostsUnconfirmed: 0 });
   assert.ok(gone.seen.some((s) => s.url.endsWith('/rpc/complete_common_account_deletion')));
 });
 

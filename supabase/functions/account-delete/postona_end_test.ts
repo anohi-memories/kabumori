@@ -61,6 +61,7 @@ test('POSTONA alone: X and Threads, the acknowledgement on the record BEFORE the
   assert.equal(response.status, 200);
   assert.deepEqual(response.body, {
     ok: true, outcome: 'ended', providers: { threads: 'local_removed_remote_unverified', x: 'done' }, remote_unverified: ['threads'],
+    threadsPostsUnconfirmed: 0,
   });
   assert.deepEqual(ackAtRemoval, ['threads'], 'the person\'s acknowledgement was recorded before the cleanup that makes it so');
   assert.equal(w.state.services.x_autopost, 'ended');
@@ -68,7 +69,7 @@ test('POSTONA alone: X and Threads, the acknowledgement on the record BEFORE the
   assert.equal(w.state.account, 'active');
   assert.equal(w.state.login, true);
   assert.equal(w.state.profile, true);
-  const order = ['rpc:begin_service_deletion', 'rpc:claim_service', 'provider:threads:has', 'x:run', 'rpc:finish_owned_service', 'rpc:release_service']
+  const order = ['rpc:begin_service_deletion', 'rpc:claim_service', 'provider:threads:has', 'x:run', 'rpc:erase_postona', 'rpc:finish_owned_service', 'rpc:threads_unconfirmed', 'rpc:release_service']
     .map((e) => w.effects.indexOf(e));
   assert.deepEqual([...order].sort((a, b) => a - b), order, 'in the owned order');
   assert.ok(order.every((index) => index >= 0));
@@ -128,12 +129,12 @@ test('never started and already ended are answered without changing anything', a
   const never = world({ x: null });
   assert.deepEqual((await withdraw(never)).body, { ok: true, outcome: 'not_registered' });
   const ended = world({ x: 'ended' });
-  assert.deepEqual((await withdraw(ended)).body, { ok: true, outcome: 'already_ended' });
+  assert.deepEqual((await withdraw(ended)).body, { ok: true, outcome: 'already_ended', threadsPostsUnconfirmed: 0 });
   for (const w of [never, ended]) assert.ok(!w.effects.includes('rpc:begin_service_deletion'));
 });
 
 test('the X saga\'s typed outcomes are never turned into success; the answer is recorded; a retry resumes the same operation', async () => {
-  const cases: [WorldOptions['xRun'] extends (infer T)[] | undefined ? T : never, number, string, string][] = [
+  const cases: [Extract<NonNullable<WorldOptions['xRun']>[number], string>, number, string, string][] = [
     ['in_progress', 409, 'X_CLEANUP_IN_PROGRESS', 'reconciliation_required'],
     ['blocked', 409, 'X_CLEANUP_BLOCKED', 'blocked'],
     ['failed', 502, 'X_CLEANUP_FAILED', 'reconciliation_required'],
@@ -573,7 +574,7 @@ test('another app\'s entitlement neither breaks nor is touched by ending POSTONA
   const refused = await handleDeleteCommonAccount({ authorization: bearer(signIn()), body: deleteBody(whole.state.version) }, whole.deps);
   assert.notEqual(refused.status, 200, JSON.stringify(refused.body));
   assert.equal(whole.state.login, true, 'the login is not deleted');
-  assert.equal(whole.calls?.delete ?? whole.state.calls.delete, 0);
+  assert.equal(whole.state.calls.delete, 0);
 });
 
 test('the saga\'s typed answers keep their reason; none of them is a success', async () => {
@@ -660,7 +661,7 @@ test('an unreadable connection is not "not connected": it is on the record as un
 test('a person with only X: ended through the saga alone; no provider is asked for an acknowledgement', async () => {
   const w = world({ x: 'active' });
   const response = await withdraw(w);
-  assert.deepEqual(response.body, { ok: true, outcome: 'ended', providers: { x: 'done' } });
+  assert.deepEqual(response.body, { ok: true, outcome: 'ended', providers: { x: 'done' }, threadsPostsUnconfirmed: 0 });
   assert.equal(w.state.services.kabumori, 'active');
 });
 

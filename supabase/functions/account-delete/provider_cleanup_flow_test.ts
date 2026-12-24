@@ -29,7 +29,7 @@ test('no provider adapter registered: the flow is the one without a provider ste
   const w = world({ x: 'active' });
   const response = await remove(w);
   assert.equal(response.status, 200);
-  assert.deepEqual(response.body, { ok: true, outcome: 'deleted', providers: { x: 'done' } });
+  assert.deepEqual(response.body, { ok: true, outcome: 'deleted', threadsPostsUnconfirmed: 0, providers: { x: 'done' } });
   assert.ok(!w.effects.some((e) => e.startsWith('provider:')));
 });
 
@@ -37,7 +37,7 @@ test('a confirmed provider is cleaned before the X saga, and POSTONA and Kabumor
   const w = world({ x: 'active' });
   w.deps.providers = [threads(w, () => 'confirmed_remote_revoked')];
   const response = await remove(w);
-  assert.deepEqual(response.body, { ok: true, outcome: 'deleted', providers: { threads: 'confirmed_remote_revoked', x: 'done' } });
+  assert.deepEqual(response.body, { ok: true, outcome: 'deleted', threadsPostsUnconfirmed: 0, providers: { threads: 'confirmed_remote_revoked', x: 'done' } });
   const order = ['provider:threads:has', 'provider:threads:cleanup', 'x:run', 'rpc:finish_owned_service', 'rpc:withdraw_kabumori', 'auth:delete'].map((e) => at(w, e));
   assert.ok(order.every((index) => index >= 0), `all steps ran: ${order}`);
   assert.deepEqual([...order].sort((a, b) => a - b), order, 'in the canonical order');
@@ -68,7 +68,7 @@ test('an unsettled provider is reconciliation, never replayed; after it is fixed
   assert.equal(w.state.calls.delete, 0);
   answer = 'confirmed_remote_revoked';
   const second = await remove(w);
-  assert.deepEqual(second.body, { ok: true, outcome: 'deleted', providers: { threads: 'confirmed_remote_revoked', x: 'done' } });
+  assert.deepEqual(second.body, { ok: true, outcome: 'deleted', threadsPostsUnconfirmed: 0, providers: { threads: 'confirmed_remote_revoked', x: 'done' } });
   assert.equal(w.state.calls.delete, 1);
 });
 
@@ -88,13 +88,13 @@ test('when remote-unverified is explicitly accepted the deletion completes and s
   w.deps.acceptRemoteUnverified = true;
   const response = await remove(w);
   assert.equal(response.status, 200);
-  assert.deepEqual(response.body, { ok: true, outcome: 'deleted', providers: { threads: 'local_removed_remote_unverified', x: 'done' }, remote_unverified: ['threads'] });
+  assert.deepEqual(response.body, { ok: true, outcome: 'deleted', threadsPostsUnconfirmed: 0, providers: { threads: 'local_removed_remote_unverified', x: 'done' }, remote_unverified: ['threads'] });
 });
 
 test('a provider credential left behind a POSTONA that is already ended is still cleaned (or blocks)', async () => {
   const cleaned = world({ x: 'ended' });
   cleaned.deps.providers = [threads(cleaned, () => 'confirmed_remote_revoked')];
-  assert.deepEqual((await remove(cleaned)).body, { ok: true, outcome: 'deleted' });
+  assert.deepEqual((await remove(cleaned)).body, { ok: true, outcome: 'deleted', threadsPostsUnconfirmed: 0 });
   assert.ok(cleaned.effects.includes('provider:threads:cleanup'));
   const blocked = world({ x: null });
   blocked.deps.providers = [threads(blocked, () => 'blocked')];
@@ -106,7 +106,7 @@ test('a person with no connection is not touched and the deletion proceeds', asy
   const w = world({ x: 'active' });
   w.deps.providers = [threads(w, () => 'blocked', () => false)];
   const response = await remove(w);
-  assert.deepEqual(response.body, { ok: true, outcome: 'deleted', providers: { threads: 'not_connected', x: 'done' } });
+  assert.deepEqual(response.body, { ok: true, outcome: 'deleted', threadsPostsUnconfirmed: 0, providers: { threads: 'not_connected', x: 'done' } });
   assert.ok(!w.effects.includes('provider:threads:cleanup'));
 });
 

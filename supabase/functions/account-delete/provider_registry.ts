@@ -5,13 +5,10 @@
 // Registration is deliberately explicit: an import a reviewer can see, never a dynamic load, so a deployed
 // bundle contains exactly what was reviewed.
 //
-// NOTHING IS REGISTERED YET. With no adapter, a person who has a connected provider other than X is refused
-// before anything changes (PROVIDER_ADAPTER_MISSING) -- fail closed. The registration for Threads, written
-// against F4's PR #169 adapter and proven in an overlay (supabase/tests/common_account_phase6_overlay_run.sh),
-// is supabase/candidates/common_account_provider_registration/provider_registry.threads.candidate.ts: it
-// replaces this file, in the same change that brings F4's module and the EXECUTE grant to the function's
-// role (threads_cleanup_execute_grant_candidate.sql) onto the branch, after the owners' review.
+// Threads only removes the local footprint. The existing acknowledgement tells the person how to
+// revoke access in Threads' settings; this adapter sends no request to Meta.
 import type { ProviderCleanupAdapter } from './provider_cleanup.ts';
+import { createThreadsCleanupRpcStore, createThreadsProviderCleanupAdapter } from '../_shared/social/threads_provider_cleanup.ts';
 
 export type RemoteRevoke = 'supported' | 'unsupported';
 export type ProviderRegistration = {
@@ -29,6 +26,13 @@ export type RegistryConfig = {
   fetchImpl: (input: string, init?: RequestInit) => Promise<Response>;
 };
 
-export function providerRegistration(_config: RegistryConfig): ProviderRegistration {
-  return { adapters: [], remoteRevoke: {} };
+export function providerRegistration(config: RegistryConfig): ProviderRegistration {
+  const store = createThreadsCleanupRpcStore(
+    { supabaseUrl: config.supabaseUrl, apiKey: config.serviceKey, bearer: config.serviceKey },
+    config.fetchImpl,
+  );
+  return {
+    adapters: [createThreadsProviderCleanupAdapter(store)],
+    remoteRevoke: { threads: 'unsupported' },
+  };
 }

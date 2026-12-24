@@ -51,6 +51,8 @@ export const RPC_NAMES: Record<LifecycleRpcName, string> = {
   release_service: 'release_service_deletion_claim',
   record_provider_result: 'record_owned_service_deletion_provider_result',
   acknowledge_unverified: 'acknowledge_owned_remote_unverified',
+  erase_postona: 'postona_ai_service_end_erase',
+  threads_unconfirmed: 'postona_ai_unconfirmed_threads_v2',
   finish_owned_service: 'finish_owned_service_deletion',
   provider_snapshot: 'common_account_provider_snapshot',
   record_reconciliation: 'record_owned_service_deletion_reconciliation',
@@ -116,8 +118,7 @@ export function xOutcomeOf(status: number, body: unknown): XCleanupOutcome {
 export function createHandler(
   env: { get: (name: string) => string | undefined },
   fetchImpl: FetchLike = fetch,
-  // The provider registration is injectable so that an integration test can hold the SHIPPED (empty, fail-closed)
-  // registry and the reviewed candidate side by side; production always uses the default.
+  // Tests can inject a provider registry. The default is the explicit Threads registration.
   registrationOf: typeof providerRegistration = providerRegistration,
 ) {
   return async (req: Request): Promise<Response> => {

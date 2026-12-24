@@ -86,6 +86,9 @@ export const ERROR_NOTICES: Readonly<Record<LifecycleErrorCode, Notice>> = {
   REMOTE_UNVERIFIED_ACK_REQUIRED: n(
     REMOTE_UNVERIFIED.threads.remote + '\n' + REMOTE_UNVERIFIED.threads.consent, 'consent', true),
   ACKNOWLEDGEMENT_INVALID: n(GENERIC_DELETE, 'retry', true),
+  POSTONA_CLEANUP_BUSY: n('POSTONAのデータ整理を待っています。少し待ってから、もう一度お試しください。', 'wait', true),
+  POSTONA_POST_IN_FLIGHT: n('送信中の投稿があるため、利用終了を保留しています。送信処理が終わってから、もう一度お試しください。', 'wait', true),
+  CREDENTIAL_REFRESH_IN_PROGRESS: n('SNS連携の更新処理が進行中です。少し待ってから、もう一度お試しください。', 'wait', true),
   SERVICE_CLEANUP_INCOMPLETE: n('サービスのデータ削除が完了しませんでした。時間をおいてもう一度お試しください。', 'retry', true),
   SESSION_REVOKE_FAILED: n('ログイン中の端末をログアウトできませんでした。時間をおいてもう一度お試しください。', 'retry', true),
   STORAGE_CLEANUP_FAILED: n('保存されたファイルを削除できませんでした。時間をおいてもう一度お試しください。', 'retry', true),
@@ -139,6 +142,7 @@ export type EndResultBody = {
   providers?: unknown;
   remote_unverified?: unknown;
   x_posts_unconfirmed?: unknown;
+  threadsPostsUnconfirmed?: unknown;
 };
 
 /**
@@ -159,5 +163,10 @@ export function resultLines(body: EndResultBody, kind: 'postona_end' | 'account_
   }
   const unconfirmed = body.x_posts_unconfirmed;
   if (typeof unconfirmed === 'number' && Number.isInteger(unconfirmed) && unconfirmed > 0) lines.push(xPostsUnconfirmedLine(unconfirmed));
+  const threads = body.threadsPostsUnconfirmed;
+  if (threads === null) lines.push('Threadsで投稿結果を確認できなかった予約の件数を取得できませんでした。実際の投稿はThreadsでご確認ください。');
+  else if (typeof threads === 'number' && Number.isInteger(threads) && threads > 0) {
+    lines.push(`Threadsへの投稿結果を確認できなかった予約が${threads}件あります。実際に投稿されたかどうかは、Threadsでご確認ください。`);
+  }
   return lines;
 }

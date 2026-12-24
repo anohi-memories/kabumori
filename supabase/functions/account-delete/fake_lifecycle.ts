@@ -113,6 +113,7 @@ export function world(options: WorldOptions = {}) {
       external: null | 'apple_revocation' | 'managed_auth_delete'; externalStarted: number; intent: null | string[];
     },
     xServiceOp: null as string | null,
+    postonaErased: false,
     /** The snapshots the caller acknowledged to the X saga's durable checkpoint (F3 PR #204), in order. */
     xAcks: [] as string[],
     /** The complete arguments of every acknowledgement (never a bare count). */
@@ -246,6 +247,12 @@ export function world(options: WorldOptions = {}) {
       svc.ack = [...new Set([...(svc.ack ?? []), ...(args.p_providers as string[])])].sort();
       return { status: 'recorded' };
     },
+    erase_postona: () => {
+      if (state.services.x_autopost !== 'deleting' || state.svc?.results.x !== 'done') return { code: 'DELETION_NOT_IN_PROGRESS' };
+      state.postonaErased = true;
+      return { code: 'ok' };
+    },
+    threads_unconfirmed: () => 0,
     finish_owned_service: (args) => {
       const svc = state.svc;
       if (!svc || svc.status !== 'in_progress' || svc.lease !== args.p_lease || svc.leaseExpires <= state.clock) return { status: 'lease_lost' };
@@ -260,7 +267,7 @@ export function world(options: WorldOptions = {}) {
       if (unverified.length && !unverified.every((k) => (svc.ack ?? []).includes(k))) {
         return { status: 'not_ready', reason: 'REMOTE_UNVERIFIED_NOT_ACKNOWLEDGED', providers: unverified };
       }
-      if (state.xWorkspace || state.threads) return { status: 'not_ready', reason: 'SERVICE_FOOTPRINT_REMAINS' };
+      if (state.xWorkspace || state.threads || !state.postonaErased) return { status: 'not_ready', reason: 'SERVICE_FOOTPRINT_REMAINS' };
       state.services.x_autopost = 'ended';
       state.version += 1;
       svc.status = 'completed';

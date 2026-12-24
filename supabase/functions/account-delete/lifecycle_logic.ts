@@ -56,7 +56,7 @@ export type LifecycleRpcName =
   | 'begin_external_step' | 'settle_external_step' | 'storage_objects' | 'complete' | 'record_error'
   | 'claim_service' | 'renew_service' | 'release_service' | 'record_provider_result' | 'acknowledge_unverified'
   | 'finish_owned_service' | 'provider_snapshot' | 'record_reconciliation' | 'record_x_unconfirmed' | 'service_end_result'
-  | 'ack_x_unconfirmed';
+  | 'ack_x_unconfirmed' | 'erase_postona' | 'threads_unconfirmed';
 export type RpcResult = { ok: true; data: unknown } | { ok: false };
 
 /** providers and Apple subjects come from the server's view of the person's identities. */
@@ -103,7 +103,7 @@ export type LifecycleDeps = {
   x: XServiceCleaner;
   /**
    * Other providers a service connected (Threads, later Instagram), each cleaned through the adapter its
-   * owner registered (provider_cleanup.ts). Empty/absent today: the step then does nothing.
+   * owner registered (provider_cleanup.ts). Threads cleanup removes only the local footprint.
    */
   providers?: readonly ProviderCleanupAdapter[];
   /**
@@ -133,7 +133,8 @@ export type LifecycleErrorCode =
   | 'X_CLEANUP_UNSUPPORTED' | 'X_CLEANUP_IN_PROGRESS' | 'X_CLEANUP_BLOCKED' | 'X_CLEANUP_FAILED'
   | 'PROVIDER_CLEANUP_BLOCKED' | 'PROVIDER_REMOTE_UNVERIFIED' | 'PROVIDER_ADAPTER_MISSING'
   | 'REMOTE_UNVERIFIED_ACK_REQUIRED' | 'ACKNOWLEDGEMENT_INVALID'
-  | 'SERVICE_CLEANUP_INCOMPLETE' | 'SESSION_REVOKE_FAILED'
+  | 'SERVICE_CLEANUP_INCOMPLETE' | 'POSTONA_CLEANUP_BUSY' | 'POSTONA_POST_IN_FLIGHT'
+  | 'CREDENTIAL_REFRESH_IN_PROGRESS' | 'SESSION_REVOKE_FAILED'
   | 'STORAGE_CLEANUP_FAILED' | 'STORAGE_NOT_EMPTY' | 'STORAGE_BUCKET_OWNED'
   | 'NOT_READY' | 'AUTH_DELETE_FAILED' | 'AUTH_DELETE_UNCONFIRMED' | 'DELETION_VERIFICATION_PENDING'
   | 'WITHDRAW_BLOCKED' | 'WITHDRAW_INTERRUPTED' | 'WITHDRAW_INCOMPLETE' | 'FAILED';
@@ -346,12 +347,23 @@ type PostonaEnd =
   | { ok: false; response: LifecycleResponse }
   | {
     ok: true; outcome: 'ended' | 'already_ended' | 'not_registered'; providers: Record<string, string>;
-    remoteUnverified: string[]; xPostsUnconfirmed: number;
+    remoteUnverified: string[]; xPostsUnconfirmed: number; threadsPostsUnconfirmed?: number | null;
   };
 
 /** What an earlier end left on record (the durable answer of common_account_service_end_result), or nothing. */
 type EndFacts = { providers: Record<string, string>; remoteUnverified: string[]; xPostsUnconfirmed: number };
 const NO_FACTS: EndFacts = { providers: {}, remoteUnverified: [], xPostsUnconfirmed: 0 };
+
+/** Keep an unreadable count distinct from zero. It cannot undo an already recorded service end. */
+async function threadsUnconfirmed(deps: LifecycleDeps, userId: string): Promise<number | null> {
+  try {
+    const answer = await deps.rpc('threads_unconfirmed', { p_user_id: userId });
+    return answer.ok && typeof answer.data === 'number' && Number.isSafeInteger(answer.data)
+      && answer.data >= 0 && answer.data <= 2_147_483_647 ? answer.data : null;
+  } catch {
+    return null;
+  }
+}
 /** How often the unconfirmed-post fact is offered to the database before the end gives up (the saga cannot repeat it). */
 const FACT_ATTEMPTS = 3;
 /** null = the record could not be read (the call failed, or the database has no such function): never "nothing on
@@ -398,7 +410,10 @@ async function endPostona(args: {
     // An end that already happened keeps its answer: read it back (never hide an unconfirmed X post behind "ended").
     const facts = begun.status === 'already_ended' ? await endFacts(deps, userId) : NO_FACTS;
     if (!facts) return refuse(fail(500, 'FAILED'));
-    return { ok: true, outcome: begun.status, ...facts };
+    return {
+      ok: true, outcome: begun.status, ...facts,
+      ...(begun.status === 'already_ended' ? { threadsPostsUnconfirmed: await threadsUnconfirmed(deps, userId) } : {}),
+    };
   }
   const operationId = begun.operation_id;
   if ((begun.status !== 'started' && begun.status !== 'in_progress') || typeof operationId !== 'string' || !UUID.test(operationId)) {
@@ -597,9 +612,19 @@ async function endPostona(args: {
     if (outcome === 'blocked') return refuse(fail(409, 'X_CLEANUP_BLOCKED', xReasons));
     if (outcome !== 'done') return refuse(fail(502, 'X_CLEANUP_FAILED', xReasons));
 
-    // The end: the database checks, in the transaction of the end itself, that this is still the owner (its lease,
-    // on the wall clock, after its locks), that every answer is settled and acknowledged, and reads the footprint
-    // back. A separate ownership question here would only be a second, weaker copy of that check.
+    // Provider cleanup has settled. Recheck ownership before erasing POSTONA's remaining rows.
+    if (!(await owned())) return { ok: false, response: args.lost() };
+    const erased = await call(deps, 'erase_postona', { p_user_id: userId });
+    switch (erased?.code) {
+      case 'ok': break;
+      case 'BUSY': return refuse(fail(409, 'POSTONA_CLEANUP_BUSY'));
+      case 'POSTONA_POST_IN_FLIGHT': return refuse(fail(409, 'POSTONA_POST_IN_FLIGHT'));
+      case 'CREDENTIAL_REFRESH_IN_PROGRESS': return refuse(fail(409, 'CREDENTIAL_REFRESH_IN_PROGRESS'));
+      case 'DELETION_NOT_IN_PROGRESS': return { ok: false, response: args.lost() };
+      default: return refuse(fail(500, 'SERVICE_CLEANUP_INCOMPLETE'));
+    }
+
+    // Finish verifies the ownership, provider results and footprint in its own transaction.
     const finished = await call(deps, 'finish_owned_service', own);
     if (finished?.status === 'lease_lost') return { ok: false, response: args.lost() };
     if (finished?.status === 'not_ready') {
@@ -621,6 +646,7 @@ async function endPostona(args: {
     return {
       ok: true, outcome: 'ended', providers: summary, remoteUnverified: unverified,
       xPostsUnconfirmed: Math.max(facts.xPostsUnconfirmed, unconfirmedPosts),
+      threadsPostsUnconfirmed: await threadsUnconfirmed(deps, userId),
     };
   } finally {
     // Ownership is given back on every path out (a no-op when it was lost or the end cleared it).
@@ -739,6 +765,7 @@ export async function handleWithdrawPostona(input: { authorization: string | nul
         ...(Object.keys(facts.providers).length ? { providers: facts.providers } : {}),
         ...(facts.remoteUnverified.length ? { remote_unverified: facts.remoteUnverified } : {}),
         ...(facts.xPostsUnconfirmed > 0 ? { x_posts_unconfirmed: facts.xPostsUnconfirmed } : {}),
+        threadsPostsUnconfirmed: await threadsUnconfirmed(deps, user.id),
       },
     };
   }
@@ -768,6 +795,7 @@ export async function handleWithdrawPostona(input: { authorization: string | nul
       providers: ended.providers,
       ...(ended.remoteUnverified.length ? { remote_unverified: ended.remoteUnverified } : {}),
       ...(ended.xPostsUnconfirmed > 0 ? { x_posts_unconfirmed: ended.xPostsUnconfirmed } : {}),
+      ...(ended.threadsPostsUnconfirmed !== undefined ? { threadsPostsUnconfirmed: ended.threadsPostsUnconfirmed } : {}),
     },
   };
 }
@@ -1078,7 +1106,17 @@ async function ownedDeletion({ deps, token, user, operationId, owner, appleCode,
   for (let attempt = 0; attempt < 2; attempt++) {
     const done = await call(deps, 'complete', { p_user_id: userId, p_operation_id: operationId });
     if (done?.status === 'completed' && done.login_deleted === true) {
-      return { status: 200, body: { ok: true, outcome: 'deleted', ...(Object.keys(providerSummary).length ? { providers: providerSummary } : {}), ...(remoteUnverified.length ? { remote_unverified: remoteUnverified } : {}), ...(xPostsUnconfirmed > 0 ? { x_posts_unconfirmed: xPostsUnconfirmed } : {}) } };
+      return {
+        status: 200,
+        body: {
+          ok: true,
+          outcome: 'deleted',
+          ...(Object.keys(providerSummary).length ? { providers: providerSummary } : {}),
+          ...(remoteUnverified.length ? { remote_unverified: remoteUnverified } : {}),
+          ...(xPostsUnconfirmed > 0 ? { x_posts_unconfirmed: xPostsUnconfirmed } : {}),
+          ...(ended.threadsPostsUnconfirmed !== undefined ? { threadsPostsUnconfirmed: ended.threadsPostsUnconfirmed } : {}),
+        },
+      };
     }
     if (done?.status === 'login_present') return fail(500, 'AUTH_DELETE_UNCONFIRMED', { sessionsRevoked });
     if (attempt === 0 && (done?.status === 'not_verified' || done?.status === 'residue_found') && done.reason === 'MANAGED_STORAGE_OWNED'
