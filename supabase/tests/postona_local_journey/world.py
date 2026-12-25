@@ -70,6 +70,14 @@ def step_world():
             body = body.replace(OWNER, "postgres")
         yield f"W{step}", body
 
+        if index==35:
+            # W-G4R installs MVP only. The local workspace runner's W0
+            # and grants must follow it before exercising the enrollment RPCs.
+            folder="supabase/candidates/postona_personal_mvp_auth/"
+            require(body==source(folder+"MVP_INSTALL.sql").decode(),"W35 drift")
+            for add in ('W0_INSTALL','R1_EXECUTE_GRANT','W0_EXECUTE_GRANT'):
+                yield add,source(folder+"MVP_"+add+".sql").decode()
+
     for name in ("20261010050613_ai_provider_budget_ledger", "20261017120000_ai_consumer_call_store",
                  "20261017150000_ai_ledger_user_erasure"):
         yield name[:14], source("supabase/migrations/" + name + ".sql").decode()
@@ -113,7 +121,7 @@ def verify():
     require(git("rev-parse", REF+"^{commit}").decode().strip() == REF, "pin")
     release = git("rev-parse", REF+"^{tree}").decode().strip()
     steps = list(step_world())
-    require(len(steps)==89, "world size")
+    require(len(steps)==92, "world size")
     require(steps[-2][0]=="17" and "DELETION_LIFECYCLE_REQUIRED" in steps[-2][1], "legacy guard")
     require("'blocked', 'code', 'PUBLISH_IN_FLIGHT'" in steps[-1][1], "fixed 18")
     require("POSTONA_AUTOPILOT_APP_ENABLED = false" in source(

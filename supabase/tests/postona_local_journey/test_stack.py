@@ -113,6 +113,13 @@ class GuardCase(TestCase):
         self.assertIn('VAULT_NOT_PRELOADED',code)
         self.assertNotIn('listen_addresses=127',code)
 
+    def test_workspace_candidate_order(self):
+        groups=list(w.step_world())
+        keys=[key for key,_ in groups]
+        index=keys.index("W35")
+        self.assertEqual(keys[index:index+5],["W35","W0_INSTALL","R1_EXECUTE_GRANT","W0_EXECUTE_GRANT","W36"])
+        self.assertIn("function public.postona_ensure_my_personal_workspace()",groups[index+1][1])
+
     def test_managed_vault_seed(self):
         step=dict(w.step_world())['W28'].lower()
         self.assertEqual(step.count('vault.create_secret('),1)

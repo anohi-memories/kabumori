@@ -109,12 +109,14 @@ def install(stack):
         stack.result['loading']=label
         sql(stack,body,admin=(label=='W57'))
         applied.append(label)
+    guard.expect(sql(stack,"SELECT to_regprocedure('public.postona_ensure_my_personal_workspace()') IS NOT NULL;")=='t',
+                 'WORKSPACE_RPC_MISSING')
     sql(stack,w.AFTER.replace(' LOGIN NOINHERIT;', " LOGIN NOINHERIT PASSWORD '"+c.PASS+"';"))
     sql(stack,"""GRANT SELECT ON public.profiles,public.brands,public.brand_memberships,public.social_accounts TO authenticated;
       GRANT USAGE ON SCHEMA public TO service_role;
 
       NOTIFY pgrst,'reload schema';""")
-    guard.expect(len(applied)==89,'CHANGED_PLAN')
+    guard.expect(len(applied)==92,'CHANGED_PLAN')
     stack.result['loading']='complete'
 
 
@@ -158,7 +160,13 @@ def local_auth(stack,label,signup=False):
 def enroll(stack,token):
     for fn in ['start_x_autopost_service','postona_ensure_my_personal_workspace']:
         code,value=request(stack,'POST','/rest/v1/rpc/'+fn,{},token)
-        guard.expect(code==200 and value.get('status') in ('active','ready'),fn.upper())
+        if code!=200:
+            safe=value.get('code','') if isinstance(value,dict) else ''
+            if not guard.re.fullmatch(r'(?:PGRST[0-9]{3}|[0-9A-Z]{5})',str(safe)):
+                safe='UNCLASSIFIED'
+            raise guard.Stop('ENROLL_HTTP_'+str(code)+'_'+safe)
+        expected='active' if fn.startswith('start_') else 'ready'
+        guard.expect(value.get('status')==expected,fn.upper())
 
 
 def journey(stack):
@@ -169,8 +177,10 @@ def journey(stack):
         audit.append(name)
     def person(label):
         local_auth(stack,label,True)
+        passed(True,'REGISTER_LOGIN_'+label.upper())
         user,token=local_auth(stack,label)
         enroll(stack,token)
+        passed(True,'ENROLL_'+label.upper())
         return user,token
     def logged(payload,token):
         return request(stack,'POST','/functions/v1/postona-autopilot-api',payload,token)
@@ -192,14 +202,14 @@ def journey(stack):
         'brands',(SELECT jsonb_agg(to_jsonb(b) ORDER BY b.id) FROM public.brands b
           JOIN public.brand_memberships m ON b.id=m.brand_id WHERE m.user_id='{u}'),
         'plans',(SELECT jsonb_agg(to_jsonb(p)) FROM postona_ai.plans_v2 p WHERE user_id='{u}'),
-        'runs',(SELECT count(*) FROM postona_ai.runs_v2 WHERE user_id='{u}'))::text;""")
+        'runs',(SELECT count(*) FROM postona_ai.runs_v2 WHERE user_id='{u}'))::text;""",admin=True)
     # Only the synthetic caller is enrolled. No product emails, external SMTP or providers.
     a,auth=person('a')
     b,other=person('b')
     passed(a!=b,'TWO_REAL_SESSIONS')
     previous=snapshot(b)
     brand,seed=w.synthetic_x(a)
-    sql(stack,seed)
+    sql(stack,seed,admin=True)
     passed(True,'LOCAL_PROVIDER')
     gates=request(stack,'POST','/functions/v1/gate-control',{},auth)
     passed(gates==(200,{'api':503,'worker':503}),'PRODUCT_GATE_CLOSED')
@@ -234,7 +244,7 @@ def journey(stack):
         stack.check_pressure()
         delay=(due-datetime.now(timezone.utc)).total_seconds()
     worker('send',0)
-    passed(sql(stack,"SELECT count(*) FROM postona_x_resv.reservations WHERE status='published';")=='0',
+    passed(sql(stack,"SELECT count(*) FROM postona_x_resv.reservations WHERE status='published';",admin=True)=='0',
            'ZERO_PUBLISHED')
     u,session=local_auth(stack,'a')
     passed(u==a,'FRESH_REAUTH')
@@ -243,7 +253,7 @@ def journey(stack):
     passed(sql(stack,f"""SELECT NOT EXISTS(SELECT 1 FROM postona_ai.runs_v2 WHERE user_id='{a}')
      AND NOT EXISTS(SELECT 1 FROM public.social_accounts WHERE brand_id='{brand}')
      AND EXISTS(SELECT 1 FROM public.service_entitlements WHERE service_key='x_autopost' AND status='ended' AND user_id='{a}')
-     AND EXISTS(SELECT 1 FROM auth.users WHERE id='{a}');""")=='t','SCOPED_ERASURE')
+     AND EXISTS(SELECT 1 FROM auth.users WHERE id='{a}');""",admin=True)=='t','SCOPED_ERASURE')
     passed(local_auth(stack,'a')[0]==a,'SIGN_IN_AGAIN')
     passed(previous==snapshot(b),'B_UNCHANGED')
     stack.assert_network()

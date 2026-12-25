@@ -18,7 +18,7 @@ ROUTE = M / 'rollout-order.md'
 def static(work):
     result = w.verify()
     world = dict(w.step_world())
-    assert len(world) == 89
+    assert len(world) == 92
     assert 'blocked' in world['18'] and 'DELETION_LIFECYCLE_REQUIRED' in world['17']
     assert all('create schema auth;' not in sql.lower() for sql in world.values())
     assert len(w.LOCK["images"]) == 6
