@@ -433,12 +433,13 @@ async function prepareAndSend(
     return { kind: 'refused', targetId: requestId, code: 'LOCAL_STORE_UNAVAILABLE', retryable: false };
   }
   deps.memory.mark(userId, entry);
-  return sendAndRecord(deps, { userId, requestId, entry, record, target });
+  return sendAndRecord(deps, { userId, requestId, entry, record, target, retry });
 }
 
 async function sendAndRecord(
   deps: FlowDeps,
   args: Readonly<{
+    retry: boolean;
     userId: string;
     requestId: string;
     entry: UnresolvedAttempt;
@@ -463,6 +464,11 @@ async function sendAndRecord(
   if (typeof kind !== 'string' || !known.includes(kind)) {
     await keep('uncertain');
     return { kind: 'uncertain', targetId: requestId, code: 'OUTCOME_INVALID' };
+  }
+  // A refusal of a repeat only describes this request. It cannot settle a lost earlier reply.
+  if (args.retry && kind === 'refused') {
+    await keep('unconfirmed');
+    return { kind: 'unavailable', targetId: requestId, code: 'RECHECK_REFUSED' };
   }
   const result = resultOf(requestId, outcome);
   if (result.kind === 'sent' || result.kind === 'failed' || result.kind === 'refused') {

@@ -105,6 +105,7 @@ async function loadRoute(world) {
     '@/features/threads-publish/threads-entry': threadsEntry,
     '@/features/manual-publish/manual-publish-flow': { ...realFlow, attemptMemory: world.memory, inFlightSends: world.inflight },
     '@/features/manual-publish/manual-publish-model': model,
+    '@/lib/x-single-post': { manualLogin: () => null, manualConnection: () => null },
     '@/features/manual-publish/manual-publish-port': { ...realPort, getManualPublishPort: () => world.port },
     '@/features/manual-publish/manual-publish-storage': { attemptStore: world.store, draftStore: world.draftStore },
     '@/features/manual-publish/manual-publish-draft-store': realDraft,

@@ -62,7 +62,7 @@ function nativeView(name) {
 
 // Compile only checked-in project modules. No Expo CLI, filesystem config,
 // dependency downloads, or dynamic evaluation of a server response.
-export function mountApp({ sdk, send, browser, storage, callback }, { release = true } = {}) {
+export function mountApp({ sdk, send, browser, storage, callback }, { release = true, manual = false } = {}) {
   const document = {
     nodeType: 9, addEventListener() {}, removeEventListener() {},
     createElement: (name) => new Host(name, document),
@@ -102,6 +102,7 @@ export function mountApp({ sdk, send, browser, storage, callback }, { release = 
   const modules = {
     react: React, 'react/jsx-runtime': ReactJsx,
     'react-native': {
+      Keyboard: { addListener: () => ({ remove() {} }) },
       ...Object.fromEntries(['View', 'Pressable', 'Text', 'TextInput', 'ScrollView', 'Image', 'ActivityIndicator',
         'KeyboardAvoidingView', 'SafeAreaView', 'Switch', 'Modal'].map((name) => [name, nativeView(name)])),
       Alert: { alert: (_title, _note, actions) => { confirmDialog = actions; } },
@@ -124,7 +125,9 @@ export function mountApp({ sdk, send, browser, storage, callback }, { release = 
     'expo-linking': { createURL: (name, opts) => opts.scheme + '://' + name, getInitialURL: async () => null, addEventListener: () => ({ remove() {} }) },
     'expo-web-browser': { maybeCompleteAuthSession() {}, openAuthSessionAsync: browser, dismissAuthSession() {} },
     'expo-apple-authentication': { isAvailableAsync: async () => false },
+    'expo/fetch': { fetch: send },
     'expo-crypto': {
+      randomUUID: () => crypto.randomUUID(),
       getRandomBytesAsync: async (size) => crypto.getRandomValues(new Uint8Array(size)),
       CryptoDigestAlgorithm: { SHA256: 'SHA-256' }, CryptoEncoding: { BASE64: 'base64' },
       digestStringAsync: async (algorithm, value) => Buffer.from(await crypto.subtle.digest(algorithm, new TextEncoder().encode(value))).toString('base64'),
@@ -159,6 +162,9 @@ export function mountApp({ sdk, send, browser, storage, callback }, { release = 
       for (const key of appGates) {
         if (module.exports[key] === false) module.exports[key] = true;
       }
+    }
+    if (manual && module.exports.POSTONA_X_SINGLE_POST_APP_ENABLED === false) {
+      module.exports.POSTONA_X_SINGLE_POST_APP_ENABLED = true;
     }
     return module.exports;
   }
