@@ -5,6 +5,7 @@ import { Card, Pill, Screen, SectionTitle, styles } from '@/components/ui';
 import { PROVIDER_LABELS } from '@/domain/auth-flows';
 import {
   ACCOUNT_DELETION_CONFIRM_PHRASE,
+  ERROR_NOTICES,
   POSTONA_END_VS_ACCOUNT_DELETE,
   REMOTE_UNVERIFIED,
   deletionBlocker,
@@ -30,6 +31,15 @@ const ACTIONS = {
   withdraw_postona: POSTONA_END_VS_ACCOUNT_DELETE.postona_end,
   delete_common_account: POSTONA_END_VS_ACCOUNT_DELETE.account_delete,
 } as const;
+
+function previewErrorMessage(code: string) {
+  // A failed read tells us nothing about whether the withdrawal was committed.
+  if (code === 'SESSION_CHANGED') return deletionErrorMessage(code);
+  if (!Object.hasOwn(ERROR_NOTICES, code) || code === 'FAILED' || code === 'WITHDRAW_INCOMPLETE' || code === 'REMOTE_UNVERIFIED_ACK_REQUIRED') {
+    return '現在の利用状況を読み込めませんでした。時間をおいてもう一度読み込んでください。';
+  }
+  return deletionErrorMessage(code);
+}
 
 function ActionButton({ label, onPress, disabled, danger }: { label: string; onPress: () => void; disabled?: boolean; danger?: boolean }) {
   return (
@@ -305,7 +315,7 @@ function DeletionControls({ context }: { context: DeletionContext }) {
       })}
       {shown === null ? <ActivityIndicator color={colors.primary} /> : !shown.ok ? (
         <Card>
-          <Text style={styles.muted}>{deletionErrorMessage(shown.code)}</Text>
+          <Text style={styles.muted}>{previewErrorMessage(shown.code)}</Text>
           <ActionButton label="もう一度読み込む" onPress={() => void checkOutcome()} disabled={busy} />
         </Card>
       ) : shown.postonaStatus === 'ended' ? <Text style={styles.muted}>現在の利用状況：POSTONAの利用は終了しています。</Text> : null}

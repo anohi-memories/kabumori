@@ -151,7 +151,7 @@ test('the client constants match the shared API and the signed-out banner still 
   assert.match(authScreen, /onPress=\{dismissDeletionNotice\}/u);
 });
 
-async function screenHarness({ enabled = true, released = true, responseMissing = false, sessionChangeNotice = false } = {}) {
+async function screenHarness({ enabled = true, released = true, responseMissing = false, previewError, refusal, sessionChangeNotice = false } = {}) {
   const ctx = { userId: 'test-user', sessionId: 'test-session' };
   const calls = [];
   const auth = {
@@ -167,11 +167,20 @@ async function screenHarness({ enabled = true, released = true, responseMissing 
     readiness: () => ({ usableNow: true }),
     email: { signIn: true },
     deletionProviders: async () => { calls.push('identities'); return ['email']; },
-    previewDeletion: async () => { calls.push('preview'); return parseDeletionPreview(200, { ...previewWire, deletion_available: released }); },
+    previewDeletion: async () => {
+      calls.push('preview');
+      return previewError && !responseMissing
+        ? parseDeletionPreview(500, { ok: false, error: previewError })
+        : parseDeletionPreview(200, { ...previewWire, deletion_available: released });
+    },
     reauthenticate: async () => ({ ok: true, context: ctx }),
     deleteAccount: async (input) => {
       calls.push(input.acknowledgeThreads ? 'withdraw+ack' : 'withdraw');
-      if (responseMissing) return { ok: false, code: 'UNCONFIRMED', preview: parseDeletionPreview(200, previewWire) };
+      if (refusal) return parseDeletionResponse(withdraw, 409, { ok: false, error: refusal });
+      if (responseMissing) {
+        const preview = previewError ? parseDeletionPreview(500, { ok: false, error: previewError }) : parseDeletionPreview(200, previewWire);
+        return { ok: false, code: 'UNCONFIRMED', preview };
+      }
       return input.acknowledgeThreads
         ? parseDeletionResponse(withdraw, 200, { ok: true, outcome: 'ended', remote_unverified: ['threads'] })
         : parseDeletionResponse(withdraw, 409, { ok: false, error: 'REMOTE_UNVERIFIED_ACK_REQUIRED', providers: [{ provider: 'threads', result: 'pending' }] });
@@ -298,8 +307,7 @@ test('screen: server-closed common deletion stays pending and the Threads retry 
   assert.match(h.render().text, /ログイン用のアカウントとかぶモリのデータは残っています/u);
 });
 
-test('screen: a failed response shows uncertainty and the preview instead of success or mutation replay', async () => {
-  const h = await screenHarness({ responseMissing: true });
+async function submitWithdrawal(h) {
   h.render().button('利用終了の手続きへ').onPress();
   h.render().input(true).onChangeText('fixture-password');
   h.render().button('メールで本人確認').onPress();
@@ -307,6 +315,43 @@ test('screen: a failed response shows uncertainty and the preview instead of suc
   h.render().input(false).onChangeText('削除する');
   h.render().button('POSTONAの利用を終了').onPress();
   await h.settled();
+}
+
+const readFailure = '現在の利用状況を読み込めませんでした。時間をおいてもう一度読み込んでください。';
+
+test('screen: a failed status read on open never implies a withdrawal attempt', async () => {
+  for (const code of ['FAILED', 'WITHDRAW_INCOMPLETE', 'TIMEOUT', 'NETWORK_ERROR', 'UNKNOWN_REPLY', 'AUTH_REQUIRED']) {
+    const h = await screenHarness({ previewError: code });
+    const shown = h.render();
+    assert.ok(shown.text.includes(code === 'AUTH_REQUIRED' ? deletionErrorMessage(code) : readFailure), code);
+    assert.doesNotMatch(shown.text, /利用を終了できませんでした/u);
+    assert.deepEqual(h.calls, ['preview', 'identities']);
+  }
+});
+
+test('screen: a lost reply and a failed reread leave the outcome open without resubmitting', async () => {
+  const h = await screenHarness({ responseMissing: true, previewError: 'FAILED' });
+  await submitWithdrawal(h);
+  const shown = h.render();
+  assert.ok(shown.text.includes(readFailure));
+  assert.ok(shown.text.includes(deletion.UNCONFIRMED_DELETION));
+  assert.doesNotMatch(shown.text, /終了できませんでした|利用を終了しました/u);
+  shown.button('もう一度読み込む').onPress();
+  await h.settled();
+  assert.deepEqual(h.calls, ['preview', 'identities', 'withdraw', 'preview']);
+});
+
+test('screen: a refused withdrawal retains the withdrawal error', async () => {
+  const h = await screenHarness({ refusal: 'WITHDRAW_INCOMPLETE' });
+  await submitWithdrawal(h);
+  const shown = h.render();
+  assert.match(shown.text, /利用を終了できませんでした/u);
+  assert.ok(!shown.text.includes(readFailure));
+});
+
+test('screen: a failed response shows uncertainty and the preview instead of success or mutation replay', async () => {
+  const h = await screenHarness({ responseMissing: true });
+  await submitWithdrawal(h);
   const shown = h.render();
   assert.match(shown.text, /手続きの結果を確認できませんでした/u);
   assert.match(shown.text, /読み直した利用状況：POSTONAの利用は継続中/u);
