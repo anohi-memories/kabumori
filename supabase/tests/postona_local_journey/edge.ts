@@ -64,6 +64,26 @@ async function run(request:Request) {
       worker:(await createGenerateHandler(env)(request.clone())).status});
   }
   if (request.method !== "POST" || !request.headers.has(WORKER_SECRET_HEADER)) return denied();
+  if (path==="h4-diagnostics" && request.headers.get(WORKER_SECRET_HEADER)===env.get("POSTONA_AUTOPILOT_WORKER_SECRET")) {
+    let auth="BAD_AUTH",db="UNREADABLE";
+    try {
+      const r=await localFetch(loop+"/auth/v1/user",{headers:{Authorization:request.headers.get("authorization")??"",apikey:env.get("SUPABASE_ANON_KEY")!}});
+      if(r.ok)auth="OK";
+    } catch {auth="NO_ROUTE";}
+    try {
+      const session=await connect("h4_api")();
+      try {await session.client.queryArray({text:"BEGIN; SET LOCAL ROLE authenticated; SELECT 1; ROLLBACK;"});db="OK";}
+      finally {await session.release();}
+    } catch(error) {
+      // Only constant categories, never driver messages, token data or SQL payloads.
+      const e=String(error);
+      db=/permission|denied|PermissionDenied/i.test(e)?"DENIED":/authentication failed/i.test(e)?"NO_LOGIN":
+        /not found|No such file|socket path/i.test(e)?"NO_SOCKET":/not supported|not implemented|unsupported/i.test(e)?"UNSUPPORTED":
+        /connect|broken pipe/i.test(e)?"CONNECTION":/role/i.test(e)?"NO_ROLE":/env/i.test(e)?"ENV":
+        /config|invalid options/i.test(e)?"DRIVER_CONFIG":"OTHER";
+    }
+    return Response.json({auth,db});
+  }
   if (path === "generate" || path === "send") {
     const result=await (path==="generate"?make:send)(request);
     const state=await result.json();

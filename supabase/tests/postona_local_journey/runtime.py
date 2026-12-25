@@ -213,7 +213,21 @@ def journey(stack):
     passed(True,'LOCAL_PROVIDER')
     gates=request(stack,'POST','/functions/v1/gate-control',{},auth)
     passed(gates==(200,{'api':503,'worker':503}),'PRODUCT_GATE_CLOSED')
-    passed(logged(dict(action='overview',brand=brand),other)[0]==403,'OTHER_PERSON_REFUSED')
+    code,deny=logged(dict(action='overview',brand=brand),other)
+    # Never retain bodies. Distinguish setup/transport failures from an ownership bypass.
+    if code!=403 or deny.get('code')!='NOT_OWNER':
+        detail=deny.get('code','')
+        fields={'http':code,'reason':detail if detail in (
+            'NOT_OWNER','ACCOUNT_NOT_ACTIVE','SERVICE_NOT_ACTIVE','AUTH_UNAVAILABLE','AUTH_REQUIRED',
+            'INVALID_REQUEST','NOT_CONFIGURED','STORE_UNAVAILABLE','INVALID_ARGUMENT') else 'UNKNOWN'}
+        stack.result['ownership_probe']=fields
+        if code>=500:
+            _,health=request(stack,'POST','/functions/v1/h4-diagnostics',{},other,worker=True)
+            fields['health']={key:health.get(key) for key in ['auth','db'] if health.get(key) in (
+                'OK','BAD_AUTH','UNREADABLE','NO_SOCKET','NO_DRIVER','DENIED','NO_ROLE','NO_LOGIN',
+                'UNSUPPORTED','OTHER','NO_ROUTE','ENV','CONNECTION','NO_ACCESS','DRIVER_CONFIG','SQL')}
+        raise guard.Stop('OTHER_PERSON_HTTP_'+str(code))
+    passed(True,'OTHER_PERSON_REFUSED')
     state=edge('overview')['overview']
     x=next(p for p in state['providers'] if p['provider']=='x')
     now=datetime.now(timezone(timedelta(hours=9)))
