@@ -413,6 +413,8 @@ export function world(options: WorldOptions = {}) {
       op.external = null;
       return { status: args.p_outcome === 'succeeded' ? 'recorded' : 'cleared' };
     },
+    erase_ledger: () => ({ code: 'ok', calls: 0, reservations: 0, usage_events: 0, budget_buckets: 0, budget_policies: 0 }),
+    ledger_remaining: () => 0,
     storage_objects: () => ({
       status: 'ok',
       objects: state.storage.slice(0, 1000).map((o) => ({ bucket_id: o.bucketId, name: o.name })),

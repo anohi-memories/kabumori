@@ -51,6 +51,7 @@ export const LEASE_SECONDS = 600;
 const STORAGE_REMOVE_CHUNK = 100;
 
 export type LifecycleRpcName =
+  | 'erase_ledger' | 'ledger_remaining'
   | 'release_gate' | 'eligibility' | 'withdraw_kabumori' | 'begin_service_deletion' | 'finish_service_deletion'
   | 'begin_account_deletion' | 'claim' | 'renew' | 'release' | 'owned_checkpoint' | 'owned_prepare'
   | 'begin_external_step' | 'settle_external_step' | 'storage_objects' | 'complete' | 'record_error'
@@ -133,6 +134,7 @@ export type LifecycleErrorCode =
   | 'X_CLEANUP_UNSUPPORTED' | 'X_CLEANUP_IN_PROGRESS' | 'X_CLEANUP_BLOCKED' | 'X_CLEANUP_FAILED'
   | 'PROVIDER_CLEANUP_BLOCKED' | 'PROVIDER_REMOTE_UNVERIFIED' | 'PROVIDER_ADAPTER_MISSING'
   | 'REMOTE_UNVERIFIED_ACK_REQUIRED' | 'ACKNOWLEDGEMENT_INVALID'
+  | 'AI_LEDGER_BUSY'
   | 'SERVICE_CLEANUP_INCOMPLETE' | 'POSTONA_CLEANUP_BUSY' | 'POSTONA_POST_IN_FLIGHT'
   | 'CREDENTIAL_REFRESH_IN_PROGRESS' | 'SESSION_REVOKE_FAILED'
   | 'STORAGE_CLEANUP_FAILED' | 'STORAGE_NOT_EMPTY' | 'STORAGE_BUCKET_OWNED'
@@ -1037,6 +1039,26 @@ async function ownedDeletion({ deps, token, user, operationId, owner, appleCode,
     }
   }
 
+  // Common deletion only. Repeating after an ambiguous RPC outcome is safe.
+  const ledger = await call(deps, 'erase_ledger', {
+    p_user_id: userId, p_operation_id: operationId, p_lease_token: owner.p_lease,
+  });
+  switch (ledger?.code) {
+    case 'lease_lost': return lost();
+    case 'busy': return stop(fail(409, 'AI_LEDGER_BUSY', { sessionsRevoked }));
+    case 'not_ready':
+    case 'remains': return stop(fail(409, 'SERVICE_CLEANUP_INCOMPLETE', { sessionsRevoked }));
+    case 'ok': {
+      const keys = ['calls', 'reservations', 'usage_events', 'budget_buckets', 'budget_policies'];
+      if (!keys.every((key) => {
+        const value = ledger[key];
+        return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
+      })) return stop(fail(500, 'FAILED', { sessionsRevoked }));
+      break;
+    }
+    default: return stop(fail(500, 'FAILED', { sessionsRevoked }));
+  }
+
   // 7. Storage through its API, re-listed until empty.
   if (!(await owned())) return lost();
   const storage = await cleanStorage(deps, userId);
@@ -1069,6 +1091,20 @@ async function ownedDeletion({ deps, token, user, operationId, owner, appleCode,
   const stale = await prepare();
   if (stale === 'lost') return lost();
   if (stale) return stop(stale);
+
+  // A late AI write invalidates the previous cleanup. Scalar RPC: do
+  // not coerce missing, negative or malformed values into a clean result.
+  let remaining: unknown;
+  try {
+    const result = await deps.rpc('ledger_remaining', { p_user_id: userId });
+    if (result.ok) remaining = result.data;
+  } catch {
+    return stop(fail(500, 'FAILED', { sessionsRevoked }));
+  }
+  if (typeof remaining !== 'number' || !Number.isSafeInteger(remaining) || remaining < 0) {
+    return stop(fail(500, 'FAILED', { sessionsRevoked }));
+  }
+  if (remaining !== 0) return stop(fail(409, 'SERVICE_CLEANUP_INCOMPLETE', { sessionsRevoked }));
 
   // 9. The managed delete intent (H2 R1/R3): the release gate and a full re-evaluation under the
   //    exclusive login lock, recorded before the call.

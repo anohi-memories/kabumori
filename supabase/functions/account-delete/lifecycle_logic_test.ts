@@ -158,8 +158,10 @@ test('delete: a Kabumori-only person, in the canonical order, owned throughout, 
     'rpc:renew', 'rpc:begin_service_deletion',
     'rpc:renew', 'rpc:withdraw_kabumori', 'rpc:eligibility',
     'rpc:renew', 'auth:revoke_sessions', 'rpc:owned_checkpoint',
+    'rpc:erase_ledger',
     'rpc:renew', 'rpc:storage_objects', 'rpc:owned_checkpoint',
     'rpc:owned_prepare', 'rpc:storage_objects', 'rpc:owned_prepare',
+    'rpc:ledger_remaining',
     'rpc:begin_external_step', 'auth:delete', 'rpc:complete', 'rpc:release',
   ]);
   assert.equal(w.state.login, false);
@@ -717,4 +719,54 @@ test('the module itself has no logging and no direct network access', async () =
   const deleteAt = source.indexOf('deps.deleteLogin(');
   const intentAt = source.indexOf("call(deps, 'begin_external_step', { ...owner, p_step: 'managed_auth_delete' })");
   assert.ok(intentAt > 0 && deleteAt > intentAt);
+});
+
+test('M8 common deletion: ledger refuses before storage, even on an unreadable answer', async () => {
+  for (const [code, status, expected] of [
+    ['lease_lost', 409, 'DELETION_IN_PROGRESS'], ['busy', 409, 'AI_LEDGER_BUSY'],
+    ['not_ready', 409, 'SERVICE_CLEANUP_INCOMPLETE'], ['remains', 409, 'SERVICE_CLEANUP_INCOMPLETE'],
+    ['other', 500, 'FAILED'], ['ok', 500, 'FAILED'],
+  ] as const) {
+    const w = world();
+    const rpc = w.deps.rpc;
+    let calls = 0;
+    w.deps.rpc = (name, args) => {
+      if (name !== 'erase_ledger') return rpc(name, args);
+      calls++;
+      assert.deepEqual(Object.keys(args).sort(), ['p_lease_token', 'p_operation_id', 'p_user_id']);
+      assert.equal(args.p_user_id, USER);
+      return Promise.resolve({ ok: true, data: { code } });
+    };
+    const result = await remove(w, signIn());
+    assert.equal(result.status, status);
+    assert.equal(error(result), expected);
+    assert.equal(calls, 1);
+    assert.equal(w.state.login, true);
+    assert.ok(!w.effects.includes('rpc:storage_objects') && !w.effects.includes('auth:delete'));
+  }
+});
+
+test('M8: late rows or malformed final count stop before managed intent', async () => {
+  for (const count of [1, null, -1, '0', undefined, 0.1, {}, false]) {
+    const w = world();
+    const rpc = w.deps.rpc;
+    w.deps.rpc = (name, args) => name === 'ledger_remaining'
+      ? Promise.resolve({ ok: true, data: count }) : rpc(name, args);
+    const result = await remove(w, signIn());
+    assert.equal(result.status, count === 1 ? 409 : 500);
+    assert.equal(error(result), count === 1 ? 'SERVICE_CLEANUP_INCOMPLETE' : 'FAILED');
+    assert.ok(w.effects.includes('rpc:owned_prepare'));
+    assert.ok(!w.effects.includes('rpc:begin_external_step') && !w.effects.includes('auth:delete'));
+    assert.equal(w.state.login, true);
+  }
+});
+
+test('M8: lost reply stops this attempt, subsequent common deletion can resume', async () => {
+  const w = world({ rpcFailOnce: { erase_ledger: 1 } });
+  assert.equal(error(await remove(w, signIn())), 'FAILED');
+  assert.ok(!w.effects.includes('rpc:storage_objects'));
+  assert.equal(w.state.login, true);
+  assert.equal((await remove(w, signIn())).status, 200);
+  assert.equal(w.effects.filter(e => e === 'rpc:erase_ledger').length, 2);
+  assert.equal(w.effects.filter(e => e === 'auth:delete').length, 1);
 });

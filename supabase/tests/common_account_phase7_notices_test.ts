@@ -140,7 +140,7 @@ test('app gap: the Kabumori client does not map the Phase 4/6 and M7 cleanup ans
   const unmapped = serverCodes.filter((code) => !mapped.has(code) && !withdrawCases.has(code)).sort();
   // Pinned: when an app owner maps one of these, this list shrinks and this test must be updated with the change.
   assert.deepEqual(unmapped, [
-    'ACKNOWLEDGEMENT_INVALID', 'ACTION_REQUIRED', 'CREDENTIAL_REFRESH_IN_PROGRESS', 'FAILED',
+    'ACKNOWLEDGEMENT_INVALID', 'ACTION_REQUIRED', 'AI_LEDGER_BUSY', 'CREDENTIAL_REFRESH_IN_PROGRESS', 'FAILED',
     'POSTONA_CLEANUP_BUSY', 'POSTONA_POST_IN_FLIGHT', 'PROVIDER_ADAPTER_MISSING', 'PROVIDER_CLEANUP_BLOCKED',
     'PROVIDER_REMOTE_UNVERIFIED', 'REMOTE_UNVERIFIED_ACK_REQUIRED', 'WITHDRAW_INCOMPLETE',
   ]);
