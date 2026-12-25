@@ -17,8 +17,19 @@ def initialize(stack, run):
     gateway.write_text(c.kong())
     stack.add('pg',env['pg'],('postgres','-c','listen_addresses=',
              '-c','unix_socket_directories='+c.PG_SOCKET,
+             '-c','shared_preload_libraries=supabase_vault',
+             '-c','vault.getkey_script=/tmp/h4-fixture',
              '-c','shared_buffers=64MB','-c','max_connections=65',
              '-c','max_worker_processes=6','-c','log_statement=none'))
+    # This stand-alone image does not preload Vault by default. Only the
+    # synthetic-key printer is copied into this run's networkless PG.
+    fixture=run/'work/h4-fixture'
+    if not fixture.exists():
+        fixture.write_text("#!/bin/sh\nprintf '%064d\\n' 7\n")
+        fixture.chmod(0o755)
+    guard.expect(not fixture.is_symlink() and fixture.read_text()=="#!/bin/sh\nprintf '%064d\\n' 7\n",
+                 'FIXTURE_SCRIPT_DRIFT')
+    stack.mount_copy('pg',fixture,'/tmp/h4-fixture')
     stack.start('pg')
     stack.pg=stack.ids["pg"]
     ready(stack,'psql-ready',lambda:stack.exec('pg','pg_isready','-U','postgres','-q'),110)
@@ -26,6 +37,8 @@ def initialize(stack, run):
     guard.expect(sql(stack,"SELECT current_setting('listen_addresses')='' AND inet_server_addr() IS NULL;")=='t',
                  'PG_NOT_SOCKET_ONLY')
     stack.result['pg_connection']='unix_only'
+    guard.expect(sql(stack,"SELECT 'supabase_vault'=ANY(string_to_array(current_setting('shared_preload_libraries'),','));")=='t',
+                 'VAULT_NOT_PRELOADED')
     for key in ('auth','rest','storage','gateway','edge'):
         entry={'edge':('/usr/local/bin/edge-runtime',['start','--main-service','/tmp/h4',
                                                      '--port','9000','--ip','127.0.0.1']),

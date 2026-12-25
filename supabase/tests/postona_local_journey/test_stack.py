@@ -106,6 +106,13 @@ class GuardCase(TestCase):
         self.assertEqual([a['can_start'] for a in result['gate_attempts']],[False,True])
         sock.return_value.__enter__.return_value.bind.assert_called_once_with((config.HOST,config.PORT))
 
+    def test_vault_init_order(self):
+        code=(w.HERE/'runtime.py').read_text()
+        self.assertIn('shared_preload_libraries=supabase_vault',code)
+        self.assertLess(code.index("stack.mount_copy('pg'"),code.index("stack.start('pg')"))
+        self.assertIn('VAULT_NOT_PRELOADED',code)
+        self.assertNotIn('listen_addresses=127',code)
+
     def test_managed_vault_seed(self):
         step=dict(w.step_world())['W28'].lower()
         self.assertEqual(step.count('vault.create_secret('),1)
