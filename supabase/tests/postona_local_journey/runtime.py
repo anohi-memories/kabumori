@@ -125,12 +125,15 @@ def install(stack):
       has_function_privilege(rolname,'auth.uid()','EXECUTE')) AND count(*)=2 FROM pg_roles
       WHERE rolname IN ('postona_ai_g5_owner','postona_ai_stop_owner');""",True)=='t','SQL06_AUTH_ACL')
     stack.result['sql06_auth_acl']='VERIFIED'
+    guard.expect(sql(stack,"""SELECT has_function_privilege('service_role',
+        'public.social_mobile_account_deletion_x_precheck(uuid)','EXECUTE');""")=='t','SAGA_X_PRECHECK_UNAVAILABLE')
+    stack.result['x_precheck_installed']=True
     sql(stack,w.AFTER.replace(' LOGIN NOINHERIT;', " LOGIN NOINHERIT PASSWORD '"+c.PASS+"';"))
     sql(stack,"""GRANT SELECT ON public.profiles,public.brands,public.brand_memberships,public.social_accounts TO authenticated;
       GRANT USAGE ON SCHEMA public TO service_role;
 
       NOTIFY pgrst,'reload schema';""")
-    guard.expect(len(applied)==92,'CHANGED_PLAN')
+    guard.expect(len(applied)==95,'CHANGED_PLAN')
     stack.result['loading']='complete'
 
 

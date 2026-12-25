@@ -68,6 +68,19 @@ def step_world():
         if index == 57:
             require(OWNER in body,"role grant")
             body = body.replace(OWNER, "postgres")
+        if index==72:
+            # The worker-only world substitutes an ACL excerpt. The withdrawal
+            # path needs the real Stage 3B and F3 entry points (rollout 31,79,80).
+            require("create table public.x_account_publish_authority" in body, "W72 shape")
+            base="supabase/candidates/postona_x_publish_entitlement/"
+            saga_ref="ac9e33aa19a8c055edf83119cf731541160b6ce6"
+            for label,path in (
+                ("F3-local",base+"test_stand_ins.sql"),
+                ("Stage3B","supabase/migrations/20261006160200_x_account_publish_authority.sql"),
+                ("F3-001",base+"001_x_publish_entitlement_guard.sql"),
+                ("F3-002",base+"002_x_service_end_saga_stop.sql")):
+                yield label,source(path,saga_ref).decode()
+            continue
         yield f"W{step}", body
 
         if index==35:
@@ -121,7 +134,7 @@ def verify():
     require(git("rev-parse", REF+"^{commit}").decode().strip() == REF, "pin")
     release = git("rev-parse", REF+"^{tree}").decode().strip()
     steps = list(step_world())
-    require(len(steps)==92, "world size")
+    require(len(steps)==95, "world size")
     require(steps[-2][0]=="17" and "DELETION_LIFECYCLE_REQUIRED" in steps[-2][1], "legacy guard")
     require("'blocked', 'code', 'PUBLISH_IN_FLIGHT'" in steps[-1][1], "fixed 18")
     require("POSTONA_AUTOPILOT_APP_ENABLED = false" in source(
