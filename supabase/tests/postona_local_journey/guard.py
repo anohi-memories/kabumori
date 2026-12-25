@@ -124,7 +124,10 @@ def cli(args, data=b'',timeout=35):
         # Keep SQLSTATE and line only, never input, stderr or values.
         code=re.search(rb'psql:<stdin>:(\d+):\s+(?:ERROR|FATAL):\s+([0-9A-Z]{5}):',r.stderr)
         if code:
-            raise Stop('PSQL_'+code[2].decode()+'_LINE_'+code[1].decode())
+            names=(b'SOCIAL_ACCOUNT_PROVIDER_WRITE_NOT_ALLOWED',b'TRIAL_BRAND_ONLY',
+                   b'SOCIAL_MOBILE_ACCOUNT_DELETION_IN_PROGRESS',b'LOCAL_X_NOT_VERIFIED')
+            known=next((n.decode() for n in names if n in r.stderr),'')
+            raise Stop('PSQL_'+code[2].decode()+'_LINE_'+code[1].decode()+('_'+known if known else ''))
     expect(r.returncode==0,'LOCAL_CLI_'+str(args[1]).strip('-').upper())
     return r.stdout
 

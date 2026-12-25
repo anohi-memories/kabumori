@@ -197,9 +197,13 @@ INSERT INTO postona_g4_x_oauth.state_bindings(oauth_state_id,initiated_by,brand_
 INSERT INTO public.x_account_refresh_state_v2(social_account_id,generation,access_expires_at)
  VALUES('{x}',7,now()+interval '1 hour') ON CONFLICT(social_account_id)
  DO UPDATE SET generation=7,access_expires_at=excluded.access_expires_at;
+-- The non-X provider guard requires the actual table owner, even for
+-- synthetic inserts. Preserve the pinned trigger and the caller's ACL.
+SET LOCAL ROLE postgres;
 INSERT INTO public.social_accounts(id,brand_id,platform,platform_user_id,publish_enabled,connection_status,verified_at,vault_access_token_secret_id)
  VALUES ('th_'||replace('{user}','-',''),'{brand}','threads','541000000000000002',false,'identity_verified',now(),
  vault.create_secret('synthetic-threads-H4-test-only'));
+RESET ROLE;
 INSERT INTO postona_threads_binding.bindings(social_account_id,brand_id,threads_user_id,bound_by,oauth_state_id,connect_proof,lifecycle_version)
  SELECT a.id,a.brand_id,a.platform_user_id,'{user}'::uuid,gen_random_uuid(),gen_random_uuid(),c.lifecycle_version
  FROM public.social_accounts a,public.common_accounts c WHERE a.id='th_'||replace('{user}','-','') AND c.user_id='{user}'::uuid;

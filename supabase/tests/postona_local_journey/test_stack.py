@@ -224,6 +224,10 @@ class GuardCase(TestCase):
     def test_fake_owner(self):
         brand,sql=w.synthetic_x("00000000-0000-4000-8000-000000000001")
         self.assertIn(brand,sql)
+        owned=sql.split("SET LOCAL ROLE postgres;")[1].split("RESET ROLE;")[0]
+        self.assertIn("INSERT INTO public.social_accounts",owned)
+        self.assertIn("'threads'",owned)
+        self.assertNotIn("DISABLE TRIGGER",sql.upper())
         self.assertIn('walker-a@example.invalid',sql)
         with self.assertRaises(ValueError):
             w.synthetic_x("no-person")
