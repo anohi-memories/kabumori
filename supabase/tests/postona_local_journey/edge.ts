@@ -31,7 +31,7 @@ function connect(user:"h4_api"|"h4_daily"|"h4_sender"): PgConnect {
   return async () => {
     // The driver derives the Unix socket filename from the directory and port.
     const client = new Client({host_type:"socket",hostname:"/var/run/postgresql",port:5432,user,database:"postgres",
-      password:Deno.env.get("H4_FIXTURE_PASSWORD"),tls:{enabled:false},connection:{attempts:1}});
+      password:Deno.env.get("H4_FIXTURE_PASSWORD"),connection:{attempts:1}});
     await client.connect();
     return {client,release:()=>client.end()};
   };

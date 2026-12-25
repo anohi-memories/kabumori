@@ -207,6 +207,7 @@ class GuardCase(TestCase):
             self.assertTrue(urls[0].endswith('?host='+config.PG_SOCKET))
             self.assertNotIn('127.0.0.1',urls[0])
         self.assertIn('host_type:"socket"',(w.HERE/'edge.ts').read_text())
+        self.assertNotIn('tls:',(w.HERE/'edge.ts').read_text())
         self.assertIn("'listen_addresses='",(w.HERE/'runtime.py').read_text())
 
     def test_foreign_socket_volume(self):

@@ -186,11 +186,14 @@ def journey(stack):
         return request(stack,'POST','/functions/v1/postona-autopilot-api',payload,token)
     def edge(action,**args):
         status,reply=logged(dict(action=action,brand=brand,**args),auth)
-        guard.expect(status==200 and reply.get('ok') is True,'API_'+action.upper())
+        stack.result.setdefault('app_checks',[]).append({'action':action,'http':status})
+        guard.expect(status==200 and reply.get('ok') is True,'API_'+action.upper()+'_HTTP_'+str(status))
         return reply
     def worker(name,count):
         code,result=request(stack,'POST','/functions/v1/'+name,{},worker=True)
-        passed(code==200 and result['processed']==count and result['errors']==0 and result['send']==0
+        stack.result.setdefault('worker_checks',[]).append({k:v for k,v in dict(result,http=code).items()
+            if k in ('http','processed','errors','refused','ai','send') and type(v) is int})
+        passed(code==200 and result.get('processed')==count and result['errors']==0 and result['send']==0
                and result['refused']==0 and result['ai']==1,'WORKER_'+name.upper())
     def snapshot(uid):
         import uuid
