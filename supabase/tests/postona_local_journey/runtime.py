@@ -73,7 +73,7 @@ def sql(stack, text, admin=False, timeout=90):
     guard.expect('pg' in stack.ids,'NO_PG')
     role='supabase_admin' if admin else 'postgres'
     data=text.encode()
-    cmd=['psql','-X','-qAt','-U',role,'-v','ON_ERROR_STOP=1','-d','postgres','-f','-']
+    cmd=['psql','-X','-qAt','-U',role,'-v','ON_ERROR_STOP=1','-v','VERBOSITY=verbose','-d','postgres','-f','-']
     return stack.exec('pg',*cmd,data=data,timeout=timeout).decode().strip()
 
 

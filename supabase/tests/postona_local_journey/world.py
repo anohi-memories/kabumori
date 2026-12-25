@@ -55,7 +55,13 @@ def step_world():
         elif index == 8:
             body = without_lines(body, 15, 38)
         elif index == 28:
-            body = without_lines(body, 9, 21)
+            # This fixture targets a plaintext stand-in and instruments writes
+            # with mock triggers. Keep only the synthetic seed, using the real
+            # disposable Vault API. Runtime owns auth.sessions and Vault.
+            seed=re.findall(r"(?i)insert into vault\.secrets \(name, secret\)\s+values \(('[-a-zA-Z0-9_.]+'), ('[^']+')\);",body)
+            require(len(seed)==1 and "alter table vault.secrets" in body,"W28 fixture shape")
+            name,value=seed[0]
+            body="set timezone = 'UTC';\nSELECT vault.create_secret("+value+","+name+");\n"
         if index == 2:
             # 20260919 declares auth stand-ins already present in the PG image.
             body = "\n".join(l for l in body.splitlines() if not l.lower().startswith("create schema if not exists auth;"))+"\n"

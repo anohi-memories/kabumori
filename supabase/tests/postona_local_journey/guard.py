@@ -120,6 +120,11 @@ def safe_env():
 
 def cli(args, data=b'',timeout=35):
     r=sp.run(args,input=data,capture_output=True,env=safe_env(),timeout=timeout)
+    if r.returncode and 'psql' in args:
+        # Keep SQLSTATE and line only, never input, stderr or values.
+        code=re.search(rb'psql:<stdin>:(\d+):\s+(?:ERROR|FATAL):\s+([0-9A-Z]{5}):',r.stderr)
+        if code:
+            raise Stop('PSQL_'+code[2].decode()+'_LINE_'+code[1].decode())
     expect(r.returncode==0,'LOCAL_CLI_'+str(args[1]).strip('-').upper())
     return r.stdout
 

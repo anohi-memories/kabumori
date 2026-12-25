@@ -106,6 +106,18 @@ class GuardCase(TestCase):
         self.assertEqual([a['can_start'] for a in result['gate_attempts']],[False,True])
         sock.return_value.__enter__.return_value.bind.assert_called_once_with((config.HOST,config.PORT))
 
+    def test_managed_vault_seed(self):
+        step=dict(w.step_world())['W28'].lower()
+        self.assertEqual(step.count('vault.create_secret('),1)
+        for operation in ['insert into vault.secrets','create trigger','create table','alter table']:
+            self.assertNotIn(operation,step)
+
+    def test_scoped_sql_reason(self):
+        fake=g.sp.CompletedProcess(['podman'],3,stdout=b'',stderr=b'psql:<stdin>:42: ERROR:  42501: synthetic value')
+        with patch.object(g.sp,'run',return_value=fake):
+            with self.assertRaisesRegex(g.Stop,'^PSQL_42501_LINE_42$'):
+                g.cli(['podman','--url','unix:///test','exec','psql'])
+
     def test_missing_is_offline(self):
         stack=g.Stack({})
         with patch.object(stack,'pod',side_effect=AssertionError):
