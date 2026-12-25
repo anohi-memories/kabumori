@@ -38,8 +38,8 @@ export function productionThreadsConnectDeps(session: () => { userId: string; to
     registeredCallback: delivery.ok ? delivery.callback : null,
     unavailableCode: delivery.ok ? undefined : delivery.code,
     session,
-    async invoke(body, originalToken) {
-      let token = originalToken;
+    async invoke(body, startToken) {
+      let token = startToken;
       if (!supabase) return { ok: false, payload: { error: 'AUTH_REQUIRED' } };
       // Auth events can arrive between the start reply and the browser being
       // dismissed, before React commits the new login. Never forward a stale callback.
@@ -47,7 +47,7 @@ export function productionThreadsConnectDeps(session: () => { userId: string; to
         const live = await authReply(supabase.auth.getSession()).catch(() => null);
         const current = session();
         const fresh = live?.data.session;
-        const expected = current && loginSessionIdOf(current.userId, originalToken);
+        const expected = current && loginSessionIdOf(current.userId, startToken);
         if (live?.error || !current || !expected || !fresh || fresh.user.id !== current.userId ||
           loginSessionIdOf(current.userId, current.token) !== expected ||
           loginSessionIdOf(current.userId, fresh.access_token) !== expected) {
