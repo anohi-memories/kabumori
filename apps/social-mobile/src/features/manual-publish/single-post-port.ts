@@ -1,8 +1,7 @@
 // Adapter: the F3 single-post contract as a ManualPublishPort (F1, source-only, 2026-10-18).
 //
-// This is CONNECTION PREPARATION, not a connection. The adapter owns no network client: the HTTP call is an
-// INJECTED `transport`, so this file can be proven offline with a scripted transport and the screen still gets
-// the unconnected port from `getManualPublishPort()`. Nothing in the app creates this adapter yet.
+// The adapter owns no client. Its injected transport and readiness check come
+// from lib/x-single-post.ts behind the app switch, or from an offline fixture.
 //
 // What it guarantees, whatever the transport answers:
 //   - a request is built only from a target that carries a lowercase-UUID attempt id, a well-formed account id,
@@ -30,7 +29,7 @@ export type SinglePostPortDeps = Readonly<{
   transport: SinglePostTransport;
   /** The signed-in person's own access token, or null when there is none. Never logged, never returned. */
   getAccessToken: () => Promise<string | null>;
-  /** Server-side readiness for exactly this account. Absent => `not_connected` (no preflight exists in F3 yet). */
+  /** Server-side readiness for exactly this account. Absent => `not_connected`. */
   checkReadiness?: (accountId: string) => Promise<PortReadiness>;
   sha256Hex?: (text: string) => string;
 }>;

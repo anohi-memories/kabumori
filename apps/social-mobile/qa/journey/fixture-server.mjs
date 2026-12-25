@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
 import { readFileSync } from 'node:fs';
+import { createSinglePostHttpHandler } from '../../../../supabase/functions/postona-x-single-post/http.ts';
 import { createHttpHandler } from '../../../../supabase/functions/postona-autopilot-api/http.ts';
 import { world, USER, OTHER, NOW } from '../../../../supabase/functions/account-delete/fake_lifecycle.ts';
 import { handlePreview, handleWithdrawPostona } from '../../../../supabase/functions/account-delete/lifecycle_logic.ts';
@@ -144,12 +145,66 @@ export function journeyServer() {
       release: async () => {},
     }),
   });
+  const manual = { mode: 'pending', ids: [], reads: 0, begins: 0, lookups: 0 };
+  const reservation = '44444444-4444-4444-8444-444444444444';
+  // Emulate reading an already recorded post. No fixture can issue a lease or a credential.
+  const single = () => createSinglePostHttpHandler({ get: () => 'fixture' }, {
+    enabled: true, auth: { verify: async () => ({ userId: owner }) },
+    credentials: { get available() { return !manual.disconnected; }, credentialFor: async () => null },
+    xFetch: manual.simulated === false ? undefined : async () => { throw Error('No publisher expected'); },
+    connect: async () => ({
+      client: { async queryArray({ text }) {
+        let answer = [];
+        if (text.includes('post_now_readiness')) {
+          manual.reads++;
+          if (manual.denied) throw { fields: { code: 'P0001', message: 'POSTONA_RESV_PUBLISH_DISABLED' } };
+          answer = [{ answer: 'READY' }];
+        } else if (text.includes('post_now_begin')) {
+          manual.begins++;
+          if (manual.mode === 'limit') throw { fields: { code: 'P0001', message: 'POSTONA_RESV_X_DAILY_LIMIT' } };
+          answer = [{ reservation_id: reservation, state: manual.mode === 'pending' ? 'in_progress' : 'existing' }];
+        } else if (text.includes('post_now_readback')) {
+          answer = [{ state: manual.mode, provider_post_id: '12345', simulated: manual.simulated ?? true, after_freeze: false, outcome_code: manual.outcome }];
+        }
+        return { rows: [[JSON.stringify(answer)]] };
+      } },
+      release: async () => {},
+    }),
+  });
   const send = async (url, init) => {
     const { pathname, hostname } = new URL(url);
     assert.equal(hostname, 'fixture.invalid');
     if (pathname === '/auth/v1/settings') return Response.json({ external: { email: true }, disable_signup: false });
     assert.ok(session);
     assert.equal(new Headers(init.headers).get('authorization') === 'Bearer ' + session.access_token, true);
+    if (pathname === '/rest/v1/social_accounts' || pathname === '/functions/v1/postona-x-single-post') {
+      assert.equal(init.redirect, 'error');
+      assert.equal(init.credentials, 'omit');
+      if (init.method === 'GET') {
+        manual.lookups++;
+        if (manual.replaceLogin) login(owner);
+        if (manual.anonymous) session = { ...session, user: { ...session.user, is_anonymous: true } };
+        if (manual.refresh) {
+          session = { ...session, access_token: session.access_token.replace(/fixture$/u, 'renewed') };
+        }
+        if (manual.redirect) return Response.redirect('https://blocked.invalid/', 307);
+        if (manual.stall) return new Promise(() => {});
+        const id = 'sa_' + 'b'.repeat(24);
+        assert.equal(new URL(url).searchParams.get('id'), 'eq.' + id);
+        return Response.json([{ id, platform: 'x', brand_id: brand(), handle: brand() + 'x',
+          connection_status: 'identity_verified', publish_enabled: true, ...manual.override }]);
+      }
+      const payload = JSON.parse(init.body);
+      if (payload.readiness) assert.deepEqual(Object.keys(payload), ['readiness']);
+      else manual.ids.push(payload.clientRequestId);
+      if (!payload.readiness && manual.noReply) {
+        manual.signal = init.signal;
+        return new Promise(() => {});
+      }
+      const reply = await single()(new Request(url, init));
+      if (!payload.readiness && manual.drop) return Response.error();
+      return reply;
+    }
     const body = JSON.parse(init.body);
     const name = pathname.split('/').at(-1);
     events.push(body.action ?? name);
@@ -283,7 +338,7 @@ export function journeyServer() {
     errors,
     holdPosts: () => new Promise((resolve) => { captured = resolve; }),
     releasePosts: () => releaseRead(),
-    send: transport, sdk, callback, events, sns, posts,
+    manual, send: transport, sdk, callback, events, sns, posts,
     browser: async (_url, redirect) => {
       if (redirect !== callback) {
         assert.equal(new URL(_url).host, 'x.com');

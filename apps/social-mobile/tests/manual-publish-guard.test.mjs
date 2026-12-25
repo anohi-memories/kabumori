@@ -78,7 +78,8 @@ test('every import is on the allow-list: no Supabase, data layer, OAuth, storage
     sf.forEachChild((node) => { if (ts.isImportDeclaration(node)) imports.push(node.moduleSpecifier.text); });
     for (const spec of imports) {
       const storageOnly = rel === STORAGE_FILE && STORAGE_ONLY_IMPORTS.has(spec);
-      assert.ok(ALLOWED_IMPORTS.has(spec) || storageOnly, `${rel} imports "${spec}", which is not allowed`);
+      const routeOnly = rel === 'src/app/manual-publish.tsx' && spec === '@/lib/x-single-post';
+      assert.ok(ALLOWED_IMPORTS.has(spec) || storageOnly || routeOnly, `${rel} imports "${spec}", which is not allowed`);
     }
   }
 });

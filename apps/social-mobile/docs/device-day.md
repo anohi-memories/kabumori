@@ -1,0 +1,36 @@
+# POSTONA｜iPhoneで試す日の準備表
+
+**初日はメールでログインし、試験用の投稿先と本文を確認したら終了。投稿は0件です。** 端末用の識別名は未設定、署名は未確認、Xの手動送信は未接続です。見本で確認できるのは画面の動きまでです。
+
+## 友也さんがすること（上から順に）
+
+| 済 | どこで何をするか | 目的 |
+|---|---|---|
+| □ | iPhoneの「設定 → 一般 → 情報」でiOSを確認。試す1台、受信できるメールアドレス、費用の上限を決める。 | Threadsから戻る試験にはiOS 17.4以上が必要です。 |
+| □ | Appleの開発者画面で契約・チーム・管理者を確認し、Macから直接入れるか、TestFlightで配るか決める。 | 選んだiPhoneにアプリを入れる許可を用意します。Appleでのログインは後日でも構いません。 |
+| □ | Supabaseの管理画面で本番とは別の試験場所を選ぶ。担当者と、試験用の本人Aと別人Bを用意する。 | 本番に触れず、人を替えても前の人の設定や履歴が見えないか確かめます。 |
+| □ | Xの開発者画面で試験用アプリと自分の試験アカウントを選ぶ。本人の許可を得てから、下表の投稿用の戻り先と権限を登録する。 | ログインするだけでは、Xに投稿する許可は出ません。 |
+| □ | Threadsを試すなら、Metaの開発者画面で試験ユーザーを招待し、本人が承認。下表の戻り先と許可を照合する。 | サイト経由で同じiPhoneに戻るためです。サイト名が決まるまで保留します。 |
+
+**お金**　Apple Developer Programの年会費、配布・作成サービス（EAS等）、Supabaseの利用・保存・メール配送、XとThreadsのAPI、サイトの名前と運営、AIの生成・相談が確認対象です。金額・無料枠・既存契約で足りるかは各項目とも**当日確かめる**。上限を決めるまで契約・課金しません。[費用メモ:71](device-readiness.md#L71)
+
+## アプリ担当が先に用意するもの
+
+| 項目 | 現状 → 当日までの準備（リンク先はファイルと行） |
+|---|---|
+| 名前と署名 | [アプリ設定:3–8,27–29](../app.json#L3)にiPhone用の固有名（Bundle ID）が未設定。[見本:3](../qa/device-preview/README.md#L3)とは別にAppleへ登録し、チーム・端末・証明書・許可証を合わせ、実機用に作り直す。[署名:67–70](device-readiness.md#L67) |
+| 試験用サーバー | [接続先:14–17](../src/data/repository-selection.ts#L14)と[選択:11–15](../src/data/data-source-mode.ts#L11)を照合。`EXPO_PUBLIC_DATA_SOURCE`（データ元）を `supabase` に指定。無指定は見本。試験用URLと端末用公開キー、本人別の読み書き制限、登録・接続の処理を確認。実際の設定は未確認。秘密の値はサーバーだけで管理。 |
+| ログインの戻り先 | Supabaseの許可一覧は `kabumori-social://auth-callback`。メール確認で `sb_flow_id` が付く場合も試す。SNSでログインする場合は提供元に試験用Supabaseの `/auth/v1/callback` を登録。メールの有効化は[アプリ:107](../src/providers/auth-provider.tsx#L107)とサーバーの両方で確認。[認証:45–53,58–62](auth-release-readiness-phase3.md#L45) |
+| Xの投稿用 | Xに `kabumori-social://oauth-callback` を登録。接続コードは実装済み。試験サーバーと戻り先をそろえ、読み取り・投稿・画像・接続更新の範囲を照合。[区別:15–17](../src/domain/auth-flows.ts#L15)・[権限:192–208](phase9-x-oauth-onboarding.md#L192) |
+| Threads用 | Meta、試験サーバー、`expo.extra.threadsConnectCallbackUrl` に同じHTTPSの戻り先を1つ。引数なし、末尾まで一致。Apple側と `expo.ios.associatedDomains` にサイトの関連付け（`applinks:〈同じホスト〉`）、サイト側に対応アプリの証明ファイル（apple-app-site-association）が必要。アプリの両設定は未記入。許可は `threads_basic` と `threads_content_publish`。[設定:16–29](../src/features/threads-connect/threads-connect-runtime.ts#L16)・[条件:91–99,137–140](../src/domain/threads-connect.ts#L91) |
+| スイッチ | OFFの項目はThreadsの[接続:9](../src/domain/threads-connect.ts#L9)・[解除:8](../src/domain/threads-disconnect.ts#L8)・[手動投稿:8](../src/domain/threads-manual-publish.ts#L8)、[自動運用:4](../src/features/autopilot/app-entry.ts#L4)、予約の[X:13](../src/features/schedule/reservation-store.ts#L13)・[Threads:16](../src/features/schedule/remote-threads-reservation-store.ts#L16)、[承認:7](../src/features/approvals/approval-gate.ts#L7)・[素材BOX:5](../src/features/media-box/media-box-gate.ts#L5)。利用終了は `EXPO_PUBLIC_ACCOUNT_DELETION_ENABLED` の[ビルド設定:108](../src/providers/auth-provider.tsx#L108)とサーバーの確認が必要。[X手動投稿:100](../src/features/manual-publish/manual-publish-port.ts#L100)は未接続。試験版だけで許可された画面を選び、送信・予約・自動実行は止める。 |
+
+## 当日のチェック
+
+- [ ] 試験版・試験先を確認。メールでログイン → 利用登録 → 自分の作業場所 → ホーム。本番に入ったら中止。
+- [ ] 接続の許可があるSNSを一つ選び、戻った画面で本人の名前とIDを確認。ログインの自動更新なら続き、別の人や入り直した人では止まることを確認。
+- [ ] 見本データで設定・同意・予定・履歴・一時停止を確認。通信断、開き直し、別人への交代も試す。見本と実際の結果を分けて記録。
+- [ ] **送信前で止める。** 投稿先・本文・公開範囲を照合。送信、予約確定、自動運用オンは押さない。先に進めない場合は画面名だけ記録。認証情報や戻ったときのURLは記録しない。
+- [ ] **別途許可が出た日だけ**、送信経路と止め方を確認し、指定した試験用SNS一つに承認済みの短文を1回だけ送る。返事がなくても再送せず、SNS側で件数を確認。投稿先・件数・時刻を記録して終了。
+
+**決めてほしいこと**　友也さんは表示名・識別名・署名チーム・配布方法・試すSNS・費用上限を選んでください。表示名は「POSTONA 試験」、識別名は本人のドメインを逆順にした名前に `.postona.staging` を付ける案です。くろちゃんへの提案は、初日は1台、メール、Xの接続確認まで。Threadsはサイトから戻れた後に試し、有料利用・実投稿・公開はそれぞれ別に判断します。
