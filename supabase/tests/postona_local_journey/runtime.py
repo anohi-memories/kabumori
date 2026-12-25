@@ -169,6 +169,46 @@ def enroll(stack,token):
         guard.expect(value.get('status')==expected,fn.upper())
 
 
+def diagnose_consent(stack,user,brand,version,terms,settings):
+    """Rollback-only reproduction on the same synthetic session. No data in output."""
+    import uuid,hashlib
+    uid=str(uuid.UUID(user))
+    guard.expect(brand=='u_'+hashlib.md5(uid.encode()).hexdigest()[:24] and type(version)==int,'PROBE_SUBJECT')
+    digest=hashlib.sha256(terms.encode()).hexdigest()
+    payload=json.dumps(dict(theme=settings['theme'],tone=settings['tone'],
+        frequency=dict(perDay=settings['perDay']),posting_window=dict(start=settings['start'],end=settings['end'])))
+    js=payload.replace("'","''")
+    state=sql(stack,f"""
+BEGIN ISOLATION LEVEL READ COMMITTED;
+SELECT jsonb_build_object('sub','{uid}','role','authenticated','session_id',id,
+ 'is_anonymous',false)::text AS claims FROM auth.sessions WHERE user_id='{uid}' ORDER BY created_at DESC LIMIT 1
+\gset
+SET LOCAL ROLE authenticated;
+SET LOCAL statement_timeout='15s';
+SET LOCAL request.jwt.claims=:'claims';
+SET LOCAL request.jwt.claim.sub='';
+DO $$ DECLARE result jsonb; ctx text; tbl text; BEGIN
+  result:=postona_ai.update_settings_with_consent_v2('{brand}','x','{js}'::jsonb,{version}::bigint,'{digest}');
+  RAISE EXCEPTION 'H4_RESULT' USING ERRCODE='H4001';
+EXCEPTION WHEN others THEN
+  GET STACKED DIAGNOSTICS ctx=PG_EXCEPTION_CONTEXT,tbl=TABLE_NAME;
+  PERFORM set_config('h4.state',json_build_object(
+    'state',SQLSTATE,'reply',coalesce(result->>'code',''),'relation',tbl,
+    'trace',array(SELECT a[1]||':'||a[2] FROM regexp_matches(ctx,'function ([a-z0-9_.]+)\([^)]*\) line ([0-9]+)','g') a),
+    'category',CASE WHEN SQLERRM LIKE 'permission denied%' THEN 'ACL'
+        WHEN SQLERRM LIKE '%ambiguous%' THEN 'AMBIGUOUS' WHEN SQLERRM LIKE '%does not exist%' THEN 'MISSING'
+        WHEN SQLERRM LIKE '%violates%' THEN 'CONSTRAINT' ELSE 'OTHER' END)::text,true);
+END $$;
+SELECT current_setting('h4.state');
+ROLLBACK;""",admin=True)
+    info=json.loads(state)
+    stack.result['consent_probe']={
+      'sqlstate':info['state'],'class':info['category'],
+      'code':info.get('reply') if info.get('reply') in ('ok','INVALID_SETTINGS','NOT_OWNER',
+        'SETTINGS_VERSION_MISMATCH','STOPPED','SERVICE_NOT_ACTIVE','ACCOUNT_NOT_CONNECTED') else None,
+      'context':[v for v in info.get('trace',[]) if guard.re.fullmatch(r'(?:postona_[a-z0-9_]+|public|private|auth)\.[a-z0-9_]+:[0-9]+',v)][:8]}
+
+
 def journey(stack):
     from datetime import datetime,timezone,timedelta
     audit=stack.result['assertions']=[]
@@ -187,6 +227,8 @@ def journey(stack):
     def edge(action,**args):
         status,reply=logged(dict(action=action,brand=brand,**args),auth)
         stack.result.setdefault('app_checks',[]).append({'action':action,'http':status})
+        if action=='save_with_consent' and status==503 and reply.get('code')=='STORE_UNAVAILABLE':
+            diagnose_consent(stack,a,brand,args['expectedSettingsVersion'],state['terms']['text'],args['settings'])
         guard.expect(status==200 and reply.get('ok') is True,'API_'+action.upper()+'_HTTP_'+str(status))
         return reply
     def worker(name,count):
