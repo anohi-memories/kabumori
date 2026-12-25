@@ -16,8 +16,8 @@ import guard as g
 import world as w
 import runtime
 
-TASK='postona-h4-local-environment-run-20261225-19'
-ROOT=Path.home()/'Developer/postona-pg17-runs/h4-local-journey-20261225-19'
+TASK='postona-h4-local-environment-run-20261225-20'
+ROOT=Path.home()/'Developer/postona-pg17-runs/h4-local-journey-20261225-20'
 PREFIX='supabase/tests/postona_local_journey/'
 ALLOWED=(PREFIX,'docs/postona/m7/rollout-order.md','docs/postona/m7/local-environment.md',
          'docs/postona/m7/readonly-check/check-output','docs/postona/m7/readonly-check/README.md')
@@ -67,6 +67,14 @@ def execute(phase):
     if ROOT.is_symlink() or not ROOT.is_dir() or ROOT.resolve()!=ROOT or ROOT.stat().st_uid!=os.geteuid():
         raise g.Stop('RESULT_LOCATION')
     out=ROOT/('stage'+str(phase))
+    if out.exists():
+        first=json.loads((out/'RESULT.json').read_text())
+        g.expect(first['head']==current() and first['task_id']==TASK and
+                 first.get('reason')=='TimeoutExpired' and
+                 first['cleanup']['machine'] in ('untouched','stopped') and
+                 first['cleanup'].get('own_created',0)==first['cleanup']['own_removed'] and
+                 first['cleanup'].get('socket_removed',True),'NO_RETRY')
+        out=ROOT/('stage'+str(phase)+'-timeout-retry')
     out.mkdir(mode=0o700)
     r={'task_id':TASK,'phase':phase,'status':'NOT_RUN','production':'NO_GO','network':'NOT_STARTED',
        'application':'NOT_RUN','assertions':[]}
@@ -75,7 +83,8 @@ def execute(phase):
     try:
         r['head']=current()
         if phase==2:
-            previous=json.loads((ROOT/'stage1/RESULT.json').read_text())
+            prior=ROOT/'stage1-timeout-retry'
+            previous=json.loads(((prior if prior.is_dir() else ROOT/'stage1')/'RESULT.json').read_text())
             g.expect(previous['status']=='PASS' and previous['head']==r['head'] and
                      previous['server']==w.REF,'STAGE1_REQUIRED')
         stage='gate'

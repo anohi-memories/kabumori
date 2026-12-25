@@ -30,9 +30,16 @@ def expect(ok, name):
         raise Stop(name)
 
 
-def metrics():
+def _sample():
     def read(*cmd):
         return sp.check_output(cmd,stderr=sp.DEVNULL,timeout=6).decode()
+    def sysctl(key):
+        return read('/usr/sbin/sysctl','-n',key).strip()
+    pressure=int(sysctl('kern.memorystatus_vm_pressure_level'))
+    available=int(sysctl('kern.memorystatus_level'))
+    expect(pressure>=1 and 0<=available<=100,'UNREADABLE_METRICS')
+    load=[float(n) for n in re.findall(r'[0-9]+[.][0-9]+',sysctl('vm.loadavg'))]
+    expect(len(load)==3,'UNREADABLE_METRICS')
     swap=read('/usr/sbin/sysctl','-n','vm.swapusage')
     used=re.search(r'used\s*=\s*([0-9.]+)([KMGT])',swap)
     expect(used,'SWAP_UNKNOWN')
@@ -41,6 +48,7 @@ def metrics():
     def count(key):
         return int(re.search(re.escape(key)+r':\s+([0-9]+)',pages)[1])*unit
     return dict(jst=dt.datetime.now(JST).isoformat(timespec='seconds'),
+        pressure_level=pressure, available_percent=available,load_avg=load,
         disk_bytes=shutil.disk_usage(world.ROOT).free,
         swap_bytes=int(float(used[1])*1024**('KMGT'.index(used[2])+1)),
         ram_bytes=int(read('/usr/sbin/sysctl','-n','hw.memsize')),
@@ -48,20 +56,30 @@ def metrics():
         compressor_bytes=count('Pages occupied by compressor'))
 
 
+def metrics():
+    try:
+        return _sample()
+    except (Stop,OSError,ValueError,TypeError,IndexError,sp.SubprocessError):
+        raise Stop('UNREADABLE_METRICS') from None
+
+
 def can_start(samples):
     expect(len(samples)>=3,'SAMPLES')
     for s in samples[-3:]:
         t=dt.datetime.fromisoformat(s['jst']).astimezone(JST)
         expect(10 <= t.hour*60+t.minute < 1430,'QUIET_TIME')
+        expect(s['pressure_level']==1,'START_PRESSURE')
+        expect(s['available_percent']>=40,'AVAILABLE_UNDER_40')
         expect(s['disk_bytes']>=25*GIB,'DISK_UNDER_25')
-        expect(s['free_pages_bytes']>=4*GIB,'FREE_PAGES_UNDER_4')
         expect(s['swap_bytes']<12*GIB,'SWAP_AT_LEAST_12')
     a,b,c=[v['swap_bytes'] for v in samples[-3:]]
     expect(not a<b<c,'SWAP_RISING')
 
 
 def check_pressure(sample):
-    expect(sample['free_pages_bytes']>=GIB*3//2,'FREE_PAGES_UNDER_1_5')
+    expect(sample['pressure_level']<4,'PRESSURE_CRITICAL')
+    expect(sample['swap_bytes']<14*GIB,'SWAP_AT_LEAST_14')
+    expect(sample['disk_bytes']>=20*GIB,'DISK_UNDER_20')
 
 
 def check_mac(result, name):
@@ -82,7 +100,7 @@ def check_mac(result, name):
             break
         except Stop as error:
             record.update(can_start=False,reason=str(error))
-            if attempt==3 or str(error) not in ('FREE_PAGES_UNDER_4','SWAP_AT_LEAST_12',
+            if attempt==3 or str(error) not in ('START_PRESSURE','AVAILABLE_UNDER_40','SWAP_AT_LEAST_12',
                                                'DISK_UNDER_25','SWAP_RISING','QUIET_TIME'):
                 raise
     with socket.socket() as sock:
@@ -116,6 +134,9 @@ class Stack:
         self.token='h4j'+uuid.uuid4().hex
         self.ids={}
         self.images={}
+        self.next_sample=0.0
+        self.elevated=0
+        self.tracking=False
         self.started=False
         self.cleaning=False
         self.socket_volume=None
@@ -134,13 +155,32 @@ class Stack:
         return state
 
     def check_pressure(self):
+        # Calls from readiness/worker loops must not count as extra three-second ticks.
+        if self.cleaning or self.tracking:
+            return
+        now=time.monotonic()
+        if now < self.next_sample:
+            return
+        self.next_sample=now+3
+        self.tick()
+
+    def tick(self,*args):
+        if self.cleaning:
+            return
         sample=metrics()
-        minimum=self.result.get('min_free_pages_bytes',sample['free_pages_bytes'])
-        self.result['min_free_pages_bytes']=min(minimum,sample['free_pages_bytes'])
+        self.result.setdefault('during',[]).append(sample)
         check_pressure(sample)
+        self.elevated=self.elevated+1 if sample['pressure_level']>=2 else 0
+        expect(self.elevated<3,'PRESSURE_SUSTAINED')
+
+    def begin_monitoring(self):
+        self.tick()
+        signal.signal(signal.SIGALRM,self.tick)
+        signal.setitimer(signal.ITIMER_REAL,3,3)
+        self.tracking=True
 
     def pod(self,*args,**kw):
-        if self.started and not self.cleaning:
+        if self.started and not self.cleaning and not self.tracking:
             self.check_pressure()
         return cli([PODMAN,'--url',self.local_socket,*args],**kw)
 
@@ -154,7 +194,8 @@ class Stack:
             raise Stop('MACHINE_IN_USE')
         expect(self.state()=='stopped','MACHINE_STATE_CHANGED')
         # Never change memory, disk, rootful mode, connection defaults, or the image store.
-        can_start(self.result['before']+[metrics()])
+        self.result['at_launch']=metrics()
+        can_start(self.result['before']+[self.result['at_launch']])
         self.machine('start','--no-info',cfg.MACHINE,timeout=105)
         self.started=True
         self.finish.update(started_by_h4=True,machine='started')
@@ -163,6 +204,7 @@ class Stack:
         expect(path.is_absolute() and path.is_socket() and path.stat().st_uid==os.getuid()
                and path.name.endswith('.sock'),'LOCAL_SOCKET')
         self.local_socket='unix://'+str(path)
+        self.begin_monitoring()
         expect(not self.pod('ps','-q').strip(),'OTHER_CONTAINERS')
         available=self.pod('info','--format','{{.Host.Arch}}').decode().strip()
         expect(available in ('arm64','aarch64'),'VM_ARCH')
@@ -245,6 +287,10 @@ awk '$NF != "lo" && $2=="00" {exit 1}' /proc/net/ipv6_route
 
     def cleanup(self):
         self.cleaning=True
+        if self.tracking:
+            signal.setitimer(signal.ITIMER_REAL,0)
+            signal.signal(signal.SIGALRM,signal.SIG_IGN)
+            self.tracking=False
         busy=False
         for key,cid in reversed(list(self.ids.items())):
             try:
