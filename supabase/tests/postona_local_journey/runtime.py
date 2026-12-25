@@ -104,6 +104,16 @@ def install(stack):
     GRANT USAGE ON SCHEMA auth TO postgres;
     GRANT SELECT ON auth.users,auth.sessions,auth.identities TO postgres;
     GRANT SELECT,DELETE ON storage.objects,storage.buckets TO postgres;""",True)
+    # SQL 06 runs as the non-superuser world owner. The raw storage image
+    # lacks the CLI's delegation on managed objects. Record the initial ACL
+    # and let 06 issue its own grants; no test grants to any candidate role.
+    flags=sql(stack,"""SELECT has_schema_privilege('postgres','auth','USAGE WITH GRANT OPTION'),
+      has_function_privilege('postgres','auth.uid()','EXECUTE WITH GRANT OPTION');""",True)
+    guard.expect(flags in ('t|t','t|f','f|t','f|f'),'UNREADABLE_OWNER_ACL')
+    stack.result['disposable_owner_grant_options']=flags
+    if flags!='t|t':
+        sql(stack,"""GRANT USAGE ON SCHEMA auth TO postgres WITH GRANT OPTION;
+                     GRANT EXECUTE ON FUNCTION auth.uid() TO postgres WITH GRANT OPTION;""",True)
     applied=stack.result['schema_groups']=[]
     for label,body in w.step_world():
         stack.result['loading']=label
@@ -111,6 +121,10 @@ def install(stack):
         applied.append(label)
     guard.expect(sql(stack,"SELECT to_regprocedure('public.postona_ensure_my_personal_workspace()') IS NOT NULL;")=='t',
                  'WORKSPACE_RPC_MISSING')
+    guard.expect(sql(stack,"""SELECT bool_and(has_schema_privilege(rolname,'auth','USAGE') AND
+      has_function_privilege(rolname,'auth.uid()','EXECUTE')) AND count(*)=2 FROM pg_roles
+      WHERE rolname IN ('postona_ai_g5_owner','postona_ai_stop_owner');""",True)=='t','SQL06_AUTH_ACL')
+    stack.result['sql06_auth_acl']='VERIFIED'
     sql(stack,w.AFTER.replace(' LOGIN NOINHERIT;', " LOGIN NOINHERIT PASSWORD '"+c.PASS+"';"))
     sql(stack,"""GRANT SELECT ON public.profiles,public.brands,public.brand_memberships,public.social_accounts TO authenticated;
       GRANT USAGE ON SCHEMA public TO service_role;
@@ -178,7 +192,7 @@ def diagnose_consent(stack,user,brand,version,terms,settings):
     payload=json.dumps(dict(theme=settings['theme'],tone=settings['tone'],
         frequency=dict(perDay=settings['perDay']),posting_window=dict(start=settings['start'],end=settings['end'])))
     js=payload.replace("'","''")
-    state=sql(stack,f"""
+    state=sql(stack,fr"""
 BEGIN ISOLATION LEVEL READ COMMITTED;
 SELECT jsonb_build_object('sub','{uid}','role','authenticated','session_id',id,
  'is_anonymous',false)::text AS claims FROM auth.sessions WHERE user_id='{uid}' ORDER BY created_at DESC LIMIT 1
