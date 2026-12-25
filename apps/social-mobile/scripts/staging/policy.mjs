@@ -11,7 +11,7 @@ export function requireSafe(test, error) {
 
 export function profileOf(names, callback) {
   requireSafe(Array.isArray(names) && new Set(names).size === names.length, 'SWITCH_LIST');
-  for (const key of names) requireSafe(Object.hasOwn(gates, key), 'UNKNOWN_SWITCH');
+  for (const key of names) requireSafe(typeof key === 'string' && Object.hasOwn(gates, key), 'UNKNOWN_SWITCH');
   const x = names.includes(postX);
   const threads = names.includes(postThreads);
   requireSafe(!(x && threads), 'TWO_SENDERS');

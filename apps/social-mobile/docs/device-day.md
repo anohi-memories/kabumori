@@ -1,6 +1,6 @@
 # POSTONA｜iPhoneで試す日の準備表
 
-**初日はメールでログインし、試験用の投稿先と本文を確認したら終了。投稿は0件です。** 端末用の識別名は未設定、署名は未確認、Xの手動送信は未接続です。見本で確認できるのは画面の動きまでです。
+**初日はメールでログインし、試験用の投稿先と本文を確認したら終了。投稿は0件です。** 端末用の識別名は未設定、署名は未確認、Xの手動送信は製品ではOFFです。見本で確認できるのは画面の動きまでです。
 
 ## 友也さんがすること（上から順に）
 
@@ -23,7 +23,7 @@
 | ログインの戻り先 | Supabaseの許可一覧は `kabumori-social://auth-callback`。メール確認で `sb_flow_id` が付く場合も試す。SNSでログインする場合は提供元に試験用Supabaseの `/auth/v1/callback` を登録。メールの有効化は[アプリ:107](../src/providers/auth-provider.tsx#L107)とサーバーの両方で確認。[認証:45–53,58–62](auth-release-readiness-phase3.md#L45) |
 | Xの投稿用 | Xに `kabumori-social://oauth-callback` を登録。接続コードは実装済み。試験サーバーと戻り先をそろえ、読み取り・投稿・画像・接続更新の範囲を照合。[区別:15–17](../src/domain/auth-flows.ts#L15)・[権限:192–208](phase9-x-oauth-onboarding.md#L192) |
 | Threads用 | Meta、試験サーバー、`expo.extra.threadsConnectCallbackUrl` に同じHTTPSの戻り先を1つ。引数なし、末尾まで一致。Apple側と `expo.ios.associatedDomains` にサイトの関連付け（`applinks:〈同じホスト〉`）、サイト側に対応アプリの証明ファイル（apple-app-site-association）が必要。アプリの両設定は未記入。許可は `threads_basic` と `threads_content_publish`。[設定:16–29](../src/features/threads-connect/threads-connect-runtime.ts#L16)・[条件:91–99,137–140](../src/domain/threads-connect.ts#L91) |
-| スイッチ | OFFの項目はThreadsの[接続:9](../src/domain/threads-connect.ts#L9)・[解除:8](../src/domain/threads-disconnect.ts#L8)・[手動投稿:8](../src/domain/threads-manual-publish.ts#L8)、[自動運用:4](../src/features/autopilot/app-entry.ts#L4)、予約の[X:13](../src/features/schedule/reservation-store.ts#L13)・[Threads:16](../src/features/schedule/remote-threads-reservation-store.ts#L16)、[承認:7](../src/features/approvals/approval-gate.ts#L7)・[素材BOX:5](../src/features/media-box/media-box-gate.ts#L5)。利用終了は `EXPO_PUBLIC_ACCOUNT_DELETION_ENABLED` の[ビルド設定:108](../src/providers/auth-provider.tsx#L108)とサーバーの確認が必要。[X手動投稿:100](../src/features/manual-publish/manual-publish-port.ts#L100)は未接続。試験版だけで許可された画面を選び、送信・予約・自動実行は止める。 |
+| スイッチ | OFFの項目はThreadsの[接続:9](../src/domain/threads-connect.ts#L9)・[解除:8](../src/domain/threads-disconnect.ts#L8)・[手動投稿:8](../src/domain/threads-manual-publish.ts#L8)、[自動運用:4](../src/features/autopilot/app-entry.ts#L4)、予約の[X:13](../src/features/schedule/reservation-store.ts#L13)・[Threads:16](../src/features/schedule/remote-threads-reservation-store.ts#L16)、[承認:7](../src/features/approvals/approval-gate.ts#L7)・[素材BOX:5](../src/features/media-box/media-box-gate.ts#L5)。利用終了は `EXPO_PUBLIC_ACCOUNT_DELETION_ENABLED` の[ビルド設定:108](../src/providers/auth-provider.tsx#L108)とサーバーの確認が必要。[Xの手動送信](../src/lib/x-single-post.ts)もOFFです。試験版だけで許可された画面を選び、送信・予約・自動実行は止める。 |
 
 ## 当日のチェック
 
@@ -34,3 +34,21 @@
 - [ ] **別途許可が出た日だけ**、送信経路と止め方を確認し、指定した試験用SNS一つに承認済みの短文を1回だけ送る。返事がなくても再送せず、SNS側で件数を確認。投稿先・件数・時刻を記録して終了。
 
 **決めてほしいこと**　友也さんは表示名・識別名・署名チーム・配布方法・試すSNS・費用上限を選んでください。表示名は「POSTONA 試験」、識別名は本人のドメインを逆順にした名前に `.postona.staging` を付ける案です。くろちゃんへの提案は、初日は1台、メール、Xの接続確認まで。Threadsはサイトから戻れた後に試し、有料利用・実投稿・公開はそれぞれ別に判断します。
+
+## 試験版を準備する（Appleへのログインは不要）
+
+アプリのフォルダで、下の架空の例の `output` を、Gitの外で親が存在する新しい絶対パスに替えます。製品の内容に未確定の変更があると停止します。公開キーは標準入力だけで受け取ります。試験専用の端末用キーだけを使い、入力を履歴に残さないでください。
+
+```sh
+node scripts/staging/prepare.mjs <<'JSON'
+{"name":"動作確認","bundleId":"dev.riglab.postona.staging","url":"https://fixture.invalid","publicKey":"sb_publishable_fixture0000","switches":[],"output":"/tmp/riglab-trial-01"}
+JSON
+```
+
+- **初日** は `switches: []` でメール、利用登録、Xの接続まで。Threads接続も試す日は `THREADS_CONNECT_UI_ENABLED` と `callback`（例 `https://fixture.invalid/threads`）を両方足します。
+- **手動で1回** は初日に `POSTONA_X_SINGLE_POST_APP_ENABLED` か `THREADS_MANUAL_PUBLISH_UI_ENABLED` の一方だけを追加します。Threadsは上記の接続と戻り先も必要です。端末内で最初の送信前に枠を使い、失敗しても戻りません。端末の初期化・再インストールをまたぐ件数管理はサーバー担当の確認が必要です。
+- 識別名は自分のドメインの逆順にアプリ名と `.staging` を足します。接続先は試験用Supabaseの正規URL、架空の `.invalid`、または手元の `127.0.0.1` に限定。戻り先は `staging` のラベルがあるHTTPSの試験サイト（模擬は `.invalid`）。本番の判定に使う移行元の一覧が変わると停止します。鍵、接続先は報告書でハッシュにします。
+- 出力した `summary.txt` と `manifest.json` で投稿先・変更点を確認します。複製専用の戻り先を試験側に登録してください。Xはアプリ側の接続まで実装済み、製品OFF、サーバー資格の接続と実投稿は別の承認が必要です。
+- 実機用の作成日には、ロックファイルどおりのExpo・React Nativeなどの部品とiOS用Pods、Xcodeが必要です。Appleで試験用のApp IDと端末を登録し、署名チーム、開発証明書、プロファイルを用意。ThreadsはAssociated Domainsとサイトの関連付けも照合します。TestFlightならApp Store Connectの試験枠と招待が必要です。初日は実投稿0件です。
+
+合成データでの検査はクリーンな状態で `node --test tests/staging-gates.test.mjs`、続けて `node scripts/staging/verify.mjs <Git外の新しい絶対パス>`。後者は同じ親の配下に新しい専用フォルダを作り、既存の依存部品を参照し、3通りの画面・型・Expo設定を通信なしで照合します。

@@ -1,4 +1,4 @@
-import { connect, gates, postThreads, postX, audit, deletion } from './gates.mjs';
+import { connect, gates, postX, audit, deletion } from './gates.mjs';
 import { hash, requireSafe, validate } from './policy.mjs';
 
 const closed = "import { Text } from 'react-native';\nexport default function Closed() { return <Text>この試験では使えません</Text>; }\n";
@@ -32,7 +32,7 @@ export async function claimTrial() {
 }
 `;
 
-export function render(original, options, trial) {
+function render(original, options, trial) {
   const files = new Map(original);
   const enabled = new Set(options.switches);
   function replace(path, search, value) {
@@ -119,12 +119,12 @@ export function render(original, options, trial) {
   if (trial === 'x') {
     prefix(gates[postX], guard);
     replace(gates[postX], '    const response = await secureFetch(',
-      "    if (body && typeof body === 'object' && 'clientRequestId' in body) await claimTrial();\n    const response = await secureFetch(");
+      "    if (body && typeof body === 'object' && 'clientRequestId' in body) {\n      await claimTrial();\n      if (signal.aborted || !(await current())) throw new Error('LOGIN');\n    }\n    const response = await secureFetch(");
   } else if (trial === 'threads') {
     const path = 'src/features/threads-publish/use-threads-manual-publish.ts';
     prefix(path, guard);
     replace(path, '      const { data, error } = await supabase.functions.invoke',
-      "      if (body.action === 'publish' || body.action === 'resume') await claimTrial();\n      const { data, error } = await supabase.functions.invoke");
+      "      if (body.action === 'publish' || body.action === 'resume') {\n        await claimTrial();\n        if (latest.current.token !== bearer) throw new Error('LOGIN');\n      }\n      const { data, error } = await supabase.functions.invoke");
   }
   return { files, open: [...open], blocked };
 }
@@ -150,6 +150,7 @@ export function prepare(snapshot, options) {
       slug: [JSON.parse(base.get('app.json')).expo.slug, slug],
       api: ['build', hash(options.url)], publicKey: ['build', hash(options.publicKey)],
       callback: [null, options.callback ? hash(options.callback) : null],
+      domains: [null, (ios.associatedDomains ?? []).map(hash)],
       auth: ['build', 'email'], data: ['build', 'supabase'], ota: ['default', false],
     },
   };
@@ -161,6 +162,8 @@ export function prepare(snapshot, options) {
     '予約、自動運用、AI、素材、承認、利用終了は閉じています。',
     'ログインの戻り先 ' + scheme + '://auth-callback',
     'Xの戻り先 ' + scheme + '://oauth-callback',
+    '接続先・公開キーは複製内で固定。自動更新は停止。設定の照合はmanifest.jsonを参照。',
+    ...switches.filter((item) => item.to).map((item) => item.name + ' OFF → ON'),
     '元HEAD ' + report.head, '元tree ' + report.tree,
     '変更ファイル ' + changes.length + '件。変更前後のSHA-256はmanifest.jsonにあります。',
   ];

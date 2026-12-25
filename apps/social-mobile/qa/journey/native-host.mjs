@@ -16,7 +16,7 @@ const appGates = [
   'POSTONA_AUTOPILOT_APP_ENABLED', 'POSTONA_APPROVAL_UI_ENABLED', 'POSTONA_MEDIA_BOX_ENABLED',
   'POSTONA_RESERVATION_PERSISTENCE_ENABLED', 'POSTONA_THREADS_RESERVATION_PERSISTENCE_ENABLED',
 ];
-const rootPath = fileURLToPath(new URL('../../src/', import.meta.url));
+const originalRoot = fileURLToPath(new URL('../../src/', import.meta.url));
 const propsOf = new WeakMap();
 class Host {
   constructor(name, document) {
@@ -62,7 +62,10 @@ function nativeView(name) {
 
 // Compile only checked-in project modules. No Expo CLI, filesystem config,
 // dependency downloads, or dynamic evaluation of a server response.
-export function mountApp({ sdk, send, browser, storage, callback }, { release = true, manual = false } = {}) {
+export function mountApp({ sdk, send, browser, storage, callback }, { release = true, manual = false, staged } = {}) {
+  if (staged && (release || manual)) throw Error('No overrides in a staging run');
+  const rootPath = staged ? resolve(staged, 'src') : originalRoot;
+  const account = React.createContext({});
   const document = {
     nodeType: 9, addEventListener() {}, removeEventListener() {},
     createElement: (name) => new Host(name, document),
@@ -96,7 +99,8 @@ export function mountApp({ sdk, send, browser, storage, callback }, { release = 
   const router = { push: (href) => navigate(href), dismissTo: (href) => navigate(href) };
   function Stack() {
     const page = React.useContext(route);
-    return React.createElement(screen(page), { key: page });
+    if (typeof page === 'string') return React.createElement(screen(page), { key: page });
+    return React.createElement(account.Provider, { value: page.params }, React.createElement(screen(page.pathname), { key: page.params.id }));
   }
   Stack.Screen = function Screen() { return null; };
   const modules = {
@@ -112,16 +116,19 @@ export function mountApp({ sdk, send, browser, storage, callback }, { release = 
       Linking: { openURL() { throw Error('unexpected link'); } },
     },
     'expo-router': {
-      Stack, useLocalSearchParams: () => ({}), useRouter: () => router, useFocusEffect: (fn) => React.useEffect(fn, [fn]),
+      Stack, useLocalSearchParams: () => React.useContext(account), useRouter: () => router, useFocusEffect: (fn) => React.useEffect(fn, [fn]),
       Link: function Link({ href, children }) {
-        return React.cloneElement(children, { onPress: () => router.push(href) });
+        const props = { onPress: () => router.push(href) };
+        if (React.isValidElement(children)) return React.cloneElement(children, props);
+        return React.createElement(modules['react-native'].Pressable, props, children);
       },
     },
     'react-native-safe-area-context': { useSafeAreaInsets: () => ({ top: 0, bottom: 0 }) },
-    'expo-constants': { __esModule: true, default: { expoConfig: {
-      scheme: 'kabumori-social', ios: { associatedDomains: ['applinks:fixture.invalid'] },
-      extra: { threadsConnectCallbackUrl: callback },
-    } } },
+    'expo-constants': { __esModule: true, default: { expoConfig: staged
+      ? JSON.parse(readFileSync(resolve(staged, 'app.json'), 'utf8')).expo
+      : { scheme: 'kabumori-social', ios: { associatedDomains: ['applinks:fixture.invalid'] },
+        extra: { threadsConnectCallbackUrl: callback } },
+    } },
     'expo-linking': { createURL: (name, opts) => opts.scheme + '://' + name, getInitialURL: async () => null, addEventListener: () => ({ remove() {} }) },
     'expo-web-browser': { maybeCompleteAuthSession() {}, openAuthSessionAsync: browser, dismissAuthSession() {} },
     'expo-apple-authentication': { isAvailableAsync: async () => false },

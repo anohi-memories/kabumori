@@ -4,13 +4,18 @@ import { fileURLToPath } from 'node:url';
 import { hash, requireSafe } from './policy.mjs';
 
 export const app = realpathSync(fileURLToPath(new URL('../../', import.meta.url)));
-const git = (...args) => execFileSync('git', ['--no-optional-locks', ...args], {
+const git = (...args) => execFileSync('git', ['--no-optional-locks', '--no-lazy-fetch', ...args], {
   cwd: app, maxBuffer: 32 * 1024 * 1024, stdio: ['pipe', 'pipe', 'pipe'], encoding: 'utf8',
 }).trimEnd();
 
+export function assertRevision(status, current, requested) {
+  requireSafe(!status, 'DIRTY');
+  requireSafe(current === requested, 'HEAD_MOVED');
+}
+
 export function verifyClean(head) {
-  requireSafe(!git('status', '--porcelain', '--untracked-files=all', '--ignore-submodules=none'), 'DIRTY');
-  requireSafe(git('rev-parse', 'HEAD') === head, 'HEAD_MOVED');
+  const status = git('status', '--porcelain', '--untracked-files=all', '--ignore-submodules=none');
+  assertRevision(status, git('rev-parse', 'HEAD'), head);
 }
 
 // Same sources as supabase/preflight/managed_disposable/cli.ts:14–24.
@@ -48,6 +53,6 @@ export function snapshot() {
 }
 
 function gitBlob(oid) {
-  const data = execFileSync('git', ['cat-file', 'blob', oid], { cwd: app, stdio: ['ignore', 'pipe', 'pipe'] });
+  const data = execFileSync('git', ['--no-lazy-fetch', 'cat-file', 'blob', oid], { cwd: app, stdio: ['ignore', 'pipe', 'pipe'] });
   return new TextDecoder('utf8', { fatal: true }).decode(data);
 }

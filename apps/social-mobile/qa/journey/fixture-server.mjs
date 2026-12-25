@@ -305,6 +305,13 @@ export function journeyServer() {
         events.push('x:connected');
         return { data: { ...xIdentity(), success: true, handle: 'synth', connection_status: 'identity_verified' }, error: null };
       }
+      if (name === 'social-mobile-threads-publish' && manual.trial) {
+        events.push('manual:' + body.action);
+        assert.equal(body.action, 'account_state');
+        return { error: null, data: { success: true, account: {
+          id: accountId, manual_publish_permitted: true, open_attempt: null, last_attempt: null,
+        } } };
+      }
       assert.equal(name, 'threads-oauth-connect-user');
       events.push('threads:' + body.action);
       const response = await threads(new Request('https://fixture.invalid/functions/v1/' + name, {
