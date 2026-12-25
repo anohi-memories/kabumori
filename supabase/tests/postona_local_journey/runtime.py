@@ -346,4 +346,18 @@ def withdraw(stack,session):
         guard.expect({j['provider'] for j in out['providers']}=={'threads'},'UNEXPECTED_ACK')
         payload['acknowledged_remote_unverified']=['threads']
         status,out=deletion(payload)
+    audit_http,trace=request(stack,'POST','/functions/v1/h4-audit',{},worker=True)
+    guard.expect(audit_http==200 and type(trace.get('trace')) is list,'MISSING_TRACE')
+    stack.result['local_http']=trace['trace']
+    stack.result['synthetic_counts']=trace['counts']
+    stack.result['withdrawal']={'status':status,'outcome':out.get('outcome') if out.get('outcome') in
+            ('ended','not_registered','already_ended') else None}
+    if status!=200:
+        from re import findall
+        source=w.source('supabase/functions/account-delete/lifecycle_logic.ts').decode()
+        known=set(findall(r"'([A-Z][A-Z_]+)'",source))
+        stack.result['withdrawal']['error']=out.get('error') if out.get('error') in known else 'OTHER'
+        stack.result['withdrawal']['reasons']=[v for v in out.get('reasons',[]) if v in known]
     passed(status==200 and out.get('outcome')=='ended','WITHDRAW_POSTONA')
+    passed(trace['counts']['refused']==0 and trace['counts']['send']==0 and trace['counts']['revoke']>=1,
+           'SYNTHETIC_REVOKE_ONLY')

@@ -17,13 +17,27 @@ const env = { get: (name:string) => Deno.env.get(name) };
 if (env.get("H4_ISOLATED") !== "synthetic-v1" || env.get("SUPABASE_URL") !== loop) {
   throw Error("H4_TRIAL_ONLY");
 }
+// Record only local operations, HTTP status and a closed set of error classes.
+const trace:{route:string,status:number,fault:string}[]=[];
 const localFetch = async (input:string|URL|Request, init?:RequestInit) => {
   const target = new URL(input instanceof Request ? input.url : input);
   if (target.origin !== loop || target.username || target.password) {
     return fakeRevoke(target,init?.method ?? "GET");
   }
   if (!/^\/(auth|rest|functions|storage)\/v1\//u.test(target.pathname)) throw Error("INVALID_PATH");
-  return await original(input,{...init,redirect:"error"});
+  const r=await original(input,{...init,redirect:"error"});
+  const rpc=target.pathname.startsWith("/rest/v1/rpc/");
+  const label=rpc?target.pathname.split("/").pop()!:
+    target.pathname.startsWith("/functions/")?"x-saga":"supabase";
+  let fault="none";
+  if(!r.ok) {
+    const t=await r.clone().json().catch(()=>null);
+    const code=t?.code??t?.error;
+    fault=typeof code==="string"&&/^(?:[0-9A-Z]{5}|PGRST[0-9]{3}|REMOTE_UNVERIFIED_ACK_REQUIRED|FAILED|DELETION_BLOCKED|UNAVAILABLE|REAUTH_REQUIRED)$/u.test(code)
+      ? code : "other";
+  }
+  if(trace.length<128)trace.push({route:/^[a-z_-]{2,90}$/u.test(label)?label:"rpc",status:r.status,fault});
+  return r;
 };
 globalThis.fetch = localFetch;
 
@@ -83,6 +97,9 @@ async function run(request:Request) {
         /config|invalid options/i.test(e)?"DRIVER_CONFIG":"OTHER";
     }
     return Response.json({auth,db});
+  }
+  if(path==="h4-audit" && request.headers.get(WORKER_SECRET_HEADER)===env.get("POSTONA_AUTOPILOT_WORKER_SECRET")){
+    return Response.json({trace,counts:stats});
   }
   if (path === "generate" || path === "send") {
     const result=await (path==="generate"?make:send)(request);
