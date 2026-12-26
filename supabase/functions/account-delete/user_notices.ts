@@ -86,6 +86,7 @@ export const ERROR_NOTICES: Readonly<Record<LifecycleErrorCode, Notice>> = {
   REMOTE_UNVERIFIED_ACK_REQUIRED: n(
     REMOTE_UNVERIFIED.threads.remote + '\n' + REMOTE_UNVERIFIED.threads.consent, 'consent', true),
   ACKNOWLEDGEMENT_INVALID: n(GENERIC_DELETE, 'retry', true),
+  AI_LEDGER_BUSY: n('AIの処理がまだ終わっていません。時間をおいてもう一度お試しください。', 'wait', true),
   POSTONA_CLEANUP_BUSY: n('POSTONAのデータ整理を待っています。少し待ってから、もう一度お試しください。', 'wait', true),
   POSTONA_POST_IN_FLIGHT: n('送信中の投稿があるため、利用終了を保留しています。送信処理が終わってから、もう一度お試しください。', 'wait', true),
   CREDENTIAL_REFRESH_IN_PROGRESS: n('SNS連携の更新処理が進行中です。少し待ってから、もう一度お試しください。', 'wait', true),

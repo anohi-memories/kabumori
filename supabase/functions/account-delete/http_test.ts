@@ -53,6 +53,8 @@ function network(overrides: Record<string, (seen: Seen) => Response> = {}) {
     set_owned_common_account_deletion_checkpoint: () => ({ status: 'recorded' }),
     begin_common_account_deletion_external_step: () => ({ status: 'owned', fence: 1 }),
     settle_common_account_deletion_external_step: () => ({ status: 'cleared' }),
+    common_account_ai_ledger_erase: () => ({ code: 'ok', calls: 0, reservations: 0, usage_events: 0, budget_buckets: 0, budget_policies: 0 }),
+    common_account_ai_ledger_remaining: () => 0,
     common_account_deletion_storage_objects: () => (++storageCalls === 1
       ? { status: 'ok', objects: [{ bucket_id: 'avatars', name: 'p/a.png' }], more: false, buckets_owned: false }
       : { status: 'ok', objects: [], more: false, buckets_owned: false }),
@@ -134,6 +136,12 @@ test('delete over the network: each credential goes only where it belongs, and t
   assert.deepEqual(admin.map((s) => [s.method, path(s)]), [['DELETE', `/auth/v1/admin/users/${USER}`]]);
   const adminAt = seen.indexOf(admin[0]);
   const prepares = seen.map((s, i) => (path(s) === '/rest/v1/rpc/prepare_owned_common_account_auth_delete' ? i : -1)).filter((i) => i >= 0);
+  const erase = seen.find(s => path(s) === '/rest/v1/rpc/common_account_ai_ledger_erase');
+  const remaining = seen.find(s => path(s) === '/rest/v1/rpc/common_account_ai_ledger_remaining');
+  assert.deepEqual(erase?.body, { p_user_id: USER, p_operation_id: OP, p_lease_token: LEASE });
+  assert.deepEqual(remaining?.body, { p_user_id: USER });
+  assert.ok(erase && remaining && seen.indexOf(erase) < seen.indexOf(storageDelete!) &&
+    seen.indexOf(remaining) > prepares[1] && seen.indexOf(remaining) < adminAt);
   assert.equal(prepares.length, 2);
   const intentAt = seen.findIndex((s) => path(s) === '/rest/v1/rpc/begin_common_account_deletion_external_step'
     && (s.body as Record<string, unknown>).p_step === 'managed_auth_delete');

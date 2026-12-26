@@ -30,6 +30,8 @@ import { providerRegistration } from './provider_registry.ts';
 import { xUnconfirmedPairOf } from './x_unconfirmed.ts';
 
 export const RPC_NAMES: Record<LifecycleRpcName, string> = {
+  erase_ledger: 'common_account_ai_ledger_erase',
+  ledger_remaining: 'common_account_ai_ledger_remaining',
   release_gate: 'common_account_deletion_release_gate',
   eligibility: 'common_account_deletion_eligibility',
   withdraw_kabumori: 'withdraw_kabumori_service',
