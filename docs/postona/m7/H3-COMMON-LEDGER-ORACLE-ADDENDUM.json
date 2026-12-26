@@ -1,0 +1,248 @@
+{
+  "design_sha256": "80de2e54bd3746daac3bca58a2f2a02e3f28ac0b411ecc6f21c5554fe6d24a68",
+  "original_sha256": "bb81bf0ac65e0a18ea8751330fc73871f112860d18042d3e045a710eee7cae45",
+  "basis": "78 §4–5",
+  "cases": [
+    {
+      "id": "A_null_user",
+      "given": "userだけNULL",
+      "expect": "lease_lost",
+      "effect": "差分0"
+    },
+    {
+      "id": "A_null_operation",
+      "given": "operationだけNULL",
+      "expect": "lease_lost",
+      "effect": "差分0"
+    },
+    {
+      "id": "A_null_lease",
+      "given": "leaseだけNULL",
+      "expect": "lease_lost",
+      "effect": "差分0"
+    },
+    {
+      "id": "A_absent_postona",
+      "given": "postona未登録・他は終了済み",
+      "expect": "ok",
+      "effect": "本人のみ、全額・件数維持"
+    },
+    {
+      "id": "A_absent_kabumori",
+      "given": "kabumori未登録・他は終了済み",
+      "expect": "ok",
+      "effect": "本人のみ、全額・件数維持"
+    },
+    {
+      "id": "A_absent_both",
+      "given": "both未登録・他は終了済み",
+      "expect": "ok",
+      "effect": "本人のみ、全額・件数維持"
+    },
+    {
+      "id": "A_own_exists",
+      "given": "本人名が1人専用のまま残存",
+      "expect": "not_ready",
+      "effect": "差分0"
+    },
+    {
+      "id": "A_shared_exists",
+      "given": "本人名に別人も所属",
+      "expect": "not_ready",
+      "effect": "差分0"
+    },
+    {
+      "id": "A_past_member",
+      "given": "別人の所有する名前に以前所属",
+      "expect": "ok",
+      "effect": "元所属ブランドのシステム行と別人行を全列保持"
+    },
+    {
+      "id": "A_foreign_live",
+      "given": "他人の個人・共有・全体のシステムに処理中あり",
+      "expect": "ok",
+      "effect": "対象外の行は全列維持"
+    },
+    {
+      "id": "A_foreign_same",
+      "given": "本人名の別ユーザー呼出し",
+      "expect": "ok",
+      "effect": "別ユーザー行は全列維持"
+    },
+    {
+      "id": "A_own_system",
+      "given": "本人名の完了システム呼出しと無関係のシステム費用",
+      "expect": "ok",
+      "effect": "前者のみ除去、純システム台帳は全列維持"
+    },
+    {
+      "id": "A_busy_sys",
+      "given": "本人名の処理中システム呼出し",
+      "expect": "busy",
+      "effect": "差分0"
+    },
+    {
+      "id": "A_reserved",
+      "given": "本人予約 reserved",
+      "expect": "busy",
+      "effect": "差分0"
+    },
+    {
+      "id": "A_sent",
+      "given": "本人予約 sent",
+      "expect": "busy",
+      "effect": "差分0"
+    },
+    {
+      "id": "A_upper",
+      "given": "本人の費用不明で上限確定",
+      "expect": "ok",
+      "effect": "金額・履歴維持、本人紐付け消去"
+    },
+    {
+      "id": "A_claim_lock",
+      "given": "別接続で持ち主行をロックし、3秒超保持",
+      "expect": "busy",
+      "effect": "差分0"
+    },
+    {
+      "id": "A_expiry",
+      "given": "取得後の実待機中に期限を越す。3秒未満で解放",
+      "expect": "lease_lost",
+      "effect": "差分0"
+    },
+    {
+      "id": "A_locked",
+      "given": "処理途中に別接続で持ち主行のロックを試す",
+      "expect": "取得不可",
+      "effect": "延長・再取得なし"
+    },
+    {
+      "id": "A_exception",
+      "given": "通常のDB例外を注入",
+      "expect": "例外伝播",
+      "effect": "差分0"
+    },
+    {
+      "id": "A_POLICY_TEXT_MENTIONS_USER",
+      "given": "POLICY_TEXT_MENTIONS_USER",
+      "expect": "remains",
+      "effect": "差分0"
+    },
+    {
+      "id": "A_POLICY_KEY_CONFLICT",
+      "given": "POLICY_KEY_CONFLICT",
+      "expect": "remains",
+      "effect": "差分0"
+    },
+    {
+      "id": "A_counts",
+      "given": "5分類の件数が区別できる構成",
+      "expect": "ok＋calls, reservations, usage_events, budget_buckets, budget_policies の今回の件数のみ",
+      "effect": "実際の件数と一致"
+    },
+    {
+      "id": "A_second",
+      "given": "直後に再実行",
+      "expect": "ok＋全5件数0",
+      "effect": "差分0"
+    },
+    {
+      "id": "A_null_remaining",
+      "given": "remaining(NULL)",
+      "expect": "NULL",
+      "effect": "差分0"
+    },
+    {
+      "id": "A_sum_remaining",
+      "given": "本人と計算した本人名システム分の残数が混在",
+      "expect": "合計、別人の行を加算しない",
+      "effect": "差分0"
+    },
+    {
+      "id": "A_acl_remaining",
+      "given": "残数の実効権限・設定",
+      "expect": "service_roleのみ、SECURITY DEFINER、空search_path、STABLE",
+      "effect": "差分0"
+    },
+    {
+      "id": "A_late_system",
+      "given": "消去後、ログイン削除前に本人名システム呼出しを追加",
+      "expect": "remaining>0、削除停止",
+      "effect": "Auth削除0"
+    },
+    {
+      "id": "A_http_lease_lost",
+      "given": "内部経路 lease_lost",
+      "expect": "既存の持ち主交代応答",
+      "effect": "後続のファイル・ログイン削除0"
+    },
+    {
+      "id": "A_http_not_ready",
+      "given": "内部経路 not_ready",
+      "expect": "409 SERVICE_CLEANUP_INCOMPLETE",
+      "effect": "後続のファイル・ログイン削除0"
+    },
+    {
+      "id": "A_http_remains",
+      "given": "内部経路 remains",
+      "expect": "409 SERVICE_CLEANUP_INCOMPLETE",
+      "effect": "後続のファイル・ログイン削除0"
+    },
+    {
+      "id": "A_http_busy",
+      "given": "内部経路 busy",
+      "expect": "409 AI_LEDGER_BUSY「AIの処理がまだ終わっていません。時間をおいてもう一度お試しください。」",
+      "effect": "後続のファイル・ログイン削除0"
+    },
+    {
+      "id": "A_remaining_null",
+      "given": "最終remaining null",
+      "expect": "500 FAILED",
+      "effect": "ログイン削除0"
+    },
+    {
+      "id": "A_remaining_negative",
+      "given": "最終remaining negative",
+      "expect": "500 FAILED",
+      "effect": "ログイン削除0"
+    },
+    {
+      "id": "A_remaining_unreadable",
+      "given": "最終remaining unreadable",
+      "expect": "500 FAILED",
+      "effect": "ログイン削除0"
+    },
+    {
+      "id": "A_remaining_positive",
+      "given": "最終remaining positive",
+      "expect": "409 SERVICE_CLEANUP_INCOMPLETE",
+      "effect": "ログイン削除0"
+    },
+    {
+      "id": "A_pseudo",
+      "given": "本人識別子の置換",
+      "expect": "既存ai_ledger.new_erased_subjectを使用",
+      "effect": "各行の金額、日時、機能名不変"
+    },
+    {
+      "id": "A_derive",
+      "given": "ブランド入力を設けず既存関数で本人名を計算",
+      "expect": "既存計算と一致",
+      "effect": "新しい対応表0"
+    },
+    {
+      "id": "A_no_retention",
+      "given": "期限付き自動削除",
+      "expect": "追加0",
+      "effect": "期限処理を実行しない"
+    }
+  ],
+  "precedence": [
+    "O_exclusive は計算名のブランド行が消えた後。残っていれば専用でもnot_ready。対象システム呼出しのみ削除する。",
+    "O_shared・race_other は他人名の共有。本人名で共有中ならnot_ready。本人名を持つ他人行は変えない。",
+    "brands_lost は証明不能なら停止。設計78では終了前一覧の永続化は不要。計算名の不在が証明になり、残存ならnot_ready。",
+    "N_priorityの費用不明はnot_ready優先。上限確定はbusyではない。B_chargeは未確定の予約。",
+    "orderは本人名を関数内で計算。消去対象のシステム呼出しと台帳のシステム行を区別する。"
+  ]
+}
