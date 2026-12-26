@@ -3,6 +3,7 @@
 // unresolved attempt, the durable record of it) is injected; this file imports no network client.
 
 import { sha256Hex } from './manual-publish-hash.ts';
+import { X_REFRESH_REQUIRED } from './single-post-contract.ts';
 import { buildTarget, isRequestId, mayRetryAttempt, resultOf, targetIsSendable, type UnresolvedAttempt } from './manual-publish-model.ts';
 import type { ManualPublishConsent, ManualPublishOutcome, ManualPublishPort, PortReadiness, ReadinessRecord } from './manual-publish-port.ts';
 import type { AttemptStore, PersistedAttempt, StoreRead } from './manual-publish-store.ts';
@@ -466,9 +467,10 @@ async function sendAndRecord(
     return { kind: 'uncertain', targetId: requestId, code: 'OUTCOME_INVALID' };
   }
   // A refusal of a repeat only describes this request. It cannot settle a lost earlier reply.
-  if (args.retry && kind === 'refused') {
+  if (args.retry && outcome.kind === 'refused') {
     await keep('unconfirmed');
-    return { kind: 'unavailable', targetId: requestId, code: 'RECHECK_REFUSED' };
+    const code = outcome.code === X_REFRESH_REQUIRED ? X_REFRESH_REQUIRED : 'RECHECK_REFUSED';
+    return { kind: 'unavailable', targetId: requestId, code };
   }
   const result = resultOf(requestId, outcome);
   if (result.kind === 'sent' || result.kind === 'failed' || result.kind === 'refused') {

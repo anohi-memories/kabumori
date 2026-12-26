@@ -5,12 +5,13 @@ import type { SocialAccount } from '@/domain/types';
 import { isPublicKey } from '@/features/autopilot/wire';
 import { sha256Hex } from '@/features/manual-publish/manual-publish-hash';
 import { createSinglePostPort } from '@/features/manual-publish/single-post-port';
-import { ACCOUNT_RE, SINGLE_POST_FUNCTION } from '@/features/manual-publish/single-post-contract';
+import { ACCOUNT_RE, SINGLE_POST_FUNCTION, X_REFRESH_REQUIRED } from '@/features/manual-publish/single-post-contract';
 import type { ManualPublishPort, PortReadiness } from '@/features/manual-publish/manual-publish-port';
 import { getSupabaseConfig, supabase } from '@/lib/supabase';
 
 export const POSTONA_X_SINGLE_POST_APP_ENABLED = false as const;
 export const X_DAY_LIMIT = 'POSTONA_RESV_X_DAILY_LIMIT';
+export { X_REFRESH_REQUIRED };
 const unavailable = { kind: 'unavailable', code: 'CHECK_FAILED' } as const;
 
 export function manualLogin(session: Session | null): string | null {
@@ -83,7 +84,10 @@ export function manualConnection(login: string | null, accounts: readonly Social
       !['connected', 'identity_verified'].includes(row.connection_status) || row.publish_enabled !== true) return unavailable;
     const answer = await request(signal, endpoint, { readiness: { socialAccountId: id } });
     if (!await current()) return unavailable;
-    if (answer.status === 409 && answer.body?.ok === false && answer.body.code === X_DAY_LIMIT) return { kind: 'unavailable', code: X_DAY_LIMIT };
+    if (answer.status === 409 && answer.body?.ok === false) {
+      const code = answer.body.code;
+      if (code === X_DAY_LIMIT || code === X_REFRESH_REQUIRED) return { kind: 'unavailable', code };
+    }
     return answer.status === 200 && answer.body?.ok === true && answer.body.ready === true &&
       Object.keys(answer.body).length === 2 ? { kind: 'ready' } : unavailable;
   }

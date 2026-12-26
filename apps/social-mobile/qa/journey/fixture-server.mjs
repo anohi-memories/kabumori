@@ -158,10 +158,12 @@ export function journeyServer() {
         if (text.includes('post_now_readiness')) {
           manual.reads++;
           if (manual.denied) throw { fields: { code: 'P0001', message: 'POSTONA_RESV_PUBLISH_DISABLED' } };
+          if (manual.refreshing) throw { fields: { code: 'P0001', message: 'POSTONA_RESV_X_REFRESH_REQUIRED' } };
           answer = [{ answer: 'READY' }];
         } else if (text.includes('post_now_begin')) {
           manual.begins++;
           if (manual.mode === 'limit') throw { fields: { code: 'P0001', message: 'POSTONA_RESV_X_DAILY_LIMIT' } };
+          if (manual.mode === 'refresh_required') throw { fields: { code: 'P0001', message: 'POSTONA_RESV_X_REFRESH_REQUIRED' } };
           answer = [{ reservation_id: reservation, state: manual.mode === 'pending' ? 'in_progress' : 'existing' }];
         } else if (text.includes('post_now_readback')) {
           answer = [{ state: manual.mode, provider_post_id: '12345', simulated: manual.simulated ?? true, after_freeze: false, outcome_code: manual.outcome }];
@@ -200,6 +202,10 @@ export function journeyServer() {
       if (!payload.readiness && manual.noReply) {
         manual.signal = init.signal;
         return new Promise(() => {});
+      }
+      if (payload.readiness && manual.checkReply) {
+        const { status, body } = manual.checkReply;
+        return Response.json(body, { status });
       }
       const reply = await single()(new Request(url, init));
       if (!payload.readiness && manual.drop) return Response.error();

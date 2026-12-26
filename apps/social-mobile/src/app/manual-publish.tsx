@@ -27,13 +27,14 @@ import {
   type Surface,
 } from '@/features/manual-publish/manual-publish-model';
 import { DRAFT_MAX_TEXT_UNITS, loadDraftForRestore } from '@/features/manual-publish/manual-publish-draft-store';
-import { manualConnection, manualLogin, X_DAY_LIMIT } from '@/lib/x-single-post';
+import { manualConnection, manualLogin, X_DAY_LIMIT, X_REFRESH_REQUIRED } from '@/lib/x-single-post';
 import { getManualPublishPort, type ManualPublishPort, type ResultMarks } from '@/features/manual-publish/manual-publish-port';
 import { attemptStore, draftStore } from '@/features/manual-publish/manual-publish-storage';
 import { useActiveAccount } from '@/providers/active-account-provider';
 import { useAuth } from '@/providers/auth-provider';
 import { useDataStatus } from '@/providers/data-provider';
 
+const REFRESH_MESSAGE = 'Xとの接続を更新しています。少し待ってから、もう一度お試しください。';
 const LIMIT_MESSAGE = 'Xは1日5件までです。今日の上限に達したため送信していません。';
 
 const SURFACE_PILL: Readonly<Record<Surface, { tone: 'neutral' | 'success' | 'warning' | 'danger'; label: string }>> = {
@@ -329,8 +330,12 @@ export function ManualPublishScreen({ connection, userId, sessionMark = '', now 
   }, [state.phase, state.accountId, dataStatus, deps, recheck]);
 
   const draft = checkDraft(state.draft);
-  const dailyLimit = state.readiness?.result.kind === 'unavailable' && state.readiness.result.code === X_DAY_LIMIT;
+  const readinessCode = state.readiness?.result.kind === 'unavailable' ? state.readiness.result.code : null;
   const gate = sendGate({ now: now(), signedIn: userId !== null, dataStatus, account, state });
+  const readinessMessage = gate.allowed ? 'サーバーで送信できる状態を確認できました。'
+    : readinessCode === X_REFRESH_REQUIRED ? REFRESH_MESSAGE
+    : readinessCode === X_DAY_LIMIT ? 'Xは1日5件までです。今日の上限に達したため送信できません。'
+    : SEND_BLOCK_MESSAGES[gate.reason];
   const surface = surfaceOf({ dataStatus, xAccountCount: xAccounts.length, account, state });
   const pill = SURFACE_PILL[surface];
   const consent = consentForSend(state);
@@ -401,7 +406,8 @@ export function ManualPublishScreen({ connection, userId, sessionMark = '', now 
 
   const result = state.phase === 'result' ? state.result : null;
   const refusal = result?.kind === 'refused' ? result.code : null;
-  const refusalMessage = refusal === X_DAY_LIMIT ? LIMIT_MESSAGE
+  const refusalMessage = refusal === X_REFRESH_REQUIRED ? REFRESH_MESSAGE
+    : refusal === X_DAY_LIMIT ? LIMIT_MESSAGE
     : refusal === 'CHECK_FAILED' ? '投稿先の状態を確認できなかったため送信を中止しました。'
     : refusal === 'LOCAL_AUTH_REQUIRED' ? 'ログインを確認できません。ログインし直してからお試しください。'
     : 'サーバーは何も記録していません。本文は残してあります。';
@@ -625,7 +631,7 @@ export function ManualPublishScreen({ connection, userId, sessionMark = '', now 
             </Card>
             <Card>
               <Text style={{ color: gate.allowed ? colors.success : colors.muted, fontWeight: '700' }}>
-                {gate.allowed ? 'サーバーで送信できる状態を確認できました。' : dailyLimit ? 'Xは1日5件までです。今日の上限に達したため送信できません。' : SEND_BLOCK_MESSAGES[gate.reason]}
+                {readinessMessage}
               </Text>
               {!gate.allowed && (gate.reason === 'readiness_stale' || gate.reason === 'port_unavailable' || gate.reason === 'readiness_other_account') ? (
                 <ActionButton label="送信できる状態を再確認する" onPress={() => setRecheck((value) => value + 1)} />
@@ -692,6 +698,7 @@ export function ManualPublishScreen({ connection, userId, sessionMark = '', now 
             ) : result.kind === 'unconfirmed' ? (
               <>
                 <SectionTitle>結果を確認できません</SectionTitle>
+                {result.code === X_REFRESH_REQUIRED ? <Text style={{ color: colors.ink }}>{REFRESH_MESSAGE}</Text> : null}
                 <Text style={{ color: colors.warning, fontWeight: '700' }}>通信できないか、返答を確認できませんでした。投稿されたかどうか分かりません。自動で送り直すことはありません。同じ内容で確認し直すときは同じ送信IDを使います。送る前に、Xで投稿済みでないことを確認してください。</Text>
                 {result.code ? <Text style={styles.muted}>コード: {result.code}</Text> : null}
                 <ActionButton label={retryLabel} onPress={() => dispatch({ type: 'retry_requested' })} />

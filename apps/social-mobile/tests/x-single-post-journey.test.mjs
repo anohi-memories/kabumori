@@ -25,6 +25,65 @@ async function preview(t, { manual = true, ...setup } = {}) {
   return { app, server, manual: server.manual };
 }
 
+const refreshNotice = 'Xとの接続を更新しています。少し待ってから、もう一度お試しください。';
+const refreshCode = 'POSTONA_RESV_X_REFRESH_REQUIRED';
+
+test('X: refreshing on confirmation blocks send until the person explicitly checks again', async (t) => {
+  const { app, manual } = await preview(t, { refreshing: true });
+  assert.ok(app.text().includes(refreshNotice));
+  assert.ok(app.button('Xに投稿する').disabled);
+  assert.equal(manual.reads, 1);
+  assert.equal(manual.ids.length, 0);
+  manual.refreshing = false;
+  await app.tap('送信できる状態を再確認する');
+  assert.ok(!app.text().includes(refreshNotice));
+  assert.equal(manual.ids.length, 0);
+  assert.equal(manual.reads, 2);
+});
+
+for (const [where, status, body] of [
+  ['wrong status', 403, { ok: false, code: refreshCode }],
+  ['unknown conflict', 409, { ok: false, code: 'UNEXPECTED' }],
+  ['missing ok', 409, { code: refreshCode }],
+  ['contradictory', 409, { ok: true, code: refreshCode }],
+  ['not an object', 409, null],
+]) {
+  test('X readiness stays closed on ' + where, async (t) => {
+    const { app, manual } = await preview(t, { checkReply: { status, body } });
+    assert.ok(app.button('Xに投稿する').disabled);
+    assert.match(app.text(), /送信できる状態を確認できませんでした/u);
+    assert.ok(!app.text().includes(refreshNotice));
+    assert.equal(manual.ids.length, 0);
+  });
+}
+
+for (const stage of ['before_submit', 'submit']) {
+  test('X: connection update at ' + stage + ' keeps the text; only consented manual resubmission proceeds', async (t) => {
+    const { app, manual } = await preview(t);
+    const sentToHandler = stage === 'submit' ? 1 : 0;
+    if (sentToHandler) manual.mode = 'refresh_required';
+    else manual.refreshing = true;
+    await app.twice('Xに投稿する');
+    assert.ok(app.text().includes(refreshNotice));
+    assert.match(app.text(), /送信は受け付けられませんでした/u);
+    assert.doesNotMatch(app.text(), /結果を確認できません|投稿されたか確認できません|Xが投稿を受け付けました/u);
+    assert.equal(manual.begins, sentToHandler);
+    assert.equal(manual.ids.length, sentToHandler);
+    manual.mode = 'pending';
+    manual.refreshing = false;
+    await app.tap('編集に戻る');
+    assert.equal(app.values()[0], '今日の合成テスト');
+    await app.tap('内容を確認する');
+    assert.ok(app.button('Xに投稿する').disabled);
+    assert.equal(manual.ids.length, sentToHandler);
+    await app.tap(/投稿することに同意します/u);
+    await app.twice('Xに投稿する');
+    assert.equal(manual.begins, sentToHandler + 1);
+    assert.equal(manual.ids.length, sentToHandler + 1);
+    assert.match(app.text(), /まだ送信されていません/u);
+  });
+}
+
 test('X manual: app screen → actual Edge entry; consent, two taps, one pending attempt', async (t) => {
   const { app, manual } = await preview(t);
   assert.equal(manual.reads, 1, app.text().slice(-320));
@@ -90,6 +149,20 @@ for (const [mode, expectation] of [
     assert.doesNotMatch(app.text(), /Xが投稿を受け付けました/u);
   });
 }
+
+test('X: refresh on explicit recheck keeps the earlier result unknown and its request ID', async (t) => {
+  const { app, manual } = await preview(t, { drop: true });
+  await app.tap('Xに投稿する');
+  manual.drop = false;
+  manual.mode = 'refresh_required';
+  await app.tap(/同じ送信IDで確認し直す/u);
+  await app.tap(/投稿することに同意します/u);
+  await app.tap('Xに投稿する');
+  assert.ok(app.text().includes(refreshNotice));
+  assert.match(app.text(), /結果を確認できません/u);
+  assert.equal(manual.ids.length, 2);
+  assert.equal(new Set(manual.ids).size, 1);
+});
 
 test('X manual: lost response, reopening and explicit recheck use one ID; refusal cannot resolve a lost reply', async (t) => {
   const { app, manual } = await preview(t, { drop: true });

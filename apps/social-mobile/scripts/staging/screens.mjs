@@ -74,8 +74,27 @@ export async function checkScreens(staged, variant) {
       server.manual.mode = 'pending';
       await app.go('/manual-publish');
       await fill(0, '試験用の本文');
+      server.manual.refreshing = true;
       await tap('内容を確認する');
-      assert.equal(server.manual.reads, 1);
+      await tap(/投稿することに同意します/u);
+      assert.ok(app.text().includes('Xとの接続を更新しています。少し待ってから、もう一度お試しください。'));
+      assert.ok(app.button('Xに投稿する').disabled);
+      assert.equal(server.manual.ids.length, 0);
+      server.manual.refreshing = false;
+      await tap('送信できる状態を再確認する');
+      assert.equal(server.manual.reads, 2);
+      assert.equal(server.manual.ids.length, 0);
+      // Recheck after consent also runs before the one-use storage mark.
+      server.manual.refreshing = true;
+      await tap('Xに投稿する');
+      assert.ok(app.text().includes('Xとの接続を更新しています。少し待ってから、もう一度お試しください。'));
+      assert.equal(server.manual.ids.length, 0);
+      server.manual.refreshing = false;
+      assert.equal(server.manual.begins, 0);
+      assert.equal(server.manual.reads, 3);
+      await tap('編集に戻る');
+      assert.equal(app.values()[0], '試験用の本文');
+      await tap('内容を確認する');
       assert.ok(app.button('Xに投稿する').disabled);
       await tap(/投稿することに同意します/u);
       await app.twice('Xに投稿する');
