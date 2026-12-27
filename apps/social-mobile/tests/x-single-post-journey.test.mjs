@@ -28,6 +28,28 @@ async function preview(t, { manual = true, ...setup } = {}) {
 const refreshNotice = 'Xとの接続を更新しています。少し待ってから、もう一度お試しください。';
 const refreshCode = 'POSTONA_RESV_X_REFRESH_REQUIRED';
 
+for (const [reply, setup, showRefresh] of [
+  ['requested', { refreshing: true }, true],
+  ['busy', { refreshAnswer: 'busy' }, true],
+  ['blocked', { refreshAnswer: 'blocked' }, false],
+  ['empty', { refreshAnswer: null }, false],
+  ['exception', { refreshError: true }, false],
+]) {
+  test('X readiness: READY then x_refresh_request_v2 ' + reply + ' blocks posting and keeps the draft', async (t) => {
+    const { app, manual } = await preview(t, setup);
+    assert.equal(manual.reads, 1);
+    assert.equal(manual.refreshChecks, 1);
+    assert.equal(app.text().includes(refreshNotice), showRefresh);
+    if (!showRefresh) assert.match(app.text(), /送信できる状態を確認できませんでした/u);
+    assert.ok(app.button('Xに投稿する').disabled);
+    assert.equal(manual.ids.length, 0);
+    assert.equal(manual.begins, 0);
+    await app.tap('戻る');
+    assert.equal(app.values()[0], '今日の合成テスト');
+    assert.equal(manual.ids.length, 0);
+  });
+}
+
 test('X: refreshing on confirmation blocks send until the person explicitly checks again', async (t) => {
   const { app, manual } = await preview(t, { refreshing: true });
   assert.ok(app.text().includes(refreshNotice));

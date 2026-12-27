@@ -145,7 +145,7 @@ export function journeyServer() {
       release: async () => {},
     }),
   });
-  const manual = { mode: 'pending', ids: [], reads: 0, begins: 0, lookups: 0 };
+  const manual = { mode: 'pending', ids: [], reads: 0, refreshChecks: 0, refreshAnswer: 'ready', begins: 0, lookups: 0 };
   const reservation = '44444444-4444-4444-8444-444444444444';
   // Emulate reading an already recorded post. No fixture can issue a lease or a credential.
   const single = () => createSinglePostHttpHandler({ get: () => 'fixture' }, {
@@ -158,8 +158,12 @@ export function journeyServer() {
         if (text.includes('post_now_readiness')) {
           manual.reads++;
           if (manual.denied) throw { fields: { code: 'P0001', message: 'POSTONA_RESV_PUBLISH_DISABLED' } };
-          if (manual.refreshing) throw { fields: { code: 'P0001', message: 'POSTONA_RESV_X_REFRESH_REQUIRED' } };
           answer = [{ answer: 'READY' }];
+        } else if (text.includes('x_refresh_request_v2')) {
+          manual.refreshChecks++;
+          if (manual.refreshError) throw new Error('Synthetic refresh lookup failed');
+          // Send-time refusals belong to begin. This check must stay independent of manual.mode.
+          answer = [{ answer: manual.refreshing ? 'requested' : manual.refreshAnswer }];
         } else if (text.includes('post_now_begin')) {
           manual.begins++;
           if (manual.mode === 'limit') throw { fields: { code: 'P0001', message: 'POSTONA_RESV_X_DAILY_LIMIT' } };
