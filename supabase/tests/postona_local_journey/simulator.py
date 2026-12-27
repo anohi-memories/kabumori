@@ -24,7 +24,7 @@ def changes():
     }
     result={}
     for path,(old,new) in rules.items():
-        original=w.source(path,w.LOCK['app']).decode()
+        original=w.source(path,w.REF).decode()
         g.expect(original.count(old)==1,'APP_GUARD_DRIFT')
         result[path]=original.replace(old,new)
     return result
@@ -40,11 +40,11 @@ def prepare(root):
                 (Path(parent)/n).is_symlink()]
     shutil.copytree(parts,target/'node_modules',ignore=skip)
     patch=changes()
-    for item in w.git('ls-tree','-r','--name-only',w.LOCK['app'],'--',APP+'src').decode().splitlines():
+    for item in w.git('ls-tree','-r','--name-only',w.REF,'--',APP+'src').decode().splitlines():
         if not item.endswith(('.ts','.tsx','.js','.json')): continue
         dest=target/Path(item).relative_to(APP)
         dest.parent.mkdir(exist_ok=True,parents=True)
-        dest.write_bytes(patch[item].encode() if item in patch else w.source(item,w.LOCK['app']))
+        dest.write_bytes(patch[item].encode() if item in patch else w.source(item,w.REF))
     for name in ['entry.ts','screen.tsx']:
         (target/name).write_bytes((w.HERE/name).read_bytes())
     (target/'index.js').write_text("import {AppRegistry} from 'react-native';\n"
@@ -154,7 +154,7 @@ def serve(stack):
         until=time.monotonic()+900
         while not flow.complete:
             g.expect(time.monotonic()<until,'SCREEN_TIMEOUT')
-            g.expect(g.metrics()['swap_bytes']<8*g.GIB,'HOST_PRESSURE')
+            stack.check_pressure()
             server.handle_request()
     stack.result['screen']=list(flow.steps)
 

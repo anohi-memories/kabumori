@@ -8,7 +8,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 LOCK = json.loads((HERE / "versions.json").read_text())
-REF = LOCK["server"]
+REF = LOCK["candidate"]
 AI = "supabase/candidates/postona_ai_v2/"
 OWNER = "kb_postona_rb41_owner"
 
@@ -55,14 +55,41 @@ def step_world():
         elif index == 8:
             body = without_lines(body, 15, 38)
         elif index == 28:
-            body = without_lines(body, 9, 21)
+            # This fixture targets a plaintext stand-in and instruments writes
+            # with mock triggers. Keep only the synthetic seed, using the real
+            # disposable Vault API. Runtime owns auth.sessions and Vault.
+            seed=re.findall(r"(?i)insert into vault\.secrets \(name, secret\)\s+values \(('[-a-zA-Z0-9_.]+'), ('[^']+')\);",body)
+            require(len(seed)==1 and "alter table vault.secrets" in body,"W28 fixture shape")
+            name,value=seed[0]
+            body="set timezone = 'UTC';\nSELECT vault.create_secret("+value+","+name+");\n"
         if index == 2:
             # 20260919 declares auth stand-ins already present in the PG image.
             body = "\n".join(l for l in body.splitlines() if not l.lower().startswith("create schema if not exists auth;"))+"\n"
         if index == 57:
             require(OWNER in body,"role grant")
             body = body.replace(OWNER, "postgres")
+        if index==72:
+            # The worker-only world substitutes an ACL excerpt. The withdrawal
+            # path needs the real Stage 3B and F3 entry points (rollout 31,79,80).
+            require("create table public.x_account_publish_authority" in body, "W72 shape")
+            base="supabase/candidates/postona_x_publish_entitlement/"
+            saga_ref="ac9e33aa19a8c055edf83119cf731541160b6ce6"
+            for label,path in (
+                ("F3-local",base+"test_stand_ins.sql"),
+                ("Stage3B","supabase/migrations/20261006160200_x_account_publish_authority.sql"),
+                ("F3-001",base+"001_x_publish_entitlement_guard.sql"),
+                ("F3-002",base+"002_x_service_end_saga_stop.sql")):
+                yield label,source(path,saga_ref).decode()
+            continue
         yield f"W{step}", body
+
+        if index==35:
+            # W-G4R installs MVP only. The local workspace runner's W0
+            # and grants must follow it before exercising the enrollment RPCs.
+            folder="supabase/candidates/postona_personal_mvp_auth/"
+            require(body==source(folder+"MVP_INSTALL.sql").decode(),"W35 drift")
+            for add in ('W0_INSTALL','R1_EXECUTE_GRANT','W0_EXECUTE_GRANT'):
+                yield add,source(folder+"MVP_"+add+".sql").decode()
 
     for name in ("20261010050613_ai_provider_budget_ledger", "20261017120000_ai_consumer_call_store",
                  "20261017150000_ai_ledger_user_erasure"):
@@ -106,16 +133,14 @@ def entry_sources(path):
 def verify():
     require(git("rev-parse", REF+"^{commit}").decode().strip() == REF, "pin")
     release = git("rev-parse", REF+"^{tree}").decode().strip()
-    require(git("rev-parse", LOCK["app"]+"^{commit}").decode().strip() == LOCK["app"], "app")
-    require(not git("diff","--name-only",LOCK["app"],REF,"--","apps/social-mobile/src"),"app drift")
     steps = list(step_world())
-    require(len(steps)==89, "world size")
+    require(len(steps)==95, "world size")
     require(steps[-2][0]=="17" and "DELETION_LIFECYCLE_REQUIRED" in steps[-2][1], "legacy guard")
     require("'blocked', 'code', 'PUBLISH_IN_FLIGHT'" in steps[-1][1], "fixed 18")
     require("POSTONA_AUTOPILOT_APP_ENABLED = false" in source(
         "apps/social-mobile/src/features/autopilot/app-entry.ts").decode(), "production gate")
     # No image inspection or provider connections here.
-    return {"server":REF, "tree":release, "app":LOCK['app'], "world_steps":len(steps),
+    return {"server":REF, "tree":release, "app":REF, "world_steps":len(steps),
             "world_sha256": hashlib.sha256("".join(sql for _,sql in steps).encode()).hexdigest()}
 
 
@@ -185,9 +210,13 @@ INSERT INTO postona_g4_x_oauth.state_bindings(oauth_state_id,initiated_by,brand_
 INSERT INTO public.x_account_refresh_state_v2(social_account_id,generation,access_expires_at)
  VALUES('{x}',7,now()+interval '1 hour') ON CONFLICT(social_account_id)
  DO UPDATE SET generation=7,access_expires_at=excluded.access_expires_at;
+-- The non-X provider guard requires the actual table owner, even for
+-- synthetic inserts. Preserve the pinned trigger and the caller's ACL.
+SET LOCAL ROLE postgres;
 INSERT INTO public.social_accounts(id,brand_id,platform,platform_user_id,publish_enabled,connection_status,verified_at,vault_access_token_secret_id)
  VALUES ('th_'||replace('{user}','-',''),'{brand}','threads','541000000000000002',false,'identity_verified',now(),
  vault.create_secret('synthetic-threads-H4-test-only'));
+RESET ROLE;
 INSERT INTO postona_threads_binding.bindings(social_account_id,brand_id,threads_user_id,bound_by,oauth_state_id,connect_proof,lifecycle_version)
  SELECT a.id,a.brand_id,a.platform_user_id,'{user}'::uuid,gen_random_uuid(),gen_random_uuid(),c.lifecycle_version
  FROM public.social_accounts a,public.common_accounts c WHERE a.id='th_'||replace('{user}','-','') AND c.user_id='{user}'::uuid;

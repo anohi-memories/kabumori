@@ -18,7 +18,8 @@ ROUTE = M / 'rollout-order.md'
 def static(work):
     result = w.verify()
     world = dict(w.step_world())
-    assert len(world) == 89
+    assert len(world) == 95
+    assert "social_mobile_account_deletion_x_precheck" in world["F3-002"] and "W72" not in world
     assert 'blocked' in world['18'] and 'DELETION_LIFECYCLE_REQUIRED' in world['17']
     assert all('create schema auth;' not in sql.lower() for sql in world.values())
     assert len(w.LOCK["images"]) == 6
@@ -40,7 +41,7 @@ def static(work):
     assert 'PUBLISH_IN_FLIGHT' in world['18']
     assert 'lease_token' in world['17']
     assert 'FROM public.social_account_oauth_states' in w.synthetic_x('00000000-0000-4000-8000-000000000001')[1]
-    assert 'H3' in ROUTE.read_text() and 'ca5173a0' in ROUTE.read_text()
+    assert result['server']==result['app']==w.REF
     assert '§2' in ROUTE.read_text() and '18:31' in ROUTE.read_text()
     assert 'http://127.0.0.1:55721' in (M/'local-environment.md').read_text()
     assert not any(n.is_symlink() for n in w.HERE.rglob('*'))

@@ -17,21 +17,35 @@ const env = { get: (name:string) => Deno.env.get(name) };
 if (env.get("H4_ISOLATED") !== "synthetic-v1" || env.get("SUPABASE_URL") !== loop) {
   throw Error("H4_TRIAL_ONLY");
 }
+// Record only local operations, HTTP status and a closed set of error classes.
+const trace:{route:string,status:number,fault:string}[]=[];
 const localFetch = async (input:string|URL|Request, init?:RequestInit) => {
   const target = new URL(input instanceof Request ? input.url : input);
   if (target.origin !== loop || target.username || target.password) {
     return fakeRevoke(target,init?.method ?? "GET");
   }
   if (!/^\/(auth|rest|functions|storage)\/v1\//u.test(target.pathname)) throw Error("INVALID_PATH");
-  return await original(input,{...init,redirect:"error"});
+  const r=await original(input,{...init,redirect:"error"});
+  const rpc=target.pathname.startsWith("/rest/v1/rpc/");
+  const label=rpc?target.pathname.split("/").pop()!:
+    target.pathname.startsWith("/functions/")?"x-saga":"supabase";
+  let fault="none";
+  if(!r.ok) {
+    const t=await r.clone().json().catch(()=>null);
+    const code=t?.code??t?.error;
+    fault=typeof code==="string"&&/^(?:[0-9A-Z]{5}|PGRST[0-9]{3}|REMOTE_UNVERIFIED_ACK_REQUIRED|FAILED|DELETION_BLOCKED|UNAVAILABLE|REAUTH_REQUIRED)$/u.test(code)
+      ? code : "other";
+  }
+  if(trace.length<128)trace.push({route:/^[a-z_-]{2,90}$/u.test(label)?label:"rpc",status:r.status,fault});
+  return r;
 };
 globalThis.fetch = localFetch;
 
 function connect(user:"h4_api"|"h4_daily"|"h4_sender"): PgConnect {
   return async () => {
-    // Port is inside a single network namespace with no external interface.
-    const client = new Client({hostname:"127.0.0.1",port:5432,user,database:"postgres",
-      password:Deno.env.get("H4_FIXTURE_PASSWORD"),tls:{enabled:false},connection:{attempts:1}});
+    // The driver derives the Unix socket filename from the directory and port.
+    const client = new Client({host_type:"socket",hostname:"/var/run/postgresql",port:5432,user,database:"postgres",
+      password:Deno.env.get("H4_FIXTURE_PASSWORD"),connection:{attempts:1}});
     await client.connect();
     return {client,release:()=>client.end()};
   };
@@ -64,6 +78,29 @@ async function run(request:Request) {
       worker:(await createGenerateHandler(env)(request.clone())).status});
   }
   if (request.method !== "POST" || !request.headers.has(WORKER_SECRET_HEADER)) return denied();
+  if (path==="h4-diagnostics" && request.headers.get(WORKER_SECRET_HEADER)===env.get("POSTONA_AUTOPILOT_WORKER_SECRET")) {
+    let auth="BAD_AUTH",db="UNREADABLE";
+    try {
+      const r=await localFetch(loop+"/auth/v1/user",{headers:{Authorization:request.headers.get("authorization")??"",apikey:env.get("SUPABASE_ANON_KEY")!}});
+      if(r.ok)auth="OK";
+    } catch {auth="NO_ROUTE";}
+    try {
+      const session=await connect("h4_api")();
+      try {await session.client.queryArray({text:"BEGIN; SET LOCAL ROLE authenticated; SELECT 1; ROLLBACK;"});db="OK";}
+      finally {await session.release();}
+    } catch(error) {
+      // Only constant categories, never driver messages, token data or SQL payloads.
+      const e=String(error);
+      db=/permission|denied|PermissionDenied/i.test(e)?"DENIED":/authentication failed/i.test(e)?"NO_LOGIN":
+        /not found|No such file|socket path/i.test(e)?"NO_SOCKET":/not supported|not implemented|unsupported/i.test(e)?"UNSUPPORTED":
+        /connect|broken pipe/i.test(e)?"CONNECTION":/role/i.test(e)?"NO_ROLE":/env/i.test(e)?"ENV":
+        /config|invalid options/i.test(e)?"DRIVER_CONFIG":"OTHER";
+    }
+    return Response.json({auth,db});
+  }
+  if(path==="h4-audit" && request.headers.get(WORKER_SECRET_HEADER)===env.get("POSTONA_AUTOPILOT_WORKER_SECRET")){
+    return Response.json({trace,counts:stats});
+  }
   if (path === "generate" || path === "send") {
     const result=await (path==="generate"?make:send)(request);
     const state=await result.json();
