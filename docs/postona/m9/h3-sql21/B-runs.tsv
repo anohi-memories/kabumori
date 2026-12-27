@@ -1,0 +1,9 @@
+trial	state	stopped_removed	sha256	RESULT.json
+b1	FAIL	yes	99a7c10b4a0b09763d4b58f79e1e19f00052565b522be3b0d4c91dd4318a1f30	run-xcfohd99/RESULT.json
+b2	FAIL	yes	6e8d57cbc3439847627f72aa4fed2ac720c9c4ee72e9be884fd28045790ba90e	run-31dgptn4/RESULT.json
+b3	FAIL	yes	b7b551d06189703b78978b9ac7a4cddce3d0bc2c132583d25fa67f02af5ae56d	run-b_i4san6/RESULT.json
+b4	PASS	yes	bd4115a6853b22a45aa477ced14e847e084d62a773ba15ae02d69fe04bd84c61	run-ng18e6s5/RESULT.json
+b5	FAIL	yes	f6ab7f1a651c1d002b5d1fd724416644107155c9ee3c0be9204eed86ccfffce5	run-zm0inl_5/RESULT.json
+b6	FAIL	yes	dcc54d7433bf30f3057c0577d20a0acf97d2f392693ed48df50c618e03163d03	run-gnj86goe/RESULT.json
+b7	FAIL	yes	b6199c80300a6c01ebbd45454d86bbcdcf932afc6a795cd891fb3e56a3319dd6	run-28x2777h/RESULT.json
+b8	PASS	yes	d0307db2483f94f1182ad102d0911b6c878f3e948449453b93b3cedec3e23ef5	run-lwnxsqct/RESULT.json

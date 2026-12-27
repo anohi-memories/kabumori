@@ -1,0 +1,7 @@
+test	result
+ir12-adjusted-C10	PASS
+ir12-adjusted-service_gate	PASS
+ir12-mutant-N11	DETECTED service_gate
+ir12-adjusted-mutant-N11	DETECTED service_gate
+repeat-N11	DETECTED service_gate
+normal-N5	PASS positive control, mutation detected
