@@ -69,11 +69,12 @@ def can_start(samples):
         t=dt.datetime.fromisoformat(s['jst']).astimezone(JST)
         expect(10 <= t.hour*60+t.minute < 1430,'QUIET_TIME')
         expect(s['pressure_level']==1,'START_PRESSURE')
-        expect(s['available_percent']>=40,'AVAILABLE_UNDER_40')
+        expect(s['available_percent']>=60,'AVAILABLE_UNDER_60')
+        expect(s['load_avg'][0]<40,'LOAD_AT_LEAST_40')
         expect(s['disk_bytes']>=25*GIB,'DISK_UNDER_25')
         expect(s['swap_bytes']<12*GIB,'SWAP_AT_LEAST_12')
     a,b,c=[v['swap_bytes'] for v in samples[-3:]]
-    expect(not a<b<c,'SWAP_RISING')
+    expect(a>=b>=c,'SWAP_RISING')
 
 
 def check_pressure(sample):
@@ -84,9 +85,13 @@ def check_pressure(sample):
 
 def check_mac(result, name):
     history=result['gate_attempts']=[]
-    for attempt in range(4):
+    # Allow a new three-sample window each minute for at most 20 minutes.
+    start=time.monotonic()
+    for attempt in range(21):
         if attempt:
-            time.sleep(600)
+            now=time.monotonic()
+            expect(now<=start+1200,'START_WINDOW_EXPIRED')
+            time.sleep(max(0,start+60*attempt-now))
         samples=result[name]=[]
         for i in range(3):
             if i:
@@ -100,7 +105,7 @@ def check_mac(result, name):
             break
         except Stop as error:
             record.update(can_start=False,reason=str(error))
-            if attempt==3 or str(error) not in ('START_PRESSURE','AVAILABLE_UNDER_40','SWAP_AT_LEAST_12',
+            if attempt==20 or str(error) not in ('START_PRESSURE','AVAILABLE_UNDER_60','LOAD_AT_LEAST_40','SWAP_AT_LEAST_12',
                                                'DISK_UNDER_25','SWAP_RISING','QUIET_TIME'):
                 raise
     with socket.socket() as sock:
@@ -143,7 +148,9 @@ class Stack:
         self.ids={}
         self.images={}
         self.next_sample=0.0
-        self.elevated=0
+        self.start_swap=result.get('at_launch',{}).get('swap_bytes')
+        self.low_available=0
+        self.swap_growth=0
         self.tracking=False
         self.started=False
         self.cleaning=False
@@ -178,8 +185,13 @@ class Stack:
         sample=metrics()
         self.result.setdefault('during',[]).append(sample)
         check_pressure(sample)
-        self.elevated=self.elevated+1 if sample['pressure_level']>=2 else 0
-        expect(self.elevated<3,'PRESSURE_SUSTAINED')
+        if self.start_swap is None:
+            launch=self.result.get('at_launch',sample)
+            self.start_swap=launch['swap_bytes']
+        self.low_available=self.low_available+1 if sample['available_percent']<25 else 0
+        self.swap_growth=self.swap_growth+1 if sample['swap_bytes']-self.start_swap>=GIB else 0
+        expect(self.low_available<3,'AVAILABLE_UNDER_25_SUSTAINED')
+        expect(self.swap_growth<3,'SWAP_GROWTH_SUSTAINED')
 
     def begin_monitoring(self):
         self.tick()

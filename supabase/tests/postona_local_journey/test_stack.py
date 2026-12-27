@@ -11,9 +11,9 @@ import config
 class GuardCase(TestCase):
     def sample(self,t="20:35",**changes):
         values=dict(jst="2026-12-25T"+t+":00+09:00",pressure_level=1,
-                    available_percent=40,disk_bytes=25*g.GIB,swap_bytes=12*g.GIB-1,
+                    available_percent=60,disk_bytes=25*g.GIB,swap_bytes=12*g.GIB-1,
                     free_pages_bytes=0,compressor_bytes=10*g.GIB,wired_bytes=8*g.GIB,
-                    load_avg=[60,60,60])
+                    load_avg=[39.99,60,60])
         return {**values,**changes}
 
     def test_ranges_and_window(self):
@@ -21,16 +21,17 @@ class GuardCase(TestCase):
             g.can_start([self.sample(t)]*3)
         for item in (self.sample("23:50"),self.sample("00:09"),self.sample("00:00"),
                      self.sample(disk_bytes=25*g.GIB-1), self.sample(swap_bytes=12*g.GIB),
-                     self.sample(available_percent=39),self.sample(pressure_level=2),
-                     self.sample(pressure_level=4)):
+                     self.sample(available_percent=59),self.sample(pressure_level=2),
+                     self.sample(pressure_level=4),self.sample(load_avg=[40,1,1])):
             for index in range(3):
                 series=[self.sample()]*3
                 series[index]=item
                 with self.assertRaises(g.Stop):
                     g.can_start(series)
-        with self.assertRaisesRegex(g.Stop,'SWAP_RISING'):
-            g.can_start([self.sample(swap_bytes=n) for n in (1,2,3)])
-        for seq in [(1,2,2),(2,1,3),(2,2,2)]:
+        for seq in [(1,2,3),(1,2,2),(2,1,3),(1,1,2)]:
+            with self.assertRaisesRegex(g.Stop,'SWAP_RISING'):
+                g.can_start([self.sample(swap_bytes=n) for n in seq])
+        for seq in [(3,2,2),(3,2,1),(2,2,2)]:
             g.can_start([self.sample(swap_bytes=n) for n in seq])
 
     def test_emergency_thresholds(self):
@@ -43,15 +44,41 @@ class GuardCase(TestCase):
 
     def test_three_distinct_samples_and_recovery(self):
         stack=g.Stack({})
-        series=[self.sample(pressure_level=n) for n in (2,2,1,2,2,2)]
+        series=[self.sample(available_percent=n) for n in (24,24,25,24,24,24)]
         with patch.object(g,'metrics',side_effect=series) as m, patch.object(g.time,'monotonic',
                 side_effect=[0,1,2,3,6,9,12,15]):
             for _ in range(7):
                 stack.check_pressure()
-            with self.assertRaisesRegex(g.Stop,'PRESSURE_SUSTAINED'):
+            with self.assertRaisesRegex(g.Stop,'AVAILABLE_UNDER_25_SUSTAINED'):
                 stack.check_pressure()
             self.assertEqual(m.call_count,6)
         self.assertEqual(stack.result['during'],series)
+
+    def test_pressure_warning_then_single_critical(self):
+        stack=g.Stack({})
+        with patch.object(g,'metrics',side_effect=[self.sample(pressure_level=2,available_percent=25,
+                load_avg=[70,60,50])]*6+[self.sample(pressure_level=4)]):
+            for _ in range(6):
+                stack.tick()
+            with self.assertRaisesRegex(g.Stop,'PRESSURE_CRITICAL'):
+                stack.tick()
+
+    def test_growth_from_launch_and_reset(self):
+        stack=g.Stack({})
+        stack.result['at_launch']=self.sample(swap_bytes=2*g.GIB)
+        series=[self.sample(swap_bytes=3*g.GIB+n) for n in (0,1,-1,0,0,0)]
+        with patch.object(g,'metrics',side_effect=series):
+            for _ in range(5):
+                stack.tick()
+            with self.assertRaisesRegex(g.Stop,'SWAP_GROWTH_SUSTAINED'):
+                stack.tick()
+
+    def test_independent_streaks(self):
+        stack=g.Stack({'at_launch':self.sample(swap_bytes=0)})
+        series=[self.sample(available_percent=24,swap_bytes=0),self.sample(swap_bytes=g.GIB)]*3
+        with patch.object(g,'metrics',side_effect=series):
+            for _ in series:
+                stack.tick()
 
     def test_unreadable_values_abort(self):
         for problem in [ValueError(),OSError(),g.sp.TimeoutExpired("sysctl",6)]:
@@ -76,33 +103,32 @@ class GuardCase(TestCase):
             tick=register.call_args.args[1]
             stack.check_pressure()
             tick()
-            with self.assertRaisesRegex(g.Stop,'PRESSURE_SUSTAINED'):
-                tick()
+            tick()  # Three consecutive warnings, no critical event.
             stack.cleanup()
             timer.assert_called_with(g.signal.ITIMER_REAL,0)
         self.assertEqual(len(stack.result['during']),3)
 
     def test_retry_limit(self):
         low=dict(jst="2026-12-25T06:30:00+09:00",disk_bytes=30*g.GIB,
-                 swap_bytes=6*g.GIB,pressure_level=1,available_percent=39)
+                 swap_bytes=6*g.GIB,pressure_level=1,load_avg=[1,1,1],available_percent=59)
         result={}
-        with patch.object(g,'metrics',return_value=low) as measure, patch.object(g.time,'sleep') as delay, \
+        with patch.object(g.time,'monotonic',side_effect=[0]+list(range(6,1200,60))), patch.object(g,'metrics',return_value=low) as measure, patch.object(g.time,'sleep') as delay, \
              patch.object(g.socket,'socket',side_effect=AssertionError):
-            with self.assertRaisesRegex(g.Stop,'AVAILABLE_UNDER_40'):
+            with self.assertRaisesRegex(g.Stop,'AVAILABLE_UNDER_60'):
                 g.check_mac(result,'before')
-        self.assertEqual(measure.call_count,12)
-        self.assertEqual(delay.call_args_list.count(call(600)),3)
-        self.assertEqual(len(result['gate_attempts']),4)
+        self.assertEqual(measure.call_count,63)
+        self.assertEqual(delay.call_args_list.count(call(54)),20)
+        self.assertEqual(len(result['gate_attempts']),21)
 
     def test_retry_recovers(self):
         now=dict(jst="2026-12-25T07:15:00+09:00",disk_bytes=25*g.GIB,
-                 swap_bytes=9*g.GIB,pressure_level=1,available_percent=40)
+                 swap_bytes=9*g.GIB,pressure_level=1,load_avg=[1,1,1],available_percent=60)
         result={}
-        sequence=[dict(now,available_percent=39)]*3+[now]*3
-        with patch.object(g,'metrics',side_effect=sequence), patch.object(g.time,'sleep') as delay, \
+        sequence=[dict(now,available_percent=59)]*3+[now]*3
+        with patch.object(g.time,'monotonic',side_effect=[0,6]), patch.object(g,'metrics',side_effect=sequence), patch.object(g.time,'sleep') as delay, \
              patch.object(g.socket,'socket') as sock:
             g.check_mac(result,'before')
-        self.assertEqual(delay.call_args_list.count(call(600)),1)
+        self.assertEqual(delay.call_args_list.count(call(54)),1)
         self.assertEqual([a['can_start'] for a in result['gate_attempts']],[False,True])
         sock.return_value.__enter__.return_value.bind.assert_called_once_with((config.HOST,config.PORT))
 
