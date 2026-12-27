@@ -66,7 +66,10 @@ def main():
         wanted='W-G4.tsv' if args.m2f=='g4' else 'W-IR12.tsv'
         if args.world_manifest.name!=wanted:
             parser.error('M2f contract requires matching world manifest')
-    expectation=TESTS/('expected-acl-m2g-'+args.m2g+'.json' if args.m2g else 'expected-acl-m2f-'+args.m2f+'.json' if args.m2f else 'expected-acl-m2e.json' if args.m2e else 'expected-acl.json')
+    if args.m2g=='ir12':
+        expectation=TESTS/'expected-acl-m3ac-ir12.json'
+    else:
+        expectation=TESTS/('expected-acl-m2g-'+args.m2g+'.json' if args.m2g else 'expected-acl-m2f-'+args.m2f+'.json' if args.m2f else 'expected-acl-m2e.json' if args.m2e else 'expected-acl.json')
     command=[str(HARNESS),str(args.up),'--down',str(args.down),'--world-manifest',str(args.world_manifest),
              '--expect',str(expectation),'--catalog-audit',str(TESTS/'concurrency/acl.py'),'--cleanup']
     if mutant['stage']=='concurrency':
