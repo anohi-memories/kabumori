@@ -145,8 +145,9 @@ export function createSinglePostHandler(deps: {
   enabled: boolean;
   auth: AuthVerifier;
   db: SinglePostDb;
+  checkExpiry?: boolean;
   readDb?: SinglePostDb;
-  /** G4-owned (Issue #131): the token and its generation. Production: X_GENERATION_CREDENTIALS_NOT_CONNECTED. */
+  /** G4-owned (Issue #131): the token and its generation. Manual generation-bound read, design 83. */
   credentials: XPostingGenerationCredentialSource;
   /** The one send, given a one-shot source holding exactly the token checked against the generation. */
   publisherFor: (source: XPostingCredentialSource) => ReservationPublisher;
@@ -156,6 +157,20 @@ export function createSinglePostHandler(deps: {
   const readDb = deps.readDb ?? deps.db;
   const transport: SinglePostTransport = deps.transport === "x" ? "x" : "simulated";
   const unread: Marks = { simulated: transport !== "x" };
+  // Uses a separate transaction: begin's refusal aborts the previous one. SQL 09 itself
+  // checks the live owner/session and only upserts a request when refresh is due.
+  async function refreshGate(account: string, subject: SinglePostSubject): Promise<string> {
+    try {
+      const result = await deps.db.call("refresh", [account], subject);
+      const gate = result.ok ? first(result)?.answer : null;
+      if (gate === "ready") return "READY";
+      if (gate === "requested" || gate === "busy") return "POSTONA_RESV_X_REFRESH_REQUIRED";
+      return "POSTONA_RESV_CREDENTIAL_DEGRADED";
+    } catch {
+      return "STORE_UNAVAILABLE";
+    }
+  }
+
   return async (request: { method: string; authorization: string | null; body: string }): Promise<SinglePostResponse> => {
     if (deps.enabled !== true) return fail(503, "NOT_AVAILABLE");
     if (request.method !== "POST") return fail(405, "METHOD_NOT_ALLOWED");
@@ -185,10 +200,16 @@ export function createSinglePostHandler(deps: {
         return fail(503, "STORE_UNAVAILABLE");
       }
       if (!answer.ok) {
+        if (deps.checkExpiry && answer.code === "POSTONA_RESV_X_REFRESH_REQUIRED") await refreshGate(readinessAccount, subject);
         const status = STATUS_BY_CODE[answer.code];
         return status === undefined ? fail(500, "INTERNAL") : fail(status, answer.code);
       }
-      return first(answer)?.answer === "READY" ? { status: 200, body: { ok: true, ready: true } } : fail(500, "INTERNAL");
+      if (first(answer)?.answer !== "READY") return fail(500, "INTERNAL");
+      if (deps.checkExpiry) {
+        const gate = await refreshGate(readinessAccount, subject);
+        if (gate !== "READY") return fail(STATUS_BY_CODE[gate] ?? 503, gate);
+      }
+      return { status: 200, body: { ok: true, ready: true } };
     }
     if (!input) return fail(400, "REQUEST_INVALID");
 
@@ -200,6 +221,7 @@ export function createSinglePostHandler(deps: {
       return fail(503, "STORE_UNAVAILABLE"); // unknown: the client repeats with the same clientRequestId (never a second send)
     }
     if (!begun.ok) {
+      if (deps.checkExpiry && begun.code === "POSTONA_RESV_X_REFRESH_REQUIRED") await refreshGate(input.socialAccountId, subject);
       const status = STATUS_BY_CODE[begun.code];
       return status === undefined ? fail(500, "INTERNAL") : fail(status, begun.code);
     }
@@ -237,7 +259,9 @@ export function createSinglePostHandler(deps: {
     // 4. the token and its generation (G4), then the last check right before the X call
     let credential: XGenerationCredential | null;
     try {
-      credential = await deps.credentials.credentialFor(input.socialAccountId);
+      credential = await deps.credentials.credentialFor(input.socialAccountId, {
+        reservationId, leaseToken: lease, sessionId: subject.sessionId, userId: subject.userId,
+      });
     } catch {
       credential = null;
     }
