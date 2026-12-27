@@ -1,0 +1,350 @@
+{
+  "task_id": "postona-h3-common-ledger-expectations-20261225-16",
+  "candidate": "538f96ca9d894f334b37d25b971087928612067f",
+  "tree": "f4e9dbcf59310298a1bddf29be44b2e838f4973e",
+  "oracle_commit": "734cf3798c70c7407864e584be1602a3501269a8",
+  "oracle_sha256": {
+    "H3-COMMON-LEDGER-ORACLE.json": "bb81bf0ac65e0a18ea8751330fc73871f112860d18042d3e045a710eee7cae45",
+    "H3-COMMON-LEDGER-ORACLE.md": "6e3058bc7753625d4c38da8e54625d104c679fee9a8fa4555acf455c2ba2740d"
+  },
+  "preparation": "PASS",
+  "pg_version": 170011,
+  "tcp": false,
+  "up": 18,
+  "down": 18,
+  "evidence_root": "~/Developer/postona-pg17-runs/",
+  "runs": [
+    {
+      "path": "run-8h3w6bey/RESULT.json",
+      "sha256": "747f0400190c5d5d02bf669b2966b7b1fd5d61050e0bfbf06ca8eb94257df8ef",
+      "state": "FAIL",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "cause": "合成ログのpostona_mock.calls_seq_seqのみ進行。行差分0。再試行はfixture内でトランザクション対応RESTART。"
+    },
+    {
+      "path": "run-9p5tbeth/RESULT.json",
+      "sha256": "5da3effcd579d588499651a4faf772828cad5eb240640d61cbea844f1623e501",
+      "state": "PASS",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "stages": 117,
+      "fixture": {
+        "counts": {
+          "calls": {
+            "acquired": 2,
+            "complete": 7,
+            "abandoned": 1
+          },
+          "usage": {
+            "measured": 7,
+            "upper_bound": 1
+          },
+          "subjects": [
+            [
+              1,
+              1,
+              1,
+              "complete",
+              "settled"
+            ],
+            [
+              2,
+              2,
+              2,
+              "complete",
+              "settled"
+            ],
+            [
+              3,
+              null,
+              null,
+              "complete",
+              "settled"
+            ],
+            [
+              4,
+              null,
+              1,
+              "complete",
+              "settled"
+            ],
+            [
+              5,
+              null,
+              3,
+              "complete",
+              "settled"
+            ],
+            [
+              6,
+              1,
+              3,
+              "complete",
+              "settled"
+            ],
+            [
+              7,
+              3,
+              3,
+              "complete",
+              "settled"
+            ],
+            [
+              8,
+              1,
+              1,
+              "acquired",
+              "sent"
+            ],
+            [
+              9,
+              1,
+              1,
+              "abandoned",
+              "unknown"
+            ],
+            [
+              10,
+              1,
+              1,
+              "acquired",
+              "reserved"
+            ]
+          ],
+          "memberships": [
+            1,
+            1,
+            2
+          ],
+          "reservations": {
+            "sent": 1,
+            "settled": 7,
+            "unknown": 1,
+            "reserved": 1
+          },
+          "reserved_usd": "0.55000000",
+          "estimated_cost_usd": "0.23000000"
+        },
+        "snapshot_diff_bytes": 0,
+        "row_sequence_difference": 0
+      },
+      "down18_bytes": 0,
+      "down17_bytes": 0,
+      "baseline_bytes": 0,
+      "g3_baseline_bytes": 0
+    }
+  ],
+  "repro": {
+    "fixture-first.sql": "fcbfbafe8f413981f04496ffd8b960dede4d52fed8985517e19f961a9c87abee",
+    "fixture.sql": "6438744691854a84933b932f71ea9f203ecbf2389a8c34c1465cbccf22eb5c10",
+    "h3-acl15-expected.json": "9037b873f985205936f085bf3e286862bf719903264fcb7c6778e513625c2a17",
+    "h3-acl16-expected.json": "de54fc3622b6a87183e781dc9899763d0637e6b5535b0e0ca1aa7d374f1a159e",
+    "h3-acl18-expected.json": "6b96246d31ef89be355cb5cec7090e467bfecca88ca23179b14f45612b2a951c",
+    "index16.py": "6c705de3999ac8373b060f3adef1a2bcb3a65e935105cb22129cf1e2b3641e9d",
+    "oracle.py": "10e3d449893755fea546a44e6692bb3b20236aa41915382c3e5bfef93dcb974d",
+    "world19prep.py": "fe976caf50868bf184a062132ab83bf4eb9a1ab25a65d50a9149e70a91b4b7ec"
+  },
+  "sql19": {
+    "PASS": 0,
+    "FAIL": 0,
+    "NOT_RUN": 46,
+    "reason": "第4候補は01〜18のみ。SQL19と2関数なし。Cは次回の対象HEAD指定待ち。",
+    "cases": [
+      {
+        "id": "L_user",
+        "status": "NOT_RUN"
+      },
+      {
+        "id": "L_operation",
+        "status": "NOT_RUN"
+      },
+      {
+        "id": "L_lease",
+        "status": "NOT_RUN"
+      },
+      {
+        "id": "L_expired",
+        "status": "NOT_RUN"
+      },
+      {
+        "id": "L_released",
+        "status": "NOT_RUN"
+      },
+      {
+        "id": "L_none",
+        "status": "NOT_RUN"
+      },
+      {
+        "id": "L_service",
+        "status": "NOT_RUN"
+      },
+      {
+        "id": "L_reclaimed",
+        "status": "NOT_RUN"
+      },
+      {
+        "id": "priority_lease",
+        "status": "NOT_RUN"
+      },
+      {
+        "id": "N_postona",
+        "status": "NOT_RUN"
+      },
+      {
+        "id": "N_kabumori",
+        "status": "NOT_RUN"
+      },
+      {
+        "id": "N_both",
+        "status": "NOT_RUN"
+      },
+      {
+        "id": "N_transition",
+        "status": "NOT_RUN"
+      },
+      {
+        "id": "N_priority",
+        "status": "NOT_RUN"
+      },
+      {
+        "id": "B_call",
+        "status": "NOT_RUN"
+      },
+      {
+        "id": "B_charge",
+        "status": "NOT_RUN"
+      },
+      {
+        "id": "B_both",
+        "status": "NOT_RUN"
+      },
+      {
+        "id": "R_left",
+        "status": "NOT_RUN"
+      },
+      {
+        "id": "R_partial",
+        "status": "NOT_RUN"
+      },
+      {
+        "id": "R_late",
+        "status": "NOT_RUN"
+      },
+      {
+        "id": "O_settled",
+        "status": "NOT_RUN"
+      },
+      {
+        "id": "O_empty",
+        "status": "NOT_RUN"
+      },
+      {
+        "id": "O_exclusive",
+        "status": "NOT_RUN"
+      },
+      {
+        "id": "O_shared",
+        "status": "NOT_RUN"
+      },
+      {
+        "id": "O_outside",
+        "status": "NOT_RUN"
+      },
+      {
+        "id": "O_sum",
+        "status": "NOT_RUN"
+      },
+      {
+        "id": "O_replay",
+        "status": "NOT_RUN"
+      },
+      {
+        "id": "O_lost",
+        "status": "NOT_RUN"
+      },
+      {
+        "id": "order",
+        "status": "NOT_RUN"
+      },
+      {
+        "id": "race_a",
+        "status": "NOT_RUN"
+      },
+      {
+        "id": "race_b",
+        "status": "NOT_RUN"
+      },
+      {
+        "id": "race_other",
+        "status": "NOT_RUN"
+      },
+      {
+        "id": "response",
+        "status": "NOT_RUN"
+      },
+      {
+        "id": "rpc_erase",
+        "status": "NOT_RUN"
+      },
+      {
+        "id": "rpc_role",
+        "status": "NOT_RUN"
+      },
+      {
+        "id": "rpc_count",
+        "status": "NOT_RUN"
+      },
+      {
+        "id": "bodies",
+        "status": "NOT_RUN"
+      },
+      {
+        "id": "saga",
+        "status": "NOT_RUN"
+      },
+      {
+        "id": "preauth_left",
+        "status": "NOT_RUN"
+      },
+      {
+        "id": "preauth_zero",
+        "status": "NOT_RUN"
+      },
+      {
+        "id": "retry_busy",
+        "status": "NOT_RUN"
+      },
+      {
+        "id": "retry_lost",
+        "status": "NOT_RUN"
+      },
+      {
+        "id": "single_postona",
+        "status": "NOT_RUN"
+      },
+      {
+        "id": "single_kabumori",
+        "status": "NOT_RUN"
+      },
+      {
+        "id": "closed",
+        "status": "NOT_RUN"
+      },
+      {
+        "id": "brands_lost",
+        "status": "NOT_RUN"
+      }
+    ]
+  },
+  "retention": "NOT_RUN: 期限未決定、範囲外",
+  "open_questions": 8,
+  "production_permission": "NO_GO",
+  "next_task_allowed": false
+}

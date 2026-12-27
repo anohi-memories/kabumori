@@ -1,0 +1,384 @@
+{
+  "task_id": "postona-h3-common-ledger-expectations-20261225-16",
+  "basis": "76 v1.0 §5",
+  "sha256": "051fca17c881f520847bcfe4c6e3974440a7a43f14b5987a1ee8a75f9f05ec9a",
+  "base": "538f96ca9d894f334b37d25b971087928612067f",
+  "effects": {
+    "ZERO": "台帳、呼出し、ユーザー紐付け、ブランド紐付け、処理記録、所有権の永続差分0。途中消去は全て復元。",
+    "ERASE": "本人の呼出し紐付けを忘れ、専用ブランドだけを対象にして本人の費用を仮名化。既存の金額・件数を保持。別人、無関係システム、共有ブランドのシステム行は全列不変。",
+    "STABLE": "追加の本人紐付け・二重消去なし。金額・件数、別人、共有ブランド、無関係システムの差分0。",
+    "ONCE": "重複効果なし。片方だけの実行と同じ足跡・総額・総数。",
+    "ISOLATED": "無関係な主体の変更0。",
+    "READ": "観察対象への書込み0。",
+    "EDGE": "合成の内部経路で順序・副作用を計測。",
+    "SERVICE": "本人のサービス終了だけ。",
+    "GATE": "公開門を維持。",
+    "STOP": "専用と確定できない対象の消去0。"
+  },
+  "cases": [
+    {
+      "id": "L_user",
+      "given": "対象が所有者と異なる",
+      "expect": {
+        "code": "lease_lost"
+      },
+      "effects": "ZERO"
+    },
+    {
+      "id": "L_operation",
+      "given": "別の操作ID",
+      "expect": {
+        "code": "lease_lost"
+      },
+      "effects": "ZERO"
+    },
+    {
+      "id": "L_lease",
+      "given": "別のリース",
+      "expect": {
+        "code": "lease_lost"
+      },
+      "effects": "ZERO"
+    },
+    {
+      "id": "L_expired",
+      "given": "期限切れ",
+      "expect": {
+        "code": "lease_lost"
+      },
+      "effects": "ZERO"
+    },
+    {
+      "id": "L_released",
+      "given": "返却済み",
+      "expect": {
+        "code": "lease_lost"
+      },
+      "effects": "ZERO"
+    },
+    {
+      "id": "L_none",
+      "given": "共通削除の所有なし",
+      "expect": {
+        "code": "lease_lost"
+      },
+      "effects": "ZERO"
+    },
+    {
+      "id": "L_service",
+      "given": "単体終了のリースのみ",
+      "expect": {
+        "code": "lease_lost"
+      },
+      "effects": "ZERO"
+    },
+    {
+      "id": "L_reclaimed",
+      "given": "交代後の旧所有者",
+      "expect": {
+        "code": "lease_lost"
+      },
+      "effects": "ZERO"
+    },
+    {
+      "id": "priority_lease",
+      "given": "所有なし＋サービス有効＋送信中",
+      "expect": {
+        "code": "lease_lost"
+      },
+      "effects": "ZERO"
+    },
+    {
+      "id": "N_postona",
+      "given": "POSTONAのみ未終了",
+      "expect": {
+        "code": "not_ready"
+      },
+      "effects": "ZERO"
+    },
+    {
+      "id": "N_kabumori",
+      "given": "かぶモリのみ未終了",
+      "expect": {
+        "code": "not_ready"
+      },
+      "effects": "ZERO"
+    },
+    {
+      "id": "N_both",
+      "given": "両方が未終了",
+      "expect": {
+        "code": "not_ready"
+      },
+      "effects": "ZERO"
+    },
+    {
+      "id": "N_transition",
+      "given": "一方が終了処理中",
+      "expect": {
+        "code": "not_ready"
+      },
+      "effects": "ZERO"
+    },
+    {
+      "id": "N_priority",
+      "given": "未終了＋費用不明",
+      "expect": {
+        "code": "not_ready"
+      },
+      "effects": "ZERO"
+    },
+    {
+      "id": "B_call",
+      "given": "本人AI呼出し処理中",
+      "expect": {
+        "code": "busy"
+      },
+      "effects": "ZERO"
+    },
+    {
+      "id": "B_charge",
+      "given": "本人の費用が未確定",
+      "expect": {
+        "code": "busy"
+      },
+      "effects": "ZERO"
+    },
+    {
+      "id": "B_both",
+      "given": "処理中かつ費用未確定",
+      "expect": {
+        "code": "busy"
+      },
+      "effects": "ZERO"
+    },
+    {
+      "id": "R_left",
+      "given": "消去後の対象残数が正",
+      "expect": {
+        "code": "remains"
+      },
+      "effects": "ZERO"
+    },
+    {
+      "id": "R_partial",
+      "given": "最後の消去だけを拒否、前段は変更可能",
+      "expect": {
+        "code": "remains"
+      },
+      "effects": "ZERO"
+    },
+    {
+      "id": "R_late",
+      "given": "複数の確認項目の最後だけ正",
+      "expect": {
+        "code": "remains"
+      },
+      "effects": "ZERO"
+    },
+    {
+      "id": "O_settled",
+      "given": "本人の確定行",
+      "expect": {
+        "code": "ok",
+        "payload": "件数のみ",
+        "footprint": "すべて0"
+      },
+      "effects": "ERASE"
+    },
+    {
+      "id": "O_empty",
+      "given": "対象0行",
+      "expect": {
+        "code": "ok",
+        "payload": "件数のみ",
+        "footprint": "すべて0"
+      },
+      "effects": "STABLE"
+    },
+    {
+      "id": "O_exclusive",
+      "given": "本人専用のブランド",
+      "expect": {
+        "code": "ok",
+        "payload": "件数のみ",
+        "footprint": "すべて0"
+      },
+      "effects": "ERASE"
+    },
+    {
+      "id": "O_shared",
+      "given": "他人と共有するブランド",
+      "expect": {
+        "code": "ok",
+        "payload": "件数のみ",
+        "footprint": "すべて0"
+      },
+      "effects": "ERASE"
+    },
+    {
+      "id": "O_outside",
+      "given": "別人と純システムの行",
+      "expect": {
+        "code": "ok",
+        "payload": "件数のみ",
+        "footprint": "すべて0"
+      },
+      "effects": "ERASE"
+    },
+    {
+      "id": "O_sum",
+      "given": "金額と件数を正確な数で対照",
+      "expect": {
+        "code": "ok",
+        "payload": "件数のみ",
+        "footprint": "すべて0"
+      },
+      "effects": "ERASE"
+    },
+    {
+      "id": "O_replay",
+      "given": "同じ有効な所有権で完了後に再実行",
+      "expect": {
+        "code": "ok",
+        "payload": "件数のみ",
+        "footprint": "すべて0"
+      },
+      "effects": "STABLE"
+    },
+    {
+      "id": "O_lost",
+      "given": "COMMIT後の応答消失から同じ所有権で再実行",
+      "expect": {
+        "code": "ok",
+        "payload": "件数のみ",
+        "footprint": "すべて0"
+      },
+      "effects": "STABLE"
+    },
+    {
+      "id": "order",
+      "given": "本人の対象と本人専用・共有ブランドが混在",
+      "expect": [
+        "ai_calls_forget_user",
+        "ai_calls_forget_system_brand:exclusive_only",
+        "ai_ledger_erase_user",
+        "ai_ledger_user_footprint:all_zero"
+      ],
+      "effects": "ERASE"
+    },
+    {
+      "id": "race_a",
+      "given": "同じ本人・同じ有効リースの2接続、先行=a",
+      "expect": "両方が有効なまま直列完了できる場合はok→ok、二重消去0、他人差分0",
+      "effects": "ONCE"
+    },
+    {
+      "id": "race_b",
+      "given": "同じ本人・同じ有効リースの2接続、先行=b",
+      "expect": "両方が有効なまま直列完了できる場合はok→ok、二重消去0、他人差分0",
+      "effects": "ONCE"
+    },
+    {
+      "id": "race_other",
+      "given": "別人同士、共有ブランドあり",
+      "expect": "各人の範囲のみ。共有のシステム行の消去0、片方の失敗が他方の変更を巻き戻さない",
+      "effects": "ISOLATED"
+    },
+    {
+      "id": "response",
+      "given": "5種の応答文字列と入れ子を照合",
+      "expect": "失敗はcodeだけ、成功はcodeと件数だけ。本人・別人・操作・リース・ブランドID、仮名、原文、秘密値0",
+      "effects": "READ"
+    },
+    {
+      "id": "rpc_erase",
+      "given": "関数の署名とカタログ",
+      "expect": "public.common_account_ai_ledger_erase(uuid,uuid,uuid) → jsonb、SECURITY DEFINER、search_path空、lock_timeout=3s。引数名p_user_id,p_operation_id,p_lease_token",
+      "effects": "READ"
+    },
+    {
+      "id": "rpc_role",
+      "given": "権限表・実効権限・拒否時の行比較",
+      "expect": "アプリ実行権はservice_roleのみ。PUBLIC・anon・authenticated・その他の業務ロール0",
+      "effects": "READ"
+    },
+    {
+      "id": "rpc_count",
+      "given": "public.common_account_ai_ledger_remaining(uuid)",
+      "expect": "integer。本人の足跡すべて0なら0、残りありなら非0、参照による行変化0",
+      "effects": "READ"
+    },
+    {
+      "id": "bodies",
+      "given": "適用前後の既存4関数",
+      "expect": "呼び出す4関数の本文差分0",
+      "effects": "READ"
+    },
+    {
+      "id": "saga",
+      "given": "共通削除の内部手順を合成依存で追跡",
+      "expect": "かぶモリ終了・ログアウト完了後に消去、次に保管ファイル清掃、Auth削除直前にremaining=0を再確認",
+      "effects": "EDGE"
+    },
+    {
+      "id": "preauth_left",
+      "given": "消去成功後に残りが正",
+      "expect": "ログイン削除0",
+      "effects": "EDGE"
+    },
+    {
+      "id": "preauth_zero",
+      "given": "全前提成立・最後のremainingが0",
+      "expect": "最後の確認を経て初めて合成ログイン削除へ進める",
+      "effects": "EDGE"
+    },
+    {
+      "id": "retry_busy",
+      "given": "共通削除の内部経路でbusy",
+      "expect": "409・時間をおいて再試行の案内。ファイル消去0、ログイン削除0",
+      "effects": "EDGE"
+    },
+    {
+      "id": "retry_lost",
+      "given": "台帳COMMIT直後の応答欠落",
+      "expect": "応答不明の回はログイン消去0、再開時に同じ経済効果のまま最後の再確認を経て続行",
+      "effects": "EDGE"
+    },
+    {
+      "id": "single_postona",
+      "given": "postona単独利用終了",
+      "expect": "erase・remainingとも呼出し0、共通台帳の本人識別情報と費用を保持",
+      "effects": "SERVICE"
+    },
+    {
+      "id": "single_kabumori",
+      "given": "kabumori単独利用終了",
+      "expect": "erase・remainingとも呼出し0、共通台帳の本人識別情報と費用を保持",
+      "effects": "SERVICE"
+    },
+    {
+      "id": "closed",
+      "given": "製品の共通アカウント削除入口",
+      "expect": "HTTP 409、消去呼び出し0、Auth削除0、公開停止継続",
+      "effects": "GATE"
+    },
+    {
+      "id": "brands_lost",
+      "given": "終了前に専用ブランド一覧を確保できない",
+      "expect": "推測で作らず停止・報告",
+      "effects": "STOP"
+    }
+  ],
+  "questions": [
+    "本人専用ブランドに属するシステム行を仮名にする指定と「システムの行は1つも変わらない」の境界はどこか。専用分の関数呼出順と、無関係なシステム行の不変だけ固定。",
+    "専用判定は過去・現在どの時点のどの権限を使うか。共有履歴、終了時点で一覧が消える場合の確保先と寿命はどうするか。",
+    "サービス未登録・利用権なしを終了済みとみなすか。NULL引数・所有権が途中で切れた場合のコードは何か。",
+    "busyの対象は本人だけか、本人専用ブランドや他人と共有中の処理も含むか。費用不明の確定条件は何か。",
+    "同時実行の待ちが3秒を超えた場合やDB例外の応答、リース更新・再取得の方法は何か。",
+    "成功時件数のキー、単位、再呼出時に初回件数を再掲するか、残数関数の集計単位と実行権・所有者・各種設定は何か。",
+    "remainingがNULL・読取不能・負値の場合の扱いとHTTPコード、lease_lost / not_ready / remainsのHTTP対応は何か。",
+    "仮名の生成方式、全体集計以外の内訳維持、期限の正式決定はいつか。13か月は未確定。"
+  ],
+  "accepted_SQL17_observation": "§4受入の記録のみ。正規退会の対象本人がX片付け権限を持つ間、同じ本人の旧入口直呼びでも本人のXを消せる。送信中の行、別人、ログイン、かぶモリの消去は0。SQL19の合否件数外。"
+}

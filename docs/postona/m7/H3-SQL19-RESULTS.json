@@ -1,0 +1,974 @@
+{
+  "task_id": "postona-h3-common-ledger-independent-20261225-17",
+  "slot": "H3",
+  "A": "PASS",
+  "B": "FAIL (strict frozen expectations)",
+  "production_permission": "NO_GO",
+  "candidate": "b186cce0ae7384edf4b0e6462ef39b79f9c91e83",
+  "tree": "9422eb4f82d2ab93b2c6d56caaa70187bc7039a8",
+  "base": "c6dfc26d66a06cfa89ea4aefa9e47f1dc88be4d1",
+  "freeze": "b1efa639c2e6140fd4852aa29db9e4c8ea41b5fa",
+  "design78": "80de2e54bd3746daac3bca58a2f2a02e3f28ac0b411ecc6f21c5554fe6d24a68",
+  "sha256": {
+    "H3-COMMON-LEDGER-ORACLE-ADDENDUM.md": "18c7fe230d4f58472d6c02a292255556433016a37219cdebf1425b22f13fabba",
+    "H3-COMMON-LEDGER-ORACLE-ADDENDUM.json": "00ffbed1e80dfc2a4ee62697d4a5f5bba2f0910a81773eda77343095535464ea",
+    "H3-COMMON-LEDGER-ORACLE.md": "6e3058bc7753625d4c38da8e54625d104c679fee9a8fa4555acf455c2ba2740d",
+    "H3-COMMON-LEDGER-ORACLE.json": "bb81bf0ac65e0a18ea8751330fc73871f112860d18042d3e045a710eee7cae45"
+  },
+  "basis": "設計78 §4・5を優先。元46件をそのまま保存。終了前一覧なしは計算名不在で証明、残存なら停止。元の brands_lost の字面だけなら停止と異なり ok。専用行・未確定予約の境界は追加の precedence 参照。",
+  "counts": {
+    "original_under_78": "46/46",
+    "addendum_strict": "36/39",
+    "strict_total": "82/85",
+    "not_run": 0
+  },
+  "differences": {
+    "A_foreign_same": "ok期待。別人の本人名付き行が1件あるとremainsで全巻戻し。処理中・完了後も同じ。別人の行は不変。設計78 §4・76 §5の安全停止に整合。",
+    "A_sum_remaining": "通常12。上の別人行で13、別人行だけなら1。事前期待12/0。設計78 §4は名前一致を含めるので実装を支持。",
+    "A_http_busy": "409・コード・サーバー辞書・後続遮断は合格。実ハンドラのJSONはコードのみで専用文言なし。モバイル変換は汎用再試行。専用文言到達まで厳格判定。"
+  },
+  "case_results": {
+    "L_user": {
+      "verdict": "PASS",
+      "evidence": "audit/L_user"
+    },
+    "L_operation": {
+      "verdict": "PASS",
+      "evidence": "audit/L_operation"
+    },
+    "L_lease": {
+      "verdict": "PASS",
+      "evidence": "audit/L_lease"
+    },
+    "L_expired": {
+      "verdict": "PASS",
+      "evidence": "audit/L_expired"
+    },
+    "L_released": {
+      "verdict": "PASS",
+      "evidence": "audit/L_released"
+    },
+    "L_none": {
+      "verdict": "PASS",
+      "evidence": "audit/L_none"
+    },
+    "L_service": {
+      "verdict": "PASS",
+      "evidence": "audit/L_service"
+    },
+    "L_reclaimed": {
+      "verdict": "PASS",
+      "evidence": "audit/L_reclaimed"
+    },
+    "priority_lease": {
+      "verdict": "PASS",
+      "evidence": "audit/priority_lease"
+    },
+    "N_postona": {
+      "verdict": "PASS",
+      "evidence": "audit/N_postona"
+    },
+    "N_kabumori": {
+      "verdict": "PASS",
+      "evidence": "audit/N_kabumori"
+    },
+    "N_both": {
+      "verdict": "PASS",
+      "evidence": "audit/N_both"
+    },
+    "N_transition": {
+      "verdict": "PASS",
+      "evidence": "audit/N_transition"
+    },
+    "N_priority": {
+      "verdict": "PASS",
+      "evidence": "audit/N_priority"
+    },
+    "B_call": {
+      "verdict": "PASS",
+      "evidence": "audit/B_call"
+    },
+    "B_charge": {
+      "verdict": "PASS",
+      "evidence": "audit/B_charge"
+    },
+    "B_both": {
+      "verdict": "PASS",
+      "evidence": "audit/B_both"
+    },
+    "R_left": {
+      "verdict": "PASS",
+      "evidence": "audit/R_left"
+    },
+    "R_partial": {
+      "verdict": "PASS",
+      "evidence": "audit/R_partial"
+    },
+    "R_late": {
+      "verdict": "PASS",
+      "evidence": "audit/R_late"
+    },
+    "O_settled": {
+      "verdict": "PASS",
+      "evidence": "audit/O_settled"
+    },
+    "O_empty": {
+      "verdict": "PASS",
+      "evidence": "audit/O_empty"
+    },
+    "O_exclusive": {
+      "verdict": "PASS",
+      "evidence": "audit/O_exclusive"
+    },
+    "O_shared": {
+      "verdict": "PASS",
+      "evidence": "audit/O_shared"
+    },
+    "O_outside": {
+      "verdict": "PASS",
+      "evidence": "audit/O_outside"
+    },
+    "O_sum": {
+      "verdict": "PASS",
+      "evidence": "audit/O_sum"
+    },
+    "O_replay": {
+      "verdict": "PASS",
+      "evidence": "audit/O_replay"
+    },
+    "O_lost": {
+      "verdict": "PASS",
+      "evidence": "audit/O_lost"
+    },
+    "order": {
+      "verdict": "PASS",
+      "evidence": "audit/order"
+    },
+    "race_a": {
+      "verdict": "PASS",
+      "evidence": "audit/race_a"
+    },
+    "race_b": {
+      "verdict": "PASS",
+      "evidence": "audit/race_b"
+    },
+    "race_other": {
+      "verdict": "PASS",
+      "evidence": "audit/race_other"
+    },
+    "response": {
+      "verdict": "PASS",
+      "evidence": "exact reply keys and values across all PG outcomes"
+    },
+    "rpc_erase": {
+      "verdict": "PASS",
+      "evidence": "audit/rpc_erase"
+    },
+    "rpc_role": {
+      "verdict": "PASS",
+      "evidence": "audit/rpc_role"
+    },
+    "rpc_count": {
+      "verdict": "PASS",
+      "evidence": "audit/rpc_count"
+    },
+    "bodies": {
+      "verdict": "PASS",
+      "evidence": "access-pre/post19 + complete pre19 catalog + SQL19"
+    },
+    "saga": {
+      "verdict": "PASS",
+      "evidence": "edge-wire19 + contract19 + audit COMMIT/replay"
+    },
+    "preauth_left": {
+      "verdict": "PASS",
+      "evidence": "edge-wire19 + contract19 + audit COMMIT/replay"
+    },
+    "preauth_zero": {
+      "verdict": "PASS",
+      "evidence": "edge-wire19 + contract19 + audit COMMIT/replay"
+    },
+    "retry_busy": {
+      "verdict": "PASS",
+      "evidence": "edge-wire19 + contract19 + audit COMMIT/replay"
+    },
+    "retry_lost": {
+      "verdict": "PASS",
+      "evidence": "edge-wire19 + contract19 + audit COMMIT/replay"
+    },
+    "single_postona": {
+      "verdict": "PASS",
+      "evidence": "wire19/BRIDGE-RESULT.json"
+    },
+    "single_kabumori": {
+      "verdict": "PASS",
+      "evidence": "wire19/BRIDGE-RESULT.json"
+    },
+    "closed": {
+      "verdict": "PASS",
+      "evidence": "wire19/BRIDGE-RESULT.json"
+    },
+    "brands_lost": {
+      "verdict": "PASS",
+      "evidence": "audit/brands_lost"
+    },
+    "A_null_user": {
+      "verdict": "PASS",
+      "evidence": "audit/A_null_user"
+    },
+    "A_null_operation": {
+      "verdict": "PASS",
+      "evidence": "audit/A_null_operation"
+    },
+    "A_null_lease": {
+      "verdict": "PASS",
+      "evidence": "audit/A_null_lease"
+    },
+    "A_absent_postona": {
+      "verdict": "PASS",
+      "evidence": "audit/A_absent_postona"
+    },
+    "A_absent_kabumori": {
+      "verdict": "PASS",
+      "evidence": "audit/A_absent_kabumori"
+    },
+    "A_absent_both": {
+      "verdict": "PASS",
+      "evidence": "audit/A_absent_both"
+    },
+    "A_own_exists": {
+      "verdict": "PASS",
+      "evidence": "audit/A_own_exists"
+    },
+    "A_shared_exists": {
+      "verdict": "PASS",
+      "evidence": "audit/A_shared_exists"
+    },
+    "A_past_member": {
+      "verdict": "PASS",
+      "evidence": "audit/A_past_member"
+    },
+    "A_foreign_live": {
+      "verdict": "PASS",
+      "evidence": "audit/A_foreign_live"
+    },
+    "A_foreign_same": {
+      "verdict": "FAIL",
+      "evidence": "audit/A_foreign_same"
+    },
+    "A_own_system": {
+      "verdict": "PASS",
+      "evidence": "audit/A_own_system"
+    },
+    "A_busy_sys": {
+      "verdict": "PASS",
+      "evidence": "audit/A_busy_sys"
+    },
+    "A_reserved": {
+      "verdict": "PASS",
+      "evidence": "audit/A_reserved"
+    },
+    "A_sent": {
+      "verdict": "PASS",
+      "evidence": "audit/A_sent"
+    },
+    "A_upper": {
+      "verdict": "PASS",
+      "evidence": "audit/A_upper"
+    },
+    "A_claim_lock": {
+      "verdict": "PASS",
+      "evidence": "audit/A_claim_lock"
+    },
+    "A_expiry": {
+      "verdict": "PASS",
+      "evidence": "audit/A_expiry"
+    },
+    "A_locked": {
+      "verdict": "PASS",
+      "evidence": "audit/A_locked"
+    },
+    "A_exception": {
+      "verdict": "PASS",
+      "evidence": "audit/A_exception"
+    },
+    "A_POLICY_TEXT_MENTIONS_USER": {
+      "verdict": "PASS",
+      "evidence": "audit/A_POLICY_TEXT_MENTIONS_USER"
+    },
+    "A_POLICY_KEY_CONFLICT": {
+      "verdict": "PASS",
+      "evidence": "audit/A_POLICY_KEY_CONFLICT"
+    },
+    "A_counts": {
+      "verdict": "PASS",
+      "evidence": "audit/A_counts"
+    },
+    "A_second": {
+      "verdict": "PASS",
+      "evidence": "audit/A_second"
+    },
+    "A_null_remaining": {
+      "verdict": "PASS",
+      "evidence": "audit/A_null_remaining"
+    },
+    "A_sum_remaining": {
+      "verdict": "FAIL",
+      "evidence": "audit/A_sum_remaining"
+    },
+    "A_acl_remaining": {
+      "verdict": "PASS",
+      "evidence": "access-pre/post19 + complete pre19 catalog + SQL19"
+    },
+    "A_late_system": {
+      "verdict": "PASS",
+      "evidence": "audit/A_late_system"
+    },
+    "A_http_lease_lost": {
+      "verdict": "PASS",
+      "evidence": "edge-wire19 + contract19"
+    },
+    "A_http_not_ready": {
+      "verdict": "PASS",
+      "evidence": "edge-wire19 + contract19"
+    },
+    "A_http_remains": {
+      "verdict": "PASS",
+      "evidence": "edge-wire19 + contract19"
+    },
+    "A_http_busy": {
+      "verdict": "FAIL",
+      "evidence": "edge-wire19 + contract19"
+    },
+    "A_remaining_null": {
+      "verdict": "PASS",
+      "evidence": "edge-wire19 + contract19"
+    },
+    "A_remaining_negative": {
+      "verdict": "PASS",
+      "evidence": "edge-wire19 + contract19"
+    },
+    "A_remaining_unreadable": {
+      "verdict": "PASS",
+      "evidence": "edge-wire19 + contract19"
+    },
+    "A_remaining_positive": {
+      "verdict": "PASS",
+      "evidence": "edge-wire19 + contract19"
+    },
+    "A_pseudo": {
+      "verdict": "PASS",
+      "evidence": "validate all columns + ai_ledger_erase_user body"
+    },
+    "A_derive": {
+      "verdict": "PASS",
+      "evidence": "audit/A_derive"
+    },
+    "A_no_retention": {
+      "verdict": "PASS",
+      "evidence": "access-pre/post19 + complete pre19 catalog + SQL19"
+    }
+  },
+  "interpretation": "PGドライバのPASSは再現確認。固定期待との判定を優先。A_foreign_sameはremains再現を検査。A_sum_remainingは通常12に加えてextra_claimとforeign_only_remainingを照合。A_http_busyはモバイル変換まで判定。3差のうち同じ名前の2件は設計78 §4を優先すれば適合。",
+  "extra": {
+    "supplement_expiry": {
+      "code": "lease_lost"
+    },
+    "extra_name_overlap": [
+      {
+        "code": "remains"
+      },
+      13,
+      true
+    ],
+    "extra_prior_shared": [
+      "SHARED_WORKSPACE",
+      {
+        "code": "ok",
+        "calls": 4,
+        "reservations": 3,
+        "usage_events": 3,
+        "budget_buckets": 1,
+        "budget_policies": 1
+      },
+      4
+    ],
+    "partial_trigger": "AI_LEDGER_ERASURE_INCOMPLETE propagated / zero row change",
+    "extra_claim": [
+      "12",
+      "13",
+      {
+        "code": "remains"
+      },
+      {
+        "code": "remains"
+      },
+      true
+    ],
+    "extra_claim_complete": [
+      {
+        "code": "remains"
+      },
+      true
+    ],
+    "shared_retained": {
+      "code": "not_ready"
+    },
+    "cross_user": [
+      {
+        "code": "remains"
+      },
+      "all columns unchanged"
+    ],
+    "other_brand_rows": {
+      "code": "ok",
+      "calls": 4,
+      "reservations": 3,
+      "usage_events": 3,
+      "budget_buckets": 1,
+      "budget_policies": 1
+    },
+    "second_foreign_brand": {
+      "code": "ok",
+      "calls": 4,
+      "reservations": 3,
+      "usage_events": 3,
+      "budget_buckets": 1,
+      "budget_policies": 1
+    },
+    "extra_distinct_counts": {
+      "code": "ok",
+      "calls": 6,
+      "reservations": 5,
+      "usage_events": 3,
+      "budget_buckets": 2,
+      "budget_policies": 1
+    },
+    "foreign_only_remaining": [
+      "1",
+      {
+        "code": "remains"
+      },
+      true
+    ],
+    "commit_drop": {
+      "code": "ok",
+      "calls": 0,
+      "reservations": 0,
+      "usage_events": 0,
+      "budget_buckets": 0,
+      "budget_policies": 0
+    },
+    "other_rollback": [
+      {
+        "code": "ok",
+        "calls": 4,
+        "reservations": 3,
+        "usage_events": 3,
+        "budget_buckets": 1,
+        "budget_policies": 1
+      },
+      {
+        "code": "remains"
+      },
+      "wait_seen",
+      "A committed, B rolled back"
+    ]
+  },
+  "boundary": "本人名で共有中は正規終了がSHARED_WORKSPACEで拒否。試験内だけで所属とブランドを強制的に消した場合、名前から過去の共有は復元できない。公式経路でない前提破壊試験。別人名の共有、元所属、システム費用は全列保持。",
+  "concurrency": {
+    "A_claim_lock": [
+      {
+        "code": "busy"
+      },
+      3.003,
+      true,
+      "wait_seen"
+    ],
+    "A_expiry": [
+      {
+        "code": "lease_lost"
+      },
+      1.726,
+      true,
+      "wait_seen"
+    ],
+    "A_locked": [
+      {
+        "code": "ok",
+        "calls": 4,
+        "reservations": 3,
+        "usage_events": 3,
+        "budget_buckets": 1,
+        "budget_policies": 1
+      },
+      "operation row NOWAIT denied"
+    ],
+    "race_a": [
+      {
+        "code": "ok",
+        "calls": 4,
+        "reservations": 3,
+        "usage_events": 3,
+        "budget_buckets": 1,
+        "budget_policies": 1
+      },
+      {
+        "code": "ok",
+        "calls": 0,
+        "reservations": 0,
+        "usage_events": 0,
+        "budget_buckets": 0,
+        "budget_policies": 0
+      },
+      "wait_seen"
+    ],
+    "race_b": [
+      {
+        "code": "ok",
+        "calls": 4,
+        "reservations": 3,
+        "usage_events": 3,
+        "budget_buckets": 1,
+        "budget_policies": 1
+      },
+      {
+        "code": "ok",
+        "calls": 0,
+        "reservations": 0,
+        "usage_events": 0,
+        "budget_buckets": 0,
+        "budget_policies": 0
+      },
+      "wait_seen"
+    ],
+    "race_other": [
+      {
+        "code": "ok",
+        "calls": 4,
+        "reservations": 3,
+        "usage_events": 3,
+        "budget_buckets": 1,
+        "budget_policies": 1
+      },
+      {
+        "code": "ok",
+        "calls": 1,
+        "reservations": 1,
+        "usage_events": 1,
+        "budget_buckets": 0,
+        "budget_policies": 0
+      },
+      "wait_seen"
+    ]
+  },
+  "responses": {
+    "lease_lost": [
+      409,
+      "DELETION_IN_PROGRESS"
+    ],
+    "not_ready": [
+      409,
+      "SERVICE_CLEANUP_INCOMPLETE"
+    ],
+    "remains": [
+      409,
+      "SERVICE_CLEANUP_INCOMPLETE"
+    ],
+    "busy": [
+      409,
+      "AI_LEDGER_BUSY"
+    ],
+    "null": [
+      500,
+      "FAILED"
+    ],
+    "negative": [
+      500,
+      "FAILED"
+    ],
+    "unreadable": [
+      500,
+      "FAILED"
+    ],
+    "positive": [
+      409,
+      "SERVICE_CLEANUP_INCOMPLETE"
+    ]
+  },
+  "notice": {
+    "ja": "AIの処理がまだ終わっていません。時間をおいてもう一度お試しください。",
+    "kind": "wait",
+    "retryable": true
+  },
+  "mobile": {
+    "code": "AI_LEDGER_BUSY",
+    "ja": "共通アカウントを削除できませんでした。時間をおいてもう一度お試しください。"
+  },
+  "gate": "409, release gate only. Both single exits 200; ledger snapshots equal; authDeletes=0.",
+  "access_pre_counts": {
+    "rules": 30,
+    "columns": 62,
+    "schemas": 18,
+    "routines": 474,
+    "relations": 101,
+    "membership": 15
+  },
+  "only_added": {
+    "common_account_ai_ledger_erase": {
+      "roles": [
+        "service_role"
+      ],
+      "config": [
+        "search_path=\"\"",
+        "lock_timeout=3s"
+      ],
+      "grants": 0,
+      "public": false,
+      "definer": true,
+      "volatility": "v"
+    },
+    "common_account_ai_ledger_remaining": {
+      "roles": [
+        "service_role"
+      ],
+      "config": [
+        "search_path=\"\""
+      ],
+      "grants": 0,
+      "public": false,
+      "definer": true,
+      "volatility": "s"
+    }
+  },
+  "catalog_body_delta_existing": 0,
+  "rollback": "audit: 01–19 up/down, baseline and g3-baseline 0 bytes; down17/18/19 0 bytes; full access restored",
+  "regression": {
+    "17": 53,
+    "18": 11,
+    "pass": 64,
+    "fail": 0,
+    "sources": [
+      "independent",
+      "retirement",
+      "race"
+    ],
+    "offline_edge_tests": 170,
+    "offline_notice_tests": 9
+  },
+  "not_run": "指定内0。13か月後の削除は追加なしを静的確認。実認証削除、実外部通信、本番、実画面操作は対象外。内部経路は合成依存で試験。",
+  "root": "~/Developer/postona-pg17-runs",
+  "runs": {
+    "retirement": {
+      "file": "run-sfytd2k8/RESULT.json",
+      "sha256": "070e0d5d1d2a91b8f46a6112cd863d3f74c3119c5e6713f162602fff2e704b7f",
+      "wrapper": "PASS",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "tcp": false,
+      "pg": 170011,
+      "down_diff_bytes": 0
+    },
+    "race": {
+      "file": "run-ddl2ib13/RESULT.json",
+      "sha256": "f37736e6bade3382b75e4956863bcfa8d0159c8f13a984d40b9c137c8bbf0da8",
+      "wrapper": "PASS",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "tcp": false,
+      "pg": 170011,
+      "down_diff_bytes": 0
+    },
+    "independent": {
+      "file": "run-80n77dqe/RESULT.json",
+      "sha256": "47b4f2ba9c06251b5a1214a28398e15745112cfea6a5742c0e82a5feaaf6a116",
+      "wrapper": "PASS",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "tcp": false,
+      "pg": 170011,
+      "down_diff_bytes": 0
+    },
+    "probe1": {
+      "file": "run-k6mxr7k3/RESULT.json",
+      "sha256": "49fadc69eaac9c48313d62e194746e6810bc054ede0ad5801c1460602e0225a8",
+      "wrapper": "PASS",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "tcp": false,
+      "pg": 170011,
+      "down_diff_bytes": 0,
+      "driver_checks": 52,
+      "driver_misses": [
+        "A_sum_remaining",
+        "rpc_count"
+      ]
+    },
+    "overlap1": {
+      "file": "run-f020il37/RESULT.json",
+      "sha256": "51832f2520a5e454081df42aae4bb97941730d9575734ecca8da7c4d9f659bad",
+      "wrapper": "PASS",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "tcp": false,
+      "pg": 170011,
+      "down_diff_bytes": 0,
+      "driver_checks": 58,
+      "driver_misses": [
+        "race_a",
+        "race_b",
+        "race_other",
+        "A_claim_lock",
+        "A_expiry",
+        "A_locked"
+      ]
+    },
+    "overlap2": {
+      "file": "run-91ooiprq/RESULT.json",
+      "sha256": "7e4a92a9f79057bac9c8b623d7e5c47fa2ad703cacc8f6cafff243439bcb096f",
+      "wrapper": "PASS",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "tcp": false,
+      "pg": 170011,
+      "down_diff_bytes": 0,
+      "driver_checks": 58,
+      "driver_misses": [
+        "R_late",
+        "race_a",
+        "race_b",
+        "race_other",
+        "A_locked"
+      ]
+    },
+    "final1": {
+      "file": "run-4gzdgcxh/RESULT.json",
+      "sha256": "881c213a65a8cb83f4534559ede67a91a73c717a917b981513b2a8d37ed8baf9",
+      "wrapper": "PASS",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "tcp": false,
+      "pg": 170011,
+      "down_diff_bytes": 0,
+      "driver_checks": 58,
+      "driver_misses": [
+        "race_a",
+        "race_b",
+        "race_other",
+        "A_locked"
+      ]
+    },
+    "full1": {
+      "file": "run-e6q8t658/RESULT.json",
+      "sha256": "4c71604d9a357cc9bdd3e30138b2dfbe4145a4b887d46d4f9b6eff4be19afb7e",
+      "wrapper": "PASS",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "tcp": false,
+      "pg": 170011,
+      "down_diff_bytes": 0,
+      "driver_checks": 60,
+      "driver_misses": [
+        "R_partial",
+        "order"
+      ]
+    },
+    "verification": {
+      "file": "run-994dwyq5/RESULT.json",
+      "sha256": "0fc95386cdcba73b8b9a575ff156d86a3dc259c4bc65f00435f845622a558b0a",
+      "wrapper": "PASS",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "tcp": false,
+      "pg": 170011,
+      "down_diff_bytes": 0,
+      "driver_checks": 60,
+      "driver_misses": []
+    },
+    "proof": {
+      "file": "run-uq874oh3/RESULT.json",
+      "sha256": "710e03d039f46c3b3a64a5fb9fa77168c9148c39ce00392f62b7fd9bcd9f5710",
+      "wrapper": "FAIL",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "tcp": false,
+      "pg": 170011,
+      "driver_checks": 1,
+      "driver_misses": []
+    },
+    "proof2": {
+      "file": "run-_mfhk5zq/RESULT.json",
+      "sha256": "2502366e96ac8457d430d5964c774e3dc0cfa50333b48f75214cb20952463b0e",
+      "wrapper": "PASS",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "tcp": false,
+      "pg": 170011,
+      "down_diff_bytes": 0,
+      "driver_checks": 63,
+      "driver_misses": []
+    },
+    "wire19": {
+      "file": "run-yhz8dthq/RESULT.json",
+      "sha256": "7dcb68acd421a98b3f30cfac014d0cb39d86df34dd7af18dc0407b855a5f91ef",
+      "wrapper": "PASS",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "tcp": false,
+      "pg": 170011,
+      "down_diff_bytes": 0
+    },
+    "boundary": {
+      "file": "run-7g44shn6/RESULT.json",
+      "sha256": "b699c982220739a5a57b7e611d3fb2fe5db6d0c0838b65a6e750254b7b54f128",
+      "wrapper": "PASS",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "tcp": false,
+      "pg": 170011,
+      "down_diff_bytes": 0,
+      "driver_checks": 68,
+      "driver_misses": []
+    },
+    "confirm": {
+      "file": "run-1a5eyrxa/RESULT.json",
+      "sha256": "3b6fc6a58e7db42576cf4ac3c51fe62f5bf275ca3d1efbe0c52f15d7a53159a3",
+      "wrapper": "FAIL",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "tcp": false,
+      "pg": 170011,
+      "driver_checks": 61,
+      "driver_misses": []
+    },
+    "claimcheck": {
+      "file": "run-r7mt1zkm/RESULT.json",
+      "sha256": "2e69676940ff13dd921d55d8e9b54b1ed5766228c7cb83b23dcda5880dd2715d",
+      "wrapper": "PASS",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "tcp": false,
+      "pg": 170011,
+      "down_diff_bytes": 0,
+      "driver_checks": 70,
+      "driver_misses": []
+    },
+    "focused": {
+      "file": "run-kqynsnf3/RESULT.json",
+      "sha256": "f306f10c8d1cf7d952e8ccf957d81caf47c4e6f3d3020244ae9f0459a06500f2",
+      "wrapper": "FAIL",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "tcp": false,
+      "pg": 170011,
+      "driver_checks": 74,
+      "driver_misses": [
+        "R_partial",
+        "A_exception"
+      ]
+    },
+    "consolidated": {
+      "file": "run-tp0zjomm/RESULT.json",
+      "sha256": "a89fc10c2a4b446347f7559ebef67500faee66265c6229f025fe56e9961859e9",
+      "wrapper": "PASS",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "tcp": false,
+      "pg": 170011,
+      "down_diff_bytes": 0,
+      "driver_checks": 75,
+      "driver_misses": []
+    },
+    "audit": {
+      "file": "run-ptwqgdld/RESULT.json",
+      "sha256": "c93aae660920b6f979a15eb4ccd103fb28b12bd803052d38d03620ee242f71d3",
+      "wrapper": "PASS",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "tcp": false,
+      "pg": 170011,
+      "down_diff_bytes": 0,
+      "driver_checks": 78,
+      "driver_misses": []
+    }
+  },
+  "wrapper_notes": {
+    "proof": "試験用DOのドル引用を修正",
+    "confirm": "準備用の計算名取得を権限切替より前へ移動",
+    "focused": "試験用DO構文と通常例外・方針拒否の区別を修正"
+  },
+  "preliminary": "初期のラッパーPASSにも検査側差分あり。12件の内訳、競合時の利用者分離・待機、部分拒否と例外、順序観測を調整。auditで全項目再照合。負荷タイムアウト未解消0。",
+  "evidence_sha256": {
+    "run-ptwqgdld/h3-ledger/observed.json": "1777335c8e95c98c219c8343fa9a08e90d10b6cd6b6470651983296f93927471",
+    "run-ptwqgdld/access-pre19.json": "6556eb90377a328234d646d5e942d89264a60e8ca8de1c36b05f81f5c21ad5b8",
+    "run-ptwqgdld/access-post19.json": "abd9eb100489cc87523417bd9063d80a8295b046c713e071f0938ddce8a91854",
+    "run-ptwqgdld/access-down19.json": "6556eb90377a328234d646d5e942d89264a60e8ca8de1c36b05f81f5c21ad5b8",
+    "run-yhz8dthq/BRIDGE-RESULT.json": "67084dc7227c2af9ec3672e04d646f07becd05aede2c64c05ad47bb1ed71dc6a",
+    "h3-common-ledger-20261227-17/regression.json": "7fdc15932dd40b1c0d0bcf0cee5a73e5c53eb6d536a6bd0b1e83e4718f10d34f",
+    "h3-common-ledger-20261227-17/contract19.json": "08932603a66b12cc9168bd3e177c1e0bf3e99cfca388ae0221ed7dbc5818d8a7",
+    "h3-common-ledger-20261227-17/edge-wire19.json": "1a3cb338e6d37839797da155e78cf14de90338427e2acc7a5539100b13841924",
+    "h3-common-ledger-20261227-17/repro/driver-audit.py": "9181fbcf57a2f8c2fd0d16955bd7b64aaac782d8b155bd50ab09381361ed178e",
+    "h3-common-ledger-20261227-17/repro/wire19.ts": "87dcf04bb95ed6c5e1c1f95d0b755b4ba486d8e39f6c0fc188d8e491bf05baf0",
+    "h3-common-ledger-20261227-17/repro/edge-wire19.ts": "413412806bc81b8e868bbdd16b0a810d09bafe8e874c0e128f2c12304510a746",
+    "h3-common-ledger-20261227-17/repro/contract19.ts": "fe1f32edad32fa2d4655b50a588b9f2ef0042bcd9cde0f009951d5d22a45f4a9",
+    "h3-common-ledger-20261227-17/repro/verify17.py": "edea89111a47cb35fc817bd32d9a90c9d135d09b78d116c9ced5aa09d183eb16",
+    "h3-common-ledger-20261227-17/offline/edge.log": "dfb58d04a74e4d3a7e6842ee95c9609923aefe36649f961d8a7569ff2a19b5f1",
+    "h3-common-ledger-20261227-17/offline/notices.log": "7bd5979ef6befd754a7e5f629076011955389000556bb00a8424e02586c6962c"
+  },
+  "production_changes": 0,
+  "real_calls": 0
+}
