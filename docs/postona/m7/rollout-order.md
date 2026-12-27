@@ -124,8 +124,16 @@
 | 99 ◆ | `candidates/postona_ai_v2/16_m7_generation_ledger.sql` @ `022ca957` | 無 | 14のinternal MD5、共通ledger/erasure、旧scope行0 | 新scope autopilot_generation、2 essential policy必須、recoverはdailyのみ・既存他scope不変 | `down/16_m7_generation_ledger_down.sql` を後続停止・逆順で照合 | 予約/送信前まで。open reserved/sentでdown拒否。精算・課金は戻せない |
 | 100 ◆ | `candidates/postona_ai_v2/17_m7_service_end.sql` @ `34b71db8` | 無 | 10/15、G5 Phase 6/8/10、Threads owner-only cleanup、旧処理を隔離 | common accountもsocial_only、Threads件数と2権限、G5の許可のない新規・再取得を拒否、返却可 | 18を先に戻し、入口停止下で `down/17_m7_service_end_down.sql` を照合 | 防御解除で旧直行復活。資格・Auth削除後に復元不可 |
 | 101 ◆ | `candidates/postona_ai_v2/18_m7_deletion_remainders.sql` @ `ec7d2ca8` | 無 | 17、既存3関数の本文・所有者・設定、両SNSのaudit、手動投稿履歴、10/15 | 監査・更新の残件、90日証跡、15分境界のblockedと再試行、他人・共有台帳の保持 | `down/18_m7_deletion_remainders_down.sql` で照合後に旧3関数へ。既存証跡は保持 | 消去済み行は戻らない。古いdownや処理中の巻戻し禁止 |
-| 102 ◆ | 退会の入口とアプリを同じ期間内に切替（§3） | 適用なし | 受付を閉じて旧処理を排出、SQL 17・18適用確認 | 内側X → account-delete → アプリ。本人・別人、旧直行の並行試験、終了と共通削除の区別 | 新規受付停止、操作の進行地点と証跡を照合 | 外部連携の解除・データ消去・配布済みアプリは一括で戻せない |
+| 102 ◆ | 退会の入口とアプリを同じ期間内に切替（§3） | 適用なし | 受付を閉じて旧処理を排出、SQL 17・18・19適用確認 | 内側X → account-delete → アプリ。本人・別人、旧直行の並行試験、終了と共通削除の区別 | 新規受付停止、操作の進行地点と証跡を照合 | 外部連携の解除・データ消去・配布済みアプリは一括で戻せない |
 <!-- rows=102 SQL=96 main=31 absent=65 shared=76 -->
+
+### SQL 19・20の追加条件（設計84 §1・§2）
+
+上の102段は01〜18までの固定版。19・20は別途、承認された本文とdownを照合する。本番の読取りには個別の許可が必要。確認できない項目があれば切替を止める。
+
+1. **退会の切替**。段102と§3の受付を閉じたまま、18の後にSQL 19を適用し、適用結果を確認してから対応する `account-delete` を出す。順番が逆だと共通アカウント削除が毎回500で止まり、ログインが残る。本人と別人の確認が済むまで受付を閉じておく。
+2. **Xの接続の事前確認**。導入前に `public.social_accounts` の `platform = 'x'` の全行で、`platform_user_id IS NULL OR btrim(platform_user_id) = ''` に当たる件数を確認する。記録は件数のみ。1件でもあれば導入を止め、接続の所有者と解消方法を確認し、再照合で0件を確認する。SQL 20の適用前には `public.postona_x_connect_profile_v1()` が `personal` を返し、`send_credential_read_v2` と `postona_x_refresh_precheck_v1` の関数本文のmd5がそれぞれSQL 20の固定値と一致することも確認する。
+3. **Xの接続を古い版へ戻す時**。予約の受付と送信を閉じ、処理中の送信の結果を確定する。先にSQL 20のdownを適用し、確認してから08以前の関数や接続の関数を戻す。古い版では接続の世代が進まず、以前の予約が別のXへ送られ得る。**新しい版を入れ直す前に、順番待ちの予約を全部取り消すか、予約時と同じXのIDであることを1件ずつ確認する。** 世代の一致だけで再開しない。未確認の予約が残れば再導入と送信を止める。再導入時も手順2を再確認する。
 
 ### 01〜18の切替境界
 
@@ -162,7 +170,7 @@ W-G4Rの13試験段（W01/05/08/09/10/17/18/27/28/33/34/57/72）は適用から�
 | 準備 | 未配布を確認し、切替中は退会の受付を閉じる。新旧とも本人確認を維持 | 設定が閉じた旧版では「アプリ内でのアカウント削除は、現在準備中です。」と出て操作できない。以下の旧版は検証用の比較対象。 |
 | 1 | SQL 17。旧入口の開始・再取得と返却を別々に確認 | G5の退会処理が始まっていない旧版からの直接依頼は、削除を始める権限の取得時に拒否。該当箇所まで到達すると旧画面は「アカウントを削除できませんでした。時間をおいてもう一度お試しください。」と表示。 |
 | 2 | SQL 18。両SNSの監査・残件、即時投稿の境界と再試行を検査 | 旧入口は手順1と同じ条件で拒否。18の再試行案内は旧版に届かない。 |
-| 3 | G5内側用の `social-mobile-account-delete` → 新 `account-delete`。正しい本人、操作の種類、再認証、権限、証跡を確認 | 旧版の呼出先は内側Xのまま。旧版からの直接実行を閉じ続ける。新入口へ操作なし・旧 `delete` を送ると400 `ACTION_REQUIRED`。H5版の案内は「操作を確認できませんでした。アプリを最新版にしてからお試しください。」。旧版は別の入口を使うため、更新の案内は出ない。 |
+| 3 | SQL 19の適用を確認してから、G5内側用の `social-mobile-account-delete` → 新 `account-delete`。正しい本人、操作の種類、再認証、権限、証跡を確認 | 旧版の呼出先は内側Xのまま。旧版からの直接実行を閉じ続ける。新入口へ操作なし・旧 `delete` を送ると400 `ACTION_REQUIRED`。H5版の案内は「操作を確認できませんでした。アプリを最新版にしてからお試しください。」。旧版は別の入口を使うため、更新の案内は出ない。 |
 | 4 | H5アプリ。本人の `preview` → 再認証 → `withdraw_postona`。`delete_common_account` は別操作。新アプリは最後に有効化する | 更新前の端末は手順1の条件で拒否を継続。新画面は閉鎖時に両方「準備中」。開放後のPOSTONA終了はログインとかぶモリを残す。共通削除の公開条件が閉じていると画面で停止。サーバーに届いても前提を満たした要求は409 `COMMON_ACCOUNT_DELETION_UNAVAILABLE` で「共通アカウントの削除は、現在準備中です。」と表示。 |
 
 旧版の根拠は `ac9e33aa` の `apps/social-mobile/src/{app/account-deletion.tsx,domain/account-deletion.ts,providers/auth-provider.tsx}` と `34b71db8` の `supabase/functions/social-mobile-account-delete/{http,delete_logic}.ts`。旧版は `preview` の後に `delete` を送り、SQL 17の `DELETION_LIFECYCLE_REQUIRED` は `acquire` の失敗として500 `FAILED` から上記の一般文に進む。旧版で見える結果には次の分岐もある。
