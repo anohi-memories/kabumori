@@ -1,9 +1,10 @@
-// Disposable screen. The test wrapper never loads a product configuration.
+// H4 candidate six. Synthetic input only.
 import React, { useState } from 'react';
 import { Button, SafeAreaView, Text, View } from 'react-native';
 import { AutopilotPanel } from './src/features/autopilot/panel';
 import { createAutopilotPort, createAutopilotFetchTransport } from './src/features/autopilot/port';
 import { route, endpoint } from './entry';
+import { manualTrial } from './manual';
 const base=endpoint('http://127.0.0.1:55721');
 async function post(path:string,body:unknown={}) {
   const r=await fetch(route(path),{method:'POST',redirect:'error',headers:{'Content-Type':'application/json'},
@@ -14,17 +15,27 @@ async function post(path:string,body:unknown={}) {
 const steps=[
   ['架空の利用者を登録','/register'],['メールでログイン','/login'],['利用登録','/enroll'],
   ['試験用のXを接続','/connect'],['合成の案を1回生成','/generate'],
-  ['停止後の送信0を確認','/check'],['POSTONAを退会','/withdraw'],['もう一度ログイン','/finish'],
+  ['停止後の送信0を確認','/check'],['すぐ投稿（同じ依頼を再確認）','/instant'],['手動予約','/book'],
+  ['予約確認','/tick'],['接続を確認','/expiry'],['サービス退会','/withdraw'],['もう一度ログイン','/finish'],
 ];
 export default function Journey() {
   const [index,next]=useState(0);
   const [panel,setPanel]=useState<React.ReactNode>(null);
   const [notice,show]=useState('');
+  const [trial,setTrial]=useState<ReturnType<typeof manualTrial>|null>(null);
   const [busy,lock]=useState(false);
   const press=async()=>{
     try {
       lock(true);
+      if(trial && index>=6 && index<=8){
+        if(index===6)show(await trial.immediate());
+        if(index===7){show('試験用X　｜　予約時刻を待っています');await trial.plan();show('1件配信');}
+        if(index===8)show((await trial.refresh()).message);
+        next(index+1);
+        return;
+      }
       const info=await post(steps[index][1]);
+      if(index===3)setTrial(manualTrial(info.account,post));
       if(index===3) {
         const port=createAutopilotPort({brand:info.brand,getAccessToken:()=>Promise.resolve(info.token),
           transport:createAutopilotFetchTransport({supabaseUrl:base,anonKey:'sb_publishable_synthetic_rig',

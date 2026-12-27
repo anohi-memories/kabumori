@@ -18,7 +18,7 @@ ROUTE = M / 'rollout-order.md'
 def static(work):
     result = w.verify()
     world = dict(w.step_world())
-    assert len(world) == 95
+    assert len(world) == 97
     assert "social_mobile_account_deletion_x_precheck" in world["F3-002"] and "W72" not in world
     assert 'blocked' in world['18'] and 'DELETION_LIFECYCLE_REQUIRED' in world['17']
     assert all('create schema auth;' not in sql.lower() for sql in world.values())
@@ -49,9 +49,14 @@ def static(work):
     count = w.entry_sources(work)
     resolved=materialize.materialize(work,Path(os.environ["DENO_DIR"]))
     (work/'index.ts').write_text('import "./journey.ts";\n')
-    for filename in ('bundle_test.ts','offline_test.ts','entry.ts'):
+    # Contracts are read from the same pinned product tree as the handlers.
+    for relative in ('src/features/manual-publish/single-post-contract.ts','src/features/manual-publish/manual-publish-port.ts'):
+        target=work/relative
+        target.parent.mkdir(mode=0o700,parents=True,exist_ok=True)
+        target.write_bytes(w.source('apps/social-mobile/'+relative,w.REF))
+    for filename in ('manual.ts','bundle_test.ts','offline_test.ts','entry.ts'):
         (work/filename).write_bytes((w.HERE/filename).read_bytes())
-    for n in ("h4_api","h4_daily","h4_sender"):
+    for n in ("h4_api","h4_daily","h4_sender","h4_once"):
         assert n in w.AFTER and n in (w.HERE/'edge.ts').read_text()
     only=w.source('supabase/tests/postona_personal_workspace_local_run.sh').decode()
     assert 'grant' in only and 'start' in only

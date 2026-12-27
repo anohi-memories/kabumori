@@ -133,7 +133,7 @@ def install(stack):
       GRANT USAGE ON SCHEMA public TO service_role;
 
       NOTIFY pgrst,'reload schema';""")
-    guard.expect(len(applied)==95,'CHANGED_PLAN')
+    guard.expect(len(applied)==97,'CHANGED_PLAN')
     stack.result['loading']='complete'
 
 
@@ -154,6 +154,7 @@ def request(stack, method, path, body=None, token=None, worker=False):
         opts+=['-H','Authorization: Bearer '+token]
     if worker:
         opts+=['-H','x-postona-autopilot-worker-secret: '+c.WORKER]
+        opts+=['-H','x-postona-worker-secret: '+c.WORKER]
     if body is not None:
         opts+=['--data-binary','@-']
     reply=stack.exec('pg',*opts,c.PRIVATE+path,data=raw,timeout=61)
@@ -227,6 +228,7 @@ ROLLBACK;""",admin=True)
 
 
 def journey(stack):
+    from manual import common, name_fixture, run_manual
     from datetime import datetime,timezone,timedelta
     audit=stack.result['assertions']=[]
     def passed(check,name):
@@ -272,6 +274,7 @@ def journey(stack):
     previous=snapshot(b)
     brand,seed=w.synthetic_x(a)
     sql(stack,seed,admin=True)
+    account=name_fixture(stack,a,brand)
     passed(True,'LOCAL_PROVIDER')
     gates=request(stack,'POST','/functions/v1/gate-control',{},auth)
     passed(gates==(200,{'api':503,'worker':503}),'PRODUCT_GATE_CLOSED')
@@ -322,6 +325,7 @@ def journey(stack):
     worker('send',0)
     passed(sql(stack,"SELECT count(*) FROM postona_x_resv.reservations WHERE status='published';",admin=True)=='0',
            'ZERO_PUBLISHED')
+    run_manual(stack,auth,account)
     u,session=local_auth(stack,'a')
     passed(u==a,'FRESH_REAUTH')
     withdraw(stack,session)
@@ -332,6 +336,9 @@ def journey(stack):
      AND EXISTS(SELECT 1 FROM auth.users WHERE id='{a}');""",admin=True)=='t','SCOPED_ERASURE')
     passed(local_auth(stack,'a')[0]==a,'SIGN_IN_AGAIN')
     passed(previous==snapshot(b),'B_UNCHANGED')
+    passed(len(stack.result['assertions'])==20,'BASELINE_COUNT')
+    common(stack,a,b)
+    passed(previous==snapshot(b),'OTHER_AFTER_COMMON')
     stack.assert_network()
     passed(len(stack.ids)==6,'NO_EXTERNAL_PATH')
 

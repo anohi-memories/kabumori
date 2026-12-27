@@ -24,6 +24,8 @@ class Journey(unittest.TestCase):
     def test_disposable(self):
         patches=ui.changes()
         self.assertEqual(len(patches),4)
+        self.assertEqual(w.source(ui.APP+'src/app/manual-publish.tsx',w.REF).decode().count(
+            next(l for l in (w.HERE/'manual.ts').read_text().splitlines() if l.startswith('const REFRESH_MESSAGE ='))),1)
         for path,copy in patches.items():
             self.assertNotEqual(copy,w.source(path,w.REF).decode())
             self.assertTrue(c.BASE in copy or 'APP_ENABLED = true' in copy)
@@ -43,6 +45,45 @@ class Journey(unittest.TestCase):
             s.cleanup()
         self.assertFalse(s.finish['started_by_h4'])
         self.assertEqual(s.finish['own_removed'],0)
+
+    def test_sixth_candidate(self):
+        world = w.verify()
+        self.assertEqual(world['server'],w.REF)
+        self.assertEqual(world['tree'],w.LOCK['tree'])
+        self.assertEqual(world['world_steps'],97)
+        self.assertEqual([n for n,_ in list(w.step_world())[-20:]],[f'{i:02}' for i in range(1,21)])
+
+    def test_manual_trial_matches_sql08(self):
+        import re,hashlib
+        brand,seed=w.synthetic_x('00000000-0000-4000-8000-000000000001')
+        x='sa_' + hashlib.md5((brand+':x').encode()).hexdigest()[:24]
+        self.assertEqual(re.findall(r"vault.create_secret\('[^']+','([^']+)'\)",seed)[:2],
+                         [x+'_access_token',x+'_refresh_token'])
+        self.assertIn('generation,last_refreshed_at,access_expires_at)',seed)
+        self.assertIn("7,now(),now()+interval '1 hour'",seed)
+
+    def test_booking_before_instant(self):
+        import manual,inspect
+        flow=inspect.getsource(manual.run_manual)
+        self.assertLess(flow.index('case.book('),flow.index('case.immediate('))
+        self.assertLess(flow.index('case.immediate('),flow.index('case.deliver()'))
+        self.assertLess(ui.Flow.steps.index('/book'),ui.Flow.steps.index('/instant'))
+        self.assertLess(ui.Flow.steps.index('/instant'),ui.Flow.steps.index('/tick'))
+
+    def test_manual_consent_and_slot(self):
+        import manual
+        key='90000000-0000-4000-8000-000000000001'
+        one=manual.single('trial','abc',key)
+        self.assertEqual(one['clientRequestId'],key)
+        self.assertEqual(one['consent']['contentSha256'],manual.digest('abc'))
+        post=manual.booking('trial',1799999999,key)['payload']['items'][0]
+        self.assertEqual(post['consent']['content_sha256'],manual.digest(post['body']))
+        with self.assertRaises(ValueError):
+            manual.single('trial','abc','bad')
+        flow=ui.Flow(None)
+        for path in ('/instant','/book','/tick','/expiry'):
+            with self.assertRaises(g.Stop):
+                flow.step(path,{})
 
     def test_identity(self):
         self.assertIn('example.invalid', w.synthetic_x('00000000-0000-4000-8000-000000000002')[1])

@@ -16,24 +16,22 @@ import guard as g
 import world as w
 import runtime
 
-TASK='postona-h4-local-environment-run-20261225-20'
-ROOT=Path.home()/'Developer/postona-pg17-runs/h4-local-journey-20261225-20'
+TASK='postona-h4-trunk-journey-20261227-23'
+ROOT=Path.home()/'Developer/postona-pg17-runs/h4-local-journey-20261227-23'
 PREFIX='supabase/tests/postona_local_journey/'
-ALLOWED=(PREFIX,'docs/postona/m7/rollout-order.md','docs/postona/m7/local-environment.md',
-         'docs/postona/m7/readonly-check/check-output','docs/postona/m7/readonly-check/README.md')
+EXPECTED=frozenset(["edge.ts", "world.py", "config.py", "runtime.py", "README.md", "run.py",
+                    "test_journey.py", "versions.json", "checks.py", "manual.ts",
+                    "manual.py", "offline_test.ts", "entry.ts", "simulator.py",
+                    "screen.tsx", "check.sh","fake.ts","bundle_test.ts"])
 
 
 def current():
-    g.expect(w.git('branch','--show-current').strip()==b'postona/m7-rollout-order','WRONG_SLOT')
+    g.expect(w.git('branch','--show-current').strip()==b'postona/m9-local-journey','WRONG_SLOT')
     g.expect(not w.git('status','--porcelain','--untracked-files=all'),'WORKSPACE_DIRTY')
     head=w.git('rev-parse','HEAD').decode().strip()
-    g.expect(w.git('merge-base','--is-ancestor','b35d4eee',head)==b'','NOT_CONTINUATION')
-    names=w.git('diff','--name-only','b35d4eee',head).decode().splitlines()
-    g.expect(len(names)>6 and all(s==ALLOWED[0] + Path(s).name or s in ALLOWED[1:] for s in names),
-             'UNEXPECTED_FILES')
-    for name in ('edge.ts','guard.py','world.py','config.py','runtime.py','README.md','run.py'):
-        g.expect(PREFIX+name in names,'A_NOT_COMMITTED')
-    g.expect(ALLOWED[3] in names,'B_NOT_COMMITTED')
+    g.expect(w.git('rev-parse','HEAD^').decode().strip()==w.REF,'WRONG_PARENT')
+    names=w.git('diff','--name-only',w.REF,head).decode().splitlines()
+    g.expect(set(names)=={PREFIX+n for n in EXPECTED},'FILE_SCOPE')
     return head
 
 

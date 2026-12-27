@@ -1,4 +1,14 @@
 import { fakeAi, fakeRevoke, localOrigin, posts, refuseSend, stats } from "./fake.ts";
+import {singlePostRequest,singlePostResultOf,X_REFRESH_REQUIRED} from './src/features/manual-publish/single-post-contract.ts';
+Deno.test("M8 manual response distinguishes simulated success from refresh refusal",()=>{
+ const mapper=singlePostResultOf;
+ const code=X_REFRESH_REQUIRED;
+ const sent=mapper(200,{ok:true,status:"sent",reservationId:"00000000-0000-4000-8000-000000000001",
+                         xPostId:"700000001",simulated:true});
+ check(sent.kind==="sent" && sent.simulated===true);
+ const wait=mapper(409,{ok:false,code});
+ check(wait.kind==="refused" && wait.code===code);
+});
 function check(ok: boolean) { if (!ok) throw Error("assertion"); }
 Deno.test("only the journey origin", () => {
   check(localOrigin(new URL("http://127.0.0.1:55721")));
@@ -23,6 +33,21 @@ Deno.test("one fake response and no external fallback", async () => {
     check(failed);
   }
   check(stats.send===1 && stats.refused===1 && stats.ai===1);
+});
+
+import { fakeX, received } from './fake.ts';
+Deno.test("in-memory X counts every arrival including duplicate calls",async()=>{
+  for(const input of ["https://example.invalid", "https://api.x.com/2/tweets?redirect=1"]) {
+    let blocked=false;
+    try { await fakeX(input,{method:"POST"}); } catch {blocked=true;}
+    check(blocked);
+  }
+  check(received.length===0);
+  for(let n=1;n<=2;n++){
+    const r=await fakeX("https://api.x.com/2/tweets",{method:"POST",body:"{}"});
+    check(r.status===201 && (await r.json()).data.id===String(700000000+n));
+    check(Number(received.length)===n);
+  }
 });
 
 import { endpoint,route } from "./entry.ts";

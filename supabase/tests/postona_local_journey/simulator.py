@@ -9,6 +9,7 @@ import config as c
 import guard as g
 import world as w
 import runtime as r
+import manual
 
 APP='apps/social-mobile/'
 FEATURE=APP+'src/features/autopilot/'
@@ -54,7 +55,7 @@ def prepare(root):
 
 class Flow:
     """No generic proxy, URL parameter, SQL, or provider selector."""
-    steps=('/register','/login','/enroll','/connect','/generate','/check','/withdraw','/finish')
+    steps=('/register','/login','/enroll','/connect','/generate','/check','/book','/instant','/tick','/expiry','/withdraw','/finish')
     def __init__(self,stack):
         self.stack=stack
         self.position=0
@@ -78,6 +79,13 @@ class Flow:
                 self.history=any(p['body']=='合成の朝の散歩本文' and p['state']=='scheduled'
                                  for p in reply['posts'])
             return reply
+        if path in ('/instant','/book','/expiry'):
+            g.expect(path==self.steps[self.position],'MANUAL_ORDER')
+            if path=='/instant': answer=self.x.immediate(body)
+            elif path=='/book': answer=self.x.book(body)
+            else: answer=self.x.block(body)
+            self.position+=1
+            return answer
         g.expect(path==self.steps[self.position] and not body,'ORDER')
         out={'notice':'確認済み'}
         if path=='/register':
@@ -90,7 +98,10 @@ class Flow:
         elif path=='/connect':
             from datetime import datetime,timezone,timedelta
             self.brand,seed=w.synthetic_x(self.user)
-            r.sql(s,seed)
+            r.sql(s,seed,admin=True)
+            account=manual.name_fixture(s,self.user,self.brand)
+            self.x=manual.Manual(s,self.session,account)
+            out.update(account=account)
             now=datetime.now(timezone(timedelta(hours=9)))
             at=now+timedelta(minutes=5)
             g.expect(now.date()==at.date(),'DAY_BOUNDARY')
@@ -106,6 +117,10 @@ class Flow:
             g.expect(self.history and 'pause' in self.actions and time.time()>self.due,'WAIT_FOR_SLOT')
             self.worker('send',0)
             out['notice']='予定時刻後の送信0件。退会すると試験用の投稿を消します'
+        elif path=='/tick':
+            self.x.deliver()
+            self.x.expire()
+            out['notice']='予約送信1件。Xの期限間近を確認します'
         elif path=='/withdraw':
             uid,session=r.local_auth(s,'a')
             g.expect(uid==self.user,'REAUTH')

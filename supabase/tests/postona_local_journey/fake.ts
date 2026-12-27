@@ -33,6 +33,16 @@ export function fakeRevoke(url: URL, method: string) {
   return Response.json({});
 }
 
+
+// The sole mock transport has no network implementation. IDs and counts only.
+export const received: string[] = [];
+export async function fakeX(input: string, init?: RequestInit) {
+  if (input !== "https://api.x.com/2/tweets" || init?.method !== "POST") throw Error("REFUSED_X");
+  const id = String(700000001 + received.length);
+  received.push(id);
+  return Response.json({ data: { id } }, { status: 201 });
+}
+
 export function localOrigin(url: URL) {
   return url.origin === "http://127.0.0.1:55721" && !url.username && !url.password;
 }

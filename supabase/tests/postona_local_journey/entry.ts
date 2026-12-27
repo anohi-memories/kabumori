@@ -5,6 +5,6 @@ export function endpoint(value:string) {
   return only;
 }
 export function route(path:string) {
-  if (!/^\/(?:register|login|enroll|connect|api|generate|check|withdraw|finish)$/u.test(path)) throw Error("H4_PATH");
+  if (!/^\/(?:register|login|enroll|connect|api|book|instant|tick|expiry|generate|check|withdraw|finish)$/u.test(path)) throw Error("H4_PATH");
   return endpoint(only) + path;
 }

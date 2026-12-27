@@ -1,6 +1,10 @@
 // Test composition root. Copied into an isolated tree with the pinned HTTP handlers.
 import { Client } from "jsr:@db/postgres@0.19.5";
 import { createHandler as account } from "./supabase/functions/account-delete/http.ts";
+import { createSinglePostHttpHandler } from "./supabase/functions/postona-x-single-post/http.ts";
+import { createWorkerHandler as reservationWorker } from "./supabase/functions/postona-x-reservation-worker/http.ts";
+import { createHttpHandler as schedulePost } from "./supabase/functions/postona-x-reservations/http.ts";
+import { manualXSource } from "./supabase/functions/_shared/postona_reservations/x_manual_source.ts";
 import { createHandler as innerX } from "./supabase/functions/social-mobile-account-delete/http.ts";
 import { createHttpHandler } from "./supabase/functions/postona-autopilot-api/http.ts";
 import { createDbSession } from "./supabase/functions/_shared/postona_autopilot/db.ts";
@@ -9,7 +13,7 @@ import { createGenerationLedgerBudget } from "./supabase/functions/_shared/posto
 import { createSyntheticAutopilotGenerator } from "./supabase/functions/_shared/postona_autopilot/generator.ts";
 import { createGenerateHandler, createSendHandler, WORKER_SECRET_HEADER } from "./supabase/functions/_shared/postona_autopilot/worker_http.ts";
 import type { PgConnect } from "./supabase/functions/_shared/postona_reservations/postgres_db.ts";
-import { fakeAi, fakeRevoke, refuseSend, stats } from "./fake.ts";
+import { fakeX, received, fakeAi, fakeRevoke, refuseSend, stats } from "./fake.ts";
 
 const loop = "http://127.0.0.1:8000";
 const original = globalThis.fetch.bind(globalThis);
@@ -41,7 +45,7 @@ const localFetch = async (input:string|URL|Request, init?:RequestInit) => {
 };
 globalThis.fetch = localFetch;
 
-function connect(user:"h4_api"|"h4_daily"|"h4_sender"): PgConnect {
+function connect(user:"h4_api"|"h4_daily"|"h4_sender"|"h4_once"): PgConnect {
   return async () => {
     // The driver derives the Unix socket filename from the directory and port.
     const client = new Client({host_type:"socket",hostname:"/var/run/postgresql",port:5432,user,database:"postgres",
@@ -63,6 +67,16 @@ const send=createSendHandler(env,{db:()=>db,simulated:()=>({
   x:{send:async():Promise<never>=>refuseSend()},threads:{create:async():Promise<never>=>refuseSend(),publish:async():Promise<never>=>refuseSend()},
 })},gate);
 const api=createHttpHandler(env,{enabled:true,connect:connect("h4_api"),fetch:localFetch});
+const owner=connect("h4_once");
+const instant=createSinglePostHttpHandler(env,{
+  enabled:true,connect:owner,authFetch:localFetch,xFetch:fakeX,
+  createCredentials:(session)=>manualXSource(session,"now"),
+});
+const reserve=schedulePost(env,{enabled:true,connect:owner,fetch:localFetch});
+const deliver=reservationWorker(env,{
+  enabled:true,connect:connect("h4_sender"),fetch:fakeX,
+  createCredentials:(session)=>manualXSource(session,"scheduled"),
+});
 const outer=account(env, localFetch);
 const saga=innerX(env, localFetch);
 const headers={"content-type":"application/json"};
@@ -77,7 +91,13 @@ async function run(request:Request) {
     return Response.json({api:(await createHttpHandler(env)(request.clone())).status,
       worker:(await createGenerateHandler(env)(request.clone())).status});
   }
+  if (path === "postona-x-single-post") return await instant(request);
+  if (path === "postona-x-reservations") return await reserve(request);
   if (request.method !== "POST" || !request.headers.has(WORKER_SECRET_HEADER)) return denied();
+  if(path==="postona-x-reservation-worker" && request.headers.get(WORKER_SECRET_HEADER)===env.get("POSTONA_AUTOPILOT_WORKER_SECRET")){
+    const headers=new Headers({"x-postona-worker-secret":env.get("POSTONA_RESV_WORKER_SECRET")!});
+    return await deliver(new Request(loop+"/functions/v1/postona-x-reservation-worker",{method:"POST",headers}));
+  }
   if (path==="h4-diagnostics" && request.headers.get(WORKER_SECRET_HEADER)===env.get("POSTONA_AUTOPILOT_WORKER_SECRET")) {
     let auth="BAD_AUTH",db="UNREADABLE";
     try {
@@ -99,7 +119,7 @@ async function run(request:Request) {
     return Response.json({auth,db});
   }
   if(path==="h4-audit" && request.headers.get(WORKER_SECRET_HEADER)===env.get("POSTONA_AUTOPILOT_WORKER_SECRET")){
-    return Response.json({trace,counts:stats});
+    return Response.json({trace,counts:stats,publishedIds:received});
   }
   if (path === "generate" || path === "send") {
     const result=await (path==="generate"?make:send)(request);
