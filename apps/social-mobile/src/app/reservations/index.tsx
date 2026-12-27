@@ -304,7 +304,17 @@ export default function ReservationsScreen() {
           </View>
         ) : null}
 
-        {!enabled ? <Card><Pill tone="warning">{GATE_OFF_TEXT[platform]}</Pill></Card> : null}
+        {!enabled ? (
+          <Card>
+            <Pill tone="warning">{GATE_OFF_TEXT[platform]}</Pill>
+            {platform === 'threads' ? (
+              <>
+                <Text style={styles.muted}>「投稿予定」では、Xの投稿案をプレビューできます。</Text>
+                <ActionButton label="投稿予定を見る" onPress={() => router.dismissTo('/(tabs)/schedule')} />
+              </>
+            ) : null}
+          </Card>
+        ) : null}
         {refusal ? (
           <Card>
             <Pill tone="warning">{refusal}</Pill>
@@ -329,7 +339,7 @@ export default function ReservationsScreen() {
           <>
             <Card>
               <Text style={{ color: colors.ink, fontWeight: '800' }}>新しいXの予約</Text>
-              <Text style={styles.muted}>Xの予約は「投稿予定」タブの「投稿を作成」から作ります。プレビューを確認してから保存します。</Text>
+              <Text style={styles.muted}>{enabled ? 'Xの予約は「投稿予定」タブの「投稿を作成」から作ります。プレビューを確認してから保存します。' : '「投稿予定」タブの「投稿を作成」で下書きを確認できます。'}</Text>
               <ActionButton label="投稿予定タブを開く" onPress={() => router.dismissTo('/(tabs)/schedule')} />
             </Card>
             <ActionButton label="最新の状態を読み込む" disabled={readDisabled} onPress={() => { setNotice((current) => (current?.tone === 'success' ? current : null)); rereadX(); }} />

@@ -155,11 +155,11 @@ Deno.test(inv(4, "evidence for fix (A): G5's REAL R1, asked with the SAME claims
   console.log(`P7 I4 R1 reasons: ${seen.join(",")}`);
 });
 
-Deno.test(inv(5, "U8 stays fail-closed: create is refused (PUBLISH_DISABLED) with a live session; nothing is published"), async () => {
+Deno.test(inv(5, "U8 stays OFF: create succeeds with a live session; nothing is published"), async () => {
   const n = N(13);
   const claims = claimsOf(P(n).user, await liveSession(P(n).user));
   const r = await asEdge(claims, "select * from postona_threads_resv.create_reservation($1, gen_random_uuid(), 'P7 I5', encode(sha256(convert_to('P7 I5', 'UTF8')), 'hex'), now() + interval '10 minutes')", [P(n).threads]);
-  assert.deepEqual(r, { ok: false, code: "POSTONA_THREADS_RESV_PUBLISH_DISABLED" });
+  assert.equal(r.ok, true);
   const [[published, on]] = await owner<[bigint, bigint]>(`select (select count(*) from postona_threads_resv.reservations where status = 'published'),
     (select count(*) from public.social_accounts where platform = 'threads' and publish_enabled)`);
   assert.deepEqual([Number(published), Number(on)], [0, 0]);

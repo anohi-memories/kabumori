@@ -1,0 +1,6 @@
+{
+  "mutant": "stop",
+  "expected": "FAIL stop prevents mark",
+  "detected": true,
+  "run_id": "run-42cs4rcw"
+}

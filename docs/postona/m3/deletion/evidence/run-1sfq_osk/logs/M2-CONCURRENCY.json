@@ -1,0 +1,8 @@
+[
+  {
+    "case": "C12",
+    "status": "FAIL",
+    "error": "manual vs AI start: expected 'PLAN_X_DAILY_LIMIT', got 'ok'",
+    "error_type": "AssertionError"
+  }
+]

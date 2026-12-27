@@ -69,7 +69,7 @@ export async function mountApprovals(initial) {
   const notifications = load(NOTIFICATIONS_JS, hookStubs);
   const jsx = (type, props) => ({ type: typeof type === 'function' ? type.name : type, props });
   const screenStubs = {
-    'expo-router': { useLocalSearchParams: () => world.params, useRouter: () => ({ push: (to) => world.pushes.push(to) }) },
+    'expo-router': { useLocalSearchParams: () => world.params, useRouter: () => ({ dismissTo: (to) => world.pushes.push(to), push: (to) => world.pushes.push(to) }) },
     react, 'react/jsx-runtime': { jsx, jsxs: jsx, Fragment: 'Fragment' },
     'react-native': { Pressable: 'Pressable', ScrollView: 'ScrollView', Text: 'Text', TextInput: 'TextInput', View: 'View' },
     '@/constants/theme': { colors: {} },

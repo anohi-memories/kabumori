@@ -1,0 +1,208 @@
+{
+  "task_id": "postona-h5-refresh-preview-20261223-06",
+  "status": "REVIEW_REQUIRED / NATIVE_PREVIEW_BLOCKED_BY_UNAPPROVED_REDIRECT",
+  "base": "ddd890ba8f24bd433f518d88e07fe181516b9c4b",
+  "refresh_HEAD": "6e05430ec35523838f553b10466ef10c56afee88",
+  "branch": "postona/m4b-client",
+  "instruction": "https://github.com/anohi-memories/kabumori/issues/332#issuecomment-7986000906",
+  "approval": "https://github.com/anohi-memories/kabumori/issues/332#issuecomment-7986387667",
+  "interim_HEAD_report": "https://github.com/anohi-memories/kabumori/issues/332#issuecomment-7986995291",
+  "design_sha256": {
+    "39-M5-finish-and-trunk-candidate.md": "ec8df17a7d25741f6417c24d8cbe06a514b658165f0b0276b957841000dc4547",
+    "35-M5-ledger-authority-and-local-rig.md": "b51f80e71e2d9f4b3caa516771b34030c282ff475ae517b777d64b840a539cb5",
+    "37-unknown-post-evidence-access.md": "56db7ee214df0dbd7b851a97248de2a2e4c99d166d9ba17b2fe3d9067ea31ae6",
+    "31-M4-integration-and-M5-adapters.md": "9cdaa7124b9e096747cc76c800ac81cc9e6cf4df766caf1fc06d7a718d59fe3e",
+    "29-M3b-fix-and-M4b-design.md": "bd8610a505fc77a8814243ba4d697ee0858422a79f5c99559813288cc753683e",
+    "26-M3-M4-design.md": "3e6289edb552e3cde562d4dde43024c2e39fb6c9e1a4eb000edd6c9ec5254f3a",
+    "26a-unknown-post-evidence.md": "f1dbd103623396ae5eec52380d086adfa2ceb9f3f4727ab5c05ba07dd0c30749"
+  },
+  "tests": [
+    {
+      "name": "QA / AppState refresh / versions / logout / pending write and reads / four real screen components with fixture VM",
+      "result": "PASS",
+      "passed": 37,
+      "failed": 0,
+      "sha256": "e7935b332203e8cbca1872f00164789f3dfb2099b0618da756bc05a3726260b4"
+    },
+    {
+      "name": "existing app safe regression",
+      "result": "PASS",
+      "passed": 1121,
+      "failed": 0,
+      "excluded": 3,
+      "sha256": "50aa1907b9b9a3e7dfec81296784afa99eb31d84b97ffacb758f9b88b6860553"
+    },
+    {
+      "name": "npm run lint -- --no-cache",
+      "result": "PASS",
+      "errors": 0,
+      "warnings": 0,
+      "sha256": "1515af539eaeae5400b5abb3b07276290b86c3bc288a9986272d8f4e0c369858"
+    },
+    {
+      "name": "npm run typecheck",
+      "result": "PASS",
+      "sha256": "bb458cf2b9ea4baecbd6b97f13107e5090a72b23f35f0489a63d6974eefea955"
+    },
+    {
+      "name": "new Release JS embed without network",
+      "result": "PASS",
+      "sha256": "077655cdb0eda9a9bac80d5e0a022bdadec23c185267e461ec5cca9d81800e67"
+    },
+    {
+      "name": "new isolated iOS prebuild --no-install",
+      "result": "PASS",
+      "sha256": "760817c0abef0754ae42e2529d618519cf915fee2cdeec02b4741f131bac4111"
+    },
+    {
+      "name": "new generated bundle and native-config verification",
+      "result": "PASS",
+      "details": {
+        "result": "PASS",
+        "sourceMapModules": 606,
+        "productServiceModules": 0,
+        "productionStaticIdentifiersChecked": 0,
+        "productionCredentials": 0,
+        "pushEntitlement": false,
+        "nativeReleaseBundlePath": true
+      }
+    },
+    {
+      "name": "Maven allowed-origin preflight, six HEADs without following redirects",
+      "result": "BLOCKED",
+      "responses": [
+        {
+          "url": "https://repo1.maven.org/maven2/com/facebook/react/react-native-artifacts/0.86.3/react-native-artifacts-0.86.3-reactnative-core-debug.tar.gz",
+          "status": "301",
+          "bytes": null,
+          "redirect": "https://repo.reactnative.dev/maven2/com/facebook/react/react-native-artifacts/0.86.3/react-native-artifacts-0.86.3-reactnative-core-debug.tar.gz",
+          "exit": 0,
+          "error": ""
+        },
+        {
+          "url": "https://repo1.maven.org/maven2/com/facebook/react/react-native-artifacts/0.86.3/react-native-artifacts-0.86.3-reactnative-dependencies-debug.tar.gz",
+          "status": "301",
+          "bytes": null,
+          "redirect": "https://repo.reactnative.dev/maven2/com/facebook/react/react-native-artifacts/0.86.3/react-native-artifacts-0.86.3-reactnative-dependencies-debug.tar.gz",
+          "exit": 0,
+          "error": ""
+        },
+        {
+          "url": "https://repo1.maven.org/maven2/com/facebook/hermes/hermes-ios/250829098.0.17/hermes-ios-250829098.0.17-hermes-ios-debug.tar.gz",
+          "status": "301",
+          "bytes": null,
+          "redirect": "https://repo.reactnative.dev/maven2/com/facebook/hermes/hermes-ios/250829098.0.17/hermes-ios-250829098.0.17-hermes-ios-debug.tar.gz",
+          "exit": 0,
+          "error": ""
+        },
+        {
+          "url": "https://repo1.maven.org/maven2/com/facebook/react/react-native-artifacts/0.86.3/react-native-artifacts-0.86.3-reactnative-core-release.tar.gz",
+          "status": "301",
+          "bytes": null,
+          "redirect": "https://repo.reactnative.dev/maven2/com/facebook/react/react-native-artifacts/0.86.3/react-native-artifacts-0.86.3-reactnative-core-release.tar.gz",
+          "exit": 0,
+          "error": ""
+        },
+        {
+          "url": "https://repo1.maven.org/maven2/com/facebook/react/react-native-artifacts/0.86.3/react-native-artifacts-0.86.3-reactnative-dependencies-release.tar.gz",
+          "status": "301",
+          "bytes": null,
+          "redirect": "https://repo.reactnative.dev/maven2/com/facebook/react/react-native-artifacts/0.86.3/react-native-artifacts-0.86.3-reactnative-dependencies-release.tar.gz",
+          "exit": 0,
+          "error": ""
+        },
+        {
+          "url": "https://repo1.maven.org/maven2/com/facebook/hermes/hermes-ios/250829098.0.17/hermes-ios-250829098.0.17-hermes-ios-release.tar.gz",
+          "status": "301",
+          "bytes": null,
+          "redirect": "https://repo.reactnative.dev/maven2/com/facebook/hermes/hermes-ios/250829098.0.17/hermes-ios-250829098.0.17-hermes-ios-release.tar.gz",
+          "exit": 0,
+          "error": ""
+        }
+      ],
+      "sha256": "542b0eaa2cb82e4cf19a376c505b98eff3fa38154186f2f251bbec19f2b4ef46"
+    }
+  ],
+  "refresh_behavior": [
+    "Home and stop entry/foreground transition, one read when due; <=30 seconds zero; no timer",
+    "Do not read while write, overview read or history read is pending",
+    "Input and current consent retained on refresh; changed settings revision/terms version or text clears consent only; unavailable overview cleared on read failure, no start while unconfirmed",
+    "After keyed scope/logout cleanup foreground produces zero read requests; old result cannot update new user",
+    "Initial live mount still reads once and navigation is blocked while busy"
+  ],
+  "acquisition": {
+    "initial_disk_available": "43 GiB (df -h /private/tmp)",
+    "approved_hosts": [
+      "registry.npmjs.org",
+      "cdn.cocoapods.org (and official redirects from that origin)",
+      "repo1.maven.org"
+    ],
+    "head_requests": 6,
+    "redirect_target": "repo.reactnative.dev",
+    "redirect_followed": false,
+    "archive_download_bytes": 0,
+    "npm_packages_downloaded": 0,
+    "pods_downloaded": 0,
+    "maven_artifacts_downloaded": 0,
+    "checksum_verification": "NOT_RUN: no archive bytes acquired; size unknown at unapproved redirects; 3 GB cap not consumed",
+    "local_dependency_reuse": "Fresh build-only directory; copied preinstalled node_modules excluding .env* (487 MB expanded), no npm scripts, no product dependency changes. Source package lock retained as seed, not a newly resolved standalone dependency graph.",
+    "seed_lock_sha256": "ce769c3ba0899ee9a5cd1176f68207bb8030aecd98f6969ae5fc47705382df69"
+  },
+  "artifacts": {
+    "generated_project": "/tmp/postona-h5-refresh-20261223/bundle-check/ios/POSTONA.xcodeproj",
+    "release_javascript": {
+      "path": "/tmp/postona-h5-refresh-20261223/main.jsbundle",
+      "bytes": 970600,
+      "sha256": "900df74acc1a208f5295227dd09a5d0378f15ea71ef0bba797abaf23389f789e"
+    },
+    "sourcemap": {
+      "path": "/tmp/postona-h5-refresh-20261223/main.jsbundle.map",
+      "bytes": 4283410,
+      "sha256": "dec6e73eb1dc02fb4b156fe7d6f70285503711a2c59ac16f3f0abf874c0e4c14"
+    },
+    "native_app": "NOT_BUILT"
+  },
+  "not_run": [
+    {
+      "item": "Simulator Release .app build / install / native four-screen operation",
+      "reason": "Maven approved origin returns 301 to unapproved repo.reactnative.dev for all six required prebuilt RN 0.86.3 and Hermes 250829098.0.17 archives. Redirect not followed; content length unavailable; native downloads stopped as instructed."
+    },
+    {
+      "item": "npm and CocoaPods dependency downloads / install",
+      "reason": "Native prerequisite blocked; do not download unrelated additional components prematurely."
+    },
+    {
+      "item": "tests/threads-native-rig.test.mjs (2), auth-readiness operator (1)",
+      "reason": "known .env file generation/read; excluded before execution"
+    },
+    {
+      "item": "EAS / physical-device signing / Apple login / production / OAuth / actual SNS / PG17",
+      "reason": "prohibited"
+    }
+  ],
+  "remaining_issues": [
+    "Require explicit approval for repo.reactnative.dev (RN 0.86.3, Hermes 250829098.0.17 archives/checksums only). Then perform HEAD sizes, enforce total 3GB cap, inspect and obtain only needed dependencies, verify checksums, build with network disabled, operate dedicated Simulator. Additional redirects or sources need separate approval.",
+    "Once native build is available, instructions in apps/social-mobile/qa/device-preview/README.md describe signing and Release installation by user."
+  ],
+  "safety": {
+    "app_gate": "OFF",
+    "edge_gate": "OFF",
+    "production_permission": "NO_GO",
+    "product_config_changed": false,
+    "product_env_access": false,
+    "secret_values_read_or_written": false,
+    "unapproved_origin_access": false,
+    "external_parts_acquired": false,
+    "new_tcp_listener": false,
+    "simulator_started": false,
+    "production_or_shared_db": false,
+    "real_oauth_or_sns": false,
+    "paid_api": false,
+    "other_worktree_changed": false,
+    "push": false,
+    "issue_body_changed": false
+  },
+  "return_to": "くろちゃん（POSTONA設計責任者・Claude Code）",
+  "completion_code": "C5",
+  "next_task_allowed": false
+}

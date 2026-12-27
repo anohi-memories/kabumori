@@ -1,0 +1,252 @@
+{
+  "task_id": "postona-h1-threads-connect-home-20261223-10",
+  "base": "daa15e1a04a35b9bf384773cc52190fd4eed39ae",
+  "relocated_files": [
+    {
+      "old": "supabase/candidates/postona_g4_threads_personal_auth/composition.ts",
+      "new": "supabase/functions/_shared/postona_threads_connect/composition.ts",
+      "reach": "dynamic-runtime",
+      "original_sha256": "1fc98461124dbd4c3d18e22245b07438f79a220629c35fa2b201e76546cd4b48",
+      "relocated_sha256": "2f2924aa2f4f5e6ffdf57af5afa544570511633450845cde4a9e7c29efa25e58",
+      "changed": "import specifiers only"
+    },
+    {
+      "old": "supabase/candidates/postona_g4_threads_personal_auth/owner_bridge.ts",
+      "new": "supabase/functions/_shared/postona_threads_connect/owner_bridge.ts",
+      "reach": "dynamic-runtime",
+      "original_sha256": "e322aa2a7d785cb72320e44da55bf5af9195de78069edb583d3a7b79d5832e2c",
+      "relocated_sha256": "b86c914a02accd03e5aa3281f7f9c92f05c931d150f93bdb801bfc66463d02e5",
+      "changed": "import specifiers only"
+    },
+    {
+      "old": "supabase/candidates/postona_g4_threads_personal_auth/reconnect_recovery.ts",
+      "new": "supabase/functions/_shared/postona_threads_connect/reconnect_recovery.ts",
+      "reach": "dynamic-runtime",
+      "original_sha256": "8946abcde41132d1c830a3e0d8d688fbf1cac25a67d280849758adadfda223f2",
+      "relocated_sha256": "4625676b3f445832ac052b3c1911dc8e29281a02c5fe8db9d5c9b5205f19d8e5",
+      "changed": "import specifiers only"
+    },
+    {
+      "old": "supabase/candidates/postona_threads_auth_runtime/disabled_entry.ts",
+      "new": "supabase/functions/_shared/postona_threads_connect/disabled_entry.ts",
+      "reach": "initial",
+      "original_sha256": "b5969e846568ca77657d64989ada5b8106f4ce106600852602c3c63f78bd5059",
+      "relocated_sha256": "9b514afa21441cab444033ccf81717698dfbd5e07db5d00471225721f516eb5a",
+      "changed": "import specifiers only"
+    },
+    {
+      "old": "supabase/candidates/postona_threads_auth_runtime/owner_transport.ts",
+      "new": "supabase/functions/_shared/postona_threads_connect/owner_transport.ts",
+      "reach": "type-only",
+      "original_sha256": "deda4ff380a62c354241b6a84ede19ede82c568ba38b19c3d029a5b81a27315f",
+      "relocated_sha256": "cc2d93aaa2594f57ce8fe4f04d08137b5165ecb9cb0e8522f383a15a7865d4f5",
+      "changed": "import specifiers only"
+    },
+    {
+      "old": "supabase/candidates/postona_threads_auth_runtime/runtime.ts",
+      "new": "supabase/functions/_shared/postona_threads_connect/runtime.ts",
+      "reach": "dynamic-runtime",
+      "original_sha256": "3123316000fe6635faaeb1eaffcb8943a0874cbca9bf4e87645a99f8d19564e7",
+      "relocated_sha256": "491ca1e4daa01e5cd3bea8f7af8cf4afcd93014360dbce122d898bbd10b69fdc",
+      "changed": "import specifiers only"
+    },
+    {
+      "old": "supabase/candidates/postona_threads_auth_runtime/verified_actor.ts",
+      "new": "supabase/functions/_shared/postona_threads_connect/verified_actor.ts",
+      "reach": "dynamic-runtime",
+      "original_sha256": "77189ca21dc8b2c8a5622336b7862d8d936ba6afed8af1f20845ec0582c7ef43",
+      "relocated_sha256": "77189ca21dc8b2c8a5622336b7862d8d936ba6afed8af1f20845ec0582c7ef43",
+      "changed": "identical"
+    },
+    {
+      "old": "supabase/candidates/postona_threads_auth_runtime/wiring/config.ts",
+      "new": "supabase/functions/_shared/postona_threads_connect/wiring/config.ts",
+      "reach": "dynamic-runtime",
+      "original_sha256": "e4acc6b75fff8a160372960df4f411997db5b696f6596a74d36fc78d742ac6f3",
+      "relocated_sha256": "e4acc6b75fff8a160372960df4f411997db5b696f6596a74d36fc78d742ac6f3",
+      "changed": "identical"
+    },
+    {
+      "old": "supabase/candidates/postona_threads_auth_runtime/wiring/custody_port.ts",
+      "new": "supabase/functions/_shared/postona_threads_connect/wiring/custody_port.ts",
+      "reach": "dynamic-runtime",
+      "original_sha256": "0cf69b516138e9ddec0564cb2f39d0b1c4ebb52f47510c8d728222d227706180",
+      "relocated_sha256": "0cf69b516138e9ddec0564cb2f39d0b1c4ebb52f47510c8d728222d227706180",
+      "changed": "identical"
+    },
+    {
+      "old": "supabase/candidates/postona_threads_auth_runtime/wiring/postgres_connector.ts",
+      "new": "supabase/functions/_shared/postona_threads_connect/wiring/postgres_connector.ts",
+      "reach": "dynamic-runtime",
+      "original_sha256": "a5f385e53b25181dd01bb2c5bea276a9bbf49bfce4ffc1ed28b48b67d1c17914",
+      "relocated_sha256": "610e5d98cd929b8a15bd83d1ad9a8e92c8182cb6ba5d6b43b71d4a66f8586354",
+      "changed": "import specifiers only"
+    },
+    {
+      "old": "supabase/candidates/postona_threads_auth_runtime/wiring/server_factory.ts",
+      "new": "supabase/functions/_shared/postona_threads_connect/wiring/server_factory.ts",
+      "reach": "type-only",
+      "original_sha256": "27bc48268f5af863dfc8a7ebd7c9a7b8db47d73b547e9bcc44d199dec80990eb",
+      "relocated_sha256": "6105fbb53c089d1ce77c6fbbc8b46867ce8a92b34d72d921277943adc547e57b",
+      "changed": "import specifiers only"
+    }
+  ],
+  "graph": [
+    {
+      "name": "graph-before.json",
+      "sha256": "32f90c2150f78bfcd80b97240c89fc6615f563e165693fc8efaf55384914df87"
+    },
+    {
+      "name": "graph-after.json",
+      "sha256": "56150889a75c00778349e5918182bf993988649f47f01e9799e254fce557d389"
+    },
+    {
+      "name": "candidate-scan.json",
+      "sha256": "9d294eda2947ef2c53fbdc85378ee826e438cfc6c4ea1e974ecfd43f0e4cf0c5"
+    },
+    {
+      "name": "move-diff.txt",
+      "sha256": "f4ceb802b3d451c7270503897d507dffd8e0bb3e71112307ec209dfb4cb53b16"
+    },
+    {
+      "name": "moves-verified.json",
+      "sha256": "32aaca8dbee2ac669ff45e6aae05c4b4bf4957e3e8f4090635ebfb9956d0391b"
+    }
+  ],
+  "pg17_runs": [
+    {
+      "name": "pg17/run-2fmmtto1/RESULT.json",
+      "suite": "disconnect",
+      "result": "PASS",
+      "sha256": "a7648c7cd12586714c3d24de319a28357807335cd63f0b217397c7af257a6085",
+      "cleanup": "PASS"
+    },
+    {
+      "name": "pg17/run-3qnsr2zz/RESULT.json",
+      "suite": "runtime-claim",
+      "result": "FAIL",
+      "sha256": "81bcaf8a44d73e1cb1248d0d1b307bcd723224b02ee1bec4044c87b7a5719620",
+      "cleanup": "PASS",
+      "failure": "rg missing from PATH; same test PASS on run-r6i2nlft"
+    },
+    {
+      "name": "pg17/run-ar2jjfsb/RESULT.json",
+      "suite": "g4-bridge",
+      "result": "FAIL",
+      "sha256": "e5d09dadc1e3c910ea46986067781f45ad009ff71e1f745e6e761366c9155136",
+      "cleanup": "PASS",
+      "failure": "md5 missing from PATH; same test PASS on run-ytpyh4md"
+    },
+    {
+      "name": "pg17/run-ayg0p403/RESULT.json",
+      "suite": "oauth",
+      "result": "PASS",
+      "sha256": "bc3fafe8742a998b1afc61f6d4d2f19678f6b65d70a4f1ae2a326aaa645f544c",
+      "cleanup": "PASS"
+    },
+    {
+      "name": "pg17/run-r6i2nlft/RESULT.json",
+      "suite": "runtime-claim",
+      "result": "PASS",
+      "sha256": "ef0685f59cf3092498d74a7440972e726b1ac5e7474a95553a1e809f4172fc41",
+      "cleanup": "PASS"
+    },
+    {
+      "name": "pg17/run-xxnw61um/RESULT.json",
+      "suite": "h5-owner-wiring",
+      "result": "PASS",
+      "sha256": "317364ffeb84645ddef7a569ca01dffeda20a953e480303069501d4307498861",
+      "cleanup": "PASS"
+    },
+    {
+      "name": "pg17/run-ytpyh4md/RESULT.json",
+      "suite": "g4-bridge",
+      "result": "PASS",
+      "sha256": "e2776968410722bae1fea1cfeeb165bcf9c97e8b73f4f53b51c981b93b24fc25",
+      "cleanup": "PASS"
+    }
+  ],
+  "tests": [
+    {
+      "name": "offline-logs/common-ai-head.log",
+      "result": "165 PASS / 0 FAIL",
+      "sha256": "a53c779da07abeccdc089007b866e0a5288fa5222078f60f3b410c24de7fcbee"
+    },
+    {
+      "name": "offline-logs/threads-head.log",
+      "result": "294 PASS / 0 FAIL",
+      "sha256": "f3ca29c31d2e271b7c2090b327a18d5930937a4304bb4f9de166c9bd7673c702"
+    },
+    {
+      "name": "offline-logs/app-threads-tests.log",
+      "result": "49 PASS / 0 FAIL",
+      "sha256": "fb343a28820bce9ad313a0cfa8e9922463489148c08be8b9272479103e83a5e7"
+    },
+    {
+      "name": "offline-logs/h5-source-overlay.log",
+      "result": "18 PASS / 0 FAIL",
+      "sha256": "7bafb8c98147cd3f30b525b67b78aa46fa2bfd8fc278e1c19abc998445acdc96"
+    },
+    {
+      "name": "offline-logs/connect-cleanup-overlay.log",
+      "result": "2 PASS / 0 FAIL",
+      "sha256": "f268c671ea2955834d1f872b6b7faecf5dd18a09933a073ef6e0c43b11455b09"
+    },
+    {
+      "name": "offline-logs/entry-check-head.log",
+      "result": "PASS",
+      "sha256": "8ffcc04fbea85c6cd9e2a6d2a44b8ae3c3ea7e8d51fd83513fdba15880905bbe"
+    },
+    {
+      "name": "offline-logs/deno-entry-info.json",
+      "result": "129 modules, 0 error, 0 candidate dependency",
+      "sha256": "c2d20d369c143ed3a612576eff3933ae93e06e488a15562bc79e417c272a4878"
+    },
+    {
+      "name": "offline-logs/closed-entry-probe.log",
+      "result": "PASS",
+      "sha256": "29de7683050d4117a2789627f4272fe07a3859f42f2f108e02920c9b8f9a46ae"
+    },
+    {
+      "name": "offline-logs/bundle.log",
+      "result": "NOT_VERIFIED (missing cached esbuild platform package; network denied)",
+      "sha256": "fe439358c376a27f92670fef8c9e6e7e4d29fd0333822209169c535fddc96833"
+    },
+    {
+      "name": "offline-logs/compile.log",
+      "result": "NOT_VERIFIED (missing cached denort; network denied)",
+      "sha256": "b957d58d813d67dbf0732d84b27dfabd82b9f029d3a4d120863756e7203562ef"
+    },
+    {
+      "name": "offline-logs/common-ai.log",
+      "result": "164 PASS / 1 FAIL before removal of obsolete remapping",
+      "sha256": "aa1bfc3c186225b6c040a37632bb302e483460f647d5f6777d29370a1bd574cd"
+    },
+    {
+      "name": "offline-logs/threads-offline.log",
+      "result": "TYPECHECK FAIL before adding await to old tests",
+      "sha256": "7910954006b9f72a87338c298490150a4a9df7fe91d4524d8dcebb0a7f2f4527"
+    },
+    {
+      "name": "offline-logs/threads-offline-final.log",
+      "result": "MISSING pinned G5 fixture; separate historical overlay PASS",
+      "sha256": "8ae88e130e37556976eb15cf852e919a5ce315e64f30bc5c7642ddc40802789e"
+    },
+    {
+      "name": "offline-logs/threads-related.log",
+      "result": "293 PASS / 1 FAIL before updating exact RPC dependency assertion",
+      "sha256": "2117146051a762d7bf7303f6b50fa9b967842e18d328ebca2499bf124f4df828"
+    },
+    {
+      "name": "offline-logs/pg-regress.log",
+      "result": "3 PASS / 2 FAIL",
+      "sha256": "d9ecc79bce7eec9ef8280c90e7690bdc4c7e1159784265b25ef71ab3394a9103"
+    },
+    {
+      "name": "offline-logs/pg-regress-retry.log",
+      "result": "2 PASS / 0 FAIL",
+      "sha256": "6b4830a65d3cbc323ee20c67182b59349fc6566917df5df1e41ad72c6d7e78b7"
+    }
+  ],
+  "production_permission": "NO_GO"
+}

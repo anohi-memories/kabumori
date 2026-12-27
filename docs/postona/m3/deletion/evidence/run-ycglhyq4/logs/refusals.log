@@ -1,0 +1,97 @@
+BEGIN
+CREATE FUNCTION
+GRANT
+SET
+ fixture_login 
+---------------
+ 
+(1 row)
+
+INSERT 0 1
+                                                                      set_config                                                                       |              set_config              |  set_config   |              set_config              | set_config 
+-------------------------------------------------------------------------------------------------------------------------------------------------------+--------------------------------------+---------------+--------------------------------------+------------
+ {"sub": "00000000-0000-4000-8000-000000000081", "role": "authenticated", "session_id": "00000000-0000-4000-8000-000000000082", "is_anonymous": false} | 00000000-0000-4000-8000-000000000081 | authenticated | 00000000-0000-4000-8000-000000000082 | false
+(1 row)
+
+                                start_kabumori_service                                 
+---------------------------------------------------------------------------------------
+ {"status": "active", "service": "kabumori", "started": true, "shared_account": false}
+(1 row)
+
+                                start_x_autopost_service                                
+----------------------------------------------------------------------------------------
+ {"status": "active", "service": "x_autopost", "started": true, "shared_account": true}
+(1 row)
+
+ social_mobile_ensure_personal_workspace 
+-----------------------------------------
+ u_bf5cd1f9f0b56e149a7c48ee
+(1 row)
+
+INSERT 0 3
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+RESET
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-ycglhyq4/refusals.sql:28: NOTICE:  PASS X consent
+ eq 
+----
+ 
+(1 row)
+
+psql:/private/tmp/h4-m3a-work/runs/run-ycglhyq4/refusals.sql:29: NOTICE:  PASS Threads consent (publish_enabled=false)
+ eq 
+----
+ 
+(1 row)
+
+psql:/private/tmp/h4-m3a-work/runs/run-ycglhyq4/refusals.sql:30: NOTICE:  PASS X enable
+ eq 
+----
+ 
+(1 row)
+
+psql:/private/tmp/h4-m3a-work/runs/run-ycglhyq4/refusals.sql:31: NOTICE:  PASS Threads enable
+ eq 
+----
+ 
+(1 row)
+
+RESET
+INSERT 0 1
+Output format is unaligned.
+psql:/private/tmp/h4-m3a-work/runs/run-ycglhyq4/refusals.sql:35: NOTICE:  PASS fixture keeps the common login
+
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-ycglhyq4/refusals.sql:40: NOTICE:  PASS dual provider save
+
+RESET
+CREATE FUNCTION
+catalog:postona_ai.runs_v2 -> postona_ai.consents_v2/a
+catalog:postona_ai.runs_v2 -> postona_ai.generation_receipts_v2/a
+catalog:postona_threads_resv.reservations -> social_accounts/c
+catalog:postona_x_resv.reservations -> brands/c
+catalog:postona_x_resv.reservations -> postona_x_resv.batches/c
+catalog:postona_x_resv.reservations -> social_accounts/c
+catalog_inbound_v2:0
+CREATE FUNCTION
+CREATE FUNCTION
+psql:/private/tmp/h4-m3a-work/runs/run-ycglhyq4/refusals.sql:91: NOTICE:  PASS DELETION_NOT_IN_PROGRESS
+psql:/private/tmp/h4-m3a-work/runs/run-ycglhyq4/refusals.sql:91: NOTICE:  PASS DELETION_NOT_IN_PROGRESS leaves all user rows identical
+
+SAVEPOINT
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-ycglhyq4/refusals.sql:95: NOTICE:  PASS claimed fixture
+
+RESET
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-ycglhyq4/refusals.sql:99: ERROR:  syntax error at or near "gset"
+LINE 1: ...00000081','x_autopost')->>'operation_id') AS service_op gset
+                                                                   ^

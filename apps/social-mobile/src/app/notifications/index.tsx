@@ -11,7 +11,8 @@ export default function NotificationsScreen() {
   const view = useApprovalNotifications();
   const router = useRouter();
   if (view.kind === 'blocked') {
-    return <Screen><ScrollView contentContainerStyle={{ gap: 16 }}><SectionTitle detail={PUSH_NOTE}>お知らせ</SectionTitle><Card><Text style={styles.muted}>{APPROVAL_BLOCK_TEXT[view.block]}</Text></Card></ScrollView></Screen>;
+    const reason = view.block === 'off' ? '承認や予約のお知らせは準備中です。ホームから投稿履歴を確認できます。' : APPROVAL_BLOCK_TEXT[view.block];
+    return <Screen><ScrollView contentContainerStyle={{ gap: 16 }}><SectionTitle detail={PUSH_NOTE}>お知らせ</SectionTitle><Card><Text style={styles.muted}>{reason}</Text><ActionButton label="ホームに戻る" onPress={() => router.dismissTo('/')} /></Card></ScrollView></Screen>;
   }
   const items = view.groups;
   const go = (n: ApprovalNotification) => {

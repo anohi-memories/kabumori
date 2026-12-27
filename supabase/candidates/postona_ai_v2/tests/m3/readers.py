@@ -2,6 +2,8 @@
 import json
 import hashlib
 from datetime import datetime
+from pathlib import Path
+from deno_env import deno_env
 from acl import lit
 from run import eq, uid, code, rpc
 import fixture
@@ -23,7 +25,8 @@ class ReaderCases:
         eq(set(v),{'checkedAt','stopAll','providers','xToday'},'overview exact keys')
         eq({p['provider'] for p in v['providers']},{'x','threads'},'two providers')
         p=next(p for p in v['providers'] if p['provider']==provider)
-        eq(set(p),{'provider','accountHandle','state','stopped','settings','settingsVersion','slotTimes'},'provider exact keys')
+        eq(set(p),{'provider','accountHandle','reconnectSoon','state','stopped','settings','settingsVersion','slotTimes'},'provider exact keys')
+        assert type(p['reconnectSoon']) is bool,'boolean reconnectSoon'
         if p['settings'] is not None:
             eq(set(p['settings']),{'theme','tone','perDay','start','end'},'settings exact keys')
         return p
@@ -131,7 +134,6 @@ class ReaderCases:
 
     def reader_api(self,o):
         import subprocess
-        from pathlib import Path
         self.generation_setup(o)
         self.save(o)
         who={'user':self.user,'session':self.session_id,'brand':self.brand}
@@ -143,7 +145,7 @@ class ReaderCases:
         # The imports are fixed in the independently merged local tree. Deno
         # cannot fetch modules, open TCP, read environment variables or access files outside its socket.
         command=['/opt/homebrew/bin/deno','run','--cached-only','--no-config','--no-lock','--node-modules-dir=none','--no-prompt',f'--allow-net=unix:{self.socket}/.s.PGSQL.{self.port}',f'--allow-read={self.socket}',f'--allow-write={self.socket}/.s.PGSQL.{self.port}',str(path),str(self.socket),str(self.port),json.dumps(who)]
-        subprocess.run(command,check=True,timeout=80,env={'PATH':'/usr/bin:/bin','HOME':str(Path.home())})
+        subprocess.run(command,check=True,timeout=80,env=deno_env())
 
     def reader_reservation_states(self,o):
         # Independent historical status fixtures plus genuine save/start/finish.

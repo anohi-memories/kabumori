@@ -23,6 +23,7 @@ import { POSTONA_APPROVAL_UI_ENABLED } from '@/features/approvals/approval-gate'
 import { EndedHistory } from '@/features/approvals/ended-history';
 import { markXServiceRestarted } from '@/features/reservations/x-reconnect-signal';
 import { type LifecycleCheck, type ServiceLifecycle, ServiceLifecycleContext } from '@/features/service-enrollment/service-lifecycle';
+import { withSetupDeadline } from '@/domain/setup-deadline';
 import { getSupabaseConfig } from '@/lib/supabase';
 import { useAuth } from '@/providers/auth-provider';
 import AccountDeletionScreen from '@/app/account-deletion';
@@ -35,7 +36,9 @@ import AccountDeletionScreen from '@/app/account-deletion';
 function transportFor(context: EnrollmentContext) {
   const config = getSupabaseConfig();
   if (!config.ok) throw new EnrollmentUnavailableError();
-  return createSessionBoundTransport({ url: config.config.url, apiKey: config.config.publishableKey, accessToken: context.accessToken });
+  const rpc = createSessionBoundTransport({ url: config.config.url, apiKey: config.config.publishableKey, accessToken: context.accessToken });
+  return (fn: Parameters<typeof rpc>[0], args: Record<string, unknown>, owner: AbortSignal) =>
+    withSetupDeadline(owner, (signal) => rpc(fn, args, signal));
 }
 
 // The automatic start: at sign-in through the gate below, and (G1 TASK 47) as the fresh check a screen asks for before it writes.
@@ -73,6 +76,7 @@ export function ServiceEnrollmentGate({ children }: PropsWithChildren) {
   // The gate's own screens sit outside the navigation stack: nothing above them keeps them clear of the status bar / Dynamic Island.
   const insets = useSafeAreaInsets();
   const [view, setView] = useState<GateView>({ userId: null, loginId: null, request: 0, kind: 'loading' });
+  const [withdrawal, setWithdrawal] = useState<(Owner & { notice: string }) | null>(null);
   const [attempt, setAttempt] = useState(0);
   // Every automatic run and every click is one request; only the latest may change the view.
   const request = useRef(0);
@@ -142,6 +146,7 @@ export function ServiceEnrollmentGate({ children }: PropsWithChildren) {
         (outcome) => {
           if (outcome.kind === 'ready' && clicked.userId) markXServiceRestarted(clicked.userId);
           if (mine === request.current && isOwner(currentOwner.current, clicked.userId, clicked.loginId)) {
+            if (outcome.kind === 'ready') setWithdrawal(null);
             setView({ ...clicked, request: mine, kind: 'outcome', outcome, noticeAcknowledged: false });
           }
         },
@@ -177,7 +182,14 @@ export function ServiceEnrollmentGate({ children }: PropsWithChildren) {
       (): LifecycleCheck => 'unknown',
     ).finally(() => { checks.current = checks.current.filter((running) => running !== controller); });
   }, [accessToken, loginId, selection, userId]);
-  const lifecycle = useMemo<ServiceLifecycle>(() => ({ userId, confirmActive }), [confirmActive, userId]);
+  const onWithdrawal = useCallback((notice: string) => {
+    if (!loginId || !userId || !isOwner(currentOwner.current, userId, loginId)) return;
+    setDeletionOpenFor(null);
+    setHistoryOpenFor(null);
+    setWithdrawal({ userId, loginId, notice });
+    retry();
+  }, [userId, loginId, retry]);
+  const lifecycle = useMemo<ServiceLifecycle>(() => ({ userId, confirmActive, onWithdrawal }), [confirmActive, userId, onWithdrawal]);
 
   if (selection.kind === 'mock') return <>{children}</>;
   // Everything decided is tagged with the person and login it belongs to; nobody else sees it.
@@ -252,6 +264,7 @@ export function ServiceEnrollmentGate({ children }: PropsWithChildren) {
   } else if (current.outcome.kind === 'reenroll_required') {
     body = (
       <Card>
+        {withdrawal && isOwner(withdrawal, userId, loginId) ? <Text style={styles.muted}>{withdrawal.notice}</Text> : null}
         <SectionTitle detail={REENROLL_COPY.description}>{REENROLL_COPY.title}</SectionTitle>
         <ActionButton label={REENROLL_COPY.action} onPress={reenroll} />
         {POSTONA_APPROVAL_UI_ENABLED && historyKey !== null

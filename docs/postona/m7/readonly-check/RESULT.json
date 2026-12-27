@@ -1,0 +1,105 @@
+{
+  "task_id": "postona-h4-readonly-check-20261224-16",
+  "status": "PASS_LOCAL_ONLY",
+  "production_permission": "NO_GO",
+  "design_sha256": "a841d26b11823ac68f246800b9245f3c50f7c1d9d189e19ae9597246a3214e1a",
+  "local_fixture": {
+    "postgres_major": 17,
+    "transport": "private Unix socket only",
+    "cluster_count": 1,
+    "cluster_destroyed": true
+  },
+  "worlds": [
+    {
+      "world": "world_a",
+      "fixture": "W-G4R with approved 01–16",
+      "sql_results": 13,
+      "logical_dump_before_after_match": true,
+      "write_denied_sqlstate": "25006"
+    },
+    {
+      "world": "world_b",
+      "fixture": "main-shaped with shared tables and no POSTONA-specific additions",
+      "sql_results": 13,
+      "logical_dump_before_after_match": true,
+      "write_denied_sqlstate": "25006"
+    },
+    {
+      "world": "world_c",
+      "fixture": "empty database",
+      "sql_results": 13,
+      "logical_dump_before_after_match": true,
+      "write_denied_sqlstate": "25006"
+    }
+  ],
+  "reconstruction": {
+    "tables": 10,
+    "owned_sequences": 2,
+    "catalog_delta": 0,
+    "canonical_schema_delta": 0,
+    "canonical_schema_sha256": "00b1b0c2e4e2d96dad1a33660c0b12b18f463329b52bf2a4da1238defd2f5db6",
+    "normalization": "GRANT line order within a single ACL dump section only; identical grantor confirmed in catalog",
+    "external_schema": "schema-only synthetic substrate from world A excluding all 10 target tables and their owned sequences",
+    "status": "PASS"
+  },
+  "output_checks": {
+    "all_stage2_privacy_pass": 36,
+    "catalog_privacy_by_world": {
+      "a": "STOP (URL pattern in catalog definition)",
+      "b": "STOP (URL pattern in catalog definition)",
+      "c": "OK"
+    },
+    "row_bait_excluded": 39,
+    "checker_sensitive_controls": 8,
+    "checker_invalid_control": 1,
+    "shape_privilege_rls_guards": 5,
+    "positive_count_control": 1
+  },
+  "timeouts": {
+    "original_count_files": 12,
+    "rows_per_test_table": 50000,
+    "originals_lock_timeout_sqlstate": "55P03",
+    "test_only_delayed_copies_statement_timeout_sqlstate": "57014",
+    "lock_observed_seconds": [
+      1.035,
+      1.059
+    ],
+    "statement_observed_seconds": [
+      5.03,
+      5.09
+    ]
+  },
+  "sql_sha256": {
+    "stage1-catalog.sql": "610d3835bccc56b4bf999b2b01a6d6c60b445cb6ce52bc699de583479012ca55",
+    "stage2-counts/ai_ledger-budget_policies.sql": "027fa403021cfba42daf0f8045772af504478864dc754a36a318723b34850342",
+    "stage2-counts/ai_ledger-reservations.sql": "7cc265719080ac702c757a0c422a6cedb58879e234075b3a1bfc29efd04dbb20",
+    "stage2-counts/cron-job.sql": "d20297e0c0c4c7f6ac99984161206d1fa7ae6ae3bccd7ada457d0b8652f551f5",
+    "stage2-counts/postona_ai-threads_refresh_ops_v2.sql": "9b70ff9e3ee29bf443a7c0a239d37a65c0c092667242c700b2a3bd09eb0dee0a",
+    "stage2-counts/private-account_lifecycle_operations.sql": "31a90dc09e1da7103d1f1a868d44150bac19fbacf8ca77bf175c91cd99342c5c",
+    "stage2-counts/private-account_lifecycle_release_gates.sql": "c1e27ac1d772a2df56dc5bd3efa5fcfd33df2f55a70bea9d1578d424cb99924e",
+    "stage2-counts/public-post_execution_logs.sql": "e40490e2fd61de0f0649ee814150dc15c8b4155ab4b59092d043a691a76ff709",
+    "stage2-counts/public-posting_windows.sql": "ec9b7761bc390b1e1e3c5a20ccbdaac36a4463f293adca835c05399fbf0c7b3e",
+    "stage2-counts/public-publish_claims.sql": "19d7771af784a8366b1c907c68c0eadea37fb8fddb8b5da45b6477528961277a",
+    "stage2-counts/public-scheduled_posts.sql": "79517b8abd5bd815f836025a41f47172a09d41916b30dd3bf24323dc25311550",
+    "stage2-counts/public-social_mobile_account_deletions.sql": "d356ced7e37615cbe50b9335b922491a334b8319260579229340b5eccd21198f",
+    "stage2-counts/public-x_account_refresh_state_v2.sql": "6558af0aac318dcc80d2cf327a6ba21f9ca914e2e90a5c4462e97cbc268c78a6"
+  },
+  "raw_evidence_directory": "~/Developer/postona-pg17-runs/h4-readonly-check-20261224-16/",
+  "raw_result_indexes": [
+    "RESULT.json",
+    "worlds-result.json",
+    "replay-result.json",
+    "timing-result.json",
+    "final-check-result.json"
+  ],
+  "test_notes": [
+    "The initial test run exposed a UUID column in the budget policy fixture. The final allowlist uses UUID and passed the repeat run.",
+    "The raw reconstructed schema dump differed only in the order of two grants in one ACL block. The grantor and privileges match; sorting those statements produced a zero diff.",
+    "The A/B catalog outputs stop the scanner because of a URL pattern in a catalog definition. This is expected and requires review before sharing."
+  ],
+  "not_run": [
+    "any production or shared DB access",
+    "live providers, OAuth, SNS or external API",
+    "remote code or database changes"
+  ]
+}

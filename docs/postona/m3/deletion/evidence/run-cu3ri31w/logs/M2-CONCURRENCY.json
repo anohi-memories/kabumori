@@ -1,0 +1,10 @@
+[
+  {
+    "case": "reconnect_invalid_grant",
+    "status": "FAIL",
+    "error_type": "AssertionError",
+    "error": "replaced connection healthy: expected ('idle', None, None, None), got ('reauth_required', 'X_REFRESH_INVALID_GRANT', 'X_REFRESH_INVALID_GRANT', None)",
+    "deadlocks_before": "0",
+    "deadlocks_after": "0"
+  }
+]

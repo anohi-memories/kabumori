@@ -1,0 +1,46 @@
+{
+  "task_id": "postona-h4-runtime-wiring-20261224-14",
+  "merged_base": "35cb736073cdb3d115df04527bc0d00408a7f9bc",
+  "runs": [
+    {
+      "name": "merge.log",
+      "result": "PASS: fixed candidate combined without conflict",
+      "sha256": "6e702b2b299f5cf76ab309f0032fcb5e4c44ca01863ed077d1029a2ed0adc8d3"
+    },
+    {
+      "name": "isolation-before.log",
+      "result": "FAIL: 15 passed, 8 failed (merged baseline)",
+      "sha256": "45fa21c43baebe747fe691c9226b710d13b88b27f6a6fd46871f34c0d74ea584"
+    },
+    {
+      "name": "focused.log",
+      "result": "NEGATIVE_CONTROL: eager driver import fails the zero-access test",
+      "sha256": "e27672d7c4062ec27ed1b4194d3ec227baf9f2165710659c22ecbf19718a3d16"
+    },
+    {
+      "name": "focused-lazy.log",
+      "result": "PASS: 55 passed, 0 failed",
+      "sha256": "9d2f3e8dfdd591d9625b651af4a7df6496f5a8eca2f444e364fc8c5380c54305"
+    },
+    {
+      "name": "autopilot-all.log",
+      "result": "PASS: 219 passed, 0 failed",
+      "sha256": "8146e276e7bdce75813c9e00bd4d414dbbabb68371fad974211ebffbe66fbb48"
+    },
+    {
+      "name": "isolation-after.log",
+      "result": "FAIL: 13 passed, 10 failed (8 baseline names + 2 M5 entry reach assertions)",
+      "sha256": "14c295be485f943c3cfc353135a38d690c2fdeb47f5200d06935a31891f5d268"
+    },
+    {
+      "name": "entry-graphs.log",
+      "result": "PASS: local Deno graph; only generate reaches shared AI",
+      "sha256": "c90a37f90d531ff894cb74c1caf7e7f3b31b2afd2c5eb73af428734b8cb0b9c4"
+    },
+    {
+      "name": "fmt.log",
+      "result": "PASS: deno format and git diff check",
+      "sha256": "053e9f5e0bd72764600aefaee279cd35aee25981ff6e5580685425029a372e2a"
+    }
+  ]
+}

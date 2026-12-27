@@ -1,6 +1,6 @@
 // TEST ONLY (G4-02 #6). Never deployed: run.sh copies it to supabase/functions/_shared_g4ls/ of a throw-away local Supabase project. The
 // local transport of the g4ls twins: fake X / Threads (no real provider is ever reached) and the local db container. Any other URL refuses.
-import { Client } from "@db/postgres";
+import { Client } from "jsr:@db/postgres@0.19.5";
 import { fakeConfig } from "../../candidates/postona_threads_auth_runtime/wiring/offline.fixture.ts";
 import type { OwnerSqlClient } from "../../candidates/postona_threads_auth_runtime/owner_transport.ts";
 

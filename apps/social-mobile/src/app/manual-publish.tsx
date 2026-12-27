@@ -1,10 +1,5 @@
-// Manual X single post (F1, source-only, 2026-10-18): choose an X account, type the text, see the preview,
-// confirm with an explicit consent, and (when a future owner connects the send port) send and see the result.
-//
-// Nothing here calls the network. The send goes through `getManualPublishPort()`; in this build that is the
-// unconnected port, so the send button stays disabled with the reason shown, and no "sent" is ever displayed
-// unless a port returned `published`. See features/manual-publish/manual-publish-port.ts for the hand-off and
-// single-post-port.ts for the F3 contract adapter (prepared, not connected).
+// Manual X single post. The route supplies the login-bound connection only behind
+// the closed app switch. The screen always falls back to the disconnected port.
 import { Link, Stack } from 'expo-router';
 import * as Crypto from 'expo-crypto';
 import { StatusBar } from 'expo-status-bar';
@@ -32,11 +27,15 @@ import {
   type Surface,
 } from '@/features/manual-publish/manual-publish-model';
 import { DRAFT_MAX_TEXT_UNITS, loadDraftForRestore } from '@/features/manual-publish/manual-publish-draft-store';
-import { getManualPublishPort, type ResultMarks } from '@/features/manual-publish/manual-publish-port';
+import { manualConnection, manualLogin, X_DAY_LIMIT, X_REFRESH_REQUIRED } from '@/lib/x-single-post';
+import { getManualPublishPort, type ManualPublishPort, type ResultMarks } from '@/features/manual-publish/manual-publish-port';
 import { attemptStore, draftStore } from '@/features/manual-publish/manual-publish-storage';
 import { useActiveAccount } from '@/providers/active-account-provider';
 import { useAuth } from '@/providers/auth-provider';
 import { useDataStatus } from '@/providers/data-provider';
+
+const REFRESH_MESSAGE = 'Xとの接続を更新しています。少し待ってから、もう一度お試しください。';
+const LIMIT_MESSAGE = 'Xは1日5件までです。今日の上限に達したため送信していません。';
 
 const SURFACE_PILL: Readonly<Record<Surface, { tone: 'neutral' | 'success' | 'warning' | 'danger'; label: string }>> = {
   not_connected: { tone: 'warning', label: 'Xアカウント未接続' },
@@ -123,6 +122,7 @@ function defaultRequestId() {
 }
 
 type ScreenProps = Readonly<{
+  connection?: ManualPublishPort | null;
   userId: string | null;
   /** Identifies the sign-in session (not a secret): a stored draft is put back only into the session that wrote it. */
   sessionMark?: string;
@@ -134,7 +134,7 @@ type ScreenProps = Readonly<{
 const DRAFT_ON_DEVICE_NONE = 'none';
 
 /** The screen for ONE signed-in user. The route below re-creates it (new key) when the user changes. */
-export function ManualPublishScreen({ userId, sessionMark = '', now = Date.now, newRequestId = defaultRequestId }: ScreenProps) {
+export function ManualPublishScreen({ connection, userId, sessionMark = '', now = Date.now, newRequestId = defaultRequestId }: ScreenProps) {
   const { status: dataStatus } = useDataStatus();
   const { accounts, activeAccount } = useActiveAccount();
   // The process remembers an unresolved attempt with its text; after an app restart only the hash-only record on
@@ -205,7 +205,7 @@ export function ManualPublishScreen({ userId, sessionMark = '', now = Date.now, 
     return () => { mountedRef.current = false; };
   }, []);
 
-  const port = useMemo(() => getManualPublishPort(), []);
+  const port = useMemo(() => connection ?? getManualPublishPort(), [connection]);
   const deps: FlowDeps = useMemo(() => ({ port, now, newRequestId, memory: attemptMemory, store: attemptStore, inflight: inFlightSends }), [port, now, newRequestId]);
 
   // A screen that took over a send waits for the answer of THAT send (the screen that started it no longer applies it).
@@ -330,7 +330,12 @@ export function ManualPublishScreen({ userId, sessionMark = '', now = Date.now, 
   }, [state.phase, state.accountId, dataStatus, deps, recheck]);
 
   const draft = checkDraft(state.draft);
+  const readinessCode = state.readiness?.result.kind === 'unavailable' ? state.readiness.result.code : null;
   const gate = sendGate({ now: now(), signedIn: userId !== null, dataStatus, account, state });
+  const readinessMessage = gate.allowed ? 'サーバーで送信できる状態を確認できました。'
+    : readinessCode === X_REFRESH_REQUIRED ? REFRESH_MESSAGE
+    : readinessCode === X_DAY_LIMIT ? 'Xは1日5件までです。今日の上限に達したため送信できません。'
+    : SEND_BLOCK_MESSAGES[gate.reason];
   const surface = surfaceOf({ dataStatus, xAccountCount: xAccounts.length, account, state });
   const pill = SURFACE_PILL[surface];
   const consent = consentForSend(state);
@@ -400,6 +405,12 @@ export function ManualPublishScreen({ userId, sessionMark = '', now = Date.now, 
   };
 
   const result = state.phase === 'result' ? state.result : null;
+  const refusal = result?.kind === 'refused' ? result.code : null;
+  const refusalMessage = refusal === X_REFRESH_REQUIRED ? REFRESH_MESSAGE
+    : refusal === X_DAY_LIMIT ? LIMIT_MESSAGE
+    : refusal === 'CHECK_FAILED' ? '投稿先の状態を確認できなかったため送信を中止しました。'
+    : refusal === 'LOCAL_AUTH_REQUIRED' ? 'ログインを確認できません。ログインし直してからお試しください。'
+    : 'サーバーは何も記録していません。本文は残してあります。';
   // Each newly shown result is scrolled to its beginning, once its position is known (see the result's onLayout below).
   const resultShown = result === null ? null : `${state.requestId ?? ''}:${result.kind}`;
   useEffect(() => {
@@ -577,7 +588,7 @@ export function ManualPublishScreen({ userId, sessionMark = '', now = Date.now, 
               <Text style={styles.muted}>本文（この内容のまま送信します）</Text>
               <Text accessibilityLabel="送信する本文" style={{ color: colors.ink, fontSize: 15, lineHeight: 22 }}>{draft.kind === 'ok' ? draft.text : ''}</Text>
               <Text style={styles.muted}>{draft.kind === 'ok' ? `${draft.used} / ${draft.limit}` : ''}</Text>
-              <Text style={{ color: colors.warning, fontWeight: '700' }}>送信するとXに公開されます。この画面から取り消すことはできません。</Text>
+              <Text style={{ color: colors.warning, fontWeight: '700' }}>{connection ? '公開範囲は投稿先のXの設定に従います。公開アカウントでは誰でも閲覧できます。' : '送信するとXに公開されます。'}この画面から取り消すことはできません。</Text>
               {(state.phase === 'confirming' && state.unresolved !== null) || (state.phase === 'sending' && state.retrying) ? (
                 <Text style={styles.muted}>前回と同じ内容・同じ送信IDで確認します。同じ送信IDを使うのは二重投稿を避けるためですが、送る前にXで投稿済みでないことを確認してください。</Text>
               ) : null}
@@ -620,7 +631,7 @@ export function ManualPublishScreen({ userId, sessionMark = '', now = Date.now, 
             </Card>
             <Card>
               <Text style={{ color: gate.allowed ? colors.success : colors.muted, fontWeight: '700' }}>
-                {gate.allowed ? 'サーバーで送信できる状態を確認できました。' : SEND_BLOCK_MESSAGES[gate.reason]}
+                {readinessMessage}
               </Text>
               {!gate.allowed && (gate.reason === 'readiness_stale' || gate.reason === 'port_unavailable' || gate.reason === 'readiness_other_account') ? (
                 <ActionButton label="送信できる状態を再確認する" onPress={() => setRecheck((value) => value + 1)} />
@@ -663,7 +674,7 @@ export function ManualPublishScreen({ userId, sessionMark = '', now = Date.now, 
             ) : result.kind === 'failed' ? (
               <>
                 <SectionTitle>投稿されませんでした</SectionTitle>
-                <Text style={{ color: colors.ink }}>Xに投稿される前に止まりました。本文は残してあります。</Text>
+                <Text style={{ color: colors.ink }}>{result.code === 'PLAN_X_DAILY_LIMIT' ? LIMIT_MESSAGE : 'Xに投稿される前に止まりました。本文は残してあります。'}</Text>
                 <Text style={styles.muted}>コード: {result.code}</Text>
                 {markNotes(result.marks).map((line) => <Text key={line} style={styles.muted}>{line}</Text>)}
                 <ActionButton label="編集に戻る" onPress={() => dispatch({ type: 'result_dismissed' })} />
@@ -671,7 +682,7 @@ export function ManualPublishScreen({ userId, sessionMark = '', now = Date.now, 
             ) : result.kind === 'refused' ? (
               <>
                 <SectionTitle>送信は受け付けられませんでした</SectionTitle>
-                <Text style={{ color: colors.ink }}>サーバーは何も記録していません。本文は残してあります。</Text>
+                <Text style={{ color: colors.ink }}>{refusalMessage}</Text>
                 <Text style={styles.muted}>コード: {result.code}</Text>
                 <ActionButton label="編集に戻る" onPress={() => dispatch({ type: 'result_dismissed' })} />
               </>
@@ -687,7 +698,8 @@ export function ManualPublishScreen({ userId, sessionMark = '', now = Date.now, 
             ) : result.kind === 'unconfirmed' ? (
               <>
                 <SectionTitle>結果を確認できません</SectionTitle>
-                <Text style={{ color: colors.warning, fontWeight: '700' }}>通信できず、投稿されたかどうか分かりません。同じ内容で確認し直すときは同じ送信IDを使います。送る前に、Xで投稿済みでないことを確認してください。</Text>
+                {result.code === X_REFRESH_REQUIRED ? <Text style={{ color: colors.ink }}>{REFRESH_MESSAGE}</Text> : null}
+                <Text style={{ color: colors.warning, fontWeight: '700' }}>通信できないか、返答を確認できませんでした。投稿されたかどうか分かりません。自動で送り直すことはありません。同じ内容で確認し直すときは同じ送信IDを使います。送る前に、Xで投稿済みでないことを確認してください。</Text>
                 {result.code ? <Text style={styles.muted}>コード: {result.code}</Text> : null}
                 <ActionButton label={retryLabel} onPress={() => dispatch({ type: 'retry_requested' })} />
                 <ActionButton label={discardLabel} onPress={() => acknowledge('unresolved_acknowledged')} />
@@ -719,9 +731,12 @@ export function ManualPublishScreen({ userId, sessionMark = '', now = Date.now, 
 export default function ManualPublishRoute() {
   const { session } = useAuth();
   const userId = session?.user.id ?? null;
+  const { accounts } = useActiveAccount();
+  const login = manualLogin(session);
+  const connection = useMemo(() => manualConnection(login, accounts), [login, accounts]);
   // A different signed-in user (or sign-out) gets a fresh screen: no draft, selection or result carries over.
   // The screen is re-created when the person OR the sign-in session changes -- also without a sign-out in between (a
   // new sign-in of the same person) -- so text typed in one session is never carried into the next (G2 SM3).
-  const sessionMark = session?.user.last_sign_in_at ?? '';
-  return <ManualPublishScreen key={userId === null ? 'signed-out' : `${userId}:${sessionMark}`} userId={userId} sessionMark={sessionMark} />;
+  const sessionMark = login ?? session?.user.last_sign_in_at ?? '';
+  return <ManualPublishScreen connection={connection} key={userId === null ? 'signed-out' : `${userId}:${sessionMark}`} userId={userId} sessionMark={sessionMark} />;
 }

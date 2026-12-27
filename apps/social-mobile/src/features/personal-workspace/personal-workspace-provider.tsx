@@ -6,6 +6,7 @@ import {
   type PersonalWorkspaceOutcome,
 } from '@/domain/personal-workspace';
 import { EnrollmentCancelledError, loginSessionIdOf } from '@/domain/service-enrollment';
+import { withSetupDeadline } from '@/domain/setup-deadline';
 import { getSupabaseConfig } from '@/lib/supabase';
 import { useAuth } from '@/providers/auth-provider';
 import { useDataStatus } from '@/providers/data-provider';
@@ -82,7 +83,8 @@ export function PersonalWorkspaceProvider({ children }: PropsWithChildren) {
       let outcome: PersonalWorkspaceOutcome;
       try {
         outcome = config.ok
-          ? await ensurePersonalWorkspace(createPersonalWorkspaceCall({ url: config.config.url, apiKey: config.config.publishableKey, accessToken: token }), controller.signal)
+          ? await withSetupDeadline(controller.signal, (signal) =>
+            ensurePersonalWorkspace(createPersonalWorkspaceCall({ url: config.config.url, apiKey: config.config.publishableKey, accessToken: token }), signal))
           : { kind: 'unavailable' };
       } catch (failure) {
         if (failure instanceof EnrollmentCancelledError) return;

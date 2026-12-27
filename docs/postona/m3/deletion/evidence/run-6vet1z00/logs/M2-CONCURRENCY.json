@@ -1,0 +1,8 @@
+[
+  {
+    "case": "same_identity_changed",
+    "status": "PASS",
+    "deadlocks_before": "0",
+    "deadlocks_after": "0"
+  }
+]

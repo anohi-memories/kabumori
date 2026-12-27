@@ -1,0 +1,84 @@
+BEGIN
+CREATE FUNCTION
+ fixture_user_with_workspace 
+-----------------------------
+ u_aa302147a1e86a44ceaf75e6
+(1 row)
+
+ fixture_login 
+---------------
+ 
+(1 row)
+
+INSERT 0 1
+                                                                      set_config                                                                       
+-------------------------------------------------------------------------------------------------------------------------------------------------------
+ {"sub": "00000000-0000-4000-8000-00000000f202", "role": "authenticated", "session_id": "00000000-0000-4000-8000-00000000f212", "is_anonymous": false}
+(1 row)
+
+SET
+ assert_code 
+-------------
+ 
+(1 row)
+
+RESET
+UPDATE 1
+SET
+ assert_code 
+-------------
+ 
+(1 row)
+
+ assert_code 
+-------------
+ 
+(1 row)
+
+ assert_code 
+-------------
+ 
+(1 row)
+
+ assert_code 
+-------------
+ 
+(1 row)
+
+ assert_code 
+-------------
+ 
+(1 row)
+
+ assert_code 
+-------------
+ 
+(1 row)
+
+ assert_code 
+-------------
+ 
+(1 row)
+
+ assert_code 
+-------------
+ 
+(1 row)
+
+ assert_code 
+-------------
+ 
+(1 row)
+
+ assert_code 
+-------------
+ 
+(1 row)
+
+RESET
+ROLLBACK
+    ?column?     
+-----------------
+ M2_CONSENT_PASS
+(1 row)
+

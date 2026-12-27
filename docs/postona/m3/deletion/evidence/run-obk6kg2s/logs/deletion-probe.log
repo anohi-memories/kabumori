@@ -1,0 +1,331 @@
+BEGIN
+CREATE FUNCTION
+GRANT
+SET
+ fixture_login 
+---------------
+ 
+(1 row)
+
+INSERT 0 1
+                                                                      set_config                                                                       |              set_config              |  set_config   |              set_config              | set_config 
+-------------------------------------------------------------------------------------------------------------------------------------------------------+--------------------------------------+---------------+--------------------------------------+------------
+ {"sub": "00000000-0000-4000-8000-000000000081", "role": "authenticated", "session_id": "00000000-0000-4000-8000-000000000082", "is_anonymous": false} | 00000000-0000-4000-8000-000000000081 | authenticated | 00000000-0000-4000-8000-000000000082 | false
+(1 row)
+
+                                start_kabumori_service                                 
+---------------------------------------------------------------------------------------
+ {"status": "active", "service": "kabumori", "started": true, "shared_account": false}
+(1 row)
+
+                                start_x_autopost_service                                
+----------------------------------------------------------------------------------------
+ {"status": "active", "service": "x_autopost", "started": true, "shared_account": true}
+(1 row)
+
+ social_mobile_ensure_personal_workspace 
+-----------------------------------------
+ u_bf5cd1f9f0b56e149a7c48ee
+(1 row)
+
+INSERT 0 3
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+RESET
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-obk6kg2s/deletion-probe.sql:28: NOTICE:  PASS X consent
+ eq 
+----
+ 
+(1 row)
+
+psql:/private/tmp/h4-m3a-work/runs/run-obk6kg2s/deletion-probe.sql:29: NOTICE:  PASS Threads consent (publish_enabled=false)
+ eq 
+----
+ 
+(1 row)
+
+psql:/private/tmp/h4-m3a-work/runs/run-obk6kg2s/deletion-probe.sql:30: NOTICE:  PASS X enable
+ eq 
+----
+ 
+(1 row)
+
+psql:/private/tmp/h4-m3a-work/runs/run-obk6kg2s/deletion-probe.sql:31: NOTICE:  PASS Threads enable
+ eq 
+----
+ 
+(1 row)
+
+RESET
+INSERT 0 1
+Output format is unaligned.
+psql:/private/tmp/h4-m3a-work/runs/run-obk6kg2s/deletion-probe.sql:35: NOTICE:  PASS fixture keeps the common login
+
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-obk6kg2s/deletion-probe.sql:40: NOTICE:  PASS dual provider save
+
+RESET
+CREATE FUNCTION
+catalog:postona_ai.runs_v2 -> postona_ai.consents_v2/a
+catalog:postona_ai.runs_v2 -> postona_ai.generation_receipts_v2/a
+catalog:postona_threads_resv.reservations -> social_accounts/c
+catalog:postona_x_resv.reservations -> brands/c
+catalog:postona_x_resv.reservations -> postona_x_resv.batches/c
+catalog:postona_x_resv.reservations -> social_accounts/c
+catalog_inbound_v2:0
+SAVEPOINT
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-obk6kg2s/deletion-probe.sql:71: NOTICE:  PASS X refresh started
+
+RESET
+X_REFRESH_BLOCKER:CREDENTIAL_REFRESH_IN_PROGRESS
+SET
+X_REFRESH_ACQUIRE:CREDENTIAL_REFRESH_IN_PROGRESS
+RESET
+ROLLBACK
+RELEASE
+SAVEPOINT
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-obk6kg2s/deletion-probe.sql:82: NOTICE:  PASS Threads claimed
+
+psql:/private/tmp/h4-m3a-work/runs/run-obk6kg2s/deletion-probe.sql:83: NOTICE:  PASS Threads credential issued
+
+RESET
+SET
+RESET
+SET
+THREADS_CLAIMED_CLEANUP:{"code": "BUSY", "outcome": "blocked"}
+psql:/private/tmp/h4-m3a-work/runs/run-obk6kg2s/deletion-probe.sql:90: NOTICE:  PASS claimed cleanup blocked
+
+RESET
+psql:/private/tmp/h4-m3a-work/runs/run-obk6kg2s/deletion-probe.sql:92: NOTICE:  PASS claimed Threads reservation survived
+
+THREADS_CLAIMED_LEDGER:started:true
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-obk6kg2s/deletion-probe.sql:95: NOTICE:  PASS claimed Threads late complete
+
+RESET
+ROLLBACK
+RELEASE
+SAVEPOINT
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-obk6kg2s/deletion-probe.sql:102: NOTICE:  PASS X claimed
+
+psql:/private/tmp/h4-m3a-work/runs/run-obk6kg2s/deletion-probe.sql:103: NOTICE:  PASS X credential issued
+
+RESET
+SET
+RESET
+SET
+X_CLAIMED_OTHER_CLEANUP:{"code": "LOCAL_REMOVED", "outcome": "local_removed_remote_unverified"}
+RESET
+X_CLAIMED_BLOCKER:NONE
+SET
+X_CLAIMED_ACQUIRE:acquired
+RESET
+SET
+X_CLAIMED_STOP:POSTING_IN_PROGRESS
+RESET
+X_CLAIMED_LEDGER:started:true
+ROLLBACK
+RELEASE
+SAVEPOINT
+SET
+AI_STOP:ok
+RESET
+SET
+AI_STOP_START:STOPPED
+RESET
+AI_STOP_CONSENT_ACTIVE:1
+AI_STOP_SETTINGS_ENABLED:true
+AI_STOP_RES:planned
+SET
+AI_OFF:ok
+RESET
+AI_OFF_CONSENT_ACTIVE:0
+ROLLBACK
+RELEASE
+SAVEPOINT
+
+SET
+X_DISCONNECT:unconnected
+RESET
+X_DISCONNECT_STATE:unconnected:false:true
+X_DISCONNECT_RES:planned
+X_DISCONNECT_CONSENT_ACTIVE:1
+SET
+X_DISCONNECT_START:ok
+X_DISCONNECT_CREDENTIAL:ACCOUNT_NOT_CONNECTED
+RESET
+ROLLBACK
+RELEASE
+SELECT 2
+SELECT 2
+SELECT 3
+SELECT 1
+SELECT 1
+SELECT 2
+CREATE FUNCTION
+SAVEPOINT
+UPDATE 1
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-obk6kg2s/deletion-probe.sql:184: NOTICE:  PASS refresh request created
+
+RESET
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-obk6kg2s/deletion-probe.sql:187: NOTICE:  PASS refresh operation created
+
+psql:/private/tmp/h4-m3a-work/runs/run-obk6kg2s/deletion-probe.sql:188: NOTICE:  PASS release refresh operation
+
+RESET
+UPDATE 1
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-obk6kg2s/deletion-probe.sql:192: NOTICE:  PASS X start before unknown
+
+psql:/private/tmp/h4-m3a-work/runs/run-obk6kg2s/deletion-probe.sql:193: NOTICE:  PASS X credential before unknown
+
+psql:/private/tmp/h4-m3a-work/runs/run-obk6kg2s/deletion-probe.sql:194: NOTICE:  PASS X unknown
+
+psql:/private/tmp/h4-m3a-work/runs/run-obk6kg2s/deletion-probe.sql:195: NOTICE:  PASS Threads start before unknown
+
+psql:/private/tmp/h4-m3a-work/runs/run-obk6kg2s/deletion-probe.sql:196: NOTICE:  PASS Threads credential before unknown
+
+psql:/private/tmp/h4-m3a-work/runs/run-obk6kg2s/deletion-probe.sql:197: NOTICE:  PASS Threads unknown
+
+RESET
+
+BEFORE:consents_v2:2
+BEFORE:controls_v2:3
+BEFORE:daily_starts_v2:2
+BEFORE:generation_receipts_v2:1
+BEFORE:plans_v2:1
+BEFORE:runs_v2:2
+BEFORE:settings_v2:2
+BEFORE:x_daily_quota_v2:1
+BEFORE:x_refresh_ops_v2:1
+BEFORE:x_refresh_requests_v2:1
+psql:/private/tmp/h4-m3a-work/runs/run-obk6kg2s/deletion-probe.sql:201: NOTICE:  PASS all ten v2 tables populated
+
+SET
+RESET
+SET
+THREADS_UNKNOWN_CLEANUP:{"code": "LOCAL_REMOVED", "outcome": "local_removed_remote_unverified"}
+RESET
+THREADS_UNKNOWN_RESERVATIONS:0
+THREADS_UNKNOWN_LEDGER:unknown
+SET
+G5_ACK:recorded
+G5_THREADS_RECORD:recorded
+FULL_X_ACQUIRE:acquired
+RESET
+SET
+FULL_X_STOP:stopped:uncertain=2
+RESET
+SET
+X_SYNTHETIC_MARK:x_revoked
+X_PREPURGE_STOP:stopped
+RESET
+CREATE FUNCTION
+CREATE FUNCTION
+GRANT
+CREATE FUNCTION
+SET
+X_PURGE:purged
+X_FINALIZE:completed
+G5_X_RECORD:recorded
+psql:/private/tmp/h4-m3a-work/runs/run-obk6kg2s/deletion-probe.sql:262: NOTICE:  PASS G5 finish blocked before erase
+
+RESET
+psql:/private/tmp/h4-m3a-work/runs/run-obk6kg2s/deletion-probe.sql:264: NOTICE:  PASS direct Auth row deletion blocked
+
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-obk6kg2s/deletion-probe.sql:267: NOTICE:  PASS erase all tables and count evidence
+
+psql:/private/tmp/h4-m3a-work/runs/run-obk6kg2s/deletion-probe.sql:268: NOTICE:  PASS repeat erase same retained evidence
+
+G5_FINISH:{"status": "ended", "provider_results": {"x": "done", "threads": "local_removed_remote_unverified"}, "remote_unverified": ["threads"]}
+RESET
+AFTER_SERVICE:consents_v2:0
+AFTER_SERVICE:controls_v2:0
+AFTER_SERVICE:daily_starts_v2:0
+AFTER_SERVICE:generation_receipts_v2:0
+AFTER_SERVICE:plans_v2:0
+AFTER_SERVICE:runs_v2:0
+AFTER_SERVICE:settings_v2:0
+AFTER_SERVICE:x_daily_quota_v2:0
+AFTER_SERVICE:x_refresh_ops_v2:0
+AFTER_SERVICE:x_refresh_requests_v2:0
+AFTER_SERVICE_X_RES:0
+AFTER_SERVICE_THREADS_RES:0
+AFTER_SERVICE_X_STATE:0
+AFTER_SERVICE_AUTH:1
+AFTER_SERVICE_G5_FOOTPRINT:{"admin": false, "kabumori": true, "x_foreign": false, "x_autopost": false}
+psql:/private/tmp/h4-m3a-work/runs/run-obk6kg2s/deletion-probe.sql:278: NOTICE:  PASS all ten v2 rows erased
+
+psql:/private/tmp/h4-m3a-work/runs/run-obk6kg2s/deletion-probe.sql:279: NOTICE:  PASS four minimal evidence rows
+
+COMMIT
+BEGIN
+SET
+{"sub": "00000000-0000-4000-8000-000000000081", "role": "authenticated", "session_id": "00000000-0000-4000-8000-000000000082", "is_anonymous": false}|00000000-0000-4000-8000-000000000081|authenticated|00000000-0000-4000-8000-000000000082|false
+RESET
+SET
+RESTART_G5:active
+
+RESET
+psql:/private/tmp/h4-m3a-work/runs/run-obk6kg2s/deletion-probe.sql:296: NOTICE:  PASS new transaction has new service instance
+
+psql:/private/tmp/h4-m3a-work/runs/run-obk6kg2s/deletion-probe.sql:297: NOTICE:  PASS account id reused
+
+psql:/private/tmp/h4-m3a-work/runs/run-obk6kg2s/deletion-probe.sql:298: NOTICE:  PASS epoch reused
+
+psql:/private/tmp/h4-m3a-work/runs/run-obk6kg2s/deletion-probe.sql:299: NOTICE:  PASS identity changed
+
+UPDATE 1
+INSERT 0 2
+INSERT 0 2
+INSERT 0 3
+INSERT 0 1
+psql:/private/tmp/h4-m3a-work/runs/run-obk6kg2s/deletion-probe.sql:305: NOTICE:  PASS old credential generation ABA
+
+SET
+RESTART_WITH_OLD_CONSENT_SAVE:{"code": "CONSENT_REVOKED", "skipped": [{"code": "CONSENT_REVOKED", "status": "skipped", "provider": "x"}]}
+RESET
+psql:/private/tmp/h4-m3a-work/runs/run-obk6kg2s/deletion-probe.sql:311: NOTICE:  PASS old consent refused at save
+
+psql:/private/tmp/h4-m3a-work/runs/run-obk6kg2s/deletion-probe.sql:312: NOTICE:  PASS stale save did not create run
+
+INSERT 0 1
+INSERT 0 2
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-obk6kg2s/deletion-probe.sql:317: NOTICE:  PASS old run rejected at start
+
+psql:/private/tmp/h4-m3a-work/runs/run-obk6kg2s/deletion-probe.sql:318: NOTICE:  PASS no new credential
+
+RESET
+ROLLBACK
+BEGIN
+psql:/private/tmp/h4-m3a-work/runs/run-obk6kg2s/deletion-probe.sql:323: NOTICE:  PASS Auth row can be deleted after erase
+
+psql:/private/tmp/h4-m3a-work/runs/run-obk6kg2s/deletion-probe.sql:324: NOTICE:  PASS evidence survives Auth deletion
+
+psql:/private/tmp/h4-m3a-work/runs/run-obk6kg2s/deletion-probe.sql:325: NOTICE:  PASS no user rows after Auth delete
+
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-obk6kg2s/deletion-probe.sql:327: NOTICE:  PASS live evidence cannot be purged
+
+RESET
+UPDATE 4
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-obk6kg2s/deletion-probe.sql:332: NOTICE:  PASS expired evidence purged
+
+RESET
+COMMIT

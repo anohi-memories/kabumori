@@ -15,6 +15,8 @@ export type ServiceLifecycle = {
    * screen, which offers the read-only history; 'unknown' (no answer, another person or login meanwhile) changes nothing.
    */
   confirmActive: () => Promise<LifecycleCheck>;
+  /** Discard the cached active tree after a confirmed withdrawal by this login. */
+  onWithdrawal?: (notice: string) => void;
 };
 
 /** Outside the gate (the mock preview) nothing is confirmed, so nothing is written. */

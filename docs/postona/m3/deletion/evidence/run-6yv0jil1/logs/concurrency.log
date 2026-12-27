@@ -1,0 +1,26 @@
+PASS erase vs start holder
+PASS erase vs start fixed timeout
+PASS erase transaction rollback
+PASS erase vs save holder
+PASS erase vs save fixed timeout
+PASS erase transaction rollback
+PASS X start committed before deletion
+PASS Threads start before concurrent cleanup
+PASS Threads credential before cleanup
+PASS Threads cleanup cannot remove claimed reservation
+PASS Threads claim survived cleanup
+PASS erase deadlock fixed BUSY
+PASS other side released after deadlock
+PASS deadlock rolled back STOP deletes
+PASS credential blocked after deletion began
+PASS erase vs credential fixed timeout
+PASS no X credential issuance
+PASS Threads completion after blocked cleanup
+PASS Threads cleanup retry
+PASS erase succeeds before competing start and save
+Traceback (most recent call last):
+  File "/private/tmp/h4-m3a-work/concurrency.py", line 129, in <module>
+    eq(b.receive(),'SERVICE_NOT_ACTIVE','save waiting on completed erase cannot create work')
+  File "/Users/yuya/Developer/postona-m3a/tools/postona-pg17/concurrency/session.py", line 60, in receive
+    raise RuntimeError('psql terminated; see session log')
+RuntimeError: psql terminated; see session log

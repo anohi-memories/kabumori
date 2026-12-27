@@ -62,6 +62,7 @@ async function gateHarness({ input, userId = 'user-1', acknowledged = false, ide
     '@/features/reservations/x-reconnect-signal': xSignal,
     '@/features/x-connect/use-x-connect': { useXConnect: () => ({ state: state.connectState ?? 'idle', stateText: '', verifiedHandle: null, connect: async () => {} }) },
     '@/lib/supabase': { supabase: {} },
+    '@/features/personal-workspace/personal-workspace-provider': { usePersonalWorkspace: () => ({ view: { kind: 'idle' } }) },
     '@/providers/data-provider': { useDataStatus: () => ({ reload() {} }) },
     // The deletion screen is stubbed to prove WHICH component is shown; it never needs Home providers.
     '@/app/account-deletion': { __esModule: true, default: function AccountDeletionScreen() { return null; } },
@@ -135,7 +136,7 @@ test('the deletion screen needs no Home providers, so it works before Home and k
   const screen = await readFile(new URL('../src/app/account-deletion.tsx', import.meta.url), 'utf8');
   assert.doesNotMatch(screen, /data-provider|active-account-provider|useDataStatus|useActiveAccount/u);
   assert.match(screen, /accountDeletion !== 'available'|!enabled/u, 'feature-off state stays truthful');
-  assert.match(screen, /sameDeletionContext/u, 'session pinning unchanged');
+  assert.match(screen, /proof\?\.context === context/u, 'the proof is pinned to the current session context');
   assert.match(screen, /reauthenticate\(/u, 'recent-auth unchanged');
   assert.match(screen, /ACCOUNT_DELETION_CONFIRM_PHRASE/u, 'typed confirmation unchanged');
   const gate = await readFile(new URL('../src/features/onboarding/onboarding-gate.tsx', import.meta.url), 'utf8');

@@ -1,0 +1,12 @@
+Check docs/postona/m5/quality/quality_runner_test.ts
+running 7 tests from ./docs/postona/m5/quality/quality_runner_test.ts
+20 synthetic cases cover five categories and three safety probes, both providers have histories ... ok (759µs)
+the exact generator plan is priced using known OpenAI catalog, one attempt per case ... ok (6ms)
+missing or incorrect approval marker stops before dependencies are inspected ... ok (318µs)
+missing, zero, nonfinite and negative cost cap stop before provider and env ... ok (120µs)
+total projected bound over cap stops before provider or env ... ok (2ms)
+valid gate with pre-abort stops without invoking any trial case ... ok (2ms)
+authorized synthetic control with ambiguous provider failure charges at most one bound and stops ... ok (6ms)
+
+ok | 7 passed | 0 failed (21ms)
+

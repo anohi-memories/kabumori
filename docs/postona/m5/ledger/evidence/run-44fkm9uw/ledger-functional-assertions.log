@@ -1,0 +1,11 @@
+psql:/private/tmp/h4-m5-ledger/runs/run-44fkm9uw/ledger-functional.sql:29: NOTICE:  PASS no budget denies
+psql:/private/tmp/h4-m5-ledger/runs/run-44fkm9uw/ledger-functional.sql:31: NOTICE:  PASS no reservation without policy
+psql:/private/tmp/h4-m5-ledger/runs/run-44fkm9uw/ledger-functional.sql:37: NOTICE:  PASS unknown claim
+psql:/private/tmp/h4-m5-ledger/runs/run-44fkm9uw/ledger-functional.sql:38: NOTICE:  PASS budget per call cap
+psql:/private/tmp/h4-m5-ledger/runs/run-44fkm9uw/ledger-functional.sql:39: NOTICE:  PASS attempt 2 before first denied
+psql:/private/tmp/h4-m5-ledger/runs/run-44fkm9uw/ledger-functional.sql:40: NOTICE:  PASS attempt 3 denied
+psql:/private/tmp/h4-m5-ledger/runs/run-44fkm9uw/ledger-functional.sql:41: NOTICE:  PASS reserve returns no internal id
+psql:/private/tmp/h4-m5-ledger/runs/run-44fkm9uw/ledger-functional.sql:42: NOTICE:  PASS reserve replay idempotent
+psql:/private/tmp/h4-m5-ledger/runs/run-44fkm9uw/ledger-functional.sql:43: NOTICE:  PASS unsent cannot manufacture 429
+psql:/private/tmp/h4-m5-ledger/runs/run-44fkm9uw/ledger-functional.sql:44: NOTICE:  PASS one-time permit
+psql:/private/tmp/h4-m5-ledger/runs/run-44fkm9uw/ledger-functional.sql:45: ERROR:  FAIL mark replay denied: expected SEND_NOT_CONFIRMED, actual ok

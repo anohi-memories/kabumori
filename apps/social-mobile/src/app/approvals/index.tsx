@@ -21,7 +21,8 @@ export default function ApprovalsScreen() {
   const [confirmReject, setConfirmReject] = useState<string | null>(null);
 
   if (view.kind === 'blocked') {
-    return <Screen><ScrollView contentContainerStyle={{ gap: 16 }}><SectionTitle detail="承認するまで予約には登録されず、投稿されません">投稿の承認</SectionTitle><Card><Text style={styles.muted}>{APPROVAL_BLOCK_TEXT[view.block]}</Text></Card></ScrollView></Screen>;
+    const reason = view.block === 'off' ? '投稿の承認・却下は準備中です。ホームから投稿予定を確認できます。' : APPROVAL_BLOCK_TEXT[view.block];
+    return <Screen><ScrollView contentContainerStyle={{ gap: 16 }}><SectionTitle detail="承認するまで予約には登録されず、投稿されません">投稿の承認</SectionTitle><Card><Text style={styles.muted}>{reason}</Text><ActionButton label="ホームに戻る" onPress={() => router.dismissTo('/')} /></Card></ScrollView></Screen>;
   }
   const busy = view.busy !== null;
   const items = view.list.state === 'ready' ? view.list.items : [];

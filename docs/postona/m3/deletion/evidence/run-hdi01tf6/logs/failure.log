@@ -1,0 +1,18 @@
+Traceback (most recent call last):
+  File "/Users/yuya/Developer/postona-m3a/tools/postona-pg17/run.py", line 273, in execute
+    self.execute_contract()
+  File "/private/tmp/h4-m3a-work/run-tests.py", line 68, in execute_contract
+    self.stage('functional',lambda:self.apply('functional',sorted((tests/'functional').glob('*.sql')),login=world.OWNER))
+  File "/Users/yuya/Developer/postona-m3a/tools/postona-pg17/run.py", line 122, in stage
+    action()
+  File "/private/tmp/h4-m3a-work/run-tests.py", line 68, in <lambda>
+    self.stage('functional',lambda:self.apply('functional',sorted((tests/'functional').glob('*.sql')),login=world.OWNER))
+  File "/Users/yuya/Developer/postona-m3a/tools/postona-pg17/run.py", line 183, in apply
+    self.psql(f'{label}-{n:03d}', *setup, '-f', str(file),role=login)
+  File "/Users/yuya/Developer/postona-m3a/tools/postona-pg17/run.py", line 153, in psql
+    self.command(name, [PG / 'psql', '-X', '-w', '-v', 'ON_ERROR_STOP=1', *self.connection(role), *args], stdout)
+  File "/Users/yuya/Developer/postona-m3a/tools/postona-pg17/run.py", line 146, in command
+    subprocess.run([str(x) for x in arguments], env=ENV, stdin=subprocess.DEVNULL,
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/subprocess.py", line 528, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/opt/homebrew/opt/postgresql@17/bin/psql', '-X', '-w', '-v', 'ON_ERROR_STOP=1', '-h', '/private/tmp/pgh-c74iqq_m', '-p', '5432', '-U', 'kb_postona_rb41_owner', '-d', 'postgres', '-f', '/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/tests/functional/05_refusals_quota_sweep.sql']' returned non-zero exit status 3.

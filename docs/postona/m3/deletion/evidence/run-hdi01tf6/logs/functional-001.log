@@ -1,0 +1,81 @@
+BEGIN
+CREATE FUNCTION
+ fixture_user_with_workspace 
+-----------------------------
+ u_4d28defa0bbe39368df66fd6
+(1 row)
+
+ fixture_login 
+---------------
+ 
+(1 row)
+
+INSERT 0 1
+                                                                      set_config                                                                       
+-------------------------------------------------------------------------------------------------------------------------------------------------------
+ {"sub": "00000000-0000-4000-8000-00000000f201", "role": "authenticated", "session_id": "00000000-0000-4000-8000-00000000f211", "is_anonymous": false}
+(1 row)
+
+SET
+ assert_code 
+-------------
+ 
+(1 row)
+
+ assert_code 
+-------------
+ 
+(1 row)
+
+ assert_code 
+-------------
+ 
+(1 row)
+
+ assert_code 
+-------------
+ 
+(1 row)
+
+ assert_code 
+-------------
+ 
+(1 row)
+
+ assert_code 
+-------------
+ 
+(1 row)
+
+ assert_code 
+-------------
+ 
+(1 row)
+
+ assert_code 
+-------------
+ 
+(1 row)
+
+ assert_code 
+-------------
+ 
+(1 row)
+
+ assert_code 
+-------------
+ 
+(1 row)
+
+ assert_code 
+-------------
+ 
+(1 row)
+
+RESET
+ROLLBACK
+           ?column?            
+-------------------------------
+ M2_PARTIAL_STOP_SETTINGS_PASS
+(1 row)
+

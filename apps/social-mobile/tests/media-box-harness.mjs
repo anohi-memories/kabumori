@@ -53,6 +53,7 @@ export async function mountMediaBox({ gate = true, status = 'ready', session, wo
   });
   const jsx = (type, props) => ({ type: typeof type === 'function' ? type.name : type, props });
   const screen = load(SCREEN_JS, {
+    'expo-router': { useRouter: () => ({ dismissTo: (path) => { world.destination = path; } }) },
     'expo-video': { useVideoPlayer: (source) => ({ source }), VideoView: 'VideoView' },
     react,
     'react/jsx-runtime': { jsx, jsxs: jsx, Fragment: 'Fragment' },

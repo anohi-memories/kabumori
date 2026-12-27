@@ -1,0 +1,123 @@
+{
+  "task_id": "postona-h5-m4b-client-20261223-03",
+  "base": "ef6137f1d08156ddf66e0188fcfe035aa2e1706f",
+  "branch": "postona/m4b-client",
+  "design_sha256": {
+    "29-M3b-fix-and-M4b-design.md": "bd8610a505fc77a8814243ba4d697ee0858422a79f5c99559813288cc753683e",
+    "26-M3-M4-design.md": "3e6289edb552e3cde562d4dde43024c2e39fb6c9e1a4eb000edd6c9ec5254f3a",
+    "26a-unknown-post-evidence.md": "f1dbd103623396ae5eec52380d086adfa2ceb9f3f4727ab5c05ba07dd0c30749"
+  },
+  "instruction_addendum": "https://github.com/anohi-memories/kabumori/issues/332#issuecomment-7982103619",
+  "tests": [
+    {
+      "name": "M4a/M4b app contract and fake Edge/DB integration",
+      "result": "PASS",
+      "command": "node --test --test-reporter=tap qa/autopilot/*.test.mjs",
+      "tests": 22,
+      "pass": 22,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "log_sha256": "9a5e84c85d753b86b8a3d4b418040fcb54136dcbe50d1ce58b9ff3a923ab3d79"
+    },
+    {
+      "name": "social-mobile typecheck",
+      "result": "PASS",
+      "command": "npm run typecheck",
+      "log_sha256": "bb458cf2b9ea4baecbd6b97f13107e5090a72b23f35f0489a63d6974eefea955"
+    },
+    {
+      "name": "existing social-mobile",
+      "result": "PASS",
+      "command": "node --test --test-reporter=tap tests/*.test.mjs",
+      "tests": 1124,
+      "pass": 1124,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "log_sha256": "ab299b660bdacb6ab676bd7fd79024bb52f76384767b6c33f81fab007bc1a611"
+    },
+    {
+      "name": "M4b Edge mock Auth/DB",
+      "result": "PASS",
+      "command": "deno test --no-config --cached-only --no-lock --node-modules-dir=none supabase/functions/_shared/postona_autopilot_api/api_test.ts",
+      "pass": 9,
+      "fail": 0,
+      "log_sha256": "8f49f643a4342fbdc9f239789591f858052d018e5862f6d321a790b1e903e405"
+    },
+    {
+      "name": "Deno entry typecheck",
+      "result": "PASS",
+      "command": "deno check --no-config --cached-only --no-lock --node-modules-dir=none supabase/functions/postona-autopilot-api/index.ts",
+      "log_sha256": "e50d7fd67e96c573d31218db1723ce795d1d0c99021f275b49a575b2f720a227"
+    },
+    {
+      "name": "existing reservation HTTP and adapter regression",
+      "result": "PASS",
+      "command": "deno test --no-config --cached-only --no-lock --node-modules-dir=none --allow-read=supabase/functions/_shared/postona_reservations,supabase/functions/postona-x-reservations supabase/functions/postona-x-reservations/http_test.ts supabase/functions/_shared/postona_reservations/live_adapters_test.ts",
+      "pass": 14,
+      "fail": 0,
+      "log_sha256": "cf052d34a29b6325bccc62ba4b9880ec37ebece88e4ea40b2fcb6638a0c13a4e"
+    }
+  ],
+  "verified_boundaries": [
+    "gate OFF before any env/Auth/DB",
+    "7 fixed operations; other brand denied by simulated owner RPC; bind values and authenticated role",
+    "live-Auth shape with fake verification; anonymous, expired, wrong role rejected",
+    "canonical server-only terms SHA, old version or supplied SHA refused",
+    "public key only; logs contain no synthetic subject, credential or body",
+    "lost response: one read-back/zero retry; ON refusal invalidates running; running edit only save",
+    "unknown state/contradictory state/null preserved as unavailable; unknown reason projected",
+    "stopped scope, reconnect label, chronological ordering, skipped/cancelled copy, retryable X refresh code",
+    "wire server/client byte equality; app routes and M4a evidence unchanged"
+  ],
+  "not_run": [
+    {
+      "item": "Simulator再撮影",
+      "reason": "最新追加指示で不要"
+    },
+    {
+      "item": "PG17・実DB reader 12・LOGIN・実Auth統合",
+      "reason": "H4の別TASK／本物の結合試験は次回。偽DBでのみ契約を試験"
+    },
+    {
+      "item": "実SNS・実OAuth・有料AI/API・本番deploy・実機",
+      "reason": "明示禁止または次工程"
+    }
+  ],
+  "remaining": [
+    "H4 reader 12の実際の戻り値・owner RPC・authenticated権限を統合試験する",
+    "正式な規約文面とLOGIN・Edge有効化は別途承認",
+    "実機で外観を確認する"
+  ],
+  "decisions": [
+    "既存画面の意味に合わせ、画面は当日JSTを表示。portは8日までの期間指定を受ける",
+    "HTTP成功形はoverview wrapper、posts+truncated、mutation okのみ。H4 readerとの実照合は次回",
+    "M4aの画像とRESULT.jsonは保持"
+  ],
+  "code_sha256": {
+    "apps/social-mobile/qa/autopilot/README.md": "247a2dc71c174d1abb947e16349ed5257462a8f4bb302bcf6dbc5e8f7f355504",
+    "apps/social-mobile/qa/autopilot/connection.test.mjs": "af5f9446fa4ff620bf0937f4f6f70ef53a87fd6fd0628e198b1e7ee52e7478db",
+    "apps/social-mobile/qa/autopilot/contract.test.mjs": "43d1bc71b082e56b1de432804441f463df3202095d3d2ae8b6a11bd455bc30f3",
+    "apps/social-mobile/qa/autopilot/entry.tsx": "c9e7d8a7c43aacafbb0dd5edacfcb6b7fea3b932616ba9feeeb8a39eb726a28f",
+    "apps/social-mobile/qa/autopilot/fixture.ts": "d34ea35b6595ccf506cfc5120d93a44d6f7c67e369f18b310e98d8ded92f114e",
+    "apps/social-mobile/qa/autopilot/integration.test.mjs": "a4dc90500e24669776dac978e2daaaac5c3a4808d372bd5573ce409b24b17f6d",
+    "apps/social-mobile/src/features/autopilot/contract.ts": "2ae687e9a1960d630b32b0ac649c06bafd1df3fec7d709261f0528318b4697d8",
+    "apps/social-mobile/src/features/autopilot/panel.tsx": "518c156c07f7fd7165127a7a354c055afbd057b4c9316c7aff338a8ba6c75b9d",
+    "apps/social-mobile/src/features/autopilot/port.ts": "fa5393bbe0154564a53cf2785baf06907a91fe2a5ff27491e282abfdfce4b110",
+    "apps/social-mobile/src/features/autopilot/screens.tsx": "5d98f51ddb028ca7ec28ad007a2eb2ba3bf8fef558099a1cbabf9096d1180a5a",
+    "apps/social-mobile/src/features/autopilot/session.ts": "050e74bc069ffae408e71d748121988954ff9408192244145f88990cb886592d",
+    "apps/social-mobile/src/features/autopilot/start-flow.ts": "b19931ef836ef347a3d54e1b8139b9ba11bf0b929ba782bed1de910874083d83",
+    "apps/social-mobile/src/features/autopilot/wire.ts": "bae6a2588ad091ac587f2dec6e9061cf28731245ed8433aaa805b6c959a5e774",
+    "apps/social-mobile/src/features/manual-publish/single-post-contract.ts": "226baa975cb822815485abfcd6fd1792bfaffb3c67b745ac842b8ed8e40e70b2",
+    "apps/social-mobile/tests/manual-publish-contract.test.mjs": "f17a7386eac37acb6dcdb7cfaf3a4686f5749c08d8d265f628944f3dc35586a9",
+    "supabase/functions/_shared/postona_autopilot_api/api.ts": "cb5871ebfb58418bb26993484dbc23784d7b376f18fe27308f2a44afe799f48f",
+    "supabase/functions/_shared/postona_autopilot_api/api_test.ts": "ff6628b98dbbfdbd0e07e7ee3ce7ee37b8242b67d645b743c9379a5c158c85cf",
+    "supabase/functions/_shared/postona_autopilot_api/db.ts": "605db56f4e7729555e76c98664a40babb826a16aa57026e54b8078dc31550cf5",
+    "supabase/functions/_shared/postona_autopilot_api/terms.ts": "524051b8a2ee4fa65b35e77eaaa9f225c4d60f692cceda7f59226d9fa563807b",
+    "supabase/functions/_shared/postona_autopilot_api/wire.ts": "bae6a2588ad091ac587f2dec6e9061cf28731245ed8433aaa805b6c959a5e774",
+    "supabase/functions/postona-autopilot-api/http.ts": "1b073881ac48caa4ecd73299c57c97ebfe76f3a99a2308812192f01842a638a9",
+    "supabase/functions/postona-autopilot-api/index.ts": "079b4fb71338e1e30117d9ffb1e1eff5a66b58c818f8fd053acd4db046881874"
+  },
+  "safety": "合成データのみ、外部DB/Auth/SNSに通信なし、SQL/migration/通常route/秘密値/本番/共有TASKの変更なし。push・PR・main・Issue本文変更なし。"
+}

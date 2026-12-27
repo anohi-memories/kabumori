@@ -1,0 +1,136 @@
+{
+  "task_id": "postona-h5-m4a-screens-20261223-02",
+  "base": "e9c8451e29e61fa02974428cb41e1b0cdb2cc46a",
+  "design_sha256": {
+    "26-M3-M4-design.md": "3e6289edb552e3cde562d4dde43024c2e39fb6c9e1a4eb000edd6c9ec5254f3a",
+    "06-M2-db-contract-v2-detailed-design.md": "17402778a7f2b58edafe3372bd859d10bced4e8d64f37fc1abc41bcbbdca5e31"
+  },
+  "tests": [
+    {
+      "name": "M4a contract/test",
+      "result": "PASS",
+      "tests": 11,
+      "pass": 11,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "log_sha256": "3893662c76dd56ee3e42e0961b181de39a5b850f3cab9cb608e5737f5ca74530"
+    },
+    {
+      "name": "npm run typecheck",
+      "result": "PASS",
+      "log_sha256": "bb458cf2b9ea4baecbd6b97f13107e5090a72b23f35f0489a63d6974eefea955"
+    },
+    {
+      "name": "existing social-mobile",
+      "result": "PASS",
+      "tests": 1124,
+      "pass": 1124,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "log_sha256": "49bdb64445d861def7df4a835cb0aad674aab9dc6b66ce61af40ebb6aaa03b57"
+    },
+    {
+      "name": "local production-style iOS bundle",
+      "result": "PASS",
+      "sha256": "adb9059429681c325c853f07865e729659788bd387505ea3d7d994f481bd8d3d",
+      "host": "127.0.0.1:8097",
+      "qa_target": "m4a-autopilot-offline"
+    }
+  ],
+  "simulator": {
+    "device": "iPhone 18 Pro (専用 POSTONA H5 M4a QA)",
+    "runtime": "iOS 27.0 (24A434)",
+    "expo_go": "local cached 57.0.9",
+    "capture_method": "XCTest screen attachments, unchanged PNGs",
+    "capture_count": 10,
+    "unique_images": 9,
+    "capture_note": "失敗と確認中は同じ画面で同一SHA256だったため1枚にまとめた。右上の青い歯車はExpo Goの標準QA用操作ボタンで、見本表示には重ならない。",
+    "result": "PASS",
+    "xcresult": "/tmp/postona-m4a-h5-xcuitest/run-final.xcresult",
+    "log_sha256": "e1072ce3e82588c504b80242f5921776c81403e39c0cea4d54bdb555f8518577",
+    "prior_attempts": [
+      "起動時確認とIPv4/IPv6の不一致で中断または失敗",
+      "開発メニューが初回UI操作と重なっていたためQA専用操作を調整"
+    ],
+    "screens": [
+      {
+        "file": "screens/01-home-running.png",
+        "width": 1206,
+        "height": 2622,
+        "sha256": "acf29ec75f0f28cb0695a9855ef2d4b46025f9541a274a65307d8ebed9321971"
+      },
+      {
+        "file": "screens/02-settings.png",
+        "width": 1206,
+        "height": 2622,
+        "sha256": "df57afdb41c55acbb5b3627140d39ca3a8e0f0a197b770b6a07b07cf01f20f6b"
+      },
+      {
+        "file": "screens/03-settings-consent.png",
+        "width": 1206,
+        "height": 2622,
+        "sha256": "77a0ac0af1c226dae1524aeaa54e00561bba0efb31d1e64b353a512601303132"
+      },
+      {
+        "file": "screens/04-history-scheduled.png",
+        "width": 1206,
+        "height": 2622,
+        "sha256": "cf5a908ce993f154c35982acc4b8d9d58cd89897ef7711f15490fd179abd435d"
+      },
+      {
+        "file": "screens/05-history-failed-checking.png",
+        "width": 1206,
+        "height": 2622,
+        "sha256": "89e9546b536ba83792431091da9499552e9a8e6911d79a788423b900ba968a0a"
+      },
+      {
+        "file": "screens/07-stop-paused.png",
+        "width": 1206,
+        "height": 2622,
+        "sha256": "8832a15f3791cbdb55b40a1a85f8354366ae94ca0f356a51504aedd432b710a7"
+      },
+      {
+        "file": "screens/07b-stop-off.png",
+        "width": 1206,
+        "height": 2622,
+        "sha256": "ef8abbf47bb17ce144d02a9244f4b41fd7daa0599aedbdb7cd98ee53f832c532"
+      },
+      {
+        "file": "screens/08-home-reconnect.png",
+        "width": 1206,
+        "height": 2622,
+        "sha256": "fc7c3607b088f4418d3569051eb06ddd97c8c45720c7072140664a17ef283b68"
+      },
+      {
+        "file": "screens/09-home-unconfirmed.png",
+        "width": 1206,
+        "height": 2622,
+        "sha256": "e46e152718d78b5f1d709efb3fc130083939fe8ffe49ec584588b07d038168f6"
+      }
+    ]
+  },
+  "code_sha256": {
+    "apps/social-mobile/src/features/autopilot/contract.ts": "d055d528bc363e45d217edc50b0a5ca0a64c1649c3d29921945c3be496be992c",
+    "apps/social-mobile/src/features/autopilot/screens.tsx": "f304d6851647fa294d9fa3cd353567a1d1bec6a0a85217c41ef614b6f5803fd8",
+    "apps/social-mobile/src/features/autopilot/start-flow.ts": "aa2c78d5a72772755e6e0bab8fedae14f540a6e616b27d35905c232deb290eda",
+    "apps/social-mobile/qa/autopilot/README.md": "0224d0220a4ab1f940f2707d5ec2aa6bc6d944164f6dbdb661f504c885a5ac0c",
+    "apps/social-mobile/qa/autopilot/contract.test.mjs": "26388c550e7d3af05b6ea6e9e14adb52b962c014ee6ac9cf8d4413c3cf40e63f",
+    "apps/social-mobile/qa/autopilot/entry.tsx": "57d1c53b2bd39ff65f26dc75a0970cc60db3e35a91acf6e4bf2d39848838c01a",
+    "apps/social-mobile/qa/autopilot/fixture.ts": "5114e2952c3038c0ce086dc70c3617c650be239fd399893579d8aed0e02c3351",
+    "apps/social-mobile/qa/autopilot/metro.config.cjs": "810e302925a04c92b0aa9f4a8e755a27d41840ff345139dbe03ad0d6cc9ae6fc",
+    "apps/social-mobile/qa/autopilot/route.ts": "c3130f1f69aca4be9598717d49c7f9a0ca02e2f1d4b4cbf16a84b9e0e1302d9c",
+    "apps/social-mobile/qa/autopilot/simulator-entry.js": "27b13001e2545b6bbed5e74a857357ffd7faed3554ac45a7f06f9109e48c6514"
+  },
+  "not_run": [
+    "実サービス・共有DB・PG17・OAuth・SNS・有料AI/API（見本だけのTASK）",
+    "本番リリース・実機・DB連携（別TASK）"
+  ],
+  "remaining": [
+    "v2 reader の実装・書込口の配線",
+    "stopAll時のSNS個別stopフラグの読取要否",
+    "友也さんの画面・文言採用判断"
+  ],
+  "safety": "合成fixtureのみ。ローカルcacheと既存Xcodeを利用。push/PR/main/Issue本文/製品route/SQL/secret/本番変更なし。"
+}

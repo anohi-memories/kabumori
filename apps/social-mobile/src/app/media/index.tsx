@@ -1,4 +1,5 @@
 import { useVideoPlayer, VideoView } from 'expo-video';
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Image, Pressable, ScrollView, Text, View } from 'react-native';
 import { colors } from '@/constants/theme';
@@ -21,12 +22,14 @@ function formatJst(iso: string): string {
 }
 
 export default function MediaScreen() {
+  const router = useRouter();
   const box = useMediaBox();
   const [selected, setSelected] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
 
   if (box.kind === 'blocked') {
-    return <Screen><ScrollView contentContainerStyle={{ gap: 16 }}><SectionTitle detail="画像・動画を保存して管理">素材BOX</SectionTitle><Card><Text style={styles.muted}>{MEDIA_BLOCK_TEXT[box.block]}</Text></Card></ScrollView></Screen>;
+    const reason = box.block === 'off' ? '画像や動画の保存は準備中です。ホームでアカウントを確認できます。' : MEDIA_BLOCK_TEXT[box.block];
+    return <Screen><ScrollView contentContainerStyle={{ gap: 16 }}><SectionTitle detail="画像・動画を保存して管理">素材BOX</SectionTitle><Card><Text style={styles.muted}>{reason}</Text><ActionButton label="ホームに戻る" onPress={() => router.dismissTo('/')} /></Card></ScrollView></Screen>;
   }
 
   const items = box.list.state === 'ready' ? box.list.items : [];

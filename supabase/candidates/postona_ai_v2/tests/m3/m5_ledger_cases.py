@@ -18,7 +18,7 @@ class LedgerCases:
             rows=json.loads(d.query(self.claims_sql())); eq(len(rows),1,'claim')
         c=rows[0]['claimId']; key='postona-auto:'+hashlib.sha256(('postona-autopilot-generation:'+c).encode()).hexdigest()
         if with_policy:
-            o.query("INSERT INTO ai_ledger.budget_policies(policy_key,scope_application,scope_feature,scope_subject_kind,per_user,period,max_estimated_usd,max_calls) VALUES('h3-14-fixture','postona','post_generation','user',true,'day',1,10) ON CONFLICT DO NOTHING;")
+            o.query("INSERT INTO ai_ledger.budget_policies(policy_key,scope_provider,scope_application,scope_feature,scope_logical_role,scope_subject_kind,per_user,period,max_estimated_usd,max_usd_per_call,max_calls) VALUES('postona.autopilot.user.day','openai','postona','autopilot_generation','postona.autopilot.generate','user',true,'day',100,1,100),('postona.autopilot.all.day','openai','postona','autopilot_generation','postona.autopilot.generate','user',false,'day',100,1,100) ON CONFLICT DO NOTHING;")
         return c,key
 
     def ledger14_call(self,db,operation,claim,attempt=1,*extra):
@@ -31,7 +31,7 @@ class LedgerCases:
         return int(o.query(f"SELECT count(*) FROM ai_ledger.reservations WHERE request_id={lit(key)} AND ({where});"))
 
     def ledger14_assert_attribution(self,o,key):
-        eq(self.ledger14_count(o,key,f"user_id={q(self.user)} AND brand_id IS NULL AND subject_kind='user' AND provider='openai' AND application='postona' AND feature='post_generation' AND logical_role='postona.post.generate' AND attempt=1"),1,'claim-derived exact attribution')
+        eq(self.ledger14_count(o,key,f"user_id={q(self.user)} AND brand_id IS NULL AND subject_kind='user' AND provider='openai' AND application='postona' AND feature='autopilot_generation' AND logical_role='postona.autopilot.generate' AND attempt=1"),1,'claim-derived exact attribution')
 
     def ledger14_outcome(self,db,c,status,attempt=1):
         payload={'outcome':'failed' if status else 'unknown','cost_basis':'measured' if status else 'upper_bound','estimated_cost_usd':0 if status else 0.01,'http_status':status,'price_catalog_version':'h3-fixture'}

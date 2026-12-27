@@ -57,7 +57,7 @@ select pg_temp.expect(pg_temp.wk(q) like 'ERR:permission denied%', 'L1 worker cl
 select 'L1_ACL_PASS' as result;
 
 -- L2: create refuses (nothing recorded): another person's / an X / an unknown account, a second owner, not verified (G4),
--- not identity_verified, publish switch OFF, entitlement ended, account deleting / locked (G5), consent, text, schedule.
+-- not identity_verified, entitlement ended, account deleting / locked (G5), consent, text, schedule.
 select count(*) as l2rows from postona_threads_resv.reservations \gset
 create function pg_temp.l2(p_n integer, p_label text, p_change text, p_undo text, p_expect text, p_account text default null, p_text text default 'L2 本文',
   p_in text default '10 minutes', p_sha text default null) returns void language plpgsql as $$
@@ -78,8 +78,6 @@ select pg_temp.l2(61, 'connection failed', 'update public.social_accounts set co
   'update public.social_accounts set connection_status = ''identity_verified'' where id = %1$L', 'ERR:POSTONA_THREADS_RESV_ACCOUNT_NOT_VERIFIED');
 select pg_temp.l2(61, 'connection error', 'update public.social_accounts set last_connection_error_code = ''THREADS_TOKEN_INVALID'' where id = %1$L',
   'update public.social_accounts set last_connection_error_code = null where id = %1$L', 'ERR:POSTONA_THREADS_RESV_ACCOUNT_NOT_VERIFIED');
-select pg_temp.l2(61, 'switch OFF', 'update public.social_accounts set publish_enabled = false where id = %1$L',
-  'update public.social_accounts set publish_enabled = true where id = %1$L', 'ERR:POSTONA_THREADS_RESV_PUBLISH_DISABLED');
 select pg_temp.l2(61, 'entitlement ended', 'update public.service_entitlements set status = ''ended'', ended_at = now() where user_id = %2$L and service_key = ''x_autopost''',
   'update public.service_entitlements set status = ''active'', ended_at = null where user_id = %2$L and service_key = ''x_autopost''', 'ERR:POSTONA_THREADS_RESV_SERVICE_NOT_ACTIVE');
 select pg_temp.l2(61, 'deleting', 'update public.common_accounts set status = ''deleting'' where user_id = %2$L',
@@ -109,6 +107,8 @@ select pg_temp.expect((select count(*) from postona_threads_resv.reservations wh
 select pg_temp.expect(pg_temp.receipt(63, :'req3') = 'pending/-/-/false/true', 'L3 receipt of a planned row: pending, never a real post');
 select 'L3_IDEMPOTENCY_PASS' as result;
 
+-- M3c: U8 publish switch OFF does not block reservation or credential preflight. The delivery release gate is separate.
+update public.social_accounts set publish_enabled = false where id = pg_temp.th(65);
 -- L4: claim -> preflight OK with the bound generation -> record published (simulated) -> receipt (text-free); replay is
 -- idempotent; a finished row is never claimed again; X rows are never claimed by the Threads dispatcher.
 select pg_temp.mk(65, 'L4 本文') as r4 \gset
@@ -127,6 +127,7 @@ select pg_temp.expect((select array_agg(a.attname::text order by a.attnum) from 
   where p.oid = 'postona_threads_resv.receipt(text,uuid)'::regprocedure and a.attnum > 2) = array['reservation_id', 'state', 'provider_post_id', 'outcome_code', 'after_freeze', 'simulated'], 'L4 receipt has no text');
 select pg_temp.expect(pg_temp.wk('select count(*)::text from postona_threads_resv.claim_due(''w1'', 60, 50)') = '0', 'L4 nothing to claim');
 select pg_temp.expect(not exists (select 1 from postona_threads_resv.reservations r join public.social_accounts sa on sa.id = r.social_account_id where sa.platform <> 'threads'), 'L4 Threads rows only');
+update public.social_accounts set publish_enabled = true where id = pg_temp.th(65);
 select 'L4_CLAIM_PREFLIGHT_RECORD_RECEIPT_PASS' as result;
 
 -- L5: a change after the claim, before the send: refused at the preflight (never sent).
@@ -143,8 +144,6 @@ end $$;
 select pg_temp.l5(66, 'second owner', format('insert into public.brand_memberships (brand_id, user_id, role) values (%%3$L, %L, ''owner'')', pg_temp.p(80)),
   format('delete from public.brand_memberships where brand_id = %%3$L and user_id = %L', pg_temp.p(80)), 'NOT_PUBLISHABLE failed/NOT_PUBLISHABLE_AT_SEND');
 select pg_temp.l5(66, 'G4 verification removed', 'delete from t_threads.verified where social_account_id = %1$L', 'insert into t_threads.verified values (%1$L)', 'NOT_PUBLISHABLE failed/NOT_PUBLISHABLE_AT_SEND');
-select pg_temp.l5(66, 'switch OFF', 'update public.social_accounts set publish_enabled = false where id = %1$L',
-  'update public.social_accounts set publish_enabled = true where id = %1$L', 'NOT_PUBLISHABLE failed/NOT_PUBLISHABLE_AT_SEND');
 select pg_temp.l5(66, 'disconnected', 'update public.social_accounts set connection_status = ''unconnected'' where id = %1$L',
   'update public.social_accounts set connection_status = ''identity_verified'' where id = %1$L', 'NOT_PUBLISHABLE failed/NOT_PUBLISHABLE_AT_SEND');
 select pg_temp.l5(66, 'entitlement ended', 'update public.service_entitlements set status = ''ended'', ended_at = now() where user_id = %2$L and service_key = ''x_autopost''',

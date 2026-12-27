@@ -31,7 +31,10 @@ function scalar(rows: unknown[][]): unknown {
 }
 
 /** All calls use a new transaction, a constant role and parameterized SQL. Results are usable only after COMMIT. */
-async function transact<T>(connect: PgConnect, query: Query, parse: (rows: unknown[][]) => T): Promise<T> {
+async function transact<T>(connect: PgConnect, query: Query, parse: (rows: unknown[][]) => T, statementTimeoutMs = 15_000): Promise<T> {
+  if (!Number.isSafeInteger(statementTimeoutMs) || statementTimeoutMs < 1 || statementTimeoutMs > 15_000) {
+    throw new Error("X_REFRESH_REQUEST_INVALID");
+  }
   let client: PgQueryClient | undefined;
   let release: (() => Promise<void>) | undefined;
   try {
@@ -40,7 +43,7 @@ async function transact<T>(connect: PgConnect, query: Query, parse: (rows: unkno
     release = () => session.release();
     await client.queryArray({ text: "BEGIN ISOLATION LEVEL READ COMMITTED" });
     await client.queryArray({ text: "SET LOCAL ROLE postona_x_refresh_runner" });
-    await client.queryArray({ text: "SET LOCAL statement_timeout = '15s'" });
+    await client.queryArray({ text: statementTimeoutMs === 15_000 ? "SET LOCAL statement_timeout = '15s'" : "SET LOCAL statement_timeout = '" + statementTimeoutMs + "ms'" });
     const result = parse((await client.queryArray(query)).rows);
     await client.queryArray({ text: "COMMIT" });
     return result;
@@ -52,14 +55,14 @@ async function transact<T>(connect: PgConnect, query: Query, parse: (rows: unkno
   }
 }
 
-export function createPostonaXRefreshPort(connect: PgConnect, socialAccountId: string, opId: string): XTokenRefreshPort {
+export function createPostonaXRefreshPort(connect: PgConnect, socialAccountId: string, opId: string, statementTimeoutMs = 15_000): XTokenRefreshPort {
   if (!ACCOUNT.test(socialAccountId) || !UUID.test(opId)) throw new Error("X_REFRESH_REQUEST_INVALID");
 
   async function readOperation(): Promise<unknown> {
     return await transact(connect, {
       text: "SELECT postona_ai.x_refresh_op_v2($1::uuid)",
       args: [opId],
-    }, scalar);
+    }, scalar, statementTimeoutMs);
   }
 
   return {
@@ -77,7 +80,7 @@ export function createPostonaXRefreshPort(connect: PgConnect, socialAccountId: s
         if (typeof lease !== "string" || !UUID.test(lease) || typeof client !== "string" || !CLIENT_REF.test(client) ||
             typeof token !== "string" || !TOKEN.test(token)) throw new Error("X_REFRESH_UNAVAILABLE");
         return { lease: new XRefreshLease(lease, client, token) };
-      });
+      }, statementTimeoutMs);
       if (result.lease) return result.lease;
       throw new Error(result.code);
     },
@@ -89,7 +92,7 @@ export function createPostonaXRefreshPort(connect: PgConnect, socialAccountId: s
       for (let attempt = 0; attempt <= MAX_COMMIT_RETRIES; attempt++) {
         let answer: unknown;
         try {
-          answer = await transact(connect, query, scalar);
+          answer = await transact(connect, query, scalar, statementTimeoutMs);
         } catch {
           // The database COMMIT may already have succeeded. Always read back before a retry.
         }
@@ -111,7 +114,7 @@ export function createPostonaXRefreshPort(connect: PgConnect, socialAccountId: s
       const result = await transact(connect, {
         text: "SELECT postona_ai.x_refresh_release_v2($1::uuid,$2::uuid,$3::text,$4::text)",
         args: [opId, lease.leaseToken, outcome, code],
-      }, scalar);
+      }, scalar, statementTimeoutMs);
       if (result !== outcome && result !== "lease_lost") throw new Error("X_REFRESH_UNAVAILABLE");
       return result === "lease_lost" ? result : outcome;
     },
@@ -125,6 +128,7 @@ export async function runPostonaXRefresh(deps: {
   timeoutMs?: number;
   limit?: number;
   operationId?: () => string;
+  statementTimeoutMs?: number;
 }): Promise<{ swept: number; outcomes: XTokenRefreshOutcome[] }> {
   const limit = deps.limit ?? 20;
   if (!Number.isSafeInteger(limit) || limit < 1 || limit > 50) throw new Error("X_REFRESH_REQUEST_INVALID");
@@ -132,7 +136,7 @@ export async function runPostonaXRefresh(deps: {
     const value = scalar(rows);
     if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0) throw new Error("X_REFRESH_UNAVAILABLE");
     return value;
-  });
+  }, deps.statementTimeoutMs);
   const accounts = await transact(deps.connect, {
     text: "SELECT social_account_id FROM postona_ai.x_refresh_candidates_v2($1::int)", args: [limit],
   }, (rows) => {
@@ -140,12 +144,12 @@ export async function runPostonaXRefresh(deps: {
       throw new Error("X_REFRESH_UNAVAILABLE");
     }
     return [...new Set(rows.map((r) => r[0] as string))];
-  });
+  }, deps.statementTimeoutMs);
 
   const outcomes: XTokenRefreshOutcome[] = [];
   for (const account of accounts) {
     const opId = (deps.operationId ?? crypto.randomUUID.bind(crypto))();
-    const port = createPostonaXRefreshPort(deps.connect, account, opId);
+    const port = createPostonaXRefreshPort(deps.connect, account, opId, deps.statementTimeoutMs);
     outcomes.push(await runXTokenRefresh(port, deps.resolveClient, { fetchImpl: deps.fetchImpl, timeoutMs: deps.timeoutMs }));
   }
   return { swept, outcomes };

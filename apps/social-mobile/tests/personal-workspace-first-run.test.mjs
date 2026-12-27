@@ -7,6 +7,8 @@
 // login / unmount drop the request; a double tap of the retry asks once; nothing is guessed, written or retried in a loop.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { Buffer } from 'node:buffer';
+import * as deadline from '../src/domain/setup-deadline.ts';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 import ts from 'typescript';
@@ -190,6 +192,7 @@ async function mount({ source = 'supabase', config = true, token = jwt('user-A',
       },
     },
     '@/domain/service-enrollment': enrollment,
+    '@/domain/setup-deadline': deadline,
     '@/lib/supabase': { getSupabaseConfig: () => (world.config ? { ok: true, config: { url: 'https://local.test', publishableKey: 'pk-test' } } : { ok: false, reason: 'missing' }) },
     '@/providers/auth-provider': { useAuth: () => ({ session: world.token ? { access_token: world.token, user: { id: world.userId } } : null }) },
     '@/providers/data-provider': { useDataStatus: () => ({ snapshot: data.snapshot, generation: data.generation, settled: data.settled, reload: () => { world.reloads += 1; data.generation += 1; } }) },

@@ -10,8 +10,17 @@ git -C "$repo" archive "$g4" supabase apps/social-mobile/src/domain/threads-conn
 git -C "$repo" archive b4fa672f97592e87682671454e868a92098cbd56 \
  supabase/candidates/postona_threads_oauth_workspace_candidate.sql supabase/candidates/postona_threads_edge \
  supabase/functions/_shared/social/threads_connect_rpc_contract.ts | tar -x -C "$tree"
-# Copy only H5-owned working source, not .agent/G4/G5 originals or secrets.
-(cd "$repo" && tar -cf - supabase/candidates/postona_threads_auth_runtime supabase/functions/threads-oauth-connect-user) | tar -x -C "$tree"
+# Copy the H5 source and its relocated dependency graph, preserving the historical fixtures.
+(cd "$repo" && tar -cf - supabase/candidates/postona_threads_auth_runtime \
+ supabase/functions/threads-oauth-connect-user supabase/functions/_shared/postona_threads_connect \
+ supabase/functions/_shared/social/threads_connect_entry.ts \
+ supabase/functions/_shared/social/threads_connect_contract.ts \
+ supabase/functions/_shared/social/threads_connect_rpc_contract.ts \
+ supabase/functions/_shared/social/threads_connect_edge.ts \
+ supabase/functions/_shared/social/threads_publish_contract.ts \
+ supabase/functions/_shared/social/threads_manual_publish.ts \
+ supabase/functions/_shared/social/provider_domain.ts \
+ supabase/functions/social-mobile-threads-publish/logic.ts) | tar -x -C "$tree"
 [[ ! -e "$tree/supabase/functions/account-delete/provider_cleanup.ts" ]] || exit 1
 git -C "$repo" archive "$g5" supabase/functions/account-delete/provider_cleanup.ts | tar -x -C "$tree"
 cd "$tree"

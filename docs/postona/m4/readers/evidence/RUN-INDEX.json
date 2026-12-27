@@ -1,0 +1,220 @@
+[
+  {
+    "id": "run-inkw0k8u",
+    "suite": "smoke",
+    "state": "PASS",
+    "started_at": "2026-12-23T06:30:48.284441+00:00",
+    "finished_at": "2026-12-23T06:31:00.616081+00:00",
+    "baseline_diff_bytes": 0,
+    "full_world_diff_bytes": 0,
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-lwt95tzk",
+    "suite": "functional",
+    "state": "PASS",
+    "started_at": "2026-12-23T06:34:35.874470+00:00",
+    "finished_at": "2026-12-23T06:34:40.640708+00:00",
+    "baseline_diff_bytes": 0,
+    "full_world_diff_bytes": 0,
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-zzez_fzf",
+    "suite": "reactivation",
+    "state": "PASS",
+    "started_at": "2026-12-23T06:35:55.616506+00:00",
+    "finished_at": "2026-12-23T06:36:00.857655+00:00",
+    "baseline_diff_bytes": 0,
+    "full_world_diff_bytes": 0,
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-ahicdhr7",
+    "suite": "concurrency",
+    "state": "PASS",
+    "started_at": "2026-12-23T06:37:45.420220+00:00",
+    "finished_at": "2026-12-23T06:37:50.163004+00:00",
+    "baseline_diff_bytes": 0,
+    "full_world_diff_bytes": 0,
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-fasbvvl5",
+    "suite": "smoke",
+    "state": "PASS",
+    "started_at": "2026-12-23T06:41:25.286413+00:00",
+    "finished_at": "2026-12-23T06:41:30.427061+00:00",
+    "baseline_diff_bytes": 0,
+    "full_world_diff_bytes": 0,
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-625uxg0s",
+    "suite": "reactivation",
+    "state": "PASS",
+    "started_at": "2026-12-23T06:41:25.286491+00:00",
+    "finished_at": "2026-12-23T06:41:30.773443+00:00",
+    "baseline_diff_bytes": 0,
+    "full_world_diff_bytes": 0,
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-can9m0q8",
+    "suite": "functional",
+    "state": "PASS",
+    "started_at": "2026-12-23T06:41:25.286747+00:00",
+    "finished_at": "2026-12-23T06:41:30.611750+00:00",
+    "baseline_diff_bytes": 0,
+    "full_world_diff_bytes": 0,
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-_56btcz1",
+    "suite": "concurrency",
+    "state": "PASS",
+    "started_at": "2026-12-23T06:41:30.465378+00:00",
+    "finished_at": "2026-12-23T06:41:38.811489+00:00",
+    "baseline_diff_bytes": 0,
+    "full_world_diff_bytes": 0,
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "failed_stages": [],
+    "mutation_detected": null
+  },
+  {
+    "id": "run-r6hfp7p4",
+    "suite": "mutant-owner",
+    "state": "FAIL",
+    "started_at": "2026-12-23T06:41:30.649714+00:00",
+    "finished_at": "2026-12-23T06:41:35.205891+00:00",
+    "baseline_diff_bytes": null,
+    "full_world_diff_bytes": null,
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "failed_stages": [
+      "functional"
+    ],
+    "mutation_detected": true
+  },
+  {
+    "id": "run-p6eszm_9",
+    "suite": "mutant-priority",
+    "state": "FAIL",
+    "started_at": "2026-12-23T06:41:30.812058+00:00",
+    "finished_at": "2026-12-23T06:41:35.301402+00:00",
+    "baseline_diff_bytes": null,
+    "full_world_diff_bytes": null,
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "failed_stages": [
+      "functional"
+    ],
+    "mutation_detected": true
+  },
+  {
+    "id": "run-5hk7s9a7",
+    "suite": "mutant-claimed",
+    "state": "FAIL",
+    "started_at": "2026-12-23T06:41:35.243136+00:00",
+    "finished_at": "2026-12-23T06:41:39.791259+00:00",
+    "baseline_diff_bytes": null,
+    "full_world_diff_bytes": null,
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "failed_stages": [
+      "functional"
+    ],
+    "mutation_detected": true
+  },
+  {
+    "id": "run-98y9ajq6",
+    "suite": "mutant-limit",
+    "state": "FAIL",
+    "started_at": "2026-12-23T06:41:35.339378+00:00",
+    "finished_at": "2026-12-23T06:41:39.825041+00:00",
+    "baseline_diff_bytes": null,
+    "full_world_diff_bytes": null,
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "failed_stages": [
+      "functional"
+    ],
+    "mutation_detected": true
+  },
+  {
+    "id": "run-i__zqinu",
+    "suite": "mutant-leak",
+    "state": "FAIL",
+    "started_at": "2026-12-23T06:41:38.848857+00:00",
+    "finished_at": "2026-12-23T06:41:43.083639+00:00",
+    "baseline_diff_bytes": null,
+    "full_world_diff_bytes": null,
+    "cleanup": {
+      "stopped": true,
+      "data_removed": true,
+      "socket_removed": true
+    },
+    "failed_stages": [
+      "functional"
+    ],
+    "mutation_detected": true
+  }
+]

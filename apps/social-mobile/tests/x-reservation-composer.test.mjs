@@ -26,6 +26,7 @@ import * as initialRelease from '../src/domain/initial-release.ts';
 import * as signal from '../src/features/reservations/x-reconnect-signal.ts';
 import * as xRowGeneration from '../src/features/reservations/x-row-generation.ts';
 import * as threadsEntry from '../src/features/threads-publish/threads-entry.ts';
+import * as autopilotEntry from '../src/features/autopilot/app-entry.ts';
 
 const NETWORK = ['fetch', 'XMLHttpRequest', 'WebSocket'];
 const savedGlobals = new Map();
@@ -1097,6 +1098,7 @@ const baseStubs = () => ({
   '@/domain/initial-release': initialRelease,
   '@/features/reservations/x-row-generation': xRowGeneration,
   '@/features/threads-publish/threads-entry': threadsEntry,
+  '@/features/autopilot/app-entry': autopilotEntry,
   '@/features/reservations/home-reservations': { homeCount: (fromPosts) => fromPosts, homeHasNoReservations: () => true, homeHeadline: (headline) => headline },
   '@/features/reservations/use-home-reservations': { useHomeReservations: () => ({ view: { kind: 'not_applicable' }, reload() {} }) },
   // G4 PR 617's Threads cards on the account screens (RC #42).

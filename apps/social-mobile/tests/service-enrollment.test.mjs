@@ -7,6 +7,8 @@
 // - source contracts: routing, X/OAuth separation, no direct writes.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { Buffer } from 'node:buffer';
+import * as deadline from '../src/domain/setup-deadline.ts';
 import { readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import vm from 'node:vm';
@@ -176,6 +178,7 @@ async function gateHarness(server, options = {}) {
     '@/features/approvals/ended-history': { EndedHistory: 'EndedHistory' },
     // G1 TASK 47: the context the gate gives the app, as an element whose value the tests call.
     '@/features/service-enrollment/service-lifecycle': { ServiceLifecycleContext: { Provider: 'LifecycleProvider' } },
+    '@/domain/setup-deadline': deadline,
     '@/lib/supabase': { getSupabaseConfig: () => ({ ok: true, config: { url: 'https://fixture.supabase.co', publishableKey: 'sb_publishable_fixture' } }) },
     '@/providers/auth-provider': { useAuth: () => ({ session }) },
     '@/app/account-deletion': { __esModule: true, default: 'AccountDeletionScreen' },

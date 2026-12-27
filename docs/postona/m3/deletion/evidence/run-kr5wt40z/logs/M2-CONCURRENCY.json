@@ -1,0 +1,8 @@
+[
+  {
+    "case": "commit_disconnect",
+    "status": "PASS",
+    "deadlocks_before": "0",
+    "deadlocks_after": "0"
+  }
+]

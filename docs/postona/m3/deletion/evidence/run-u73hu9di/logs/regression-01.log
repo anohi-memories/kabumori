@@ -1,0 +1,283 @@
+SET
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE SCHEMA
+CREATE TABLE
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+ fixture_user_with_workspace | fixture_login 
+-----------------------------+---------------
+ u_34ccff000dea55beaf64a0ca  | 
+ u_de51ae81ab31e2fa1c4b4875  | 
+(2 rows)
+
+INSERT 0 2
+ expect 
+--------
+ 
+ 
+(2 rows)
+
+UPDATE 2
+UPDATE 2
+ expect 
+--------
+ 
+ 
+(2 rows)
+
+ expect 
+--------
+ 
+(1 row)
+
+ ?column? 
+----------
+ t
+ t
+ t
+ t
+ t
+ t
+ t
+(7 rows)
+
+ expect 
+--------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+UPDATE 1
+ expect 
+--------
+ 
+(1 row)
+
+UPDATE 1
+ expect 
+--------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+UPDATE 1
+ expect 
+--------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+UPDATE 1
+ make_due 
+----------
+ 
+ 
+(2 rows)
+
+ expect 
+--------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+UPDATE 1
+ make_due 
+----------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+ 
+(2 rows)
+
+CREATE TABLE
+INSERT 0 1
+CREATE FUNCTION
+ ?column? 
+----------
+ t
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+UPDATE 1
+ expect 
+--------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+UPDATE 1
+ expect 
+--------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+ ?column? 
+----------
+ t
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+           ?column?            
+-------------------------------
+ G3_OWNER_CANCEL_BEHAVIOR_PASS
+(1 row)
+

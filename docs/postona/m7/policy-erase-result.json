@@ -1,0 +1,41 @@
+{
+  "task_id": "postona-h4-policy-and-erase-survey-20261223-13",
+  "base_head": "a22df1895ef9d446fe63bbafcec250ac54a3986b",
+  "runs": [
+    {
+      "name": "check-final.log",
+      "result": "PASS: type check",
+      "sha256": "24bb5423f1a9c6d2186c7997906a02d4093c3361d935f26e5f37e93aedcf0277"
+    },
+    {
+      "name": "focused-final.log",
+      "result": "PASS: 115 passed, 0 failed",
+      "sha256": "14303da2756d7ee4d606bb30bfa3969f135603f9abf2ad3c49bdd17c646db503"
+    },
+    {
+      "name": "autopilot-final.log",
+      "result": "PASS: 191 passed, 0 failed (includes focused)",
+      "sha256": "2c32de837d9e9989fd9595f09651c2a095c67314811f605f6e98695ad53c792d"
+    },
+    {
+      "name": "boundary.log",
+      "result": "PASS: old counterexample rejected; real threshold 0.06508",
+      "sha256": "1d8bd0d1adf18640cc336e0a68ba4aad425432eedb2972cee19ef3aabfac3c4c"
+    },
+    {
+      "name": "static-diff.log",
+      "result": "PASS: static flag, prompt, schema and retry cap unchanged; shared policy call sites",
+      "sha256": "4495741666017092e55bb41541d87525e72eb3fc8e76cf64d9960533ebbd1e7f"
+    },
+    {
+      "name": "isolation-baseline.log",
+      "result": "FAIL: 12 passed, 9 failed (previous exact A22 baseline)",
+      "sha256": "e1dc21f9420131cf80e4494d3945cdfd90af869f2b344e40b6774da2ee4f5a36"
+    },
+    {
+      "name": "isolation-final.log",
+      "result": "FAIL: 12 passed, 9 failed (same failing names, registration pending)",
+      "sha256": "e2363005789cddc00fdae460ac54caa6d345d8f6fe795d1a052f3ef4462efa33"
+    }
+  ]
+}

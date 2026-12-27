@@ -127,7 +127,7 @@ test("database refusals keep their fixed codes (incl. publish OFF / credential d
   for (const [code, status] of [["POSTONA_RESV_SERVICE_NOT_ACTIVE", 403], ["POSTONA_RESV_AUTH_REQUIRED", 401], ["POSTONA_RESV_X_ACCOUNT_NOT_VERIFIED", 403],
     ["POSTONA_RESV_PUBLISH_AUTHORITY_REVOKED", 403], ["POSTONA_RESV_PUBLISH_DISABLED", 403], ["POSTONA_RESV_CREDENTIAL_DEGRADED", 403],
     ["POSTONA_RESV_ACCOUNT_NOT_FOUND", 404], ["POSTONA_RESV_CONSENT_REQUIRED", 422],
-    ["POSTONA_RESV_IDEMPOTENCY_CONFLICT", 409], ["POSTONA_RESV_SERVICE_BUSY", 503], ["SOMETHING_ELSE", 500]] as const) {
+    ["POSTONA_RESV_IDEMPOTENCY_CONFLICT", 409], ["POSTONA_RESV_SERVICE_BUSY", 409], ["SOMETHING_ELSE", 500]] as const) {
     const x = fakeX(published("1"));
     const answer = await run({ db: fakeDb({ begin: () => Promise.resolve({ ok: false, code }) }).db, x });
     assert.equal(answer.status, status, code);
@@ -287,7 +287,7 @@ test("G3-37 readiness: { readiness: { socialAccountId } } -> the same person che
   const x = fakeX(published("1"));
   assert.deepEqual(await run({ db: ready.db, x }, { body: readiness("sa_x") }), { status: 200, body: { ok: true, ready: true } });
   assert.deepEqual(ready.calls.map((c) => [c.fn, c.args]), [["readiness", ["sa_x"]]]);
-  for (const [code, status] of [["POSTONA_RESV_PUBLISH_DISABLED", 403], ["POSTONA_RESV_ACCOUNT_NOT_FOUND", 404], ["POSTONA_RESV_AUTH_REQUIRED", 401], ["POSTONA_RESV_SERVICE_BUSY", 503]] as const) {
+  for (const [code, status] of [["POSTONA_RESV_PUBLISH_DISABLED", 403], ["POSTONA_RESV_ACCOUNT_NOT_FOUND", 404], ["POSTONA_RESV_AUTH_REQUIRED", 401], ["POSTONA_RESV_SERVICE_BUSY", 409]] as const) {
     const f = fakeDb({ readiness: () => Promise.resolve({ ok: false as const, code }) });
     assert.deepEqual(await run({ db: f.db, x }, { body: readiness("sa_x") }), { status, body: { ok: false, code } }, code);
   }

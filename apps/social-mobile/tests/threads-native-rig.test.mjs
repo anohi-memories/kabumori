@@ -40,7 +40,7 @@ test('T49 rig build: applies to this source in a copy only; gates ON there, the 
   } finally { await rm(dir, { recursive: true, force: true }); }
 });
 
-test('T49 rig build: refuses a non-loopback gateway and a git checkout; the product source keeps every Threads gate OFF', async () => {
+test('T49 rig build: refuses a non-loopback gateway and a git checkout', async () => {
   const dir = await copy();
   try {
     await writeFile(join(dir, 'seed.json'), JSON.stringify({ ...SEED, api: 'https://example.supabase.co' }));
@@ -49,6 +49,9 @@ test('T49 rig build: refuses a non-loopback gateway and a git checkout; the prod
     await writeFile(join(dir, '.git'), 'gitdir: elsewhere');
     assert.throws(() => run(dir), /throw-away copy/u);
   } finally { await rm(dir, { recursive: true, force: true }); }
+});
+
+test('T49 product source: all Threads gates stay OFF and no rig seam ships', async () => {
   for (const [f, gate] of [['src/domain/threads-connect.ts', 'THREADS_CONNECT_UI_ENABLED'], ['src/domain/threads-manual-publish.ts', 'THREADS_MANUAL_PUBLISH_UI_ENABLED'], ['src/domain/threads-disconnect.ts', 'THREADS_DISCONNECT_UI_ENABLED']]) {
     assert.match(await readFile(join(app, f), 'utf8'), new RegExp(`export const ${gate} = false;`, 'u'));
   }

@@ -16,6 +16,7 @@ import { useAuth } from '@/providers/auth-provider';
 import { useDataStatus } from '@/providers/data-provider';
 import { SignOutButton } from '@/components/sign-out-button';
 import { THREADS_ENTRY_TITLE, threadsEntry } from '@/features/threads-publish/threads-entry';
+import { POSTONA_AUTOPILOT_APP_ENABLED } from '@/features/autopilot/app-entry';
 
 function formatTime(iso: string) {
   return new Date(iso).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
@@ -108,6 +109,13 @@ export default function HomeScreen() {
             <ActionButton label="アカウントを切り替える" onPress={() => {}} />
           </Link>
         </Card>
+
+        {POSTONA_AUTOPILOT_APP_ENABLED ? (
+          <Card>
+            <SectionTitle>AI自動運用</SectionTitle>
+            <Link href="/autopilot" asChild><ActionButton label="自動運用を開く" onPress={() => {}} /></Link>
+          </Card>
+        ) : null}
 
         <Card>
           <SectionTitle detail="入力 → プレビュー → 送信前の確認 の順に進みます">手入力でXに投稿</SectionTitle>

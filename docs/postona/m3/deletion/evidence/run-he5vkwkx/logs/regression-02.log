@@ -1,0 +1,627 @@
+SET
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE SCHEMA
+CREATE TABLE
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+ expect 
+--------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+(20 rows)
+
+ expect 
+--------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+                 keep                 
+--------------------------------------
+ 6fc24fce-278a-436e-a1e3-1606b8b92bcd
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+ make_due 
+----------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+                 keep                 
+--------------------------------------
+ a70da774-1953-444d-a366-6f95b2cb12fe
+(1 row)
+
+CREATE TABLE
+INSERT 0 1
+ make_due 
+----------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+                 keep                 
+--------------------------------------
+ 2646611e-f6a7-42f1-b561-18e0f0a9ec18
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+ make_due 
+----------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+                 keep                 
+--------------------------------------
+ c0e720cd-e9a0-4d64-9c5b-422f23f2badc
+(1 row)
+
+ make_due 
+----------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+INSERT 0 1
+ expect 
+--------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+                 keep                 
+--------------------------------------
+ 2408017a-b3bf-4f51-aa84-7b7d441b29a8
+(1 row)
+
+ make_due 
+----------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+UPDATE 1
+ expect 
+--------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+                 keep                 
+--------------------------------------
+ 2c6fd11f-5f21-43ba-905b-3c917676cffd
+(1 row)
+
+ make_due 
+----------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+INSERT 0 1
+ expect 
+--------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+DELETE 1
+ expect 
+--------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+                 keep                 
+--------------------------------------
+ 8b9f76b9-3591-41ef-8bc0-9386facdb129
+(1 row)
+
+ make_due 
+----------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+UPDATE 1
+ expect 
+--------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+                 keep                 
+--------------------------------------
+ 70389dcf-24fb-49d5-9918-b8e98931bf4b
+(1 row)
+
+ make_due 
+----------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+UPDATE 1
+ expect 
+--------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+                 keep                 
+--------------------------------------
+ f009038f-a111-4057-9d30-ab6a45c27400
+(1 row)
+
+ make_due 
+----------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+                 keep                 
+--------------------------------------
+ f1756102-7509-4737-90bc-05e3b0297e0e
+(1 row)
+
+UPDATE 1
+ make_due 
+----------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+                 keep                 
+--------------------------------------
+ 9e38b9e2-4b1d-4fd8-83fa-41f252a72e49
+(1 row)
+
+UPDATE 1
+ make_due 
+----------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+                 keep                 
+--------------------------------------
+ fc7bc69d-4c22-4e02-9bc3-da64748ce30c
+(1 row)
+
+                 keep                 
+--------------------------------------
+ 570c2e13-1ee7-4f4d-bff3-67a3fc1a7621
+(1 row)
+
+ make_due 
+----------
+ 
+(1 row)
+
+INSERT 0 1
+ expect 
+--------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+UPDATE 1
+ make_due 
+----------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+DELETE 1
+                 keep                 
+--------------------------------------
+ 0bcf4ef5-7f22-43d5-873a-4cb90f6e7c06
+(1 row)
+
+INSERT 0 1
+DELETE 1
+ make_due 
+----------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+BEGIN
+CREATE FUNCTION
+                           set_config                           | expect 
+----------------------------------------------------------------+--------
+ {"decision":"allow","owner_epoch":"g5oe:3:1"}                  | 
+ {"decision":"allow","owner_epoch":"g5pv:0"}                    | 
+ {"decision":"allow","owner_epoch":"g5pv:99999999999999999999"} | 
+ {"decision":"allow","owner_epoch":"g5pv:12 "}                  | 
+ {"decision":"allow"}                                           | 
+ {"decision":"deny","owner_epoch":"g5pv:5"}                     | 
+ {"decision":"unknown","owner_epoch":"g5pv:5"}                  | 
+(7 rows)
+
+ expect 
+--------
+ 
+(1 row)
+
+ROLLBACK
+UPDATE 1
+ expect 
+--------
+ 
+(1 row)
+
+UPDATE 1
+ expect 
+--------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+DELETE 1
+ expect 
+--------
+ 
+(1 row)
+
+INSERT 0 1
+                 keep                 
+--------------------------------------
+ 2b6866f1-cb4b-41d5-a9be-6c44e9123461
+(1 row)
+
+ make_due 
+----------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+DELETE 1
+ expect 
+--------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+INSERT 0 1
+                 keep                 
+--------------------------------------
+ 37c89e04-9c94-4e60-b12e-32feda3d5b3d
+(1 row)
+
+ make_due 
+----------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+INSERT 0 1
+ expect 
+--------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+                 keep                 
+--------------------------------------
+ f07c56e6-2049-4764-bc01-2bfe5af03594
+(1 row)
+
+ make_due 
+----------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+                 keep                 
+--------------------------------------
+ a2eac799-4bf9-4a50-944c-1fe10a12b61e
+(1 row)
+
+ make_due 
+----------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+ expect 
+--------
+ 
+(1 row)
+
+               ?column?                
+---------------------------------------
+ G3_THREADS_PERSONAL_MVP_BEHAVIOR_PASS
+(1 row)
+

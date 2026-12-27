@@ -1,0 +1,10 @@
+[
+  {
+    "case": "op_reuse",
+    "status": "FAIL",
+    "error_type": "AssertionError",
+    "error": "refresh begin refusal: expected {'code': 'X_REFRESH_OP_USED', 'lease_present': False, 'token_match': False, 'empty': True}, got {'code': 'X_REFRESH_PRECHECK_REFUSED', 'empty': True, 'token_match': False, 'lease_present': False}",
+    "deadlocks_before": "0",
+    "deadlocks_after": "0"
+  }
+]

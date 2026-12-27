@@ -1,0 +1,7 @@
+{
+  "mutation": "N2",
+  "detected": true,
+  "expected_error": "L7 locked before L5",
+  "witness": "[{\"case\": \"lock_order\", \"status\": \"FAIL\", \"error\": \"L7 locked before L5: expected 'free', got 'locked'\", \"error_type\": \"AssertionError\"}]",
+  "run_id": "run-iw9yzgkc"
+}

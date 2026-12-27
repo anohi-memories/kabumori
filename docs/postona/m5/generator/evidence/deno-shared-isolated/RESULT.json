@@ -1,0 +1,8 @@
+{
+  "suite": "shared rerun",
+  "state": "PASS",
+  "passed": 62,
+  "failed": 0,
+  "permissions": "empty environment; only synthetic empty ANTHROPIC_CUSTOM_HEADERS allowed; no net permission",
+  "log_sha256": "3c440d5e5781cae516853bc19a2f385bc62cdf4cc629231c171abda8f167ba3e"
+}

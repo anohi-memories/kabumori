@@ -1,0 +1,6 @@
+Traceback (most recent call last):
+  File "/private/tmp/h4-m3a-work/ir12-contract.py", line 9, in <module>
+    import v23_cases
+  File "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/tests/concurrency/v23_cases.py", line 9, in <module>
+    from session import wait_for_lock
+ModuleNotFoundError: No module named 'session'

@@ -216,7 +216,7 @@ test("F1 begin refusals (T13 / F5 brand state / owner / switch / G4 / degraded) 
   const table: [string, number, string][] = [
     ["POSTONA_RESV_AUTH_REQUIRED", 401, "refused"], ["POSTONA_RESV_SERVICE_NOT_ACTIVE", 403, "refused"], ["POSTONA_RESV_ACCOUNT_NOT_FOUND", 404, "refused"],
     ["POSTONA_RESV_PUBLISH_DISABLED", 403, "refused"], ["POSTONA_RESV_X_ACCOUNT_NOT_VERIFIED", 403, "refused"], ["POSTONA_RESV_CREDENTIAL_DEGRADED", 403, "refused"],
-    ["POSTONA_RESV_PUBLISH_AUTHORITY_REVOKED", 403, "refused"], ["POSTONA_RESV_BRAND_NOT_ELIGIBLE", 403, "refused"], ["POSTONA_RESV_SERVICE_BUSY", 503, "unavailable"],
+    ["POSTONA_RESV_PUBLISH_AUTHORITY_REVOKED", 403, "refused"], ["POSTONA_RESV_BRAND_NOT_ELIGIBLE", 403, "refused"], ["POSTONA_RESV_SERVICE_BUSY", 409, "refused"],
     ["POSTONA_RESV_SOMETHING_NEW", 500, "unavailable"],
   ];
   for (const [code, status, kind] of table) {
@@ -224,7 +224,9 @@ test("F1 begin refusals (T13 / F5 brand state / owner / switch / G4 / degraded) 
     const x = fakeX();
     const answer = await call(handler(fakeDb({ begin: () => Promise.resolve({ ok: false, code }) }).db, { port: g4.port, x }));
     assert.equal(answer.status, status, code);
-    assert.equal(singlePostResultOf(answer.status, answer.body).kind, kind, code);
+    const result = singlePostResultOf(answer.status, answer.body);
+    assert.equal(result.kind, kind, code);
+    if (code === "POSTONA_RESV_SERVICE_BUSY") assert.ok(result.kind === "refused" && result.retryable);
     assert.deepEqual([x.sent.length, g4.counts.credentialFor], [0, 0], code);
   }
 });

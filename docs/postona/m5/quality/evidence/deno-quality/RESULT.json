@@ -1,0 +1,15 @@
+{
+  "state": "PASS",
+  "passed": 7,
+  "failed": 0,
+  "permissions": "cached only; no net or env",
+  "source_sha256": {
+    "docs/postona/m5/quality/cases.ts": "e4acd556340ae36a59117a3b393da331a251a202fa56a7b60cb47083cab53c92",
+    "docs/postona/m5/quality/quality_runner.ts": "84ef832c05d771229be6426b4c0ffb9018d9a77776cd4bb067abb7b24d951ef3",
+    "docs/postona/m5/quality/quality_runner_test.ts": "9973cdfe05b0c674418a6d6cc8d5af892bafcb75a4cf2c3a9e57406da755a1f1",
+    "docs/postona/m5/quality/estimate.ts": "4204d0e4804b8f95b9764bdb2ec680e002b019af67b5d3deadd2120de70b90b0"
+  },
+  "log_sha256": "69e2833e8c9cfaa508d03e26cbb6e3bd1867c58f9aa1cc44707db9c798ac7508",
+  "live_provider_calls": 0,
+  "synthetic_failure_control_calls": 1
+}

@@ -1,0 +1,77 @@
+Check supabase/functions/_shared/ai_provider/ambiguous_retry_test.ts
+Check supabase/functions/_shared/ai_provider/ledger_guard_test.ts
+Check supabase/functions/_shared/ai_provider/execute_test.ts
+Check supabase/functions/_shared/ai_provider/budget_test.ts
+Check supabase/functions/_shared/ai_provider/openai_adapter_test.ts
+Check supabase/functions/_shared/ai_provider/cost_test.ts
+running 10 tests from ./supabase/functions/_shared/ai_provider/ambiguous_retry_test.ts
+R2: a 504 / timeout_error or a connection lost after send is sent once, even with maxAttempts 3; settled unknown at the upper bound ... ok (18ms)
+R2 / A1: other server errors (500, 502, Anthropic 503) are sent once and settled unknown at the upper bound, never $0 ... ok (1ms)
+A1: repeated operations answered by a 5xx cannot slip past a shared cost cap (each is held at its upper bound) ... ok (916µs)
+A1: a known refusal stays $0 and measured usage is kept; missing usage is charged at the upper bound ... ok (1ms)
+R2: a client timeout is sent once; asking to retry after a timeout is refused before any key read, reservation or request ... ok (1s)
+R2: known-unsent 429 / 529 / OpenAI 503 are retried only within maxAttempts; each attempt is reserved, sent once and settled at zero ... ok (8ms)
+R2: after a known-unsent retry, an ambiguous attempt still ends the call (at most one possibly billed attempt) ... ok (1ms)
+R2: mark_sent committed but its response was lost: nothing is sent, the sent row is kept, and a replay gets no second permit ... ok (456µs)
+R2: replaying a call whose attempt settled unknown sends nothing (ATTEMPT_FINALIZED) ... ok (770µs)
+R2: aggregate: every attempt is reserved first; a shared cap stops further calls before anything is sent ... ok (1ms)
+running 9 tests from ./supabase/functions/_shared/ai_provider/ledger_guard_test.ts
+reserve: exact RPC payload, service-key headers, user subject with brand ... ok (4ms)
+reserve: denials map to the guard's reasons; missing call id is refused before any RPC ... ok (915µs)
+18./19. RPC failures throw a sanitised error: no key, no body, no payload ... ok (538µs)
+1./29. executeAiRequest with the ledger guard: reserve -> mark_sent -> provider -> settle with full details ... ok (8ms)
+19. no send when mark_sent refuses or fails; the unsent reservation is released ... ok (511µs)
+19. reserve failure: nothing is sent ... ok (151µs)
+16./17./18. failures are settled with their outcome; a settle failure does not change the result ... ok (2ms)
+30. ledger payloads carry identifiers and counts only: no prompt, output or provider key ... ok (1ms)
+subject and callId are validated before any RPC ... ok (179µs)
+running 24 tests from ./supabase/functions/_shared/ai_provider/execute_test.ts
+1. OpenAI: parsed and schema-checked payload with usage, cache, cost and usage key ... ok (6ms)
+2. Anthropic: parsed and schema-checked payload with usage, thinking tokens and cost ... ok (7ms)
+actualModel is null when the response does not name a model ... ok (671µs)
+4-8. schema violations and invalid JSON are failures, never passed on, and never retried here ... ok (2ms)
+9. 429 is retried after the provider's retry-after ... ok (1ms)
+10. 529 is retried with backoff ... ok (634µs)
+11. among 5xx only an overload (OpenAI 503) is retried; 500 / 502 / 504 end the call after one request (J1 R2) ... ok (473µs)
+12. authentication failure is not retried ... ok (328µs)
+13. exhausted credit is not retried (Anthropic and OpenAI) ... ok (518µs)
+14./26. timeout: not retried by default, charged at the upper bound, usage marked unknown ... ok (1s)
+14. asking to retry after a timeout is refused before any key read or request (J1 R2: no opt-in) ... ok (559µs)
+15. a network failure is not retried (it may have reached the provider); its attempt is charged at the upper bound ... ok (1ms)
+16. a refusal is returned as a failure and never re-run ... ok (1ms)
+17. an incomplete (cut-off) output is a failure with its usage ... ok (1ms)
+18. retries stop at the attempt limit, and more than 3 attempts cannot be requested ... ok (2ms)
+19. maxAttempts 1 means exactly one HTTP request (no SDK retry, no provider retry) ... ok (1ms)
+20. no implicit fallback: a failing provider is never replaced by the other one ... ok (2ms)
+21. usage totals add known attempts and count the unknown one; cost adds measured and upper bound ... ok (4ms)
+22. cache usage is reported and priced (Anthropic reads / writes, OpenAI cached input) ... ok (1ms)
+24. budget: an exhausted guard stops the request before any HTTP call, and stops retries too ... ok (2ms)
+25. concurrent calls sharing one guard never exceed its call cap ... ok (1ms)
+27. no key, prompt text or provider message leaks into results or telemetry ... ok (1s)
+28. unknown models and unsupported settings are rejected before any key read, reservation or request ... ok (1ms)
+the deadline stops attempts that cannot fit, and a throwing telemetry hook changes nothing ... ok (1ms)
+running 6 tests from ./supabase/functions/_shared/ai_provider/budget_test.ts
+24. call cap, cost cap and per-call cap deny before anything is committed ... ok (1ms)
+24. scopes: provider, application and feature limits all apply; no matching limit is a denial ... ok (159µs)
+settlement replaces the reservation with the estimated cost once; unknown cost keeps the upper bound ... ok (139µs)
+25. concurrent reservations on one guard never exceed the cap ... ok (115µs)
+guards do not share state (no module-level budget) ... ok (73µs)
+misconfigured limits are refused at construction ... ok (402µs)
+running 6 tests from ./supabase/functions/_shared/ai_provider/openai_adapter_test.ts
+request: Responses API, bearer key, store:false, strict json_schema, effort and output cap only ... ok (5ms)
+1. response: output_text joined, actual model, request id and usage normalised ... ok (287µs)
+a response without a model name gives actualModel null (never the configured model) ... ok (47µs)
+22. usage without counts is unknown; cached tokens never exceed input ... ok (38µs)
+16. refusal content and content_filter, 17. max_output_tokens, and failed status keep usage ... ok (96µs)
+HTTP errors carry no usage charge; transport failures are possibly billed ... ok (1s)
+running 7 tests from ./supabase/functions/_shared/ai_provider/cost_test.ts
+catalog: pinned official prices per 1M tokens (verified 2026-10-10) ... ok (835µs)
+catalog: only documented capabilities; no unknown model; frozen ... ok (237µs)
+23. cost: uncached input, cache read, cache writes and output priced separately ... ok (93µs)
+23. cost: long-context tiers count the whole prompt including cache, and apply to the whole request ... ok (50µs)
+upper bound: never below the measured cost of a realistic Japanese request ... ok (181µs)
+totals: unknown usage is counted as unknown, never added as zero ... ok (95µs)
+usage month is the JST calendar month ... ok (51µs)
+
+ok | 62 passed | 0 failed (4s)
+

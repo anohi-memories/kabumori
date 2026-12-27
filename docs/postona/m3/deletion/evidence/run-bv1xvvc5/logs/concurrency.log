@@ -1,0 +1,19 @@
+PASS erase vs start holder
+PASS erase vs start fixed timeout
+PASS erase transaction rollback
+PASS erase vs save holder
+PASS erase vs save fixed timeout
+PASS erase transaction rollback
+PASS X start committed before deletion
+PASS Threads start before concurrent cleanup
+PASS Threads cleanup cannot remove claimed reservation
+PASS Threads claim survived cleanup
+PASS credential blocked after deletion began
+PASS erase vs credential fixed timeout
+PASS no X credential issuance
+Traceback (most recent call last):
+  File "/private/tmp/h4-m3a-work/concurrency.py", line 96, in <module>
+    eq(a.query(f"SELECT postona_ai.complete_v2('{tres}','{ta}','published','78901',NULL)->>'code';"),'ok','Threads completion after blocked cleanup')
+  File "/private/tmp/h4-m3a-work/concurrency.py", line 33, in eq
+    raise AssertionError(f'{label}: {actual!r} != {expected!r}')
+AssertionError: Threads completion after blocked cleanup: 'CONFLICT' != 'ok'

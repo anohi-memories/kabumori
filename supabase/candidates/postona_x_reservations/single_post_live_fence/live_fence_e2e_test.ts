@@ -134,7 +134,9 @@ Deno.test("E2 refused at begin, nothing recorded, X 0: publish OFF, second works
   assert.deepEqual((await post(b.token, P(63).account, "共同所有者")).result, { kind: "refused", code: "POSTONA_RESV_SERVICE_NOT_ACTIVE", retryable: false });
   const c = await signIn(65);
   await owner("insert into public.x_account_refresh_state_v2 (social_account_id, status, generation) values ($1, 'refreshing', 1)", [P(65).account]);
-  assert.deepEqual((await post(c.token, P(65).account, "更新中")).result, { kind: "unavailable", code: "POSTONA_RESV_SERVICE_BUSY" }, "503: retry later with the same id");
+  const busy = await post(c.token, P(65).account, "更新中");
+  assert.equal(busy.status, 409);
+  assert.deepEqual(busy.result, { kind: "refused", code: "POSTONA_RESV_SERVICE_BUSY", retryable: true }, "409: retry later with the same id");
   await owner("update public.x_account_refresh_state_v2 set status = 'reauth_required' where social_account_id = $1", [P(65).account]);
   assert.deepEqual((await post(c.token, P(65).account, "再認可が必要")).result, { kind: "refused", code: "POSTONA_RESV_CREDENTIAL_DEGRADED", retryable: false });
   const d = await signIn(66);

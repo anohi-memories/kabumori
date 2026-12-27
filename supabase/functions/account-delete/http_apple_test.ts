@@ -29,6 +29,9 @@ function network(w: World, apple: ReturnType<typeof appleServer>) {
       return Response.json({ id: user.id, identities: [{ provider: 'email', id: 'e' }, ...(w.state.apple ? [{ provider: 'apple', id: APPLE_SUBJECT }] : [])] });
     }
     if (path === '/auth/v1/logout?scope=global') return new Response(null, { status: (await w.deps.revokeSessions(token)) ? 204 : 500 });
+    if (path === '/rest/v1/rpc/threads_provider_connection_state') {
+      return Response.json('not_connected');
+    }
     if (path.startsWith('/rest/v1/rpc/')) {
       const result = await w.deps.rpc(ENDPOINT_RPC[path.slice('/rest/v1/rpc/'.length)], body ?? {});
       return result.ok ? Response.json(result.data) : Response.json({ message: 'fixture error' }, { status: 500 });

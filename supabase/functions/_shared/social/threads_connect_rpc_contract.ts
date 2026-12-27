@@ -1,7 +1,7 @@
 // POSTONA Phase 2b — the typed boundary between a future Threads connect Edge Function and the candidate
 // database functions (supabase/candidates/postona_threads_oauth_workspace_candidate.sql), plus the T10
-// provider-cleanup result contract. Pure and unwired: nothing imports it, it makes no request, and the
-// RPCs it describes are not granted to anyone (see the candidate). Shared contract:
+// provider-cleanup result contract. The relocated runtime and owner transports import this pure contract.
+// It makes no request and defines no RPC grants. Shared contract:
 // docs/postona/threads-g5-t9-t10-t13-shared-contract-20261010.md.
 
 // --- RPCs (names and payloads exactly as the candidate defines them) --------------------------------------

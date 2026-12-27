@@ -1,0 +1,14 @@
+Traceback (most recent call last):
+  File "/Users/yuya/Developer/postona-m3a/tools/postona-pg17/run.py", line 273, in execute
+    self.execute_contract()
+  File "/private/tmp/h4-m3a-work/run-tests.py", line 80, in execute_contract
+    self.stage('ir12-concurrency',lambda:self.command('ir12-concurrency',command,timeout=180))
+  File "/Users/yuya/Developer/postona-m3a/tools/postona-pg17/run.py", line 122, in stage
+    action()
+  File "/private/tmp/h4-m3a-work/run-tests.py", line 80, in <lambda>
+    self.stage('ir12-concurrency',lambda:self.command('ir12-concurrency',command,timeout=180))
+  File "/Users/yuya/Developer/postona-m3a/tools/postona-pg17/run.py", line 146, in command
+    subprocess.run([str(x) for x in arguments], env=ENV, stdin=subprocess.DEVNULL,
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/subprocess.py", line 528, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/Applications/Xcode.app/Contents/Developer/usr/bin/python3', '/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/tests/concurrency/run.py', '/private/tmp/pgh-nesosnix', '5432', '/private/tmp/h4-m3a-work/runs/run-a0p2g8gq/logs', '--m2f', '--cases', 'C1', '--expect-contract', '/private/tmp/h4-m3a-work/expected-acl-ir12.json', '--down-guard', '/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/down/04_g3_down.sql']' returned non-zero exit status 1.

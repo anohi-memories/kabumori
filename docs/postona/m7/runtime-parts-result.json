@@ -1,0 +1,36 @@
+{
+  "task_id": "postona-h4-runtime-parts-20261223-12",
+  "base_head": "d349c5f9b922e13289cbb57bc35973185ab22e7e",
+  "runs": [
+    {
+      "name": "isolation-before.log",
+      "result": "FAIL (12 PASS, 9 FAIL; H1-integrated baseline)",
+      "sha256": "c69a56458a188099033266d4b3897e9bb5c1ca5a8c6e7ce7c9566554088a39b9"
+    },
+    {
+      "name": "check-final.log",
+      "result": "PASS (type check)",
+      "sha256": "edc78782a8c961069d4521ec21593eefe8992728b215b7d88d8f48154e6bd648"
+    },
+    {
+      "name": "runtime-test-final.log",
+      "result": "PASS (25 PASS, 0 FAIL)",
+      "sha256": "b36d9c4fe85b276a4f1ba79bb1fb2c7e051ca90c14dfb11cdce648163ffd8d09"
+    },
+    {
+      "name": "autopilot-final.log",
+      "result": "PASS (187 PASS, 0 FAIL, includes new 25)",
+      "sha256": "1762ccedf844749cd33f42f7507e4a1f0e318a744ac3cb2226773a6a24bf1847"
+    },
+    {
+      "name": "isolation-final.log",
+      "result": "FAIL (12 PASS, 9 FAIL; same failed tests, extra registration targets)",
+      "sha256": "e1dc21f9420131cf80e4494d3945cdfd90af869f2b344e40b6774da2ee4f5a36"
+    },
+    {
+      "name": "cost-bound-probe-final.log",
+      "result": "REPRODUCED (exact generation policy rejects a setting accepted by preflight)",
+      "sha256": "fec36c18957c8b610964b9e417b8e289e912ae4326c8db598b204b44ab3aae44"
+    }
+  ]
+}

@@ -130,10 +130,10 @@ Deno.test("E3 unknown publish -> uncertain, never resent; unknown container -> f
   }
 });
 
-Deno.test("E4 changes after the credential was read, before the send: rotation / switch OFF / entitlement ended / second owner -> 0 sends", async () => {
+Deno.test("E4 changes after the credential was read, before the send: rotation / connection failed / entitlement ended / second owner -> 0 sends", async () => {
   const cases: [number, string, (account: string) => Promise<unknown>][] = [
     [87, "CREDENTIAL_CHANGED", (a) => owner("update public.threads_account_credential_custody set vault_secret_id = gen_random_uuid(), recorded_at = now() where social_account_id = $1", [a])],
-    [88, "NOT_PUBLISHABLE_AT_SEND", (a) => owner("update public.social_accounts set publish_enabled = false where id = $1", [a])],
+    [88, "NOT_PUBLISHABLE_AT_SEND", (a) => owner("update public.social_accounts set connection_status = 'failed' where id = $1", [a])],
     [89, "SERVICE_NOT_ACTIVE", () => owner("update public.service_entitlements set status = 'ended', ended_at = now() where user_id = $1::uuid and service_key = 'x_autopost'", [P(89).user])],
     [90, "NOT_PUBLISHABLE_AT_SEND", () => owner("insert into public.brand_memberships (brand_id, user_id, role) select brand, $1::uuid, 'owner' from t_ids.people where n = 90", [P(99).user])],
   ];

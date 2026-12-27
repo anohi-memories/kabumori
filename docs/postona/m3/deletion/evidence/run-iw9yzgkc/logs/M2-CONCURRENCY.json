@@ -1,0 +1,8 @@
+[
+  {
+    "case": "lock_order",
+    "status": "FAIL",
+    "error": "L7 locked before L5: expected 'free', got 'locked'",
+    "error_type": "AssertionError"
+  }
+]

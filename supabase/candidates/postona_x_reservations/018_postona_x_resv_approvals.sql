@@ -494,10 +494,11 @@ end $$;
  * reconfirm / cancel). The change's own transaction only RECORDS the event (reservation_events, a G3 table; the FK is to the reservation
  * row the change already holds): no notify(), no G5 / brand lock, so a G5 holder can never hold up, time out or roll back the worker's
  * result. 'claimed' (a send in progress) is not an event. The notification comes from drain_reservation_events (the person's list).
- * Internal: not a definer, granted to nobody.
+ * Internal: runs as the reservation/approval/event table owner so the AI G3 writer needs no event or candidate table grants.
+ * SECURITY DEFINER with an empty search_path; EXECUTE granted to nobody.
  */
 create function postona_x_resv.record_reservation_event() returns trigger
-language plpgsql volatile set search_path = '' as $$
+language plpgsql volatile security definer set search_path = '' as $$
 -- G3_APPROVALS (G3-02 #21)
 begin
   if new.status = 'claimed' or (new.status = 'planned' and new.revision = 1) then

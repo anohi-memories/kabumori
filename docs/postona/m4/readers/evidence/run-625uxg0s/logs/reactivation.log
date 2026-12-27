@@ -1,0 +1,167 @@
+BEGIN
+CREATE FUNCTION
+GRANT
+SET
+ fixture_login 
+---------------
+ 
+(1 row)
+
+INSERT 0 1
+                                                                      set_config                                                                       |              set_config              |  set_config   |              set_config              | set_config 
+-------------------------------------------------------------------------------------------------------------------------------------------------------+--------------------------------------+---------------+--------------------------------------+------------
+ {"sub": "00000000-0000-4000-8000-000000000081", "role": "authenticated", "session_id": "00000000-0000-4000-8000-000000000082", "is_anonymous": false} | 00000000-0000-4000-8000-000000000081 | authenticated | 00000000-0000-4000-8000-000000000082 | false
+(1 row)
+
+                                start_kabumori_service                                 
+---------------------------------------------------------------------------------------
+ {"status": "active", "service": "kabumori", "started": true, "shared_account": false}
+(1 row)
+
+                                start_x_autopost_service                                
+----------------------------------------------------------------------------------------
+ {"status": "active", "service": "x_autopost", "started": true, "shared_account": true}
+(1 row)
+
+ social_mobile_ensure_personal_workspace 
+-----------------------------------------
+ u_bf5cd1f9f0b56e149a7c48ee
+(1 row)
+
+INSERT 0 3
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+UPDATE 1
+UPDATE 1
+RESET
+SET
+psql:/private/tmp/h4-m4b-work/runs/run-625uxg0s/reactivation.sql:30: NOTICE:  PASS X consent
+ eq 
+----
+ 
+(1 row)
+
+psql:/private/tmp/h4-m4b-work/runs/run-625uxg0s/reactivation.sql:31: NOTICE:  PASS Threads consent (publish_enabled=false)
+ eq 
+----
+ 
+(1 row)
+
+psql:/private/tmp/h4-m4b-work/runs/run-625uxg0s/reactivation.sql:32: NOTICE:  PASS X enable
+ eq 
+----
+ 
+(1 row)
+
+psql:/private/tmp/h4-m4b-work/runs/run-625uxg0s/reactivation.sql:33: NOTICE:  PASS Threads enable
+ eq 
+----
+ 
+(1 row)
+
+RESET
+INSERT 0 1
+Output format is unaligned.
+psql:/private/tmp/h4-m4b-work/runs/run-625uxg0s/reactivation.sql:37: NOTICE:  PASS fixture keeps the common login
+
+SET
+psql:/private/tmp/h4-m4b-work/runs/run-625uxg0s/reactivation.sql:42: NOTICE:  PASS dual provider save
+
+RESET
+SELECT 1
+INSERT 0 1
+SET
+psql:/private/tmp/h4-m4b-work/runs/run-625uxg0s/reactivation.sql:59: NOTICE:  PASS history contains previous service runs and skip
+
+RESET
+SET
+RESET
+SET
+psql:/private/tmp/h4-m4b-work/runs/run-625uxg0s/reactivation.sql:64: NOTICE:  PASS deleting service no history
+
+psql:/private/tmp/h4-m4b-work/runs/run-625uxg0s/reactivation.sql:65: NOTICE:  PASS deleting service unavailable
+
+RESET
+SET
+psql:/private/tmp/h4-m4b-work/runs/run-625uxg0s/reactivation.sql:67: NOTICE:  PASS Threads actual provider cleanup
+
+RESET
+SET
+{"status": "recorded"}
+{"status": "recorded"}
+psql:/private/tmp/h4-m4b-work/runs/run-625uxg0s/reactivation.sql:74: NOTICE:  PASS X actual stop
+
+RESET
+SET
+{"status": "x_revoked"}
+{"status": "stopped", "accounts": [{"authority": "revoked", "social_account_id": "sa_0e874e4a1e448951fa1aa4bd", "reservations_cancelled": 0}], "x_posts_unconfirmed": 0, "remote_authorization": "revoked_by_saga", "reservations_uncertain": 0, "x_unconfirmed_snapshot": null, "reconciliation_required": false, "reservations_lease_expired_fenced": 0}
+psql:/private/tmp/h4-m4b-work/runs/run-625uxg0s/reactivation.sql:82: NOTICE:  PASS X actual local purge
+
+{"reason": null, "status": "completed", "login_deleted": false}
+{"status": "recorded"}
+psql:/private/tmp/h4-m4b-work/runs/run-625uxg0s/reactivation.sql:85: NOTICE:  PASS M3a erase includes claims
+
+{"status": "ended", "provider_results": {"x": "done", "threads": "local_removed_remote_unverified"}, "remote_unverified": ["threads"]}
+RESET
+psql:/private/tmp/h4-m4b-work/runs/run-625uxg0s/reactivation.sql:88: NOTICE:  PASS real service ended
+
+psql:/private/tmp/h4-m4b-work/runs/run-625uxg0s/reactivation.sql:89: NOTICE:  PASS old claim rows erased
+
+psql:/private/tmp/h4-m4b-work/runs/run-625uxg0s/reactivation.sql:90: NOTICE:  PASS old run rows erased
+
+SET
+psql:/private/tmp/h4-m4b-work/runs/run-625uxg0s/reactivation.sql:92: NOTICE:  PASS service ended no history
+
+RESET
+COMMIT
+BEGIN
+SET
+{"sub": "00000000-0000-4000-8000-000000000081", "role": "authenticated", "session_id": "00000000-0000-4000-8000-000000000082", "is_anonymous": false}|00000000-0000-4000-8000-000000000081|authenticated|00000000-0000-4000-8000-000000000082|false
+RESET
+SET
+psql:/private/tmp/h4-m4b-work/runs/run-625uxg0s/reactivation.sql:104: NOTICE:  PASS G5 real reactivation
+
+
+RESET
+psql:/private/tmp/h4-m4b-work/runs/run-625uxg0s/reactivation.sql:109: NOTICE:  PASS different actual service instance
+
+psql:/private/tmp/h4-m4b-work/runs/run-625uxg0s/reactivation.sql:110: NOTICE:  PASS same social account id recreated
+
+psql:/private/tmp/h4-m4b-work/runs/run-625uxg0s/reactivation.sql:111: NOTICE:  PASS same connection epoch recreated
+
+psql:/private/tmp/h4-m4b-work/runs/run-625uxg0s/reactivation.sql:112: NOTICE:  PASS different X identity
+
+UPDATE 1
+SET
+psql:/private/tmp/h4-m4b-work/runs/run-625uxg0s/reactivation.sql:116: NOTICE:  PASS after erase no settings (higher state priority)
+
+psql:/private/tmp/h4-m4b-work/runs/run-625uxg0s/reactivation.sql:117: NOTICE:  PASS new service starts with empty history
+
+psql:/private/tmp/h4-m4b-work/runs/run-625uxg0s/reactivation.sql:118: NOTICE:  PASS configure new service
+
+psql:/private/tmp/h4-m4b-work/runs/run-625uxg0s/reactivation.sql:119: NOTICE:  PASS enable new setup without consent
+
+psql:/private/tmp/h4-m4b-work/runs/run-625uxg0s/reactivation.sql:120: NOTICE:  PASS new setup requires new consent
+
+RESET
+INSERT 0 1
+psql:/private/tmp/h4-m4b-work/runs/run-625uxg0s/reactivation.sql:124: NOTICE:  PASS old credential generation ABA
+
+SET
+psql:/private/tmp/h4-m4b-work/runs/run-625uxg0s/reactivation.sql:126: NOTICE:  PASS old service consent cannot revive
+
+psql:/private/tmp/h4-m4b-work/runs/run-625uxg0s/reactivation.sql:127: NOTICE:  PASS fresh instance consent
+
+psql:/private/tmp/h4-m4b-work/runs/run-625uxg0s/reactivation.sql:128: NOTICE:  PASS fresh instance now running
+
+psql:/private/tmp/h4-m4b-work/runs/run-625uxg0s/reactivation.sql:129: NOTICE:  PASS no prior service posts reappear
+
+RESET
+ROLLBACK

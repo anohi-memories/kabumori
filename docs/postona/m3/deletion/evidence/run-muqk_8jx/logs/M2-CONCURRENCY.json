@@ -1,0 +1,8 @@
+[
+  {
+    "case": "credential_once",
+    "status": "FAIL",
+    "error": "second credential refused: expected 'CREDENTIAL_ALREADY_ISSUED', got 'ok'",
+    "error_type": "AssertionError"
+  }
+]

@@ -5,9 +5,9 @@
 // authorization URL, the callback, the short-lived token exchange, the long-lived token exchange and
 // the identity read, and checks that the identity the token was issued to is the identity it reads.
 //
-// What this is not: wired anywhere. Nothing imports it; there is no Edge Function, RPC, Vault write,
-// Auth check or database access here, and no real Meta call is made by its tests. Connecting stays
-// disabled by a static gate (THREADS_CONNECT_PREREQUISITES_MET) that only a reviewed source change can
+// The disabled handler and gated connect runtime import this pure contract. RPC, Vault writes, Auth checks
+// and database access live in other modules; tests make no real Meta call. Connecting stays disabled
+// by a static gate (THREADS_CONNECT_PREREQUISITES_MET) that only a reviewed source change can
 // lift, once every prerequisite in THREADS_CONNECT_PREREQUISITES holds; environment configuration
 // alone never enables it.
 //

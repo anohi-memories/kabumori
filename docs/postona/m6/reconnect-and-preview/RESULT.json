@@ -1,0 +1,301 @@
+{
+  "task_id": "postona-h5-reconnect-and-preview-20261223-08",
+  "status": "REVIEW_REQUIRED / A_COMPLETE / RELEASE_SIMULATOR_PREVIEW_PASS",
+  "instruction": "https://github.com/anohi-memories/kabumori/issues/332#issuecomment-7988680165",
+  "base": "aa43198dfd0d51a577cb686f409687a6cac8cc4f",
+  "A_HEAD": "b1b597186412f5b186187efdfeb6a4532ce8ae8c",
+  "A_interim_report": "https://github.com/anohi-memories/kabumori/issues/332#issuecomment-7988800885",
+  "branch": "postona/m4b-client",
+  "design_sha256": "5c599853b7dbcec8011736366cf8577b7693a3170943fea1272bf2e4a7961089",
+  "A_result": "docs/postona/m6/reconnect-soon/RESULT.json",
+  "runs": [
+    {
+      "name": "A QA",
+      "result": "PASS 39/39",
+      "sha256": "00074b1708167435bf56d0bda898a2c0540ab6de7b724023fcc3ec304e7a0a0e"
+    },
+    {
+      "name": "A existing app regression",
+      "result": "PASS 1121/1121; excluded 3 .env tests",
+      "sha256": "c76f7d47c34db9b5bbdce6c67eb393943a08aa562633e6decdc43c848ee447ef"
+    },
+    {
+      "name": "A fake Edge",
+      "result": "PASS 12/12",
+      "sha256": "2acddc75d4b0a2f42103734b232ef5eecfd0281845828837a102509d61200194"
+    },
+    {
+      "name": "A lint",
+      "result": "PASS 0/0",
+      "sha256": "1515af539eaeae5400b5abb3b07276290b86c3bc288a9986272d8f4e0c369858"
+    },
+    {
+      "name": "A typecheck",
+      "result": "PASS",
+      "sha256": "bb458cf2b9ea4baecbd6b97f13107e5090a72b23f35f0489a63d6974eefea955"
+    },
+    {
+      "name": "A Deno check",
+      "result": "PASS",
+      "sha256": "e50d7fd67e96c573d31218db1723ce795d1d0c99021f275b49a575b2f720a227"
+    },
+    {
+      "name": "B six archive HEAD preflight",
+      "result": "PASS 217235588 archive bytes, no redirect",
+      "sha256": "a4040507e0a618d4b163a49204eecdbafa274768edd5152c2fd965d416ce6613"
+    },
+    {
+      "name": "B six SHA256-verified downloads",
+      "result": "PASS 217235972 bytes including checksums",
+      "sha256": "d38d001ef5a622bc9af0e81ba59debd27ab3dd72f90fd931db80e33c9ff0ba88"
+    },
+    {
+      "name": "B iOS JS embed",
+      "result": "PASS",
+      "sha256": "76fa17477928c1817dc8bdf46baafd26172b33c3a0aff7e0c8c734fcde98aa85"
+    },
+    {
+      "name": "B native prebuild",
+      "result": "PASS",
+      "sha256": "760817c0abef0754ae42e2529d618519cf915fee2cdeec02b4741f131bac4111"
+    },
+    {
+      "name": "B local CocoaPods 87 installed",
+      "result": "PASS",
+      "sha256": "3cac78fd39ac3899ed5104c564504083d0d3c115745a47dd5e829b4eae601547"
+    },
+    {
+      "name": "B local SwiftPM ExpoModulesJSI Release simulator",
+      "result": "PASS",
+      "sha256": "796a59ea830e80132860745f42581e74027b5109bc8e74eb6483aa91995e1312"
+    },
+    {
+      "name": "B local ExpoModulesJSI packaging",
+      "result": "PASS",
+      "sha256": "3a0ee53ac5c9b77cef1140a19699d4957053cb1070534b514fe6323736811f98"
+    },
+    {
+      "name": "B Release app build",
+      "result": "PASS before scene adaptation",
+      "sha256": "a6fa635e8ea9228b65d58a8594ae163ef6d3465ac858591eee7a4d62c6c05aa6"
+    },
+    {
+      "name": "B Release build-for-testing with UIScene",
+      "result": "PASS",
+      "sha256": "aae6f59f517f5faac4546cd4ea3a913843b226eec15b9a216ccfb15ee069ff64"
+    },
+    {
+      "name": "B four-screen runtime XCTest",
+      "result": "PASS 1/1, 0 failures (54.913 sec)",
+      "sha256": "c44e08be14656803fff861c6f62ca87adc7e4f733a36e70f24c6efb70e722b43"
+    },
+    {
+      "name": "B XCTest summary",
+      "result": "PASS",
+      "sha256": "e709341ea895c76f934bad4b4ddb27f6220671c2d3c4657d4a4d8b398207bc37"
+    },
+    {
+      "name": "B artifact verification",
+      "result": "PASS includes scene lifecycle",
+      "sha256": "9b6ba60bc5aa4ca0084a37c570db3a34e15972d7378f93fe320efecdb41871f2"
+    },
+    {
+      "name": "B app socket sample monitor",
+      "result": "PASS observed zero TCP/UDP sockets",
+      "sha256": "ac344e7da61a3ac066624788db2dd04f4a8d85be9ca4518428695040cefce77b"
+    },
+    {
+      "name": "B screenshot index",
+      "result": "PASS 8/8",
+      "sha256": "0e086e883470561ba9f1d791ac82e552cd1f16abbe9d9c76ef79cb64b9c35b44"
+    }
+  ],
+  "download": {
+    "authorized_origin": "https://repo.reactnative.dev",
+    "disk_available_before": "43 GiB",
+    "max_bytes": 3000000000,
+    "total_acquired_bytes": 217235972,
+    "all_sha256_verified": true,
+    "other_remote_downloads": 0,
+    "archives": [
+      {
+        "archive": "react-native-artifacts-0.86.3-reactnative-core-debug.tar.gz",
+        "source": "https://repo.reactnative.dev/maven2/com/facebook/react/react-native-artifacts/0.86.3/react-native-artifacts-0.86.3-reactnative-core-debug.tar.gz",
+        "bytes": 98779707,
+        "checksum_source": "https://repo.reactnative.dev/maven2/com/facebook/react/react-native-artifacts/0.86.3/react-native-artifacts-0.86.3-reactnative-core-debug.tar.gz.sha256",
+        "checksum_bytes": 64,
+        "sha256": "95283572f0d46919c8e208811d7470eca174d47b6152505f205d805867f99e1f",
+        "verified": true
+      },
+      {
+        "archive": "react-native-artifacts-0.86.3-reactnative-dependencies-debug.tar.gz",
+        "source": "https://repo.reactnative.dev/maven2/com/facebook/react/react-native-artifacts/0.86.3/react-native-artifacts-0.86.3-reactnative-dependencies-debug.tar.gz",
+        "bytes": 18746275,
+        "checksum_source": "https://repo.reactnative.dev/maven2/com/facebook/react/react-native-artifacts/0.86.3/react-native-artifacts-0.86.3-reactnative-dependencies-debug.tar.gz.sha256",
+        "checksum_bytes": 64,
+        "sha256": "fa019419384f6f859655fec80b2d20736bb0441bb911cb1944b91719322ae512",
+        "verified": true
+      },
+      {
+        "archive": "hermes-ios-250829098.0.17-hermes-ios-debug.tar.gz",
+        "source": "https://repo.reactnative.dev/maven2/com/facebook/hermes/hermes-ios/250829098.0.17/hermes-ios-250829098.0.17-hermes-ios-debug.tar.gz",
+        "bytes": 32748118,
+        "checksum_source": "https://repo.reactnative.dev/maven2/com/facebook/hermes/hermes-ios/250829098.0.17/hermes-ios-250829098.0.17-hermes-ios-debug.tar.gz.sha256",
+        "checksum_bytes": 64,
+        "sha256": "01ff9328903b2d8e4184b6efd9003eb33959ba1c1913c13258fefc42e16c20c2",
+        "verified": true
+      },
+      {
+        "archive": "react-native-artifacts-0.86.3-reactnative-core-release.tar.gz",
+        "source": "https://repo.reactnative.dev/maven2/com/facebook/react/react-native-artifacts/0.86.3/react-native-artifacts-0.86.3-reactnative-core-release.tar.gz",
+        "bytes": 31000150,
+        "checksum_source": "https://repo.reactnative.dev/maven2/com/facebook/react/react-native-artifacts/0.86.3/react-native-artifacts-0.86.3-reactnative-core-release.tar.gz.sha256",
+        "checksum_bytes": 64,
+        "sha256": "05359752100c0db4be9229423fc673eb3b981ba97aa6210707b878a708320a98",
+        "verified": true
+      },
+      {
+        "archive": "react-native-artifacts-0.86.3-reactnative-dependencies-release.tar.gz",
+        "source": "https://repo.reactnative.dev/maven2/com/facebook/react/react-native-artifacts/0.86.3/react-native-artifacts-0.86.3-reactnative-dependencies-release.tar.gz",
+        "bytes": 10420036,
+        "checksum_source": "https://repo.reactnative.dev/maven2/com/facebook/react/react-native-artifacts/0.86.3/react-native-artifacts-0.86.3-reactnative-dependencies-release.tar.gz.sha256",
+        "checksum_bytes": 64,
+        "sha256": "5e06070fdad3315f9f3020283d16875395f93e8a59e175be36d8971e64095892",
+        "verified": true
+      },
+      {
+        "archive": "hermes-ios-250829098.0.17-hermes-ios-release.tar.gz",
+        "source": "https://repo.reactnative.dev/maven2/com/facebook/hermes/hermes-ios/250829098.0.17/hermes-ios-250829098.0.17-hermes-ios-release.tar.gz",
+        "bytes": 25541302,
+        "checksum_source": "https://repo.reactnative.dev/maven2/com/facebook/hermes/hermes-ios/250829098.0.17/hermes-ios-250829098.0.17-hermes-ios-release.tar.gz.sha256",
+        "checksum_bytes": 64,
+        "sha256": "2967ee51b41bd433b3027dda875e96194354e2b4d715f9f186fd0c04ccef309d",
+        "verified": true
+      }
+    ],
+    "npm": "Reused local installed dependency copy, pinned existing versions. No npm install scripts/downloads. No product dependency changes.",
+    "lock_seed_sha256": "ce769c3ba0899ee9a5cd1176f68207bb8030aecd98f6969ae5fc47705382df69",
+    "pod_lock_path": "/tmp/postona-h5-m6-preview-20261223/standalone/ios/Podfile.lock",
+    "pod_lock_sha256": "b523d07fc53e70933c3f2b2bc2c8458bad33598e7e184bddac615c5f2a3f304c"
+  },
+  "native_preview": {
+    "simulator_name": "POSTONA H5 M6 Preview 20261223",
+    "simulator_uuid": "CEED78CF-DD17-4A1A-9D68-B52079FCFAA1",
+    "device_type": "iPhone 17",
+    "runtime": "iOS 27.0",
+    "configuration": "Release arm64 Simulator",
+    "app_bundle_identifier": "com.anohi.postona.offlinepreview.h5",
+    "app_bundle": "/tmp/postona-h5-m6-preview-20261223/artifacts/POSTONA.app",
+    "app_file_manifest_sha256": "a6ee7b081602708aee271fecdbc239e546d85e690a8c28b0d4127bba81c88b02",
+    "app_binary_sha256": "126c3d491948198282fb288250f2bf320df07274d09fa9120d309bddfd5d7f1f",
+    "hermes_bytecode_sha256": "e100134aa10282b1eec6599670be8fa286c31dd4f9266f470018319d301bc94b",
+    "app_file_manifest": "/tmp/postona-h5-m6-preview-20261223/artifacts/app-files-sha256.json",
+    "xcresult": "/tmp/postona-h5-m6-preview-20261223/ui-test-unix.xcresult",
+    "photos": [
+      {
+        "name": "01-home-threads-reconnect-soon.png",
+        "path": "/tmp/postona-h5-m6-preview-20261223/screenshots/01-home-threads-reconnect-soon.png",
+        "sha256": "f08a067bbd50e8e179981996abcb44bd83873c3a9dce850b95ef67420ea6a453",
+        "source": "D1D57A55-28CB-4079-A605-540C24781716.png"
+      },
+      {
+        "name": "02-home-connection-preview.png",
+        "path": "/tmp/postona-h5-m6-preview-20261223/screenshots/02-home-connection-preview.png",
+        "sha256": "0529730b01bd7607b8f80e58c6b6975e1ca573ef0adadcb542fc43b0d402da6e",
+        "source": "574540EC-F0ED-4822-903B-5AC02B4116A9.png"
+      },
+      {
+        "name": "03-settings-threads-warning.png",
+        "path": "/tmp/postona-h5-m6-preview-20261223/screenshots/03-settings-threads-warning.png",
+        "sha256": "b88c31aa99abd82c4340d461448bb4a33f573d084c083443fcbc9362f6a08e06",
+        "source": "1BE81294-8326-4B38-BE7D-1C4502F2C97A.png"
+      },
+      {
+        "name": "04-settings-frequency.png",
+        "path": "/tmp/postona-h5-m6-preview-20261223/screenshots/04-settings-frequency.png",
+        "sha256": "ed09d31d84ee3590e458fb2be0c191cb486104e4a22abcfeb759fdeb1ea088b4",
+        "source": "4DF0C4E5-1086-4345-B707-6812AC912EDB.png"
+      },
+      {
+        "name": "05-settings-consent.png",
+        "path": "/tmp/postona-h5-m6-preview-20261223/screenshots/05-settings-consent.png",
+        "sha256": "b0bdde54854a1450d0c84330da36e21c3f40a4ce2edee827b7be0e068707cb29",
+        "source": "24BD658A-B3F9-430F-BB77-2C8C28EDD4E2.png"
+      },
+      {
+        "name": "06-history.png",
+        "path": "/tmp/postona-h5-m6-preview-20261223/screenshots/06-history.png",
+        "sha256": "4d56a6dcd894ac79fe62277e2a060244b1f5326a91a60f7285cccfa87f3edabc",
+        "source": "E71922D1-8EED-47EF-A854-8AA571283410.png"
+      },
+      {
+        "name": "07-stop-all.png",
+        "path": "/tmp/postona-h5-m6-preview-20261223/screenshots/07-stop-all.png",
+        "sha256": "d609997b31074bc74552d8f11cc5ecb68549f8fe07f5f41e19ff7e33328f8705",
+        "source": "0B792B2F-12B3-4EE3-9037-EA6FBC2E466C.png"
+      },
+      {
+        "name": "08-resumed.png",
+        "path": "/tmp/postona-h5-m6-preview-20261223/screenshots/08-resumed.png",
+        "sha256": "fd2106b36b1bb910bbc725ff718652a4187faefdc0b57e2411a6533a4963eccb",
+        "source": "94A9C9D7-C551-4AFF-B95F-F3100176E681.png"
+      }
+    ],
+    "test_actions": [
+      "home scenario connection expiry shows Threads-only warning, confirmation mock alert opens",
+      "settings selects Threads warning, connection mock alert, frequency 4, consent and simulated enable",
+      "scheduled/history displays actual fixture post text",
+      "stop all shows stopped, resume returns to home warning"
+    ],
+    "communication_observation": {
+      "tester_tcp_udp_blocked": true,
+      "unix_testmanager_ipc_allowed": true,
+      "total_samples": 183,
+      "app_pid_samples": 120,
+      "max_tcp_udp_socket_rows": 0,
+      "nettop_samples": 24,
+      "nettop_observation": "all summaries header only; no per-process TCP/UDP connection rows",
+      "actual_JS_network_guard": true,
+      "actual_bundle_endpoint_credential_pattern_matches": 0,
+      "scope_limit": "Sampled socket observation + build/runtime guards and artifact inspection; not a continuous packet capture."
+    }
+  },
+  "recovered_failures": [
+    "CocoaPods UTF-8 locale and offline CDN bootstrap fixed using UTF-8 and existing 12KB CDN metadata; no network.",
+    "Initial Release build nested SwiftPM manifest sandbox failure: local SwiftPM compiled exact ExpoModulesJSI with outer network deny; packaged arm64 framework using upstream script in scratch copy; local ad hoc Simulator framework signature only.",
+    "Initial Simulator launch trapped due iOS 27 UIScene requirement: configure-native.mjs now adopts Expo SDK57 ExpoAppSceneDelegate in the isolated preview only; recompiled and verified actual app.",
+    "Temporary UI-test target explicit product name/SDK path and Unix IPC issue corrected; final native UI test passed."
+  ],
+  "not_run": [
+    "Existing app 3 .env operator/rig tests (pre-excluded).",
+    "Physical iPhone build/signing/install, Apple login/EAS, live DB/SNS/Auth/OAuth/production, external API writes and actual post."
+  ],
+  "remaining_issues": [
+    "Real H4 reader integration and independent M6 merge review; production still NO_GO.",
+    "iPhone build requires fresh device-specific framework and user signing, not simulator-only temporary SwiftPM artifact."
+  ],
+  "logs_local": {
+    "A": "/tmp/postona-h5-m6-reconnect",
+    "B": "/tmp/postona-h5-m6-preview-20261223"
+  },
+  "safety_checks": {
+    "app_gate": "OFF",
+    "edge_gate": "OFF",
+    "product_app_json_eas_json_package_lock_unchanged": true,
+    "product_node_modules_unchanged": true,
+    "no_unapproved_download": true,
+    "no_new_tcp_listener": true,
+    "other_simulator_untouched": true,
+    "no_iPhone_signing_install_or_apple_login": true,
+    "production_or_shared_db": false,
+    "real_sns_oauth_paid_api": false,
+    "secret_values_read_or_written": false,
+    "push": false,
+    "trunk_candidate_changed": false,
+    "issue_body_changed": false
+  },
+  "production_permission": "NO_GO",
+  "return_to": "くろちゃん（POSTONA設計責任者・Claude Code）",
+  "completion_code": "C5",
+  "next_task_allowed": false
+}

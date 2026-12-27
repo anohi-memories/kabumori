@@ -1,0 +1,7 @@
+{
+  "mutation": "N16",
+  "detected": true,
+  "expected_error": "full instant refusal: expected 'POSTONA_RESV_X_DAILY_LIMIT', got 'unexpected_success'",
+  "witness": "[{\"case\": \"manual_full\", \"status\": \"FAIL\", \"error\": \"full instant refusal: expected 'POSTONA_RESV_X_DAILY_LIMIT', got 'unexpected_success'\", \"error_type\": \"AssertionError\"}]",
+  "run_id": "run-yc9g6q36"
+}

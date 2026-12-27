@@ -1,0 +1,90 @@
+BEGIN
+CREATE FUNCTION
+GRANT
+SET
+ fixture_login 
+---------------
+ 
+(1 row)
+
+INSERT 0 1
+                                                                      set_config                                                                       |              set_config              |  set_config   |              set_config              | set_config 
+-------------------------------------------------------------------------------------------------------------------------------------------------------+--------------------------------------+---------------+--------------------------------------+------------
+ {"sub": "00000000-0000-4000-8000-000000000081", "role": "authenticated", "session_id": "00000000-0000-4000-8000-000000000082", "is_anonymous": false} | 00000000-0000-4000-8000-000000000081 | authenticated | 00000000-0000-4000-8000-000000000082 | false
+(1 row)
+
+                                start_kabumori_service                                 
+---------------------------------------------------------------------------------------
+ {"status": "active", "service": "kabumori", "started": true, "shared_account": false}
+(1 row)
+
+                                start_x_autopost_service                                
+----------------------------------------------------------------------------------------
+ {"status": "active", "service": "x_autopost", "started": true, "shared_account": true}
+(1 row)
+
+ social_mobile_ensure_personal_workspace 
+-----------------------------------------
+ u_bf5cd1f9f0b56e149a7c48ee
+(1 row)
+
+INSERT 0 3
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+UPDATE 1
+UPDATE 1
+RESET
+SET
+psql:/private/tmp/h4-m4b-work/runs/run-i__zqinu/functional.sql:30: NOTICE:  PASS X consent
+ eq 
+----
+ 
+(1 row)
+
+psql:/private/tmp/h4-m4b-work/runs/run-i__zqinu/functional.sql:31: NOTICE:  PASS Threads consent (publish_enabled=false)
+ eq 
+----
+ 
+(1 row)
+
+psql:/private/tmp/h4-m4b-work/runs/run-i__zqinu/functional.sql:32: NOTICE:  PASS X enable
+ eq 
+----
+ 
+(1 row)
+
+psql:/private/tmp/h4-m4b-work/runs/run-i__zqinu/functional.sql:33: NOTICE:  PASS Threads enable
+ eq 
+----
+ 
+(1 row)
+
+RESET
+INSERT 0 1
+Output format is unaligned.
+psql:/private/tmp/h4-m4b-work/runs/run-i__zqinu/functional.sql:37: NOTICE:  PASS fixture keeps the common login
+
+SET
+psql:/private/tmp/h4-m4b-work/runs/run-i__zqinu/functional.sql:42: NOTICE:  PASS dual provider save
+
+RESET
+CREATE FUNCTION
+GRANT
+CREATE FUNCTION
+GRANT
+SET
+psql:/private/tmp/h4-m4b-work/runs/run-i__zqinu/functional.sql:68: NOTICE:  PASS X running
+
+psql:/private/tmp/h4-m4b-work/runs/run-i__zqinu/functional.sql:69: NOTICE:  PASS Threads running without publish_enabled
+
+psql:/private/tmp/h4-m4b-work/runs/run-i__zqinu/functional.sql:71: ERROR:  FAIL overview exact keys
+CONTEXT:  PL/pgSQL function pg_temp_96.eq(text,text,text) line 1 at RAISE
+SQL statement "SELECT pg_temp.eq(v_keys::text,(SELECT array_agg(k ORDER BY k)::text FROM unnest(p_keys) k),p_label)"
+PL/pgSQL function pg_temp_96.keys(jsonb,text[],text) line 5 at PERFORM

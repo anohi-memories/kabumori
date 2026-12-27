@@ -161,7 +161,7 @@ test("T10 Threads cleanup is truthful: never confirmed remote revocation without
   }
 });
 
-test("isolation: the module imports nothing and nothing imports it", async () => {
+test("isolation: the pure RPC contract is imported only by the relocated bridge and runtime", async () => {
   const source = await Deno.readTextFile(new URL("./threads_connect_rpc_contract.ts", import.meta.url));
   assert.deepEqual([...source.matchAll(/^\s*(import|export) .+ from /gm)], []);
   assert.doesNotMatch(source, /\bfetch\(|Deno\.env|createClient/);
@@ -175,8 +175,13 @@ test("isolation: the module imports nothing and nothing imports it", async () =>
       }
     }
   };
-  await walk(new URL("functions/", supabaseDir));
-  assert.deepEqual(importers, []);
+  const functionsRoot = new URL("functions/", supabaseDir);
+  await walk(functionsRoot);
+  assert.deepEqual(importers.map(path => path.slice(functionsRoot.pathname.length)).sort(), [
+    "_shared/postona_threads_connect/owner_bridge.ts",
+    "_shared/postona_threads_connect/owner_transport.ts",
+    "_shared/postona_threads_connect/runtime.ts",
+  ]);
 });
 
 // G4-43: the Threads callback entry's refusal codes and the classifier the transport / Edge can use.

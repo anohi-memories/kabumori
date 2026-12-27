@@ -325,7 +325,7 @@ Deno.test("malicious envelope/callback/account-swap refused before credential wr
         w.stats().providerCalls === 0,
     );
   }
-  check(disabled(req(token, { action: "start" })).status === 503);
+  check((await disabled(req(token, { action: "start" }))).status === 503);
 });
 Deno.test("actual SDK rejects tampered signature before SQL/Auth authority", async () => {
   const w = world("happy"), token = await jwt();

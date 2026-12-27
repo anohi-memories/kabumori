@@ -1,0 +1,7 @@
+{
+  "mutation": "N29",
+  "detected": true,
+  "expected_error": "epoch fence",
+  "witness": "[{\"case\": \"epoch_only\", \"status\": \"FAIL\", \"error_type\": \"AssertionError\", \"error\": \"epoch fence: expected 'account_changed', got 'committed'\", \"deadlocks_before\": \"0\", \"deadlocks_after\": \"0\"}]",
+  "run_id": "run-dok5ws4a"
+}

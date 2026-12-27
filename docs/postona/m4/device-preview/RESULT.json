@@ -1,0 +1,190 @@
+{
+  "task_id": "postona-h5-device-preview-20261223-05",
+  "instruction": "https://github.com/anohi-memories/kabumori/issues/332#issuecomment-7984475796",
+  "status": "REVIEW_REQUIRED / SIMULATOR_BLOCKED",
+  "base": "f2900923d4aa0bd40aa60c0effdf6c7b5dff7a70",
+  "branch": "postona/m4b-client",
+  "production_permission": "NO_GO",
+  "design_sha256": {
+    "35-M5-ledger-authority-and-local-rig.md": "b51f80e71e2d9f4b3caa516771b34030c282ff475ae517b777d64b840a539cb5",
+    "31-M4-integration-and-M5-adapters.md": "9cdaa7124b9e096747cc76c800ac81cc9e6cf4df766caf1fc06d7a718d59fe3e",
+    "29-M3b-fix-and-M4b-design.md": "bd8610a505fc77a8814243ba4d697ee0858422a79f5c99559813288cc753683e",
+    "26-M3-M4-design.md": "3e6289edb552e3cde562d4dde43024c2e39fb6c9e1a4eb000edd6c9ec5254f3a",
+    "26a-unknown-post-evidence.md": "f1dbd103623396ae5eec52380d086adfa2ceb9f3f4727ab5c05ba07dd0c30749"
+  },
+  "tests": [
+    {
+      "name": "lint baseline",
+      "result": "FAIL before fix",
+      "errors": 4,
+      "warnings": 2,
+      "log": {
+        "file": "lint-before.log",
+        "sha256": "8ac0128bc4b17786accc9e8b2d335ffcf935579b144dc2f3b2db04575659a351"
+      }
+    },
+    {
+      "name": "npm run lint -- --no-cache",
+      "result": "PASS",
+      "errors": 0,
+      "warnings": 0,
+      "log": {
+        "file": "lint-final.log",
+        "sha256": "1515af539eaeae5400b5abb3b07276290b86c3bc288a9986272d8f4e0c369858"
+      }
+    },
+    {
+      "name": "npm run typecheck",
+      "result": "PASS",
+      "log": {
+        "file": "typecheck-final.log",
+        "sha256": "bb458cf2b9ea4baecbd6b97f13107e5090a72b23f35f0489a63d6974eefea955"
+      }
+    },
+    {
+      "name": "QA / fake Edge-DB integration / actual panel screen component operation / logout and A-B-A / history refresh",
+      "result": "PASS",
+      "passed": 34,
+      "failed": 0,
+      "log": {
+        "file": "qa-release-final.log",
+        "sha256": "3a55bd39f64f04f15f4894ec59f407f17d527319c7e31e33094131382b3e8bb6"
+      }
+    },
+    {
+      "name": "existing mobile safe regression",
+      "result": "PASS",
+      "passed": 1121,
+      "failed": 0,
+      "excluded": 3,
+      "log": {
+        "file": "regression-final.log",
+        "sha256": "2155791e6fa0227c02f78e13a4371012b4fea2993cf8ff794849acc550df784a"
+      }
+    },
+    {
+      "name": "Edge fake Auth and DB",
+      "result": "PASS",
+      "passed": 11,
+      "failed": 0,
+      "log": {
+        "file": "edge.log",
+        "sha256": "2a79d6c32ba82df0e220182c64653ce3e2ab7f120d59701ac07ecd46eee4f218"
+      }
+    },
+    {
+      "name": "Deno entry check and wire byte equality",
+      "result": "PASS",
+      "log": {
+        "file": "deno-check.log",
+        "sha256": "e50d7fd67e96c573d31218db1723ce795d1d0c99021f275b49a575b2f720a227"
+      }
+    },
+    {
+      "name": "offline Release JS embed without actual socket listen/connect",
+      "result": "PASS",
+      "log": {
+        "file": "embed-release-final.log",
+        "sha256": "428948c6bcb3aee95956e58c72a83e8889a46bfb28b694d81188944f8a709593"
+      }
+    },
+    {
+      "name": "isolated iOS native prebuild (no install)",
+      "result": "PASS",
+      "log": {
+        "file": "prebuild.log",
+        "sha256": "760817c0abef0754ae42e2529d618519cf915fee2cdeec02b4741f131bac4111"
+      }
+    },
+    {
+      "name": "generated artifacts verification",
+      "result": "PASS",
+      "details": {
+        "result": "PASS",
+        "sourceMapModules": 606,
+        "productServiceModules": 0,
+        "productionStaticIdentifiersChecked": 0,
+        "productionCredentials": 0,
+        "pushEntitlement": false,
+        "nativeReleaseBundlePath": true
+      },
+      "log": {
+        "file": "artifact-verification-final.json",
+        "sha256": "29b16d5abfbc7f690ba56ef46a3c006e3d573d070ca55d7a1f36ca9ef0e98519"
+      }
+    },
+    {
+      "name": "minimal standalone dependency install offline",
+      "result": "BLOCKED_ENOTCACHED",
+      "log": {
+        "file": "npm-offline.log",
+        "sha256": "0376d09afc3a5ce20fdb4bafc1d68a5c92ac39112e20360efc84737764a3f103"
+      }
+    }
+  ],
+  "artifacts": {
+    "source_configs": "apps/social-mobile/qa/device-preview/",
+    "generated_project": "/tmp/postona-h5-device-20261223/bundle-check",
+    "release_javascript": {
+      "path": "/tmp/postona-h5-device-20261223/main.jsbundle",
+      "bytes": 969523,
+      "sha256": "b4ba2de2d64d3b13e8cf02248ebaf32884089f461520d9453f8508853c39c07b"
+    },
+    "sourcemap": {
+      "path": "/tmp/postona-h5-device-20261223/main.jsbundle.map",
+      "bytes": 4278518,
+      "sha256": "962411d99db7acefa764bf7d5f152ae5832f39ce7330998f7de8015728d4b518"
+    },
+    "native_app": "NOT_BUILT",
+    "device": "NOT_RUN",
+    "bundle_identifier": "com.anohi.postona.offlinepreview.h5",
+    "display_name": "POSTONA 見本"
+  },
+  "confirmed": [
+    "No added lint suppressions; previous exhaustive-deps suppression also removed",
+    "Keyed commit lifecycle rejects former user/brand responses, A-B-A remounts, initial read and history reread preserved",
+    "Presentation imports only port type; connected host and actual HTTP implementation excluded from standalone source/bundle",
+    "Generated bundle/map: 606 source-map entries, zero product service/auth/router/notification/update or connected transport modules; no endpoint or credential literal matched",
+    "Independent config has no extra/project ID, plugins or notification permission; empty generated entitlements; release AppDelegate reads bundled main.jsbundle; dev inspector disabled",
+    "Product app.json/eas.json/package.json/package-lock unchanged; real gate remains OFF",
+    "Four real screen components exercised against actual fixture in JS VM (not Simulator)"
+  ],
+  "not_run": [
+    {
+      "item": "iOS simulator release .app build / install / four-screen native session; physical device",
+      "reason": "minimal npm install returned ENOTCACHED for @expo/cli registry metadata; CocoaPods/ReactNative native archive caches absent. Stopped before external fetch as instructed. No simulator device touched."
+    },
+    {
+      "item": "tests/threads-native-rig.test.mjs (2), auth-readiness operator (1)",
+      "reason": "known .env file generation/read; explicitly excluded before execution"
+    },
+    {
+      "item": "EAS / signing / device installation / Apple sign-in / external services / production / PG17",
+      "reason": "explicitly prohibited or separate user operation"
+    }
+  ],
+  "remaining_issues": [
+    "External dependency acquisition requires separate user decision. npm registry @expo/cli and other missing package artifacts; CocoaPods CDN specs and Maven Central React Native 0.86.3 core/dependencies, Hermes iOS (default 250829098.0.17) Debug/Release and checksums. Exact transfer size not confirmed without network; existing copied JS dependencies 487MB expanded, CLI 7.2MB expanded, native parts may be hundreds of MB expanded.",
+    "Build and test Release .app on one H5-only Simulator after acquisition; actual device offline behavior remains unverified. Review and approval required before any real product activation."
+  ],
+  "safety": {
+    "app_gate": "OFF",
+    "edge_gate": "OFF",
+    "product_config_changed": false,
+    "external_component_download": false,
+    "new_tcp_listener": false,
+    "simulator_started": false,
+    "production_or_shared_db": false,
+    "real_oauth_or_sns": false,
+    "paid_api": false,
+    "secret_values_read_or_written": false,
+    "product_env_access": false,
+    "other_worktree_changed": false,
+    "push": false,
+    "merge": false,
+    "issue_body_changed": false
+  },
+  "return_to": "くろちゃん（POSTONA設計責任者・Claude Code）",
+  "completion_code": "C5",
+  "next_task_allowed": false
+}

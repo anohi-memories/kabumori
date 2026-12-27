@@ -89,7 +89,7 @@ class RuntimeCases:
         with self.connection(fixture.DAILY) as d:
             eq(len(json.loads(d.query(self.claims_sql()))),1,'one claim')
         c=self.claim_id(o)
-        o.query(f"UPDATE postona_ai.generation_claims_v2 SET claimed_at=clock_timestamp()-interval '11 minutes',lease_expires_at=clock_timestamp()-interval '1 minute' WHERE id={q(c)};")
+        o.query(f"UPDATE postona_ai.generation_claims_v2 SET claimed_at=statement_timestamp()-interval '11 minutes',lease_expires_at=statement_timestamp()-interval '1 minute' WHERE id={q(c)};")
         with self.connection(fixture.DAILY) as d:
             d.query('SELECT postona_ai.generation_sweep_v2();')
             eq(json.loads(d.query(self.claims_sql())),[],'lost result never generates twice')

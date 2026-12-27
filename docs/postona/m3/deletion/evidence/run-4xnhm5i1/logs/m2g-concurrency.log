@@ -1,0 +1,14 @@
+Traceback (most recent call last):
+  File "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/tests/concurrency/m2g_cases.py", line 464, in <module>
+    test.run_case(args.cases)
+  File "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/tests/concurrency/m2g_cases.py", line 425, in run_case
+    getattr(self,name)(o)
+  File "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/tests/concurrency/m2g_cases.py", line 445, in <lambda>
+    setattr(RefreshTests,'begin_'+gate,lambda self,o,g=gate:self.begin_gate(o,g))
+  File "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/tests/concurrency/m2g_cases.py", line 171, in begin_gate
+    self.begin_check(r.receive(),expected)
+  File "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/tests/concurrency/m2g_cases.py", line 57, in begin_check
+    eq(data,{'code':expected,'lease_present':False,'token_match':False,'empty':True},'refresh begin refusal')
+  File "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/tests/concurrency/run.py", line 37, in eq
+    raise AssertionError(f'{label}: expected {want!r}, got {got!r}')
+AssertionError: refresh begin refusal: expected {'code': 'X_SEND_IN_FLIGHT', 'lease_present': False, 'token_match': False, 'empty': True}, got {'code': 'ok', 'empty': False, 'token_match': True, 'lease_present': True}

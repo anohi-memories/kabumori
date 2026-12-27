@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/tests/concurrency/run.py", line 575, in <module>
+    tests.run(args.cases)
+  File "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/tests/concurrency/run.py", line 541, in run
+    result=getattr(self,name)(o)
+  File "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/tests/concurrency/m2e_cases.py", line 260, in manual_ai_row_refusal
+    eq(worker.query(query),'LEASE_LOST','manual rejects v2 AI row')
+  File "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/tests/concurrency/v23_cases.py", line 24, in eq
+    raise AssertionError(f'{label}: expected {expected!r}, got {actual!r}')
+AssertionError: manual rejects v2 AI row: expected 'LEASE_LOST', got 'POSTONA_AI_V2_ROW_PROTECTED'

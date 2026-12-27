@@ -73,6 +73,7 @@ export const APP_FEATURE_CATALOG: readonly AppFeatureDeclaration[] = Object.free
     knownEntitlements: Object.freeze(["postona:x_autopost"]),
     note: "AI plan for post generation not decided; personal data to OpenAI only",
   }),
+  Object.freeze({ app: "postona", feature: "autopilot_generation", ledgerFeature: "autopilot_generation", logicalRole: "postona.autopilot.generate", subjectKinds: Object.freeze(["user"] as const), brandRequired: true, allowedProviders: Object.freeze(["openai"] as const), knownEntitlements: Object.freeze(["postona:x_autopost"]), note: "Autopilot generation; personal data to OpenAI only" }),
 ] satisfies AppFeatureDeclaration[]);
 
 /** Operator settings for one feature (config). Every field is required to enable it. */

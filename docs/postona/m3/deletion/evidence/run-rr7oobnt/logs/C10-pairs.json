@@ -1,0 +1,16 @@
+[
+  {
+    "pair": [
+      "deletion",
+      "deletion"
+    ],
+    "status": "PASS"
+  },
+  {
+    "pair": [
+      "deletion",
+      "stop"
+    ],
+    "status": "PASS"
+  }
+]

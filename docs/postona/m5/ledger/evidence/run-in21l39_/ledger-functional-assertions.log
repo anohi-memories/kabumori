@@ -1,0 +1,5 @@
+psql:/private/tmp/h4-m5-ledger/runs/run-in21l39_/ledger-functional.sql:29: NOTICE:  PASS no budget denies
+psql:/private/tmp/h4-m5-ledger/runs/run-in21l39_/ledger-functional.sql:31: NOTICE:  PASS no reservation without policy
+psql:/private/tmp/h4-m5-ledger/runs/run-in21l39_/ledger-functional.sql:37: NOTICE:  PASS unknown claim
+psql:/private/tmp/h4-m5-ledger/runs/run-in21l39_/ledger-functional.sql:38: NOTICE:  PASS budget per call cap
+psql:/private/tmp/h4-m5-ledger/runs/run-in21l39_/ledger-functional.sql:39: ERROR:  FAIL attempt 2 before first denied: expected RETRY_NOT_ALLOWED, actual ok

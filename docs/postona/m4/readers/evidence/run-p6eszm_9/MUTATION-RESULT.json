@@ -1,0 +1,6 @@
+{
+  "mutant": "priority",
+  "expected": "FAIL unavailable outranks off pause and connection",
+  "detected": true,
+  "run_id": "run-p6eszm_9"
+}

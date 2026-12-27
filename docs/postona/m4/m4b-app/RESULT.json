@@ -1,0 +1,124 @@
+{
+  "task_id": "postona-h5-m4b-app-20261223-04",
+  "status": "REVIEW_REQUIRED",
+  "base": "9d91ee33bb8a74d95c44d83d8836f9c25f13bdb3",
+  "branch": "postona/m4b-client",
+  "instruction": "https://github.com/anohi-memories/kabumori/issues/332#issuecomment-7983557007",
+  "design_sha256": {
+    "31-M4-integration-and-M5-adapters.md": "9cdaa7124b9e096747cc76c800ac81cc9e6cf4df766caf1fc06d7a718d59fe3e",
+    "29-M3b-fix-and-M4b-design.md": "bd8610a505fc77a8814243ba4d697ee0858422a79f5c99559813288cc753683e",
+    "26-M3-M4-design.md": "3e6289edb552e3cde562d4dde43024c2e39fb6c9e1a4eb000edd6c9ec5254f3a",
+    "26a-unknown-post-evidence.md": "f1dbd103623396ae5eec52380d086adfa2ceb9f3f4727ab5c05ba07dd0c30749"
+  },
+  "tests": [
+    {
+      "name": "M4a/M4b/M4b-app QA and fake Edge/DB",
+      "result": "PASS",
+      "command": "node --test qa/autopilot/*.test.mjs",
+      "tests": 30,
+      "passed": 30,
+      "failed": 0,
+      "log_sha256": "055264b91350e43e106cbb263d19b156519c57c83e4e497a0fd76909f136f5c8"
+    },
+    {
+      "name": "existing social-mobile safe regression",
+      "result": "PASS",
+      "command": "env -u X_CONNECT_HOOK_SOURCE -u F3_SINGLE_POST_CONTRACT node --test --test-skip-pattern='operator script:' <tests/*.test.mjs except threads-native-rig.test.mjs>",
+      "tests": 1121,
+      "passed": 1121,
+      "failed": 0,
+      "excluded": 3,
+      "log_sha256": "ba6d5642f2e43f595dd92b6706860bc121e28d2a8affc329630d7b9e03ef9ea5"
+    },
+    {
+      "name": "social-mobile typecheck",
+      "result": "PASS",
+      "command": "./node_modules/.bin/tsc --noEmit",
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "autopilot Edge mock Auth/DB",
+      "result": "PASS",
+      "command": "deno test --no-config --cached-only --no-lock --node-modules-dir=none supabase/functions/_shared/postona_autopilot_api/api_test.ts",
+      "tests": 11,
+      "passed": 11,
+      "failed": 0,
+      "log_sha256": "9658097a41dbe6f19abeb5ad760d08f3ca936b1409fd79d7a178d66a3a5049e4"
+    },
+    {
+      "name": "Deno entry typecheck",
+      "result": "PASS",
+      "command": "deno check --no-config --cached-only --no-lock --node-modules-dir=none supabase/functions/postona-autopilot-api/index.ts",
+      "log_sha256": "e50d7fd67e96c573d31218db1723ce795d1d0c99021f275b49a575b2f720a227"
+    },
+    {
+      "name": "existing reservation HTTP and adapter regression",
+      "result": "PASS",
+      "command": "deno test --no-config --cached-only --no-lock --node-modules-dir=none --allow-read=supabase/functions/_shared/postona_reservations,supabase/functions/postona-x-reservations supabase/functions/postona-x-reservations/http_test.ts supabase/functions/_shared/postona_reservations/live_adapters_test.ts",
+      "tests": 14,
+      "passed": 14,
+      "failed": 0,
+      "log_sha256": "a039e2f29f96acc710e999e940bdfc375344684229aef768d283175b429936a7"
+    }
+  ],
+  "slot_times_cases": {
+    "path": "docs/postona/m4/m4b-app/slot-times-cases.json",
+    "cases": 43,
+    "client": "PASS",
+    "postgresql": "NOT_RUN"
+  },
+  "verified_boundaries": [
+    "SQL NULL and JSON null -> 403 NOT_OWNER for all seven actions",
+    "refusal retains draft, clears consent, one readback, zero retries; no enable after save refusal",
+    "malformed individual post -> checking with display-only synthetic ref, no untrusted body",
+    "slot_times preview independently generated from design 26 formula",
+    "Japanese reason copy 31 §2.3 and X_REJECTED_ prefix",
+    "static app gate false; direct route preparation only, no connected module; home entry hidden",
+    "only verified current personal brand and current nonanonymous login; return via /accounts",
+    "scope transitions including A-B-A reject stale replies and unsent continuations",
+    "QA entry preserved; shared client/server wire byte-identical"
+  ],
+  "not_run": [
+    {
+      "item": "real PostgreSQL 17/RPC reader integration and slot_times_v2 crosscheck",
+      "reason": "H3 independent integration after this candidate; H5 used fake DB only"
+    },
+    {
+      "item": "Simulator/Metro/E2E screenshot/rebuild",
+      "reason": "explicitly not needed and no TCP allowed"
+    },
+    {
+      "item": "tests/threads-native-rig.test.mjs (2 tests)",
+      "reason": "fixture writes temporary .env.local and cleans scratch files; excluded"
+    },
+    {
+      "item": "tests/auth-release-readiness.test.mjs operator script (1 test) in final regression",
+      "reason": "script attempts .env / .env.local reads; excluded from final suite"
+    },
+    {
+      "item": "live OAuth/Auth/SNS/DB/Vault/paid API, deploy, push, merge",
+      "reason": "prohibited; source-only local candidate"
+    }
+  ],
+  "test_execution_note": "最初の回帰実行ではNodeの否定先読みの名前フィルタでoperator scriptが除外されず、存在しない.env/.env.localへの読取試行が発生した。両ファイルがないことを存在確認し、実ファイル・secret値の取得はなし。最終実行は明示的な--test-skip-patternと対象ファイル除外で1121件全合格。初回の既存ホームVM試験のimport不足は本物のOFF定数をスタブに追加して解消した。",
+  "production_permission": "NO_GO",
+  "safety": {
+    "app_gate": "OFF",
+    "edge_gate": "OFF",
+    "simulator_started": false,
+    "postgres_started": false,
+    "real_service_calls": 0,
+    "secret_values_read_or_written": false,
+    "external_config_changed": false,
+    "other_worktree_changed": false,
+    "push": false,
+    "issue_body_changed": false
+  },
+  "remaining_issues": [
+    "H3で実reader/DBの権限と43件の時刻表を独立照合",
+    "実機の動作確認・本番前の有効化判断は後続承認が必要"
+  ],
+  "return_to": "くろちゃん（POSTONA設計責任者・Claude Code）",
+  "completion_code": "C5",
+  "next_task_allowed": false
+}

@@ -1,0 +1,10 @@
+[
+  {
+    "case": "expiry",
+    "status": "FAIL",
+    "error_type": "AssertionError",
+    "error": "ignore stale expiry: expected 't', got 'f'",
+    "deadlocks_before": "0",
+    "deadlocks_after": "0"
+  }
+]

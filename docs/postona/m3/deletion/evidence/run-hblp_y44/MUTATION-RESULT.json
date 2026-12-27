@@ -1,0 +1,7 @@
+{
+  "mutation": "N3",
+  "detected": true,
+  "expected_error": "reservation primary key rejects duplicate",
+  "witness": "[{\"case\": \"ledger_reservation_unique\", \"status\": \"FAIL\", \"error\": \"reservation primary key rejects duplicate: expected 'unique_violation', got 'unexpected_insert'\", \"error_type\": \"AssertionError\"}]",
+  "run_id": "run-hblp_y44"
+}

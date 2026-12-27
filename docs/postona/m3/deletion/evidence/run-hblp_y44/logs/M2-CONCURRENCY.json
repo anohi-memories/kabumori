@@ -1,0 +1,8 @@
+[
+  {
+    "case": "ledger_reservation_unique",
+    "status": "FAIL",
+    "error": "reservation primary key rejects duplicate: expected 'unique_violation', got 'unexpected_insert'",
+    "error_type": "AssertionError"
+  }
+]

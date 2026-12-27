@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/tests/concurrency/run.py", line 575, in <module>
+    tests.run(args.cases)
+  File "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/tests/concurrency/run.py", line 541, in run
+    result=getattr(self,name)(o)
+  File "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/tests/concurrency/v23_cases.py", line 161, in service_gate
+    eq(code(worker.query(self.start_sql())),'SERVICE_NOT_ACTIVE','start service gate')
+  File "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/tests/concurrency/v23_cases.py", line 24, in eq
+    raise AssertionError(f'{label}: expected {expected!r}, got {actual!r}')
+AssertionError: start service gate: expected 'SERVICE_NOT_ACTIVE', got 'CONSENT_REVOKED'

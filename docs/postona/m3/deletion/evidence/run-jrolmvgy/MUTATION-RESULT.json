@@ -1,0 +1,7 @@
+{
+  "mutation": "N8",
+  "detected": true,
+  "expected_error": "threads manual claim excludes v2",
+  "witness": "[{\"case\": \"manual_claim_exclusion\", \"status\": \"FAIL\", \"error\": \"threads manual claim excludes v2: expected '0', got 'POSTONA_AI_V2_ROW_PROTECTED'\", \"error_type\": \"AssertionError\"}]",
+  "run_id": "run-jrolmvgy"
+}

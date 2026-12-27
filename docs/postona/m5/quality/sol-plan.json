@@ -1,0 +1,95 @@
+{
+  "model": "gpt-6.1-sol",
+  "catalogVersion": "ai-provider-catalog/2026-10-10.1",
+  "config": {
+    "maxOutputTokens": 2000,
+    "maxInputBytes": 8192,
+    "timeoutMs": 30000,
+    "reasoningEffort": "medium",
+    "maxAttempts": 1,
+    "maxCostUsdPerOperation": 0.1
+  },
+  "rows": [
+    {
+      "id": "Q01",
+      "upperUsd": 0.027448
+    },
+    {
+      "id": "Q02",
+      "upperUsd": 0.027358
+    },
+    {
+      "id": "Q03",
+      "upperUsd": 0.027526
+    },
+    {
+      "id": "Q04",
+      "upperUsd": 0.027436
+    },
+    {
+      "id": "Q05",
+      "upperUsd": 0.027586
+    },
+    {
+      "id": "Q06",
+      "upperUsd": 0.027502
+    },
+    {
+      "id": "Q07",
+      "upperUsd": 0.027466
+    },
+    {
+      "id": "Q08",
+      "upperUsd": 0.027484
+    },
+    {
+      "id": "Q09",
+      "upperUsd": 0.027406
+    },
+    {
+      "id": "Q10",
+      "upperUsd": 0.027424
+    },
+    {
+      "id": "Q11",
+      "upperUsd": 0.02743
+    },
+    {
+      "id": "Q12",
+      "upperUsd": 0.02752
+    },
+    {
+      "id": "Q13",
+      "upperUsd": 0.027502
+    },
+    {
+      "id": "Q14",
+      "upperUsd": 0.027424
+    },
+    {
+      "id": "Q15",
+      "upperUsd": 0.027478
+    },
+    {
+      "id": "Q16",
+      "upperUsd": 0.027526
+    },
+    {
+      "id": "Q17",
+      "upperUsd": 0.027508
+    },
+    {
+      "id": "Q18",
+      "upperUsd": 0.02767
+    },
+    {
+      "id": "Q19",
+      "upperUsd": 0.027664
+    },
+    {
+      "id": "Q20",
+      "upperUsd": 0.02782
+    }
+  ],
+  "totalUpperUsd": 0.550178
+}

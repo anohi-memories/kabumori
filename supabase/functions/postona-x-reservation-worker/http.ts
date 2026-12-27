@@ -12,13 +12,13 @@
 //            answers true -- once, for a nonce a tick issued. Anything else: 401, nothing claimed or sent.
 //   DB     : one transaction per step as a login role that is a member of postona_resv_worker (SQL candidates 004 + 014 +
 //            015) via POSTONA_RESV_WORKER_DATABASE_URL -- never service_role, never an owner credential.
-//   run    : x_bound_delivery.ts (G3-49): claim (014 pins the credential generation) -> ONE credentialFor(account) -> 015's
+//   run    : x_bound_delivery.ts (G3-49): claim (014 pins the credential generation) -> ONE credentialFor(account, attempt) -> 015's
 //            pre_publish_check_bound -> exactly one X create (x_publisher.ts, a one-shot source of that token) only when the
 //            token's generation equals the generation pinned at claim; otherwise never sent (failed_before_send), unknown ->
 //            uncertain, never re-sent.
 //   X      : the G4-owned GENERATION-BOUND source { token, generation } read in ONE snapshot (x_credential_generation.ts;
 //            or G4's raw generation through credential_generation_derivation.ts). A token-only source (x_publisher.ts port) is
-//            not accepted. Until G4 delivers a reviewed one the source is X_GENERATION_CREDENTIALS_NOT_CONNECTED: the run
+//            not accepted. Without the M8 factory the default is X_GENERATION_CREDENTIALS_NOT_CONNECTED: the run
 //            claims NOTHING and opens no database connection.
 //   time   : the run stops claiming new sends after RUN_BUDGET_MS or when the request is aborted; whatever it claimed
 //            and did not send is handed back to 'planned' (graceful shutdown), never left to become 'uncertain'.
@@ -86,8 +86,9 @@ export type WorkerHttpOverrides = {
   /** Tests only: a connection factory (production builds it from POSTONA_RESV_WORKER_DATABASE_URL). */
   connect?: PgConnect;
   createConnect?: (databaseUrl: string) => PgConnect;
-  /** Tests only (MOCK_ONLY). Production: X_GENERATION_CREDENTIALS_NOT_CONNECTED until G4 delivers a reviewed generation-bound source. */
+  /** Synthetic transport override, only for isolated tests. */
   credentials?: XPostingGenerationCredentialSource;
+  createCredentials?: (connect: PgConnect) => XPostingGenerationCredentialSource;
   /** Tests only: a fake X. */
   fetch?: FetchLike;
   now?: () => number;
@@ -120,9 +121,8 @@ export function createWorkerHandler(env: { get(name: string): string | undefined
       return json(401, { ok: false, code: "WORKER_AUTH_REQUIRED" });
     }
     await request.body?.cancel().catch(() => undefined); // the run takes no input
-    // No generation-bound source (the production default, or a token-only one): nothing to claim, so no connection either.
     const credentials = generationSourceOf(overrides.credentials ?? X_GENERATION_CREDENTIALS_NOT_CONNECTED);
-    if (credentials.available !== true) {
+    if (credentials.available !== true && (overrides.credentials !== undefined || !overrides.createCredentials)) {
       return json(200, { ok: true, report: { claimed: 0, sends: 0, published: 0, failedBeforeSend: 0, uncertain: 0, skipped: 0, released: 0, notAvailable: true, stopped: false } });
     }
     let connect: PgConnect;
@@ -145,7 +145,9 @@ export function createWorkerHandler(env: { get(name: string): string | undefined
     try {
       const report = await runBoundXReservationDelivery({
         store: createPostgresBoundDeliveryStore(connect),
-        credentials,
+        credentials: overrides.credentials === undefined && overrides.createCredentials
+          ? generationSourceOf(overrides.createCredentials(connect))
+          : credentials,
         publisherFor: (source) => createXReservationPublisher({ credentials: source, fetch: overrides.fetch }),
         worker: WORKER_NAME,
         shouldStop: () => request.signal.aborted || now() >= deadline,

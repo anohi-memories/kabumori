@@ -1,0 +1,13 @@
+Baseline 35cb736073cdb3d115df04527bc0d00408a7f9bc: 15 PASS / 8 FAIL.
+Final: 13 PASS / 10 FAIL. The existing 8 are allowlist differences (and their downstream synthetic assertions).
+The two added failures are the old M5 zero-Edge reach expectations:
+- M5 registration: generator unwired, synthetic use test-only, mandatory claim budget: actual generator reach [postona-autopilot-generate/index.ts], expected [].
+- M5 registration rejects extra names, namespace access, Edge wiring and a fallback budget: negative control actual [postona-autopilot-generate/index.ts, postona-post-assist/index.ts], expected only its injected post-assist entry.
+The source scan remains complete; no unresolved imports or new non-generation reach. H1 must explicitly permit only the generation path and preserve the negative guard for every other Edge entry. Isolation sources unchanged.
+ai_provider AUTHORIZED_REFERENCES: _shared/postona_autopilot/runtime_generate.ts -> ../ai_provider/secrets.ts; _shared/postona_autopilot/runtime_test.ts -> ../ai_provider/model_catalog.ts.
+ai_provider AUTHORIZED_REACHERS: _shared/postona_autopilot/runtime_generate.ts, postona-autopilot-generate/index.ts.
+ai_provider AUTHORIZED_ENTRY_POINTS: postona-autopilot-generate/index.ts.
+ai_provider AUTHORIZED_PROVIDER_IMPORTS: _shared/postona_autopilot/runtime_generate.ts via _shared/ai_provider/secrets.ts -> resolveProviderApiKey.
+ai_gateway external reference: functions/_shared/postona_autopilot/runtime_generate.ts via ../ai_gateway/postona_post_assist_edge.ts -> parseFeatureConfig.
+Prior unregistered runtime.ts AI entries are superseded by runtime_generate.ts. No added reference for runtime_common.ts, runtime.ts, or runtime_wiring_test.ts.
+Eager driver negative control: the disabled entry import reached a platform env read before handler execution. Deferring postgres_driver.ts until actual connection makes all 5 entry tests pass.

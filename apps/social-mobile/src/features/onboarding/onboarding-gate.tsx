@@ -13,6 +13,7 @@ import { clearAllXReconnectRequired, clearXServiceRestarted } from '@/features/r
 import { useXConnect } from '@/features/x-connect/use-x-connect';
 import AccountDeletionScreen from '@/app/account-deletion';
 import { supabase } from '@/lib/supabase';
+import { usePersonalWorkspace } from '@/features/personal-workspace/personal-workspace-provider';
 import { useDataStatus } from '@/providers/data-provider';
 
 type LocalProgress = { settingsDeferred?: boolean; newAccountAcknowledged?: boolean };
@@ -73,6 +74,8 @@ function Progress({ current }: { current: number }) {
  */
 export function OnboardingGate({ children }: PropsWithChildren) {
   const { reload: reloadData } = useDataStatus();
+  const { view, retry } = usePersonalWorkspace();
+  const workspaceUnavailable = view.kind === 'unavailable';
   const { session } = useAuth();
   const currentUserId = session?.user.id ?? null;
   const selection = useMemo(() => selectDataSource(), []);
@@ -112,6 +115,20 @@ export function OnboardingGate({ children }: PropsWithChildren) {
   const userId = loaded.userId === currentUserId ? currentUserId : null;
 
   const onConnected = useCallback(() => { refresh(); reloadData(); }, [refresh, reloadData]);
+  // Once a failed setup recovers, the old onboarding data may still offer
+  // a connection to a workspace that did not exist at the previous read.
+  const verifiedId = view.kind === 'ready' ? view.workspaceId : null;
+  const [setupRetryFor, setSetupRetryFor] = useState<string | null>(null);
+  useEffect(() => {
+    if (!verifiedId || !setupRetryFor || setupRetryFor !== currentUserId) return;
+    let active = true;
+    void Promise.resolve().then(() => {
+      if (!active) return;
+      setSetupRetryFor(null);
+      refresh();
+    });
+    return () => { active = false; };
+  }, [verifiedId, setupRetryFor, currentUserId, refresh]);
   const { state: connectState, stateText, verifiedHandle, connect } = useXConnect(onConnected);
   // The same as the accounts screen: a new connect here answers a reconnect refusal and an observed restart.
   useEffect(() => {
@@ -184,6 +201,12 @@ export function OnboardingGate({ children }: PropsWithChildren) {
             <Pill tone="warning">{step.reason}</Pill>
             <Text style={styles.muted}>{step.step === 'ambiguous' ? '安全のため、どのアカウントも自動では選びません。サポートへご連絡ください。' : '通信状態を確認して、もう一度お試しください。'}</Text>
             {step.step === 'error' ? <ActionButton label="再読み込み" onPress={refresh} /> : null}
+          </Card>
+        ) : null}
+        {workspaceUnavailable ? (
+          <Card>
+            <Text style={styles.muted}>作業場所を確認できませんでした。通信状態を確認して、もう一度お試しください。</Text>
+            <ActionButton label="作業場所を再確認する" onPress={() => { setSetupRetryFor(currentUserId); retry(); }} />
           </Card>
         ) : null}
         {step.step === 'connect_x' || step.step === 'reconnect_x' ? (

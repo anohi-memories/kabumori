@@ -2,6 +2,7 @@
 import json
 import subprocess
 from pathlib import Path
+from deno_env import deno_env
 from acl import lit
 from run import eq, uid
 import fixture
@@ -42,6 +43,7 @@ class MaintenanceCases:
         for signature,allowed in [
             ('postona_ai.unconfirmed_purge_v2(integer)','postona_resv_worker'),
             ('postona_ai.generation_sweep_v2()','postona_ai_daily_runner'),
+            ('postona_ai.generation_ledger_recover_v2(integer)','postona_ai_daily_runner'),
             ('postona_ai.sweep_v2(timestamptz)','postona_resv_worker')]:
             got=o.query(f"""SELECT coalesce(string_agg(rolname,',' ORDER BY rolname),'') FROM pg_roles
               WHERE rolname IN ({','.join(map(lit,roles))}) AND has_function_privilege(oid,{lit(signature)},'EXECUTE');""")
@@ -55,7 +57,7 @@ class MaintenanceCases:
             cmd=['/opt/homebrew/bin/deno','run','--cached-only','--no-config','--no-lock','--node-modules-dir=none','--no-prompt',
                  f'--allow-net=unix:{self.socket}/.s.PGSQL.{self.port}',f'--allow-read={self.socket}',
                  f'--allow-write={self.socket}/.s.PGSQL.{self.port}',str(path),str(self.socket),str(self.port),str(expected)]
-            subprocess.run(cmd,check=True,timeout=45,env={'PATH':'/usr/bin:/bin','HOME':str(Path.home())})
+            subprocess.run(cmd,check=True,timeout=45,env=deno_env())
         with self.connection('postgres') as blocker:
             blocker.query('BEGIN;')
             eq(blocker.query(f'SELECT reservation_id FROM postona_ai.unconfirmed_posts_v2 WHERE reservation_id={q(locked)} FOR UPDATE;'),locked,'confirmed locked row')

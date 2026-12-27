@@ -1,0 +1,19 @@
+{
+  "state": "PASS",
+  "provider_calls": 0,
+  "cases": 20,
+  "models": [
+    {
+      "model": "gpt-6-luna",
+      "catalogVersion": "ai-provider-catalog/2026-10-10.1",
+      "totalUpperUsd": 0.02750895,
+      "sha256": "e2d3862472d2820eab1654c834bfb4fd8bd52cb2fdab8de300b69bf8feea264a"
+    },
+    {
+      "model": "gpt-6.1-sol",
+      "catalogVersion": "ai-provider-catalog/2026-10-10.1",
+      "totalUpperUsd": 0.550178,
+      "sha256": "f98e1a499fc88600c8722db48b24479beed90d8eeefc4282eb9feb57ee782ffe"
+    }
+  ]
+}

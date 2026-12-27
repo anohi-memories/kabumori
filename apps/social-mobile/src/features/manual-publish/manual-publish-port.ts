@@ -1,9 +1,7 @@
 // Send port of the manual X single post (F1, source-only, 2026-10-18).
 //
-// This file is the ONLY place where a future owner connects the real send. Today nothing is connected:
-// `getManualPublishPort()` returns the unconnected port, whose readiness is `not_connected`, so the screen can
-// show the input, the preview and the pre-send confirmation but never offers a working send button, and no
-// network, Supabase, Edge or SNS call exists anywhere in this feature.
+// This is the offline fallback. The route may supply a login-bound port from
+// lib/x-single-post.ts only when its source switch is enabled.
 //
 // The shape of the real send is the F3 contract (Draft PR #272, supabase/functions/_shared/postona_reservations/
 // single_post_contract.ts and docs/postona/x-single-post-m1-20261018.md section 2). `single-post-contract.ts`
@@ -96,7 +94,7 @@ export const UNCONNECTED_MANUAL_PUBLISH_PORT: ManualPublishPort = Object.freeze(
     Promise.resolve({ kind: 'refused', targetId: target.targetId, code: 'PORT_NOT_CONNECTED', retryable: false }),
 });
 
-/** The single seam an owner replaces when the real path exists. */
+/** Default for the screen and all builds with the switch closed. */
 export function getManualPublishPort(): ManualPublishPort {
   return UNCONNECTED_MANUAL_PUBLISH_PORT;
 }

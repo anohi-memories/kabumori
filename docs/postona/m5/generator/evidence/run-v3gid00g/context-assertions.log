@@ -1,0 +1,42 @@
+psql:/private/tmp/h4-m5-work/runs/run-v3gid00g/context.sql:30: NOTICE:  PASS X consent
+psql:/private/tmp/h4-m5-work/runs/run-v3gid00g/context.sql:31: NOTICE:  PASS Threads consent (publish_enabled=false)
+psql:/private/tmp/h4-m5-work/runs/run-v3gid00g/context.sql:32: NOTICE:  PASS X enable
+psql:/private/tmp/h4-m5-work/runs/run-v3gid00g/context.sql:33: NOTICE:  PASS Threads enable
+psql:/private/tmp/h4-m5-work/runs/run-v3gid00g/context.sql:37: NOTICE:  PASS fixture keeps the common login
+psql:/private/tmp/h4-m5-work/runs/run-v3gid00g/context.sql:42: NOTICE:  PASS dual provider save
+psql:/private/tmp/h4-m5-work/runs/run-v3gid00g/context.sql:90: NOTICE:  PASS new X consent
+psql:/private/tmp/h4-m5-work/runs/run-v3gid00g/context.sql:91: NOTICE:  PASS new Threads consent
+psql:/private/tmp/h4-m5-work/runs/run-v3gid00g/context.sql:92: NOTICE:  PASS X enabled after update
+psql:/private/tmp/h4-m5-work/runs/run-v3gid00g/context.sql:93: NOTICE:  PASS Threads enabled after update
+psql:/private/tmp/h4-m5-work/runs/run-v3gid00g/context.sql:97: NOTICE:  PASS real claim returned
+psql:/private/tmp/h4-m5-work/runs/run-v3gid00g/context.sql:98: NOTICE:  PASS real combined claim
+psql:/private/tmp/h4-m5-work/runs/run-v3gid00g/context.sql:100: NOTICE:  PASS bodies only, dual provider, historical consent
+psql:/private/tmp/h4-m5-work/runs/run-v3gid00g/context.sql:119: NOTICE:  PASS failed reason X_REJECTED_400
+psql:/private/tmp/h4-m5-work/runs/run-v3gid00g/context.sql:119: NOTICE:  PASS failed reason X_REJECTED_401
+psql:/private/tmp/h4-m5-work/runs/run-v3gid00g/context.sql:119: NOTICE:  PASS failed reason X_REJECTED_403
+psql:/private/tmp/h4-m5-work/runs/run-v3gid00g/context.sql:119: NOTICE:  PASS failed reason X_REJECTED_429
+psql:/private/tmp/h4-m5-work/runs/run-v3gid00g/context.sql:121: NOTICE:  PASS four known rejection rows
+psql:/private/tmp/h4-m5-work/runs/run-v3gid00g/context.sql:123: NOTICE:  PASS unknown failed reason null
+psql:/private/tmp/h4-m5-work/runs/run-v3gid00g/context.sql:125: NOTICE:  PASS unknown failed reasons present with null
+psql:/private/tmp/h4-m5-work/runs/run-v3gid00g/context.sql:146: NOTICE:  PASS other authenticated person actual call denied
+psql:/private/tmp/h4-m5-work/runs/run-v3gid00g/context.sql:149: NOTICE:  PASS no execute anon
+psql:/private/tmp/h4-m5-work/runs/run-v3gid00g/context.sql:149: NOTICE:  PASS no execute authenticated
+psql:/private/tmp/h4-m5-work/runs/run-v3gid00g/context.sql:149: NOTICE:  PASS no execute service_role
+psql:/private/tmp/h4-m5-work/runs/run-v3gid00g/context.sql:149: NOTICE:  PASS no execute postona_resv_worker
+psql:/private/tmp/h4-m5-work/runs/run-v3gid00g/context.sql:149: NOTICE:  PASS no execute postona_resv_api
+psql:/private/tmp/h4-m5-work/runs/run-v3gid00g/context.sql:149: NOTICE:  PASS no execute postona_x_refresh_runner
+psql:/private/tmp/h4-m5-work/runs/run-v3gid00g/context.sql:181: NOTICE:  PASS other owner receives own body
+psql:/private/tmp/h4-m5-work/runs/run-v3gid00g/context.sql:182: NOTICE:  PASS other owner never sees first history
+psql:/private/tmp/h4-m5-work/runs/run-v3gid00g/context.sql:183: NOTICE:  PASS mismatched owner/brand claim rejected
+psql:/private/tmp/h4-m5-work/runs/run-v3gid00g/context.sql:184: NOTICE:  PASS unknown claim
+psql:/private/tmp/h4-m5-work/runs/run-v3gid00g/context.sql:185: NOTICE:  PASS null claim
+psql:/private/tmp/h4-m5-work/runs/run-v3gid00g/context.sql:189: NOTICE:  PASS newest 10 in descending order
+psql:/private/tmp/h4-m5-work/runs/run-v3gid00g/context.sql:190: NOTICE:  PASS 14 day cutoff, exclude future
+psql:/private/tmp/h4-m5-work/runs/run-v3gid00g/context.sql:191: NOTICE:  PASS only provider keys, body strings
+psql:/private/tmp/h4-m5-work/runs/run-v3gid00g/context.sql:198: NOTICE:  PASS expired claim
+psql:/private/tmp/h4-m5-work/runs/run-v3gid00g/context.sql:206: NOTICE:  PASS saved claim
+psql:/private/tmp/h4-m5-work/runs/run-v3gid00g/context.sql:212: NOTICE:  PASS failed claim
+psql:/private/tmp/h4-m5-work/runs/run-v3gid00g/context.sql:218: NOTICE:  PASS skipped claim
+psql:/private/tmp/h4-m5-work/runs/run-v3gid00g/context.sql:224: NOTICE:  PASS skipped provider absent
+psql:/private/tmp/h4-m5-work/runs/run-v3gid00g/context.sql:230: NOTICE:  PASS duplicate claim providers rejected
+psql:/private/tmp/h4-m5-work/runs/run-v3gid00g/context.sql:236: NOTICE:  PASS inactive service claim rejected

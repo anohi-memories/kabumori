@@ -1,0 +1,19 @@
+psql:/private/tmp/h4-m5-work/runs/run-d4o36j62/context.sql:30: NOTICE:  PASS X consent
+psql:/private/tmp/h4-m5-work/runs/run-d4o36j62/context.sql:31: NOTICE:  PASS Threads consent (publish_enabled=false)
+psql:/private/tmp/h4-m5-work/runs/run-d4o36j62/context.sql:32: NOTICE:  PASS X enable
+psql:/private/tmp/h4-m5-work/runs/run-d4o36j62/context.sql:33: NOTICE:  PASS Threads enable
+psql:/private/tmp/h4-m5-work/runs/run-d4o36j62/context.sql:37: NOTICE:  PASS fixture keeps the common login
+psql:/private/tmp/h4-m5-work/runs/run-d4o36j62/context.sql:42: NOTICE:  PASS dual provider save
+psql:/private/tmp/h4-m5-work/runs/run-d4o36j62/context.sql:90: NOTICE:  PASS new X consent
+psql:/private/tmp/h4-m5-work/runs/run-d4o36j62/context.sql:91: NOTICE:  PASS new Threads consent
+psql:/private/tmp/h4-m5-work/runs/run-d4o36j62/context.sql:92: NOTICE:  PASS X enabled after update
+psql:/private/tmp/h4-m5-work/runs/run-d4o36j62/context.sql:93: NOTICE:  PASS Threads enabled after update
+psql:/private/tmp/h4-m5-work/runs/run-d4o36j62/context.sql:97: NOTICE:  PASS real claim returned
+psql:/private/tmp/h4-m5-work/runs/run-d4o36j62/context.sql:98: NOTICE:  PASS real combined claim
+psql:/private/tmp/h4-m5-work/runs/run-d4o36j62/context.sql:100: NOTICE:  PASS bodies only, dual provider, historical consent
+psql:/private/tmp/h4-m5-work/runs/run-d4o36j62/context.sql:119: NOTICE:  PASS failed reason X_REJECTED_400
+psql:/private/tmp/h4-m5-work/runs/run-d4o36j62/context.sql:119: NOTICE:  PASS failed reason X_REJECTED_401
+psql:/private/tmp/h4-m5-work/runs/run-d4o36j62/context.sql:119: NOTICE:  PASS failed reason X_REJECTED_403
+psql:/private/tmp/h4-m5-work/runs/run-d4o36j62/context.sql:119: NOTICE:  PASS failed reason X_REJECTED_429
+psql:/private/tmp/h4-m5-work/runs/run-d4o36j62/context.sql:121: NOTICE:  PASS four known rejection rows
+psql:/private/tmp/h4-m5-work/runs/run-d4o36j62/context.sql:123: ERROR:  FAIL unknown failed reason null

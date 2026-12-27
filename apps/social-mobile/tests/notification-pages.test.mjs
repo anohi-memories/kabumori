@@ -342,7 +342,7 @@ test('T51 notifications: an expired token ends the list (sign-in), not a retry; 
   assert.equal(button(tree, MORE), undefined);
   const off = pagedG3(279);
   const o = await mount(off, { gate: false });
-  assert.ok(has(await o.render(), view.POSTONA_APPROVAL_UI_GATE_TEXT));
+  assert.ok(has(await o.render(), 'お知らせは準備中'));
   assert.equal(off.calls.length, 0);
 });
 

@@ -1,0 +1,111 @@
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:29: NOTICE:  PASS no budget denies
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:31: NOTICE:  PASS no reservation without policy
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:37: NOTICE:  PASS unknown claim
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:38: NOTICE:  PASS budget per call cap
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:39: NOTICE:  PASS attempt 2 before first denied
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:40: NOTICE:  PASS attempt 3 denied
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:41: NOTICE:  PASS reserve returns no internal id
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:42: NOTICE:  PASS reserve replay idempotent
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:43: NOTICE:  PASS unsent cannot manufacture 429
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:44: NOTICE:  PASS one-time permit
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:45: NOTICE:  PASS mark replay denied
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:46: NOTICE:  PASS reserve after send denied
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:47: NOTICE:  PASS release cannot erase sent
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:48: NOTICE:  PASS caller cannot substitute user
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:49: NOTICE:  PASS settle measured
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:50: NOTICE:  PASS settlement replay
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:51: NOTICE:  PASS success cannot retry
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:55: NOTICE:  PASS DB derives subject and identity
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:56: NOTICE:  PASS one usage row for replay
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:60: NOTICE:  PASS other actual claim
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:61: NOTICE:  PASS other permit
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:62: NOTICE:  PASS other settlement
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:65: NOTICE:  PASS other own charge only
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:66: NOTICE:  PASS separate per-user counters
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:71: NOTICE:  PASS 429 first reserve
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:72: NOTICE:  PASS 429 first permit
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:73: NOTICE:  PASS second before settlement denied
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:74: NOTICE:  PASS 429 first settle
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:75: NOTICE:  PASS 429 second reserve
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:76: NOTICE:  PASS 429 second permit
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:77: NOTICE:  PASS second permit once
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:78: NOTICE:  PASS second settle
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:79: NOTICE:  PASS no attempt three
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:84: NOTICE:  PASS 500 reserve
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:85: NOTICE:  PASS 500 permit
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:86: NOTICE:  PASS 500 settled unknown
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:87: NOTICE:  PASS 500 no attempt two
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:88: NOTICE:  PASS 500 no direct mark two
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:89: NOTICE:  PASS timeout reserve
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:90: NOTICE:  PASS timeout permit
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:91: NOTICE:  PASS timeout settled unknown
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:92: NOTICE:  PASS timeout no attempt two
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:98: NOTICE:  PASS reserve before stop
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:100: NOTICE:  PASS actual stop all
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:102: NOTICE:  PASS stop prevents mark
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:103: NOTICE:  PASS release unsent after stop
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:106: NOTICE:  PASS stopped charge never marked
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:112: NOTICE:  PASS one provider stopped
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:114: NOTICE:  PASS remaining provider eligible
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:115: NOTICE:  PASS remaining provider mark
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:121: NOTICE:  PASS reserve before consent revoke
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:123: NOTICE:  PASS X off
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:124: NOTICE:  PASS Threads off
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:126: NOTICE:  PASS consent revoke prevents mark
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:132: NOTICE:  PASS reserve before settings change
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:134: NOTICE:  PASS actual X settings update
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:135: NOTICE:  PASS actual Threads settings update
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:137: NOTICE:  PASS settings change prevents mark
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:143: NOTICE:  PASS reserve before lease shortage
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:147: NOTICE:  PASS less than 60 seconds prevents mark
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:148: NOTICE:  PASS less than 60 seconds prevents reserve
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:155: NOTICE:  PASS nonclaimed state prevents reserve
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:156: NOTICE:  PASS nonclaimed state prevents mark
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:162: NOTICE:  PASS foreign brand in synthetic claim rejected
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:169: NOTICE:  PASS reserve before service end
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:170: NOTICE:  PASS reserve before claim erase
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:171: NOTICE:  PASS permit before claim erase
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:176: NOTICE:  PASS service deletion prevents mark
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:177: NOTICE:  PASS release before erasure
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:179: NOTICE:  PASS erasure refuses unsettled send
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:180: NOTICE:  PASS actual service end erases claims
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:182: NOTICE:  PASS claim row gone
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:184: NOTICE:  PASS erased claim cannot send
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:185: NOTICE:  PASS settle after actual claim erase
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:188: NOTICE:  PASS cost survives account-side erase
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:190: NOTICE:  PASS common ledger actual erasure
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:192: NOTICE:  PASS old user removed from ledger
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:193: NOTICE:  PASS old user removed from usage
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:195: NOTICE:  PASS pseudonymised cost preserved
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:196: NOTICE:  PASS other user cost unaffected
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:200: NOTICE:  PASS daily no ledger schema
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:201: NOTICE:  PASS daily no ledger table
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:202: NOTICE:  PASS daily no claim table
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:205: NOTICE:  PASS daily no direct public.ai_ledger_reserve(jsonb)
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:205: NOTICE:  PASS daily no direct public.ai_ledger_mark_sent(jsonb)
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:205: NOTICE:  PASS daily no direct public.ai_ledger_settle(jsonb)
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:205: NOTICE:  PASS daily no direct public.ai_ledger_release(jsonb)
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:205: NOTICE:  PASS daily no direct postona_ai.generation_ai_ledger_internal_v2(text,uuid,integer,uuid,timestamptz,text,numeric,jsonb)
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:205: NOTICE:  PASS daily no direct postona_ai.generation_ai_authorize_v2(uuid)
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:209: NOTICE:  PASS unauthorised anon postona_ai.generation_ai_reserve_v2(uuid,integer,text,numeric)
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:209: NOTICE:  PASS unauthorised anon postona_ai.generation_ai_mark_sent_v2(uuid,integer)
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:209: NOTICE:  PASS unauthorised anon postona_ai.generation_ai_settle_v2(uuid,integer,jsonb)
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:209: NOTICE:  PASS unauthorised anon postona_ai.generation_ai_release_v2(uuid,integer)
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:209: NOTICE:  PASS unauthorised authenticated postona_ai.generation_ai_reserve_v2(uuid,integer,text,numeric)
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:209: NOTICE:  PASS unauthorised authenticated postona_ai.generation_ai_mark_sent_v2(uuid,integer)
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:209: NOTICE:  PASS unauthorised authenticated postona_ai.generation_ai_settle_v2(uuid,integer,jsonb)
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:209: NOTICE:  PASS unauthorised authenticated postona_ai.generation_ai_release_v2(uuid,integer)
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:209: NOTICE:  PASS unauthorised service_role postona_ai.generation_ai_reserve_v2(uuid,integer,text,numeric)
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:209: NOTICE:  PASS unauthorised service_role postona_ai.generation_ai_mark_sent_v2(uuid,integer)
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:209: NOTICE:  PASS unauthorised service_role postona_ai.generation_ai_settle_v2(uuid,integer,jsonb)
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:209: NOTICE:  PASS unauthorised service_role postona_ai.generation_ai_release_v2(uuid,integer)
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:209: NOTICE:  PASS unauthorised postona_resv_worker postona_ai.generation_ai_reserve_v2(uuid,integer,text,numeric)
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:209: NOTICE:  PASS unauthorised postona_resv_worker postona_ai.generation_ai_mark_sent_v2(uuid,integer)
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:209: NOTICE:  PASS unauthorised postona_resv_worker postona_ai.generation_ai_settle_v2(uuid,integer,jsonb)
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:209: NOTICE:  PASS unauthorised postona_resv_worker postona_ai.generation_ai_release_v2(uuid,integer)
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:214: NOTICE:  PASS daily exact function inventory
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:218: NOTICE:  PASS only claim API outputs claimId key
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:220: NOTICE:  PASS generated claim IDs use UUIDv4
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:225: NOTICE:  PASS actual direct ledger call refused
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:230: NOTICE:  PASS repeatable read reserve denied
+psql:/private/tmp/h4-m5-ledger/runs/run-jjh0f6ue/ledger-functional.sql:231: NOTICE:  PASS repeatable read mark denied

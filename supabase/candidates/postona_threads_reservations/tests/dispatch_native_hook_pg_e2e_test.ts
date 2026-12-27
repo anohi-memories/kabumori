@@ -77,7 +77,7 @@ Deno.test("N2 changes during the container wait (incl. G5 generation: service re
     [87, "account deleting", () => owner("update public.common_accounts set status = 'deleting' where user_id = $1::uuid", [P(87).user]), ["failed", "ACCOUNT_DELETION_IN_PROGRESS"]],
     [88, "second owner", () => owner("insert into public.brand_memberships (brand_id, user_id, role) values ($1, $2::uuid, 'owner')", [P(88).brand, P(99).user]), ["failed", "NOT_PUBLISHABLE_AT_SEND"]],
     [89, "G4 verification removed", () => owner("delete from t_threads.verified where social_account_id = $1", [P(89).threads]), ["failed", "NOT_PUBLISHABLE_AT_SEND"]],
-    [90, "publish switch OFF", () => owner("update public.social_accounts set publish_enabled = false where id = $1", [P(90).threads]), ["failed", "NOT_PUBLISHABLE_AT_SEND"]],
+    [90, "connection failed", () => owner("update public.social_accounts set connection_status = 'failed' where id = $1", [P(90).threads]), ["failed", "NOT_PUBLISHABLE_AT_SEND"]],
     [91, "credential rotated", () => owner("update public.threads_account_credential_custody set vault_secret_id = gen_random_uuid(), recorded_at = now() where social_account_id = $1", [P(91).threads]), ["failed", "CREDENTIAL_CHANGED"]],
     [96, "service restarted (A -> B -> A)", async () => {
       await owner("update public.service_entitlements set status = 'ended', ended_at = now() where user_id = $1::uuid and service_key = 'x_autopost'", [P(96).user]);

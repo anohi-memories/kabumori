@@ -1,0 +1,12 @@
+psql:/private/tmp/h4-m5-ledger/runs/run-spr69b2n/seed-primary.sql:30: NOTICE:  PASS X consent
+psql:/private/tmp/h4-m5-ledger/runs/run-spr69b2n/seed-primary.sql:31: NOTICE:  PASS Threads consent (publish_enabled=false)
+psql:/private/tmp/h4-m5-ledger/runs/run-spr69b2n/seed-primary.sql:32: NOTICE:  PASS X enable
+psql:/private/tmp/h4-m5-ledger/runs/run-spr69b2n/seed-primary.sql:33: NOTICE:  PASS Threads enable
+psql:/private/tmp/h4-m5-ledger/runs/run-spr69b2n/seed-primary.sql:37: NOTICE:  PASS fixture keeps the common login
+psql:/private/tmp/h4-m5-ledger/runs/run-spr69b2n/seed-primary.sql:43: NOTICE:  PASS new X consent
+psql:/private/tmp/h4-m5-ledger/runs/run-spr69b2n/seed-primary.sql:44: NOTICE:  PASS new Threads consent
+psql:/private/tmp/h4-m5-ledger/runs/run-spr69b2n/seed-primary.sql:45: NOTICE:  PASS X enabled
+psql:/private/tmp/h4-m5-ledger/runs/run-spr69b2n/seed-primary.sql:46: NOTICE:  PASS Threads enabled
+psql:/private/tmp/h4-m5-ledger/runs/run-spr69b2n/seed-primary.sql:51: NOTICE:  PASS real claim
+psql:/private/tmp/h4-m5-ledger/runs/run-spr69b2n/seed-primary.sql:52: NOTICE:  PASS real combined claim
+psql:/private/tmp/h4-m5-ledger/runs/run-spr69b2n/seed-primary.sql:54: NOTICE:  PASS claim belongs to seeded person

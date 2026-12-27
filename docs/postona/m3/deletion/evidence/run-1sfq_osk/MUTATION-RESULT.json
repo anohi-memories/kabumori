@@ -1,0 +1,7 @@
+{
+  "mutation": "N13",
+  "detected": true,
+  "expected_error": "manual vs AI start: expected 'PLAN_X_DAILY_LIMIT', got 'ok'",
+  "witness": "[{\"case\": \"C12\", \"status\": \"FAIL\", \"error\": \"manual vs AI start: expected 'PLAN_X_DAILY_LIMIT', got 'ok'\", \"error_type\": \"AssertionError\"}]",
+  "run_id": "run-1sfq_osk"
+}

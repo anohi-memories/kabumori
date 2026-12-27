@@ -1,0 +1,8 @@
+[
+  {
+    "case": "manual_ai_row_refusal",
+    "status": "FAIL",
+    "error": "manual rejects v2 AI row: expected 'LEASE_LOST', got 'POSTONA_AI_V2_ROW_PROTECTED'",
+    "error_type": "AssertionError"
+  }
+]

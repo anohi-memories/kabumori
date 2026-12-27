@@ -1,0 +1,7 @@
+{
+  "mutation": "N5",
+  "detected": true,
+  "expected_error": "lock_context_v2: execute",
+  "witness": "[\"lock_context_v2: execute expected=['postona_ai_g3_owner', 'postona_ai_g5_owner'] actual=['authenticated', 'postona_ai_g3_owner', 'postona_ai_g5_owner']\", \"lock_context_v2: direct EXECUTE grants [['postona_ai_g3_owner', False], ['authenticated', False]]\"]",
+  "run_id": "run-93xce7hb"
+}

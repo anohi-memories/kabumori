@@ -1,0 +1,11 @@
+PASS real ledger missing policy prevents provider
+PASS real concurrent claim gives one provider call and one charge; replay denied
+PASS lost committed reserve safely repeats identical attempt
+PASS lost committed mark sends zero, retains hold, replay denied
+PASS actual stop committed between reserve and mark prevents provider
+PASS real ledger 429 then one possibly billed attempt
+PASS 500 has one possibly billed send and no retry
+PASS timeout has one possibly billed send and no retry
+PASS ledger TS adapter settles after synthetic claim removal
+PASS shared erasure advisory lock yields BUSY and no ledger write
+RESULT {"status":"PASS","cases":10,"checks":["real ledger missing policy prevents provider","real concurrent claim gives one provider call and one charge; replay denied","lost committed reserve safely repeats identical attempt","lost committed mark sends zero, retains hold, replay denied","actual stop committed between reserve and mark prevents provider","real ledger 429 then one possibly billed attempt","500 has one possibly billed send and no retry","timeout has one possibly billed send and no retry","ledger TS adapter settles after synthetic claim removal","shared erasure advisory lock yields BUSY and no ledger write"],"transport":"synthetic","socketOnly":true}

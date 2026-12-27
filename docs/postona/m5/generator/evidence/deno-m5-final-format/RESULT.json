@@ -1,0 +1,14 @@
+{
+  "suite": "M5 + single post final",
+  "state": "PASS",
+  "passed": 39,
+  "failed": 0,
+  "permissions": "no env or net permission",
+  "log_sha256": "71601546aafd4febb9caaebec9d1356a1dd5715eee8c0c733ba2d57e7cc9cc4f",
+  "source_sha256": {
+    "supabase/functions/_shared/postona_autopilot/generator.ts": "fc91b49b147a5a6d88fb9e1156784ee79cfea711ca10de837ffdb55b04dd728e",
+    "supabase/functions/_shared/postona_autopilot/generation_context_db.ts": "aa50fcea3764e20a96336c82a1ef076623246c2b58e1fee31203d39f4a0a5d75",
+    "supabase/functions/_shared/postona_autopilot/generator_test.ts": "08b05c09806d8987eef3b70ac91cfac12793d39cf45390c1cc870b50e4736bd5",
+    "supabase/functions/_shared/postona_autopilot/generation_context_db_test.ts": "9b7d604e92597178c4a0874bd8ea566bb8d2709e862b39e759f0d26378d043c2"
+  }
+}

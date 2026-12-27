@@ -233,10 +233,12 @@ select g48.check_('TV setup workspace', 'u_ok', (select case when bool_and(b.id 
   from unnest(array[4811, 4812]) p join public.brands b on b.id = g48.ws(p)));
 select g48.tconnect(4811, '00000048-0000-4000-8000-000000000001');
 -- TV0 the real 2a-2 CHECK (social_accounts_meta_publish_disabled) is in force in this world: a VERIFIED Threads account still cannot be
--- publish-enabled, so G3 refuses the create (PUBLISH_DISABLED). This is the product state today (U8: the CHECK's owner decides).
+-- publish-enabled. M3c permits reservation and cancellation with the switch OFF.
 select g48.check_('TV0 CHECK in force', '1', (select count(*)::text from pg_constraint where conrelid = 'public.social_accounts'::regclass and conname = 'social_accounts_meta_publish_disabled'));
 select g48.check_('TV0 verified', 'true|VERIFIED', g48.tv(4811));
-select g48.check_('TV0 create refused', 'ERR:POSTONA_THREADS_RESV_PUBLISH_DISABLED', g48.tcreate(4811, 't00', 300));
+select g48.tcreate(4811, 't00', 300) as t00 \gset
+select g48.check_('TV0 create under U8', 'planned/-', g48.trow('t00'));
+select g48.check_('TV0 cancel under U8', 'cancelled', g48.as_role('postona_resv_api',4811,format('select postona_threads_resv.cancel_reservation(%L)',g48.id('t00'))));
 -- TEST STAND-IN (U8): the CHECK is dropped in THIS disposable world only, and the person's publish switch turned on, to exercise G3's
 -- verdict wiring below. Nothing here says the CHECK may be dropped in a real environment.
 alter table public.social_accounts drop constraint social_accounts_meta_publish_disabled;

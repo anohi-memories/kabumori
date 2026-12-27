@@ -55,7 +55,7 @@ if(mode==='path'){
  const result=await response(await gen(request()),200);assert.deepEqual(result,{processed:1,errors:0});assert.equal(aiCalls,1);
  const got=await query('SELECT provider,body FROM postona_ai.runs_v2 WHERE user_id=$1 ORDER BY provider',[user]);assert.deepEqual(got,[['threads',bodyThreads],['x',bodyX]]);
  assert.equal(Number(await val('SELECT count(*) FROM ai_ledger.usage_events WHERE user_id=$1',[user])),1);
- assert.equal(Number(await val("SELECT count(*) FROM ai_ledger.reservations WHERE user_id=$1 AND application='postona' AND feature='post_generation' AND provider='openai' AND status='settled'",[user])),1);
+ assert.equal(Number(await val("SELECT count(*) FROM ai_ledger.reservations WHERE user_id=$1 AND application='postona' AND feature='autopilot_generation' AND provider='openai' AND status='settled'",[user])),1);
  // A generated slot is in the immediate future. Make only the test scope
  // due via the existing approved fixture adjustment; production clock unchanged.
  const clockFixture=await connect()();try{await clockFixture.client.queryArray({text:'BEGIN'});await clockFixture.client.queryArray({text:'SET LOCAL session_replication_role=replica'});for(const schema of ['postona_x_resv','postona_threads_resv'])await clockFixture.client.queryArray({text:`UPDATE ${schema}.reservations SET scheduled_at=clock_timestamp()-interval '1 minute' WHERE user_id=$1`,args:[user]});await clockFixture.client.queryArray({text:'COMMIT'});}finally{await clockFixture.release();}

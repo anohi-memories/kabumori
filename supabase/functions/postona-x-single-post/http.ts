@@ -7,7 +7,6 @@
 //          the verified subject and the token's session_id in the claims (G5's T13 checks the session is live)
 //   X    : x_publisher.ts, given only the token of G4's generation-bound credential source (x_credential_generation.ts)
 //          that matched the generation the database answered right before the send -- X_GENERATION_CREDENTIALS_NOT_CONNECTED
-//          until G4 delivers (Issue #131): the request is refused (X_NOT_AVAILABLE) before anything is recorded. A source
 //          without credentialFor (the older accessTokenFor-only port) counts as not connected.
 //          Transport mark: 'x' when the real X API is reached; a test's fake X (xFetch) is recorded as 'simulated'.
 // No service-role key, no Vault, no log; the body is read bounded; the answer carries no token and no text.
@@ -41,8 +40,9 @@ export type SinglePostHttpOverrides = {
   connect?: PgConnect;
   readConnect?: PgConnect;
   createConnect?: (databaseUrl: string) => PgConnect;
-  /** Tests only (MOCK_ONLY). Production: X_GENERATION_CREDENTIALS_NOT_CONNECTED until G4 delivers a reviewed source. */
+  /** Mock providers only. Entrypoints supply the separate database factory below. */
   credentials?: XPostingGenerationCredentialSource;
+  createCredentials?: (connect: PgConnect) => XPostingGenerationCredentialSource;
   /** Tests only: a fake X (its results are recorded and answered as simulated). */
   xFetch?: FetchLike;
 };
@@ -67,8 +67,9 @@ export function createSinglePostHttpHandler(env: { get(name: string): string | u
       enabled: true,
       auth: overrides.auth ?? createSupabaseAuthVerifier({ supabaseUrl, anonKey, fetch: overrides.authFetch }),
       db: createSinglePostDb(connect),
+      checkExpiry: true,
       readDb: createSinglePostDb(overrides.readConnect ?? connect),
-      credentials: generationSourceOf(overrides.credentials ?? X_GENERATION_CREDENTIALS_NOT_CONNECTED),
+      credentials: generationSourceOf(overrides.credentials ?? overrides.createCredentials?.(connect) ?? X_GENERATION_CREDENTIALS_NOT_CONNECTED),
       publisherFor: (source) => createXReservationPublisher({ credentials: source, fetch: overrides.xFetch }),
       transport: overrides.xFetch ? "simulated" : "x",
     });

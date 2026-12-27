@@ -125,7 +125,11 @@ test('gate OFF (the source constant), sample data, no config, signed out, worksp
     const srv = Object.hasOwn(options, 'srv') ? options.srv : server();
     const h = await mount({ ...options, srv });
     const tree = await h.render();
-    assert.ok(has(tree, mbView.MEDIA_BLOCK_TEXT[block]), block);
+    if (block === 'off') {
+      assert.ok(has(tree, '画像や動画の保存は準備中'));
+      await h.press('ホームに戻る');
+      assert.equal(h.world.destination, '/');
+    } else assert.ok(has(tree, mbView.MEDIA_BLOCK_TEXT[block]), block);
     assert.equal(button(tree, '素材を追加'), undefined, block);
     assert.equal(srv?.calls.length ?? 0, 0, block);
     assert.equal(h.world.picks, 0);

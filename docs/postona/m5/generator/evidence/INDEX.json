@@ -1,0 +1,113 @@
+{
+  "sql": [
+    {
+      "run_id": "run-691zhcue",
+      "suite": "mutant-lease",
+      "state": "FAIL",
+      "assertions": {
+        "context": 35
+      },
+      "is_final": false
+    },
+    {
+      "run_id": "run-83wmr56n",
+      "suite": "m5",
+      "state": "PASS",
+      "assertions": {
+        "context": 42,
+        "reader-regression": 126
+      },
+      "is_final": false
+    },
+    {
+      "run_id": "run-9zyurx2w",
+      "suite": "mutant-limit",
+      "state": "FAIL",
+      "assertions": {
+        "context": 32
+      },
+      "is_final": false
+    },
+    {
+      "run_id": "run-d4o36j62",
+      "suite": "mutant-reason",
+      "state": "FAIL",
+      "assertions": {
+        "context": 18
+      },
+      "is_final": false
+    },
+    {
+      "run_id": "run-ege20zio",
+      "suite": "mutant-owner",
+      "state": "FAIL",
+      "assertions": {
+        "context": 28
+      },
+      "is_final": false
+    },
+    {
+      "run_id": "run-eimxdutl",
+      "suite": "m5",
+      "state": "PASS",
+      "assertions": {
+        "context": 41,
+        "reader-regression": 126
+      },
+      "is_final": false
+    },
+    {
+      "run_id": "run-mfkcm8dq",
+      "suite": "mutant-owner",
+      "state": "FAIL",
+      "assertions": {
+        "context": 28
+      },
+      "is_final": false
+    },
+    {
+      "run_id": "run-q949jok0",
+      "suite": "mutant-lease",
+      "state": "FAIL",
+      "assertions": {
+        "context": 35
+      },
+      "is_final": false
+    },
+    {
+      "run_id": "run-rmm_6wdn",
+      "suite": "mutant-reason",
+      "state": "FAIL",
+      "assertions": {
+        "context": 18
+      },
+      "is_final": false
+    },
+    {
+      "run_id": "run-v3gid00g",
+      "suite": "m5",
+      "state": "PASS",
+      "assertions": {
+        "context": 42,
+        "reader-regression": 126
+      },
+      "is_final": true
+    },
+    {
+      "run_id": "run-xktkmeik",
+      "suite": "mutant-limit",
+      "state": "FAIL",
+      "assertions": {
+        "context": 32
+      },
+      "is_final": false
+    }
+  ],
+  "deno": [
+    "deno-first",
+    "deno-final",
+    "deno-shared-isolated",
+    "deno-m5-only",
+    "deno-m5-final-format"
+  ]
+}

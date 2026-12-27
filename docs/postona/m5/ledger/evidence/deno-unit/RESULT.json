@@ -1,0 +1,8 @@
+{
+  "suite": "generator, context, ledger",
+  "state": "PASS",
+  "passed": 63,
+  "failed": 0,
+  "permissions": "cached-only; no network or env permission",
+  "log_sha256": "800001c3cceaa7d594b9c51dd849f37fc648efc593e1dac32c6481606286e4d3"
+}

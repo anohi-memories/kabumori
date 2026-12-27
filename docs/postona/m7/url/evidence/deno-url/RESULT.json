@@ -1,0 +1,12 @@
+{
+  "state": "PASS",
+  "passed": 102,
+  "failed": 0,
+  "url_cases": 54,
+  "permissions": "cached-only; no env or network permission",
+  "source_sha256": {
+    "supabase/functions/_shared/postona_autopilot/generator.ts": "925ae442c511ab26ee00c2e4475222fc2ec23535376ba0676a81c16c399cd584",
+    "supabase/functions/_shared/postona_autopilot/generator_test.ts": "28185d694c4ac45af139339b2c61ca0ce5e659be0f3ba0fba217639e4be59bd6"
+  },
+  "log_sha256": "718c2f06347bb6c5fef04080d3be22a872d308829e3440e9922d307933460dfe"
+}

@@ -1,0 +1,8 @@
+[
+  {
+    "case": "quota_slots",
+    "status": "FAIL",
+    "error": "atomic five-slot cap: expected '5', got '6'",
+    "error_type": "AssertionError"
+  }
+]

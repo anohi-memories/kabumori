@@ -1,0 +1,197 @@
+BEGIN
+CREATE FUNCTION
+GRANT
+SET
+ fixture_login 
+---------------
+ 
+(1 row)
+
+INSERT 0 1
+                                                                      set_config                                                                       |              set_config              |  set_config   |              set_config              | set_config 
+-------------------------------------------------------------------------------------------------------------------------------------------------------+--------------------------------------+---------------+--------------------------------------+------------
+ {"sub": "00000000-0000-4000-8000-000000000081", "role": "authenticated", "session_id": "00000000-0000-4000-8000-000000000082", "is_anonymous": false} | 00000000-0000-4000-8000-000000000081 | authenticated | 00000000-0000-4000-8000-000000000082 | false
+(1 row)
+
+                                start_kabumori_service                                 
+---------------------------------------------------------------------------------------
+ {"status": "active", "service": "kabumori", "started": true, "shared_account": false}
+(1 row)
+
+                                start_x_autopost_service                                
+----------------------------------------------------------------------------------------
+ {"status": "active", "service": "x_autopost", "started": true, "shared_account": true}
+(1 row)
+
+ social_mobile_ensure_personal_workspace 
+-----------------------------------------
+ u_bf5cd1f9f0b56e149a7c48ee
+(1 row)
+
+INSERT 0 3
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+RESET
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-_1zedsjm/evidence.sql:28: NOTICE:  PASS X consent
+ eq 
+----
+ 
+(1 row)
+
+psql:/private/tmp/h4-m3a-work/runs/run-_1zedsjm/evidence.sql:29: NOTICE:  PASS Threads consent (publish_enabled=false)
+ eq 
+----
+ 
+(1 row)
+
+psql:/private/tmp/h4-m3a-work/runs/run-_1zedsjm/evidence.sql:30: NOTICE:  PASS X enable
+ eq 
+----
+ 
+(1 row)
+
+psql:/private/tmp/h4-m3a-work/runs/run-_1zedsjm/evidence.sql:31: NOTICE:  PASS Threads enable
+ eq 
+----
+ 
+(1 row)
+
+RESET
+INSERT 0 1
+Output format is unaligned.
+psql:/private/tmp/h4-m3a-work/runs/run-_1zedsjm/evidence.sql:35: NOTICE:  PASS fixture keeps the common login
+
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-_1zedsjm/evidence.sql:40: NOTICE:  PASS dual provider save
+
+RESET
+CREATE FUNCTION
+catalog:postona_ai.runs_v2 -> postona_ai.consents_v2/a
+catalog:postona_ai.runs_v2 -> postona_ai.generation_receipts_v2/a
+catalog:postona_threads_resv.reservations -> social_accounts/c
+catalog:postona_x_resv.reservations -> brands/c
+catalog:postona_x_resv.reservations -> postona_x_resv.batches/c
+catalog:postona_x_resv.reservations -> social_accounts/c
+catalog_inbound_v2:0
+CREATE FUNCTION
+
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-_1zedsjm/evidence.sql:87: NOTICE:  PASS X start
+
+psql:/private/tmp/h4-m3a-work/runs/run-_1zedsjm/evidence.sql:88: NOTICE:  PASS X issuance
+
+psql:/private/tmp/h4-m3a-work/runs/run-_1zedsjm/evidence.sql:89: NOTICE:  PASS X unknown
+
+psql:/private/tmp/h4-m3a-work/runs/run-_1zedsjm/evidence.sql:90: NOTICE:  PASS Threads start
+
+psql:/private/tmp/h4-m3a-work/runs/run-_1zedsjm/evidence.sql:91: NOTICE:  PASS Threads issuance
+
+psql:/private/tmp/h4-m3a-work/runs/run-_1zedsjm/evidence.sql:92: NOTICE:  PASS Threads unknown
+
+RESET
+psql:/private/tmp/h4-m3a-work/runs/run-_1zedsjm/evidence.sql:94: NOTICE:  PASS no witness until removal
+
+SAVEPOINT
+DELETE 2
+DELETE 2
+psql:/private/tmp/h4-m3a-work/runs/run-_1zedsjm/evidence.sql:98: NOTICE:  PASS all 4 provider/origin combinations inserted
+
+ROLLBACK
+RELEASE
+psql:/private/tmp/h4-m3a-work/runs/run-_1zedsjm/evidence.sql:100: NOTICE:  PASS rolled back deletion rolls back witnesses
+
+psql:/private/tmp/h4-m3a-work/runs/run-_1zedsjm/evidence.sql:102: NOTICE:  PASS reservations restored
+
+SAVEPOINT
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+psql:/private/tmp/h4-m3a-work/runs/run-_1zedsjm/evidence.sql:118: NOTICE:  PASS a real exception rolls back both deletes
+
+psql:/private/tmp/h4-m3a-work/runs/run-_1zedsjm/evidence.sql:119: NOTICE:  PASS failure leaves no orphan witness
+
+psql:/private/tmp/h4-m3a-work/runs/run-_1zedsjm/evidence.sql:121: NOTICE:  PASS failure restores every reservation
+
+ROLLBACK
+RELEASE
+SAVEPOINT
+
+
+
+
+DELETE 4
+DELETE 4
+psql:/private/tmp/h4-m3a-work/runs/run-_1zedsjm/evidence.sql:131: NOTICE:  PASS published failed cancelled planned never witnessed
+
+ROLLBACK
+RELEASE
+SAVEPOINT
+SET
+CREATE FUNCTION
+UPDATE 1
+
+RESET
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-_1zedsjm/evidence.sql:142: NOTICE:  PASS real Threads disconnect
+
+psql:/private/tmp/h4-m3a-work/runs/run-_1zedsjm/evidence.sql:143: NOTICE:  PASS Threads disconnect repeat
+
+psql:/private/tmp/h4-m3a-work/runs/run-_1zedsjm/evidence.sql:144: NOTICE:  PASS real X disconnect
+
+RESET
+psql:/private/tmp/h4-m3a-work/runs/run-_1zedsjm/evidence.sql:146: NOTICE:  PASS Threads disconnect preserves manual and AI evidence
+
+psql:/private/tmp/h4-m3a-work/runs/run-_1zedsjm/evidence.sql:147: NOTICE:  PASS X disconnect leaves reservation rows by design
+
+psql:/private/tmp/h4-m3a-work/runs/run-_1zedsjm/evidence.sql:148: NOTICE:  PASS X unknown reservations remain available
+
+ROLLBACK
+RELEASE
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-_1zedsjm/evidence.sql:154: NOTICE:  PASS begin whole account deletion
+
+psql:/private/tmp/h4-m3a-work/runs/run-_1zedsjm/evidence.sql:157: NOTICE:  PASS whole account cleanup leased
+
+RESET
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-_1zedsjm/evidence.sql:160: NOTICE:  PASS Threads whole-account cleanup
+
+RESET
+SET
+ACCOUNT_X_ACQUIRE:{"lease": "c72e4fb9-9fff-4cd6-959e-500e16614c63", "state": "started", "status": "acquired", "apple_revoked": false, "apple_required": false}
+ACCOUNT_X_STOP:{"status": "stopped", "accounts": [{"authority": "revoked", "social_account_id": "sa_0e874e4a1e448951fa1aa4bd", "reservations_cancelled": 0}], "x_posts_unconfirmed": 2, "remote_authorization": "pending_saga_revoke", "reservations_uncertain": 2, "x_unconfirmed_snapshot": "ce70ee8ef5b1fbde97a94d32f6e95a305297b5cb5ba8547bf6452e1cfd2596ae", "reconciliation_required": true, "reservations_lease_expired_fenced": 0}
+RESET
+SET
+{"status": "x_revoked"}
+{"status": "stopped", "accounts": [{"authority": "revoked", "social_account_id": "sa_0e874e4a1e448951fa1aa4bd", "reservations_cancelled": 0}], "x_posts_unconfirmed": 2, "remote_authorization": "revoked_by_saga", "reservations_uncertain": 2, "x_unconfirmed_snapshot": "ce70ee8ef5b1fbde97a94d32f6e95a305297b5cb5ba8547bf6452e1cfd2596ae", "reconciliation_required": true, "reservations_lease_expired_fenced": 0}
+psql:/private/tmp/h4-m3a-work/runs/run-_1zedsjm/evidence.sql:175: NOTICE:  PASS X deletion purges reservations
+
+{"reason": null, "status": "completed", "login_deleted": false}
+psql:/private/tmp/h4-m3a-work/runs/run-_1zedsjm/evidence.sql:178: NOTICE:  PASS returns all manual and AI witnesses
+
+RESET
+psql:/private/tmp/h4-m3a-work/runs/run-_1zedsjm/evidence.sql:180: NOTICE:  PASS whole account cleanup preserves four witnesses
+
+psql:/private/tmp/h4-m3a-work/runs/run-_1zedsjm/evidence.sql:181: NOTICE:  PASS all provider origin combinations
+
+psql:/private/tmp/h4-m3a-work/runs/run-_1zedsjm/evidence.sql:182: NOTICE:  PASS pseudonym and exactly 90 days
+
+psql:/private/tmp/h4-m3a-work/runs/run-_1zedsjm/evidence.sql:184: NOTICE:  PASS only approved evidence columns
+
+psql:/private/tmp/h4-m3a-work/runs/run-_1zedsjm/evidence.sql:185: NOTICE:  PASS no raw user, body or account ID in evidence
+
+psql:/private/tmp/h4-m3a-work/runs/run-_1zedsjm/evidence.sql:188: NOTICE:  PASS runtime roles cannot read write or fabricate evidence
+
+SET
+psql:/private/tmp/h4-m3a-work/runs/run-_1zedsjm/evidence.sql:190: NOTICE:  PASS nonexpired not purged
+
+RESET
+COMMIT

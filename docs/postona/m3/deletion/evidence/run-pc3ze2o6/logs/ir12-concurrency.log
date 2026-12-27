@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/tests/concurrency/run.py", line 575, in <module>
+    tests.run(args.cases)
+  File "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/tests/concurrency/run.py", line 541, in run
+    result=getattr(self,name)(o)
+  File "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/tests/concurrency/run.py", line 515, in reconnect
+    eq(c,'CREDENTIAL_GENERATION_CHANGED','credential after L9 wait'); self.fake_send('x',c)
+  File "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/tests/concurrency/run.py", line 37, in eq
+    raise AssertionError(f'{label}: expected {want!r}, got {got!r}')
+AssertionError: credential after L9 wait: expected 'CREDENTIAL_GENERATION_CHANGED', got 'ok'

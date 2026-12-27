@@ -1,0 +1,34 @@
+Traceback (most recent call last):
+  File "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/tests/concurrency/m2g_cases.py", line 427, in run_case
+    self.cleanup_test_data(o)
+  File "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/tests/concurrency/v23_cases.py", line 41, in cleanup_test_data
+    o.query(f"""BEGIN;
+  File "/Users/yuya/Developer/postona-m3a/tools/postona-pg17/concurrency/session.py", line 69, in query
+    return self.receive()
+  File "/Users/yuya/Developer/postona-m3a/tools/postona-pg17/concurrency/session.py", line 60, in receive
+    raise RuntimeError('psql terminated; see session log')
+RuntimeError: psql terminated; see session log
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/tests/concurrency/m2g_cases.py", line 437, in run_case
+    entry.update(status='FAIL',error_type=type(exc).__name__,error=str(exc),deadlocks_before=before,deadlocks_after=o.query(DEADLOCKS))
+  File "/Users/yuya/Developer/postona-m3a/tools/postona-pg17/concurrency/session.py", line 68, in query
+    self.send(sql)
+  File "/Users/yuya/Developer/postona-m3a/tools/postona-pg17/concurrency/session.py", line 44, in send
+    raise RuntimeError('previous command is pending')
+RuntimeError: previous command is pending
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/tests/concurrency/m2g_cases.py", line 464, in <module>
+    test.run_case(args.cases)
+  File "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/tests/concurrency/m2g_cases.py", line 441, in run_case
+    o.query(f'DROP ROLE {LOGIN};')
+  File "/Users/yuya/Developer/postona-m3a/tools/postona-pg17/concurrency/session.py", line 68, in query
+    self.send(sql)
+  File "/Users/yuya/Developer/postona-m3a/tools/postona-pg17/concurrency/session.py", line 44, in send
+    raise RuntimeError('previous command is pending')
+RuntimeError: previous command is pending

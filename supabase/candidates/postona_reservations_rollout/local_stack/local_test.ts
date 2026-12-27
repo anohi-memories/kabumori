@@ -300,7 +300,7 @@ select postona_x_resv.release_unsent(:'j', (select lease_token from c where rese
     assert.deepStrictEqual(await countOf("select count(*) from postona_x_resv.reservations where status = 'published' or provider_post_id is not null"), 0, "zero sends");
   });
 
-  await t.step("L10 Threads through HTTP: G4 VERIFIED (SYNTHETIC binding) but create 403 PUBLISH_DISABLED from the database (U8); receipt / cancel 404", async () => {
+  await t.step("L10 Threads through HTTP: G4 VERIFIED (SYNTHETIC binding), create and cancel under U8; unknown receipt / cancel 404", async () => {
     const acct = `th_g3ls_${a.userId.slice(0, 8)}`;
     // SYNTHETIC connected Threads account in G4's binding_row shape (as smoke.sql's g51.tconnect)
     await owner(`insert into public.social_accounts (id, brand_id, platform, handle, platform_user_id, publish_enabled, connection_status, verified_at, vault_access_token_secret_id)
@@ -313,13 +313,16 @@ from public.social_accounts where id = :'t';`, { t: acct, u: a.userId });
     assert.deepStrictEqual(await owner("select r.verified::text || '|' || r.code from postona_g4_credential.threads_publish_credential_verdict(:'u'::uuid, :'t') r", { u: a.userId, t: acct }), "true|VERIFIED");
     const text = "G3-02 Threads";
     const create = { action: "create", payload: { socialAccountId: acct, clientRequestId: crypto.randomUUID(), text, contentSha256: await sha256(text), scheduledAt: at(5) } };
-    assert.deepStrictEqual(code(await http(TH, create, a.token)), "403 POSTONA_THREADS_RESV_PUBLISH_DISABLED", "U8, decided in the database");
+    const made = await http(TH, create, a.token);
+    assert.deepStrictEqual(code(made), "200 ok", "reservation allowed under U8");
+    const rid = String((made.body.reservation as Record<string, unknown>).reservationId);
+    assert.deepStrictEqual(code(await http(TH, { action: "cancel", payload: { reservationId: rid } }, a.token)), "200 ok");
     assert.deepStrictEqual(code(await http(TH, create, b.token)), "404 POSTONA_THREADS_RESV_ACCOUNT_NOT_FOUND", "another person");
     assert.deepStrictEqual(code(await http(TH, { action: "receipt", payload: { socialAccountId: acct, clientRequestId: crypto.randomUUID() } }, a.token)), "404 POSTONA_THREADS_RESV_NOT_FOUND");
     assert.deepStrictEqual(code(await http(TH, { action: "cancel", payload: { reservationId: crypto.randomUUID() } }, a.token)), "404 POSTONA_THREADS_RESV_NOT_FOUND");
     assert.deepStrictEqual(code(await http(TH, create)), "401 AUTH_REQUIRED");
     assert.deepStrictEqual(await owner("select publish_enabled::text from public.social_accounts where id = :'t'", { t: acct }), "false", "U8 untouched");
-    assert.deepStrictEqual(await countOf("select count(*) from postona_threads_resv.reservations"), 0);
+    assert.deepStrictEqual(await countOf("select count(*) from postona_threads_resv.reservations"), 1);
   });
 
   await t.step("L11 no grant: PostgREST does not expose G3 / G4; the API and worker roles cannot execute G4's verdicts", async () => {
@@ -414,17 +417,20 @@ from public.social_accounts where id = :'t';`, { t: acct, u: a.userId });
     assert.deepStrictEqual(await countOf("select count(*) from postona_x_resv.reservations where status = 'published' or provider_post_id is not null"), 0, "zero sends");
   });
 
-  await t.step("L14 the app's Threads store: create refused by U8 (not available), another person's account not found, a receipt for nothing not found", async () => {
+  await t.step("L14 the app's Threads store: create and cancel under U8, another person's account not found", async () => {
     const acct = `th_g3ls_${a.userId.slice(0, 8)}`;   // L10's SYNTHETIC binding
     const text = "G3-02 app Threads";
     const req = { socialAccountId: acct, clientRequestId: crypto.randomUUID(), text, contentSha256: await sha256(text), scheduledAt: at(6) };
-    const refusedU8 = await appTh(a.token).create(req);
-    assert.deepStrictEqual([refusedU8, reservationErrorAction(refusedU8.kind === "failed" ? refusedU8.code : "")], [{ kind: "failed", code: "POSTONA_THREADS_RESV_PUBLISH_DISABLED" }, "not_available"]);
+    const made = await appTh(a.token).create(req);
+    assert.equal(made.kind, "saved");
+    if (made.kind !== "saved") throw new Error("expected Threads receipt");
+    assert.equal(made.receipt.state, "pending");
+    assert.equal((await appTh(a.token).cancel(made.receipt.reservationId, acct, req.clientRequestId)).ok, true);
     const otherPerson = await appTh(b.token).create({ ...req, clientRequestId: crypto.randomUUID() });
     assert.deepStrictEqual([otherPerson, reservationErrorAction(otherPerson.kind === "failed" ? otherPerson.code : "")], [{ kind: "failed", code: "POSTONA_THREADS_RESV_ACCOUNT_NOT_FOUND" }, "not_found"]);
-    assert.deepStrictEqual(await appTh(a.token).receipt(acct, req.clientRequestId), { ok: false, code: "POSTONA_THREADS_RESV_NOT_FOUND" });
+    assert.equal((await appTh(a.token).receipt(acct, req.clientRequestId)).ok, true);
     assert.deepStrictEqual(await appTh(null).create(req), { kind: "failed", code: "AUTH_REQUIRED" });
-    assert.deepStrictEqual(await countOf("select count(*) from postona_threads_resv.reservations"), 0);
+    assert.deepStrictEqual(await countOf("select count(*) from postona_threads_resv.reservations"), 2);
   });
 
   await t.step("L15 measured: the app store without the apikey header (the gateway's answer is recorded, not assumed)", async () => {

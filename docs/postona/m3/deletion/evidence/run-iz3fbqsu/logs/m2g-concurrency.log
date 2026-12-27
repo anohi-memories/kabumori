@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/tests/concurrency/m2g_cases.py", line 464, in <module>
+    test.run_case(args.cases)
+  File "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/tests/concurrency/m2g_cases.py", line 425, in run_case
+    getattr(self,name)(o)
+  File "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/tests/concurrency/m2g_cases.py", line 320, in expiry
+    eq(o.query(f"SELECT postona_ai.x_access_expiry_v2({lit(self.x_account)})=verified_at+interval '90 minutes' FROM public.social_accounts WHERE id={lit(self.x_account)};"),'t','ignore stale expiry')
+  File "/Users/yuya/Developer/postona-m3a/supabase/candidates/postona_ai_v2/tests/concurrency/run.py", line 37, in eq
+    raise AssertionError(f'{label}: expected {want!r}, got {got!r}')
+AssertionError: ignore stale expiry: expected 't', got 'f'

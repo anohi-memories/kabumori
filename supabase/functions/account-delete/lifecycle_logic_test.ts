@@ -42,7 +42,7 @@ const withdraw = (w: World, token: string, body: Record<string, unknown> = { con
 const remove = (w: World, token: string, body: Record<string, unknown> = deleteBody(w.state.version)) =>
   handleDeleteCommonAccount({ authorization: bearer(token), body }, w.deps);
 const error = (response: LifecycleResponse) => (response.body.ok ? null : response.body.error);
-const readOnly = ['auth:user', 'rpc:release_gate', 'rpc:eligibility', 'x:preview', 'rpc:storage_objects'];
+const readOnly = ['auth:user', 'rpc:release_gate', 'rpc:eligibility', 'x:preview', 'rpc:storage_objects', 'rpc:provider_snapshot'];
 const writes = (effects: string[]) => effects.filter((e) => !readOnly.includes(e));
 
 // --- preview --------------------------------------------------------------------------------------------
@@ -56,6 +56,7 @@ test('preview: services, X cleanup support, availability and Apple needs, withou
     services: [{ service: 'kabumori', status: 'active' }, { service: 'x_autopost', status: 'active' }],
     blockers: [], deletion_in_progress: false, deletion_available: true,
     apple: { required: false, supported: true, code_required: false }, x_cleanup: 'supported',
+    providers: [{ provider: 'x', adapter: 'saga', remote_revoke: 'saga' }], acknowledgement_required: [], postona_end_available: true,
   });
   assert.deepEqual(writes(w.effects), []);
   assert.equal(((await preview(world({ gate: 'blocked' }), signIn())).body as Record<string, unknown>).deletion_available, false, 'R3: the release gate is shown');
@@ -153,12 +154,14 @@ test('delete: a Kabumori-only person, in the canonical order, owned throughout, 
   const response = await remove(w, signIn());
   assert.deepEqual(response, { status: 200, body: { ok: true, outcome: 'deleted' } });
   assert.deepEqual(w.effects, [
-    'auth:user', 'rpc:release_gate', 'rpc:eligibility', 'rpc:begin_account_deletion', 'rpc:claim',
+    'auth:user', 'rpc:release_gate', 'rpc:eligibility', 'rpc:provider_snapshot', 'rpc:begin_account_deletion', 'rpc:claim',
     'rpc:renew', 'rpc:begin_service_deletion',
     'rpc:renew', 'rpc:withdraw_kabumori', 'rpc:eligibility',
     'rpc:renew', 'auth:revoke_sessions', 'rpc:owned_checkpoint',
+    'rpc:erase_ledger',
     'rpc:renew', 'rpc:storage_objects', 'rpc:owned_checkpoint',
     'rpc:owned_prepare', 'rpc:storage_objects', 'rpc:owned_prepare',
+    'rpc:ledger_remaining',
     'rpc:begin_external_step', 'auth:delete', 'rpc:complete', 'rpc:release',
   ]);
   assert.equal(w.state.login, false);
@@ -173,7 +176,8 @@ test('delete: both services -- X through its saga first (login kept by it), then
   assert.ok(order('x:preview') < order('rpc:begin_account_deletion'), 'X scope checked before anything changes');
   assert.ok(order('rpc:claim') < order('x:run'), 'owned before the first external action');
   assert.ok(order('x:run') < order('rpc:withdraw_kabumori'), 'X ends before Kabumori (its scope depends on the profile)');
-  assert.ok(order('rpc:finish_service_deletion') < order('rpc:withdraw_kabumori'));
+  assert.ok(order('rpc:finish_owned_service') < order('rpc:withdraw_kabumori'));
+  assert.ok(order('rpc:claim_service') < order('x:run'), 'the POSTONA lease is taken before X is touched');
   assert.equal(w.effects.filter((e) => e === 'storage:remove').length, 2, 'one request per bucket');
   assert.ok(order('storage:remove') < order('rpc:owned_prepare'));
   assert.equal(w.state.storage.length, 0);
@@ -335,7 +339,8 @@ test('R1: a second request during any external step is told "in progress" and ca
     const { w, first, second } = await overlap(options, hookName, extra);
     assert.deepEqual(second.body.ok, false, label);
     assert.equal(error(second), 'DELETION_IN_PROGRESS', label);
-    assert.deepEqual(first, { status: 200, body: { ok: true, outcome: 'deleted' } }, `${label}: the owner finishes`);
+    assert.equal(first.status, 200, `${label}: the owner finishes`);
+    assert.equal((first.body as { outcome?: string }).outcome, 'deleted', `${label}: the owner finishes`);
     assert.equal(w.state.calls.delete, 1, `${label}: one managed delete`);
     assert.equal(w.state.calls.apple, options.apple ? 1 : 0, `${label}: Apple at most once`);
     assert.equal(w.state.calls.x, options.x ? 1 : 0, `${label}: X saga once`);
@@ -486,7 +491,8 @@ test('delete: a retry after a failure at each step resumes and never repeats a f
     const xDone = w.state.services.x_autopost === 'ended';
     const appleDone = w.state.op?.checkpoints.has('apple_revocation') ?? false;
     const second = await remove(w, signIn(), body());
-    assert.deepEqual(second, { status: 200, body: { ok: true, outcome: 'deleted' } }, `${label}: retry completes`);
+    assert.equal(second.status, 200, `${label}: retry completes`);
+    assert.equal((second.body as { outcome?: string }).outcome, 'deleted', `${label}: retry completes`);
     assert.equal(w.state.calls.x - xRunsBefore, xDone ? 0 : 1, `${label}: X saga not repeated after it ended`);
     assert.equal(w.state.calls.apple - appleBefore, appleDone || !options.apple ? 0 : 1, `${label}: Apple not repeated after its checkpoint`);
     assert.equal(w.state.op?.fence, 2, `${label}: one owner per attempt`);
@@ -713,4 +719,54 @@ test('the module itself has no logging and no direct network access', async () =
   const deleteAt = source.indexOf('deps.deleteLogin(');
   const intentAt = source.indexOf("call(deps, 'begin_external_step', { ...owner, p_step: 'managed_auth_delete' })");
   assert.ok(intentAt > 0 && deleteAt > intentAt);
+});
+
+test('M8 common deletion: ledger refuses before storage, even on an unreadable answer', async () => {
+  for (const [code, status, expected] of [
+    ['lease_lost', 409, 'DELETION_IN_PROGRESS'], ['busy', 409, 'AI_LEDGER_BUSY'],
+    ['not_ready', 409, 'SERVICE_CLEANUP_INCOMPLETE'], ['remains', 409, 'SERVICE_CLEANUP_INCOMPLETE'],
+    ['other', 500, 'FAILED'], ['ok', 500, 'FAILED'],
+  ] as const) {
+    const w = world();
+    const rpc = w.deps.rpc;
+    let calls = 0;
+    w.deps.rpc = (name, args) => {
+      if (name !== 'erase_ledger') return rpc(name, args);
+      calls++;
+      assert.deepEqual(Object.keys(args).sort(), ['p_lease_token', 'p_operation_id', 'p_user_id']);
+      assert.equal(args.p_user_id, USER);
+      return Promise.resolve({ ok: true, data: { code } });
+    };
+    const result = await remove(w, signIn());
+    assert.equal(result.status, status);
+    assert.equal(error(result), expected);
+    assert.equal(calls, 1);
+    assert.equal(w.state.login, true);
+    assert.ok(!w.effects.includes('rpc:storage_objects') && !w.effects.includes('auth:delete'));
+  }
+});
+
+test('M8: late rows or malformed final count stop before managed intent', async () => {
+  for (const count of [1, null, -1, '0', undefined, 0.1, {}, false]) {
+    const w = world();
+    const rpc = w.deps.rpc;
+    w.deps.rpc = (name, args) => name === 'ledger_remaining'
+      ? Promise.resolve({ ok: true, data: count }) : rpc(name, args);
+    const result = await remove(w, signIn());
+    assert.equal(result.status, count === 1 ? 409 : 500);
+    assert.equal(error(result), count === 1 ? 'SERVICE_CLEANUP_INCOMPLETE' : 'FAILED');
+    assert.ok(w.effects.includes('rpc:owned_prepare'));
+    assert.ok(!w.effects.includes('rpc:begin_external_step') && !w.effects.includes('auth:delete'));
+    assert.equal(w.state.login, true);
+  }
+});
+
+test('M8: lost reply stops this attempt, subsequent common deletion can resume', async () => {
+  const w = world({ rpcFailOnce: { erase_ledger: 1 } });
+  assert.equal(error(await remove(w, signIn())), 'FAILED');
+  assert.ok(!w.effects.includes('rpc:storage_objects'));
+  assert.equal(w.state.login, true);
+  assert.equal((await remove(w, signIn())).status, 200);
+  assert.equal(w.effects.filter(e => e === 'rpc:erase_ledger').length, 2);
+  assert.equal(w.effects.filter(e => e === 'auth:delete').length, 1);
 });

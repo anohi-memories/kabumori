@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # G3 TASK 12/50 proof (disposable LOCAL PostgreSQL only): U8 -- the REAL 2a-2 CHECK social_accounts_meta_publish_disabled stays IN
-# FORCE for the whole run (no test-only lift anywhere), and G3's Threads reservations (007, unchanged) must fail closed: no row, no
-# publish request, no automatic retry, no existence leak. Same world as postona_threads_g4_credential_run.sh (PR #382): G5 #371's
+# FORCE for the whole run (no test-only lift anywhere), and M3c permits verified reservations under U8. The dispatcher release gate stays OFF;
+# explicit simulated delivery tests G4/G5 refusals, no retry and no existence leak. Same world as postona_threads_g4_credential_run.sh (PR #382): G5 #371's
 # baseline with the real 2a-2, G3 #370 -> G5 #303 -> G4 #124 -> G4 custody -> G4 #367 -> G5 #371 -> 007 -> G4 #377, people through
 # G4's real connect path ('sa_<24 hex>'). G4 / G5 / #370 files are read-only copies, never edited. Roles are cluster-wide: run alone.
 # Environment: as postona_threads_g4_credential_run.sh.
