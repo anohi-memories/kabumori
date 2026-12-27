@@ -93,6 +93,7 @@ const workerConnect = connect("h3_m2_worker");
 const offline = { get: () => "synthetic-only".repeat(4) };
 const probe = "ephemeral synthetic manual draft";
 let sends = 0, lost = false;
+let refusal = 0;
 const responses: string[] = [];
 const dataIds = new Set<string>();
 const gates: string[] = [];
@@ -103,6 +104,7 @@ const fake = async (url: string, opts?: RequestInit) => {
   assert(new Headers(opts.headers).get("authorization")?.startsWith("Bearer "), "no synthetic credential");
   assert(JSON.parse(String(opts?.body)).text === probe, "unexpected synthetic post");
   sends++;
+  if (refusal) return new Response("{}", { status: refusal });
   if (lost) throw Error("synthetic reply lost");
   return new Response(JSON.stringify({ data: { id: String(1800000000000000000n + BigInt(sends)) } }), {
     status: 201,
@@ -217,7 +219,31 @@ const assertCase = (ok: unknown, name: string) => {
   if (!ok) throw Error(name);
   gates.push(name);
 };
-async function main() {
+const ports = {
+  connect,
+  post,
+  plan,
+  dispatch,
+  scalar,
+  query,
+  userConnect,
+  uid,
+  fixture,
+  assertCase,
+  calls: () => sends,
+  reject: (code: number) => {
+    refusal = code;
+  },
+};
+export type ManualTestPorts = typeof ports;
+export type { Person };
+
+async function main(through: "20" | "21", extra?: (ports: ManualTestPorts) => Promise<void>) {
+  if (extra) {
+    await extra(ports);
+    assertCase(refusal === 0, "refusal-reset");
+    sends = 0;
+  }
   const who = fixture;
   const rid = crypto.randomUUID();
   const out = await post(who, rid);
@@ -345,7 +371,12 @@ async function main() {
   await dispatch(true);
   const afterLater = await count(p);
   assertCase(sends === submissions + 3, "missing-no-call");
-  assertCase(afterNow === quotaStart + 1 && afterLater === afterNow + 1, "missing-slot-deltas-1-1");
+  // The expected contract comes from the requested install plan, never from measured usage.
+  const charge = through === "20" ? 1 : 0;
+  assertCase(
+    afterNow === quotaStart + charge && afterLater === afterNow + charge,
+    through === "20" ? "missing-slot-deltas-1-1" : "missing-slot-deltas-0-0",
+  );
   const near = fixture.busy;
   const until = (delta: string) =>
     query(
@@ -443,7 +474,10 @@ async function main() {
   );
   assertCase(!await later.credentialFor(fixture.other.x, { ...work, leaseToken: uid() }), "bad-worker-lease");
   assertCase(!await manualXSource(workerConnect, "now").credentialFor(who.x, a), "cross-api");
-  assertCase(!await manualXSource(userConnect, "scheduled").credentialFor(fixture.other.x, work), "cross-worker");
+  assertCase(
+    !await manualXSource(userConnect, "scheduled").credentialFor(fixture.other.x, work),
+    "cross-worker",
+  );
   // Synthetic T13 logout; the second subject has a separate live login.
   await query("DELETE FROM auth.sessions WHERE id=$1", [who.session]);
   assertCase(!await read(), "signed-out");
@@ -479,7 +513,9 @@ async function main() {
       const callsBefore = sends;
       const reset = i === 1
         ? String(
-          await scalar("SELECT pg_get_functiondef('postona_g4_x_oauth.require_owner_epoch(text)'::regprocedure)"),
+          await scalar(
+            "SELECT pg_get_functiondef('postona_g4_x_oauth.require_owner_epoch(text)'::regprocedure)",
+          ),
         )
         : saved;
       await local(body);
@@ -490,9 +526,12 @@ async function main() {
       await dispatch();
       assertCase(sends === callsBefore, "no-profile-outbound-" + i);
       await local(reset);
-      await query("UPDATE postona_x_resv.reservations SET status='cancelled' WHERE id=$1 AND status='planned'", [
-        targetRow,
-      ]);
+      await query(
+        "UPDATE postona_x_resv.reservations SET status='cancelled' WHERE id=$1 AND status='planned'",
+        [
+          targetRow,
+        ],
+      );
       assertCase(!!await canSend() && !!await reqLater(), "profile-restored-" + i);
     }
 
@@ -655,7 +694,9 @@ async function main() {
       fixture.other,
     ]
   ) {
-    for (const item of [person.user, person.x, person.brand, person.session, tokenOf(person)]) dataIds.add(item);
+    for (const item of [person.user, person.x, person.brand, person.session, tokenOf(person)]) {
+      dataIds.add(item);
+    }
   }
   assertCase(
     !responses.some((s) =>
@@ -668,23 +709,31 @@ async function main() {
   }
   gates.push("no-echo");
 }
-try {
-  await scalar("SELECT 1", [], "h3_m2_api");
-  await main();
-  console.log(JSON.stringify({ status: "PASS", checks: gates, sends, external: 0 }));
-} catch (error) {
-  const info = error instanceof Error ? error.message : "failure";
-  const where = (error as Error)?.stack?.match(/probe.ts:\d+/gu) ?? [];
-  console.log(JSON.stringify({
-    status: "FAIL",
-    trace: trace.slice(-8),
-    checks: gates,
-    sends,
-    at: where.map((s) => s.split(":")[1]),
-    reason: /^[A-Za-z][\w-]{0,54}$/u.test(info) ? info : "masked",
-    sqlState: /^[0-9A-Z]{5}$/.test(String((error as { code?: string })?.code))
-      ? (error as { code?: string }).code
-      : null,
-  }));
-  Deno.exitCode = 1;
+export async function runManual(through: "20" | "21", extra?: (ports: ManualTestPorts) => Promise<void>) {
+  try {
+    await scalar("SELECT 1", [], "h3_m2_api");
+    await main(through, extra);
+    console.log(JSON.stringify({ status: "PASS", checks: gates, sends, external: 0 }));
+  } catch (error) {
+    const info = error instanceof Error ? error.message : "failure";
+    const where = (error as Error)?.stack?.match(/probe.ts:\d+/gu) ?? [];
+    console.log(JSON.stringify({
+      status: "FAIL",
+      trace: trace.slice(-8),
+      checks: gates,
+      sends,
+      at: where.map((s) => s.split(":")[1]),
+      reason: /^[A-Za-z][\w-]{0,54}$/u.test(info) ? info : "masked",
+      sqlState: /^[0-9A-Z]{5}$/.test(String((error as { code?: string })?.code))
+        ? (error as { code?: string }).code
+        : null,
+    }));
+    Deno.exitCode = 1;
+  }
+}
+
+if (import.meta.main) {
+  const through = Deno.args[2] ?? "20";
+  assert(through === "20" || through === "21", "expected SQL 20 or 21");
+  await runManual(through);
 }
