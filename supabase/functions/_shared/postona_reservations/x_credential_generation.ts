@@ -1,7 +1,7 @@
 /**
  * Generation-bound X credential port for the POSTONA single manual post (F3 SOURCE CANDIDATE, 2026-10-18, M1-F1).
- * F3 does NOT implement it (Issue #131: connection, refresh and Vault belong to the G4 / shared OAuth owner); this module
- * states the port and what a delivered source must do, as a check G4 can run against its implementation.
+ * M8 supplies the manual lanes via SQL 20. G4 retains custody and refresh in 08/09.
+ * The caller passes the active reservation and lease, plus verified claims for the immediate lane.
  *
  * credentialFor(account) answers the account's CURRENT access token together with the credential GENERATION read in the
  * same snapshot as the token: postona_x_resv.x_credential_generation(account) (006: SHA-256 over the account, its
@@ -25,6 +25,8 @@ export type XCredentialAttempt = Readonly<{
   leaseToken: string;
   /** The verified caller's session for a manual begin. A scheduled worker has no caller session. */
   sessionId?: string | null;
+  /** Live verified subject. Never taken from a post body. */
+  userId?: string;
 }>;
 export type XPostingGenerationCredentialSource = {
   readonly available: boolean;
