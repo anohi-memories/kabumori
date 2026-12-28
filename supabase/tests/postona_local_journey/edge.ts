@@ -72,6 +72,11 @@ const instant=createSinglePostHttpHandler(env,{
   enabled:true,connect:owner,authFetch:localFetch,xFetch:fakeX,
   createCredentials:(session)=>manualXSource(session,"now"),
 });
+// Local SQL 21 fault injection only. Keep the real begin, preflight and record calls.
+const noCredential=createSinglePostHttpHandler(env,{
+  enabled:true,connect:owner,authFetch:localFetch,xFetch:fakeX,
+  credentials:{available:true, credentialFor:async()=>null},
+});
 const reserve=schedulePost(env,{enabled:true,connect:owner,fetch:localFetch});
 const deliver=reservationWorker(env,{
   enabled:true,connect:connect("h4_sender"),fetch:fakeX,
@@ -91,6 +96,7 @@ async function run(request:Request) {
     return Response.json({api:(await createHttpHandler(env)(request.clone())).status,
       worker:(await createGenerateHandler(env)(request.clone())).status});
   }
+  if (path === "h4-quota") return await noCredential(request);
   if (path === "postona-x-single-post") return await instant(request);
   if (path === "postona-x-reservations") return await reserve(request);
   if (request.method !== "POST" || !request.headers.has(WORKER_SECRET_HEADER)) return denied();

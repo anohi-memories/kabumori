@@ -50,6 +50,11 @@ def step_world():
         if index in {9, 10, 27, 34}:
             continue
         body = data.decode()
+        if index == 2:
+            # W01 creates the account table. Bind its identity before OAuth or reservations.
+            guard = source('supabase/candidates/postona_account_identity_guard/001_account_identity_guard.sql')
+            require(hashlib.sha256(guard).hexdigest() == LOCK['guard'], "identity guard drift")
+            yield 'identity-guard',guard.decode()
         if index == 1:
             body = without_lines(body, 12, 39)
         elif index == 8:
@@ -94,13 +99,13 @@ def step_world():
     for name in ("20261010050613_ai_provider_budget_ledger", "20261017120000_ai_consumer_call_store",
                  "20261017150000_ai_ledger_user_erasure"):
         yield name[:14], source("supabase/migrations/" + name + ".sql").decode()
-    for i in range(1, 21):
-        # Ordering and atomicity are those of the fixed candidate, including 19/20.
+    for i in range(1, 23):
+        # Ordering and atomicity are those of the fixed candidate, including 19 through 22.
         files = git("ls-tree", "--name-only", REF + ":" + AI.rstrip("/")).decode().splitlines()
         name, = [x for x in files if re.fullmatch(f"{i:02d}_[a-z0-9_]+.sql", x)]
         data = source(AI + name)
-        if i in (19, 20):
-            require(hashlib.sha256(data).hexdigest() == LOCK[f'sql{i}'], 'M8 SQL drift')
+        if i in (19, 20, 21, 22):
+            require(hashlib.sha256(data).hexdigest() == LOCK[f'sql{i}'], 'candidate SQL drift')
         yield name[:2], data.decode()
 
 
@@ -137,14 +142,17 @@ def verify():
     require(git("rev-parse", REF+"^{commit}").decode().strip() == REF, "pin")
     release = git("rev-parse", REF+"^{tree}").decode().strip()
     steps = list(step_world())
-    require(len(steps)==97 and release==LOCK["tree"], "world size")
-    require(steps[-4][0]=="17" and "DELETION_LIFECYCLE_REQUIRED" in steps[-4][1], "legacy guard")
-    require("'blocked', 'code', 'PUBLISH_IN_FLIGHT'" in steps[-3][1], "fixed 18")
+    require(len(steps)==100 and release==LOCK["tree"], "world size")
+    require(steps[-6][0]=="17" and "DELETION_LIFECYCLE_REQUIRED" in steps[-6][1], "legacy guard")
+    require("'blocked', 'code', 'PUBLISH_IN_FLIGHT'" in steps[-5][1], "fixed 18")
     require("POSTONA_AUTOPILOT_APP_ENABLED = false" in source(
         "apps/social-mobile/src/features/autopilot/app-entry.ts").decode(), "production gate")
-    require([key for key,_ in steps[-4:]]==['17','18','19','20'],'sixth sequence')
-    require('common_account_ai_ledger_erase' in steps[-2][1] and
-            'x_credential_for_manual_scheduled_v2' in steps[-1][1], 'M8')
+    require([key for key,_ in steps[-6:]]==['17','18','19','20','21','22'],'seventh sequence')
+    require('common_account_ai_ledger_erase' in steps[-4][1] and
+            'x_credential_for_manual_scheduled_v2' in steps[-3][1], 'M8')
+    require([k for k,_ in steps[:3]]==['W01','identity-guard','W02'], 'identity order')
+    require('x_manual_quota_release_v2' in steps[-2][1] and
+            'budget_policies_note_word' in steps[-1][1], 'M9')
     # Verify the two added entry points are disabled by default at the fixed revision.
     for endpoint, flag in (
         ('postona-x-single-post', 'POSTONA_X_SINGLE_POST_ENABLED'),

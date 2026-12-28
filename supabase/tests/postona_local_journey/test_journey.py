@@ -46,12 +46,12 @@ class Journey(unittest.TestCase):
         self.assertFalse(s.finish['started_by_h4'])
         self.assertEqual(s.finish['own_removed'],0)
 
-    def test_sixth_candidate(self):
+    def test_seventh_candidate(self):
         world = w.verify()
         self.assertEqual(world['server'],w.REF)
         self.assertEqual(world['tree'],w.LOCK['tree'])
-        self.assertEqual(world['world_steps'],97)
-        self.assertEqual([n for n,_ in list(w.step_world())[-20:]],[f'{i:02}' for i in range(1,21)])
+        self.assertEqual(world['world_steps'],100)
+        self.assertEqual([n for n,_ in list(w.step_world())[-22:]],[f'{i:02}' for i in range(1,23)])
 
     def test_manual_trial_matches_sql08(self):
         import re,hashlib
@@ -69,6 +69,24 @@ class Journey(unittest.TestCase):
         self.assertLess(flow.index('case.immediate('),flow.index('case.deliver()'))
         self.assertLess(ui.Flow.steps.index('/book'),ui.Flow.steps.index('/instant'))
         self.assertLess(ui.Flow.steps.index('/instant'),ui.Flow.steps.index('/tick'))
+
+    def test_manual_then_ai_then_expiry(self):
+        import inspect
+        flow=inspect.getsource(r.journey)
+        self.assertLess(flow.index("run_manual(stack"),flow.index("edge('save_with_consent'"))
+        self.assertLess(flow.index("worker('send',0)"),flow.index('manual.expire()'))
+        self.assertLess(flow.index("manual.expire()"),flow.index("withdraw(stack,session)"))
+        self.assertIn('ai_run_id IS NOT NULL',flow)
+        self.assertLess(ui.Flow.steps.index('/tick'),ui.Flow.steps.index('/generate'))
+        self.assertLess(ui.Flow.steps.index('/check'),ui.Flow.steps.index('/expiry'))
+        self.assertEqual(ui.Flow.steps[-2:],('/withdraw','/finish'))
+
+    def test_lock_and_precedence(self):
+        world=list(w.step_world())
+        self.assertEqual([k for k,_ in world[:3]],['W01','identity-guard','W02'])
+        self.assertIn('social_accounts_identity_guard',world[1][1])
+        self.assertIn('x_manual_quota_release_v2',world[-2][1])
+        self.assertIn('check_note_word',world[-1][1])
 
     def test_manual_consent_and_slot(self):
         import manual

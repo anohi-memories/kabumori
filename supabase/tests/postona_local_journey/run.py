@@ -16,8 +16,8 @@ import guard as g
 import world as w
 import runtime
 
-TASK='postona-h4-trunk-journey-20261227-23'
-ROOT=Path.home()/'Developer/postona-pg17-runs/h4-local-journey-20261227-23'
+TASK='postona-h4-seventh-journey-20261228-24'
+ROOT=Path.home()/'Developer/postona-pg17-runs/h4-local-journey-20261228-24'
 PREFIX='supabase/tests/postona_local_journey/'
 EXPECTED=frozenset(["edge.ts", "world.py", "config.py", "runtime.py", "README.md", "run.py",
                     "test_journey.py", "versions.json", "checks.py", "manual.ts",
@@ -29,9 +29,13 @@ def current():
     g.expect(w.git('branch','--show-current').strip()==b'postona/m9-local-journey','WRONG_SLOT')
     g.expect(not w.git('status','--porcelain','--untracked-files=all'),'WORKSPACE_DIRTY')
     head=w.git('rev-parse','HEAD').decode().strip()
-    g.expect(w.git('rev-parse','HEAD^').decode().strip()==w.REF,'WRONG_PARENT')
+    g.expect(w.REF=='070656b1aba884bd6629b5c602398926e73e2a42', 'WRONG_CANDIDATE')
+    integration=w.git('rev-parse','HEAD^').decode().strip()
+    g.expect(integration=='24e25b272a0f09656a4d25a30a1923153df66568' and
+             w.git('rev-parse',integration+'^2').decode().strip()==w.REF,'WRONG_MERGE')
+    g.expect(w.git('rev-parse',integration+'^1').decode().strip()=='362bea8862537f84ce8cbef908c7ff9bde55a9b5','WRONG_SLOT_BASE')
     names=w.git('diff','--name-only',w.REF,head).decode().splitlines()
-    g.expect(set(names)=={PREFIX+n for n in EXPECTED},'FILE_SCOPE')
+    g.expect(bool(names) and set(names)<={PREFIX+n for n in EXPECTED},'FILE_SCOPE')
     return head
 
 

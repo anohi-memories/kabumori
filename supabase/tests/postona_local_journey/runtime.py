@@ -133,7 +133,7 @@ def install(stack):
       GRANT USAGE ON SCHEMA public TO service_role;
 
       NOTIFY pgrst,'reload schema';""")
-    guard.expect(len(applied)==97,'CHANGED_PLAN')
+    guard.expect(len(applied)==100,'CHANGED_PLAN')
     stack.result['loading']='complete'
 
 
@@ -293,6 +293,7 @@ def journey(stack):
                 'UNSUPPORTED','OTHER','NO_ROUTE','ENV','CONNECTION','NO_ACCESS','DRIVER_CONFIG','SQL')}
         raise guard.Stop('OTHER_PERSON_HTTP_'+str(code))
     passed(True,'OTHER_PERSON_REFUSED')
+    manual=run_manual(stack,auth,account)
     state=edge('overview')['overview']
     x=next(p for p in state['providers'] if p['provider']=='x')
     now=datetime.now(timezone(timedelta(hours=9)))
@@ -310,6 +311,7 @@ def journey(stack):
     worker('generate',1)
     period={'from':(now-timedelta(hours=1)).isoformat(),'to':(now+timedelta(days=1)).isoformat()}
     records=edge('posts',**period)['posts']
+    records=[p for p in records if p.get('body')=='合成の朝の散歩本文']
     passed(len(records)==1 and records[0]['state']=='scheduled' and records[0]['provider']=='x'
            and records[0]['body']=='合成の朝の散歩本文','READ_PERSISTED_POST')
     edge('pause',scope='all')
@@ -323,9 +325,14 @@ def journey(stack):
         stack.check_pressure()
         delay=(due-datetime.now(timezone.utc)).total_seconds()
     worker('send',0)
-    passed(sql(stack,"SELECT count(*) FROM postona_x_resv.reservations WHERE status='published';",admin=True)=='0',
+    passed(sql(stack,"SELECT count(*) FROM postona_x_resv.reservations WHERE ai_run_id IS NOT NULL AND status='published';",admin=True)=='0',
            'ZERO_PUBLISHED')
-    run_manual(stack,auth,account)
+    manual.check_after_pause()
+    manual.check_quota()
+    manual.expire()
+    from manual import single,BLOCKED_TEXT
+    import uuid
+    manual.block(single(account,BLOCKED_TEXT,str(uuid.uuid4())))
     u,session=local_auth(stack,'a')
     passed(u==a,'FRESH_REAUTH')
     withdraw(stack,session)

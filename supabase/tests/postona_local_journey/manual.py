@@ -87,6 +87,7 @@ class Manual:
         audit(self.stack,0)
         first=self.call(POST,body,'NOW')
         self.passed(first['status']=='sent' and first['simulated'] is True,'IMMEDIATE')
+        self.now_id=str(uuid.UUID(first['reservationId']))
         ids=audit(self.stack,1)
         self.passed(first['xPostId']==ids[0],'FAKE_ID_MATCH')
         second=self.call(POST,body,'REPLAY')
@@ -99,7 +100,23 @@ class Manual:
         at=p['items'][0]['scheduled_at']
         self.due=datetime.fromisoformat(at.replace('Z','+00:00')).timestamp()
         g.expect(300<self.due-time.time()<440 and body==booking(self.account,self.due,p['clientBatchId']),'TEST_SLOT')
-        reply=self.call(BOOK,body,'BOOK')
+        try:
+            reply=self.call(BOOK,body,'BOOK')
+        except g.Stop:
+            # Only a status and a signed interval, never an identity, payload or timestamp.
+            conflicts=r.sql(self.stack,f"""SELECT status,round(extract(epoch FROM
+                scheduled_at-'{at}'::timestamptz))::int
+                FROM postona_x_resv.reservations
+                WHERE social_account_id='{self.account}' AND status IN ('planned','claimed','published','uncertain')
+                AND abs(extract(epoch FROM scheduled_at-'{at}'::timestamptz))<3600
+                ORDER BY 2 LIMIT 6;""",admin=True)
+            pairs=[]
+            for row in conflicts.splitlines():
+                match=re.fullmatch(r'(planned|claimed|published|uncertain)\|(-?[0-9]{1,4})',row)
+                if match:
+                    pairs.append(dict(state=match[1],delta_seconds=int(match[2])))
+            self.stack.result['conflicts']=pairs
+            raise
         rows=reply['reservations']
         self.passed(len(rows)==1 and rows[0]['status']=='planned','SCHEDULED')
         self.reservation=str(uuid.UUID(rows[0]['reservationId']))
@@ -123,6 +140,42 @@ class Manual:
         self.passed(sent=='1' and ids[0]!=ids[1],'SCHEDULED_ONCE')
         self.tick(0)
         self.passed(audit(self.stack,2)==ids,'REPEAT_TICK_ZERO')
+
+    def check_after_pause(self):
+        # Match the same two manual reservations and their original synthetic receipts.
+        ids=audit(self.stack,2)
+        summary=r.sql(self.stack,f"""SELECT
+          count(*) FILTER (WHERE ai_run_id IS NOT NULL),
+          count(*) FILTER (WHERE ai_run_id IS NOT NULL AND status='published'),
+          count(*) FILTER (WHERE ai_run_id IS NULL AND status='published'),
+          count(*) FILTER (WHERE ai_run_id IS NULL AND status='published' AND
+            ((id='{self.now_id}' AND provider_post_id='{ids[0]}') OR
+             (id='{self.reservation}' AND provider_post_id='{ids[1]}')))
+          FROM postona_x_resv.reservations WHERE social_account_id='{self.account}';""",admin=True)
+        self.passed(summary=='1|0|2|2','AI_ZERO_MANUAL_PAIR_INTACT')
+        self.stack.result['after_pause']=dict(ai_published=0,manual_unchanged=2)
+
+    def check_quota(self):
+        # A separate credential port declines *after* claim. Verify SQL 21 via its retained audit row.
+        def used():
+            return int(r.sql(self.stack,"""SELECT count(*) FROM postona_ai.x_daily_quota_v2
+                WHERE released_at IS NULL;""",admin=True))
+        before=used()
+        ids=audit(self.stack,2)
+        payload=single(self.account,'H4 no credential',str(uuid.uuid4()))
+        path=POST.rsplit('/',1)[0]+'/h4-quota'
+        answer=self.call(path,payload,'SQL21')
+        self.passed(answer.get('status')=='failed' and answer.get('code')=='X_CREDENTIALS_UNAVAILABLE',
+                    'NO_CREDENTIAL_NO_SEND')
+        rid=str(uuid.UUID(answer['reservationId']))
+        proof=r.sql(self.stack,f"""SELECT count(*)=1 AND bool_and(
+            q.origin='manual_now' AND q.released_at IS NOT NULL AND q.release_reason='X_CREDENTIALS_UNAVAILABLE'
+            AND p.ai_run_id IS NULL AND p.status='failed' AND p.social_account_id='{self.account}')
+            FROM postona_ai.x_daily_quota_v2 q JOIN postona_x_resv.reservations p
+             ON p.id=q.reservation_id AND p.user_id=q.user_id WHERE p.id='{rid}';""",admin=True)
+        after=used()
+        self.stack.result['quota21']=dict(active_before=before,active_after=after,released=proof=='t')
+        self.passed(before>=2 and before==after and proof=='t' and audit(self.stack,2)==ids,'SQL21_SLOT_BACK')
 
     def expire(self):
         count=r.sql(self.stack,f"""WITH changed AS (UPDATE public.x_account_refresh_state_v2
@@ -152,8 +205,7 @@ def run_manual(stack,session,account):
         stack.check_pressure()
         time.sleep(min(4,max(0.15,case.due-time.time()+0.2)))
     case.deliver()
-    case.expire()
-    case.block(single(account,BLOCKED_TEXT,str(uuid.uuid4())))
+    return case
 
 
 
