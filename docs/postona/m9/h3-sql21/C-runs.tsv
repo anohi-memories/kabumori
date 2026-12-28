@@ -1,0 +1,7 @@
+trial	state	stopped_removed	sha256	RESULT.json
+c1	FAIL	yes	4727c47c203e4d31ead96387a7689b2f54ea866c2fdf2ae8fab03a22171eafd9	run-0fvcfb4h/RESULT.json
+c2	PASS	yes	1d4756d9bbb1c6d42142f290551acbde92251a9d812678d9a3006dd1136f0bdb	run-34xl5j7h/RESULT.json
+code	PASS	yes	8e9d9f58f672861bbea885fec1861733e46133e64b6aff75f1f8883aa41f88b8	run-0a5dps8g/RESULT.json
+once	PASS	yes	a8cd4481d678417d48a4b519c9eb6014b1dd8b251189d052f3e6a8a0a0b99213	run-zu2hfm8o/RESULT.json
+run	PASS	yes	afc46c47abcb6349667adf3db4f95b47c3193559a6631ee19cd09c112ff32999	run-ho2f0kwd/RESULT.json
+user	PASS	yes	3ef9430d1244c470616f96df7be81be51d97421b4692de19b65f6039ff2ff1fa	run-3sil3dfl/RESULT.json

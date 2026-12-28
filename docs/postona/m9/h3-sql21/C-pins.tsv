@@ -1,0 +1,5 @@
+signature	body-md5-01-20
+postona_ai.x_quota_claim_v2(uuid,uuid,text)	cfe52b495b7d07ec0fb23c383b5b0501
+postona_x_resv.pre_publish_check(uuid,uuid)	533b12012e9d95088c894fb429c57bd0
+postona_x_resv.finish(uuid,uuid,text,text,text)	46dd3d8590fec52c2900528c938dcd69
+postona_x_resv.release_claim(uuid,uuid,text)	15720aac9bb4bba6a3efba0cf87695c9
