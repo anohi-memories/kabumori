@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { tick } from "./tick.ts";
-import { handler, POSTONA_AUTOPILOT_ENABLED } from "../../postona-autopilot/index.ts";
+import { handler, POSTONA_AUTOPILOT_LEGACY_ENTRY_ENABLED } from "../../postona-autopilot/index.ts";
 import { generationLane } from "./generation_lane.ts";
 import { sendLane } from "./send_lane.ts";
 import { boundedConnect } from "./db_connection.ts";
@@ -9,7 +9,7 @@ import type { DbSession, Claim, Body, Outcome } from "./contracts.ts";
 import { mockGenerator, mockThreadsSender, mockXSender } from "./fakes.ts";
 
 Deno.test("reject disabled Edge before any runtime work", async () => {
-  assert.equal(POSTONA_AUTOPILOT_ENABLED,false);
+  assert.equal(POSTONA_AUTOPILOT_LEGACY_ENTRY_ENABLED,false);
   const result=handler(new Request("http://local.invalid",{method:"POST"}));
   assert.equal(result.status,503);
   assert.deepEqual(await result.json(),{code:"POSTONA_AUTOPILOT_DISABLED"});

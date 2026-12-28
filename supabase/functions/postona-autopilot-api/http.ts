@@ -2,7 +2,10 @@ import { isPublicKey } from "../_shared/postona_autopilot_api/wire.ts";
 // Source candidate only. The deployed entry cannot turn on the static gate.
 import {
   createAutopilotApi,
-  POSTONA_AUTOPILOT_API_ENABLED,
+  actionAllowed,
+  apiGates,
+  type ApiGates,
+  parseOperation,
 } from "../_shared/postona_autopilot_api/api.ts";
 import { createAutopilotDb } from "../_shared/postona_autopilot_api/db.ts";
 import { createSupabaseAuthVerifier } from "../_shared/postona_reservations/supabase_auth.ts";
@@ -37,7 +40,7 @@ async function bodyOf(request: Request): Promise<string | null> {
   }
 }
 type Overrides = {
-  enabled?: boolean;
+  gates?: ApiGates;
   fetch?: (input: string, init?: RequestInit) => Promise<Response>;
   connect?: PgConnect;
   createConnect?: (url: string) => PgConnect;
@@ -47,12 +50,16 @@ export function createHttpHandler(
   env: { get(name: string): string | undefined },
   overrides: Overrides = {},
 ) {
-  const enabled = overrides.enabled ?? POSTONA_AUTOPILOT_API_ENABLED;
+  const gates = apiGates(overrides.gates);
   return async (request: Request): Promise<Response> => {
-    if (!enabled) return json(503, { ok: false, code: "NOT_AVAILABLE" });
+    if (!gates.start && !gates.viewStop) return json(503, { ok: false, code: "NOT_AVAILABLE" });
     if (request.method !== "POST") return json(405, { ok: false, code: "METHOD_NOT_ALLOWED" });
     const body = await bodyOf(request);
     if (body === null) return json(413, { ok: false, code: "REQUEST_TOO_LARGE" });
+    // Reject before consulting environment, constructing auth or opening a DB client.
+    const data = parseOperation(body);
+    if (!data) return json(422, { ok: false, code: "INVALID_REQUEST" });
+    if (!actionAllowed(gates, data.action)) return json(503, { ok: false, code: "NOT_AVAILABLE" });
     try {
       const url = env.get("SUPABASE_URL"), key = env.get("SUPABASE_ANON_KEY");
       const dbUrl = env.get("POSTONA_AUTOPILOT_DATABASE_URL");
@@ -62,7 +69,7 @@ export function createHttpHandler(
       const connect = overrides.connect ?? overrides.createConnect?.(dbUrl!);
       if (!connect) return json(503, { ok: false, code: "NOT_CONFIGURED" });
       const api = createAutopilotApi({
-        enabled: true,
+        gates,
         auth: createSupabaseAuthVerifier({
           supabaseUrl: url,
           anonKey: key,

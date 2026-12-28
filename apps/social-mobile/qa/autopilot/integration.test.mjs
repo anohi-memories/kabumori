@@ -29,7 +29,7 @@ function world(lostAction = null) {
       })[name],
   };
   const handler = createHttpHandler(env, {
-    enabled: true,
+    gates: { viewStop: true, start: true },
     now: () => now,
     fetch: async () =>
       new Response(

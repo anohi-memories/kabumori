@@ -76,8 +76,30 @@ function reconcile(rows, doc) {
 
 for (const [side, base] of Object.entries(roots)) walk(base, '', side);
 assert.equal(new Set(inventory.map(row => row.location)).size, inventory.length, 'Repeated source location');
+// These are independent release decisions, even when two operations share an Edge.
+const split = [
+  'POSTONA_AUTOPILOT_GENERATION_JOB_ENABLED',
+  'POSTONA_AUTOPILOT_X_SEND_ENABLED',
+  'POSTONA_AUTOPILOT_THREADS_SEND_ENABLED',
+  'POSTONA_AUTOPILOT_X_REFRESH_ENABLED',
+  'POSTONA_AUTOPILOT_API_VIEW_STOP_ENABLED',
+  'POSTONA_AUTOPILOT_API_START_ENABLED',
+  'POSTONA_AUTOPILOT_LEGACY_ENTRY_ENABLED',
+];
+const checkSplit = (rows) => {
+  const issues = [];
+  for (const name of split) {
+    const count = rows.filter(row => row.name === name).length;
+    if (count !== 1) issues.push('SPLIT ' + name + ' ' + count);
+  }
+  for (const obsolete of ['POSTONA_AUTOPILOT_ENABLED', 'POSTONA_AUTOPILOT_REAL_SEND_ENABLED', 'POSTONA_AUTOPILOT_API_ENABLED']) {
+    if (rows.some(row => row.name === obsolete)) issues.push('LEGACY ' + obsolete);
+  }
+  return issues;
+};
+
 const doc = read(docPath);
-const problems = reconcile(inventory, doc);
+const problems = reconcile(inventory, doc).concat(checkSplit(inventory));
 if (problems.length) {
   console.error(problems.join('\n'));
   process.exitCode = 1;
@@ -98,6 +120,12 @@ if (problems.length) {
     assert(errors.some(error => error.startsWith(reason + ' ')), label);
     console.log('PASS', label, reason);
   }
+  for (const name of split) {
+    const definition = inventory.find(row => row.name === name);
+    assert(checkSplit(inventory.filter(row => row !== definition)).length > 0);
+    assert(checkSplit(inventory.concat(definition)).length > 0);
+  }
+  console.log('PASS independent declarations', split.length);
   const name = probe.name;
   rejected('new source flag', source + '\nconst POSTONA_UNLISTED_ENABLED = false;', 'UNDOCUMENTED');
   rejected('removed source flag', source.replace(new RegExp('^.*const ' + name + '.*$', 'm'), ''), 'STALE');

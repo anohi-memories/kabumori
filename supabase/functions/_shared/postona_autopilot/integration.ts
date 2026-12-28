@@ -497,10 +497,9 @@ const recordedCounts = async () => await query(`SELECT
   (SELECT count(*) FROM postona_ai.runs_v2),
   (SELECT count(*) FROM postona_ai.daily_starts_v2)`);
 const beforeMissing = await recordedCounts();
-for (const realSendEnabled of [false, true]) {
-  const gate = { enabled: true, realSendEnabled };
-  assert.equal((await createGenerateHandler(env, {db:dbFactory}, gate)(request())).status, 503);
-  assert.equal((await createSendHandler(env, {db:dbFactory}, gate)(request())).status, 503);
+assert.equal((await createGenerateHandler(env, {db: dbFactory}, true)(request())).status, 503);
+for (const gates of [{ x: true, threads: false }, { x: false, threads: true }, { x: true, threads: true }]) {
+  assert.equal((await createSendHandler(env, {db: dbFactory}, gates)(request())).status, 503);
 }
 assert.equal(factoryCalls, 0);
 assert.deepEqual(await recordedCounts(), beforeMissing);

@@ -11,5 +11,5 @@ export function createThreadsRefreshHandler(env:{get(name:string):string|undefin
     if(typeof transport!=="function") return undefined;
     const db=deps.db();
     return ()=>threadsRefreshLane(db,transport);
-  },{enabled,realSendEnabled:false});
+  },enabled);
 }
