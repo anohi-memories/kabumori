@@ -78,9 +78,20 @@ const noCredential=createSinglePostHttpHandler(env,{
   credentials:{available:true, credentialFor:async()=>null},
 });
 const reserve=schedulePost(env,{enabled:true,connect:owner,fetch:localFetch});
+// Observe the result of the ordinary source without retaining an input or credential.
+let slotRead: 'not_called' | 'declined' | 'returned' | 'threw' = 'not_called';
 const deliver=reservationWorker(env,{
   enabled:true,connect:connect("h4_sender"),fetch:fakeX,
-  createCredentials:(session)=>manualXSource(session,"scheduled"),
+  createCredentials:(session)=>{
+    const reader=manualXSource(session,"scheduled");
+    return {available:reader.available,async credentialFor(account,attempt){
+      try {
+        const result=await reader.credentialFor(account,attempt);
+        slotRead=result?"returned":"declined";
+        return result;
+      } catch(e){slotRead="threw";throw e;}
+    }};
+  },
 });
 const outer=account(env, localFetch);
 const saga=innerX(env, localFetch);
@@ -125,7 +136,7 @@ async function run(request:Request) {
     return Response.json({auth,db});
   }
   if(path==="h4-audit" && request.headers.get(WORKER_SECRET_HEADER)===env.get("POSTONA_AUTOPILOT_WORKER_SECRET")){
-    return Response.json({trace,counts:stats,publishedIds:received});
+    return Response.json({trace,counts:stats,publishedIds:received,slotRead});
   }
   if (path === "generate" || path === "send") {
     const result=await (path==="generate"?make:send)(request);

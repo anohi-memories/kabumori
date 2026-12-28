@@ -56,6 +56,8 @@ def name_fixture(stack,user,brand):
 def audit(stack,count):
     status,log=r.request(stack,'POST','/functions/v1/h4-audit',{},worker=True)
     ids=log.get('publishedIds',[])
+    if log.get('slotRead') in ('not_called','declined','returned','threw'):
+        stack.result['scheduled_read']=log['slotRead']
     g.expect(status==200 and log.get('counts',{}).get('refused')==0 and len(ids)==count
              and len(set(ids))==count and all(re.fullmatch(r'[0-9]{1,30}',n) for n in ids),'MOCK_COUNT_'+str(count))
     stack.result['mock_arrivals']=len(ids)
@@ -129,6 +131,27 @@ class Manual:
         result=self.call(WORKER,{},'TICK')['report']
         counts=[result.get(k) for k in ('claimed','sends','published')]
         self.stack.result.setdefault('manual_ticks',[]).append(counts)
+        if counts!=[n,n,n]:
+            # Classify only: no request, social identity, receipt or text enters this diagnostic.
+            keys=('failedBeforeSend','uncertain','skipped','released','stopped','notAvailable')
+            self.stack.result['manual_report']={k:result[k] for k in keys
+                if type(result.get(k)) in (int,bool)}
+            states=r.sql(self.stack,f"""SELECT status,
+              CASE WHEN outcome_code IN ('X_CREDENTIALS_UNAVAILABLE','CREDENTIAL_GENERATION_CHANGED',
+                'PLAN_X_DAILY_LIMIT','QUOTA_BUSY','NOT_PUBLISHABLE_AT_SEND','SERVICE_BUSY',
+                'LEASE_EXPIRED_BEFORE_SEND','LEASE_TOO_SHORT_BEFORE_SEND','LEASE_EXPIRED',
+                'SENDER_UNAVAILABLE','CREDENTIALS_UNAVAILABLE','WORKER_STOPPED','WORKER_BUDGET',
+                'NOT_PUBLISHABLE','LEASE_LOST','NOT_AVAILABLE','AUTH_REQUIRED','X_REFRESH_REQUIRED')
+                THEN outcome_code WHEN outcome_code IS NULL THEN 'NONE' ELSE 'OTHER' END,
+              round(extract(epoch FROM clock_timestamp()-scheduled_at))::int,
+              ai_run_id IS NULL AND origin='user_authored',
+              claim_credential_generation IS NOT NULL
+              FROM postona_x_resv.reservations WHERE id='{self.reservation}';""",admin=True)
+            parts=states.split('|')
+            if len(parts)==5 and re.fullmatch('[a-z_]{3,18}',parts[0]) and re.fullmatch('[A-Z_]{3,52}',parts[1]):
+                self.stack.result['manual_row']=dict(state=parts[0],reason=parts[1],
+                    seconds_late=int(parts[2]),is_manual=parts[3]=='t',pin=parts[4]=='t')
+            audit(self.stack,1 if not counts[1] else 2)
         g.expect(counts==[n,n,n],'WORKER_COUNT')
 
     def deliver(self):

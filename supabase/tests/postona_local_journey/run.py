@@ -30,7 +30,7 @@ def current():
     g.expect(not w.git('status','--porcelain','--untracked-files=all'),'WORKSPACE_DIRTY')
     head=w.git('rev-parse','HEAD').decode().strip()
     g.expect(w.REF=='070656b1aba884bd6629b5c602398926e73e2a42', 'WRONG_CANDIDATE')
-    chain=w.git('rev-list','--first-parent','--max-count=5',head).decode().splitlines()
+    chain=w.git('rev-list','--first-parent','--max-count=6',head).decode().splitlines()
     integration='24e25b272a0f09656a4d25a30a1923153df66568'
     g.expect(integration in chain[1:] and
              w.git('rev-parse',integration+'^2').decode().strip()==w.REF,'WRONG_MERGE')
