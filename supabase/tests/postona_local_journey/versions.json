@@ -1,5 +1,5 @@
 {
-  "candidate": "070656b1aba884bd6629b5c602398926e73e2a42",
+  "candidate": "647720546ce95d8d925c6ee631c6506a760c582a",
   "images": {
     "pg": "postgres:17.6.1.165",
     "auth": "gotrue:v2.196.0",
@@ -8,7 +8,7 @@
     "edge": "edge-runtime:v1.74.3",
     "storage": "storage-api:v1.70.3"
   },
-  "tree": "80b2b4ea39ecc78056052d1d550078617ee6d3a2",
+  "tree": "0b6000336c73d7fd2bf7c0a47e4eec081a2a7582",
   "sql19": "00c2a1c0c697695a452ef1a58d34562a84d9763de2e3aebcb6b64f414ab4d580",
   "sql20": "e9c992acad5d0cf1000ea8e56f8a4d1ff7d865cb6610149de8afbff62f5e8781",
   "guard": "01a8c0148d5c18d81acda67c269cec331bce2b35893bc27451927b15d1ecbbae",

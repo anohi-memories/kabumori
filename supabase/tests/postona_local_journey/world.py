@@ -231,24 +231,25 @@ NOTIFY pgrst, 'reload schema';
 """
 
 
-def synthetic_x(user):
+def synthetic_x(user,label="a"):
     """W-G4R M2f credential stand-in keyed to the actual GoTrue person, never to a product connection."""
     import uuid
+    require(label in ("a","c","d"),"TRIAL_LABEL")
     user = str(uuid.UUID(user))
     brand = 'u_' + hashlib.md5(user.encode()).hexdigest()[:24]
     x = 'sa_' + hashlib.md5((brand + ':x').encode()).hexdigest()[:24]
     marker = hashlib.sha256((x+'-state').encode()).hexdigest()
-    # Use Vault's local create API, not the stand-in plaintext columns. Only
-    # one trial principal is seeded per DB. There is no remote OAuth exchange.
+    # Use Vault's local create API, not the stand-in plaintext columns. A
+    # unique trial principal is seeded per case. There is no remote OAuth exchange.
     return brand, f"""
 BEGIN;
-DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM auth.users WHERE id='{user}' AND email='walker-a@example.invalid')
+DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM auth.users WHERE id='{user}' AND email='walker-{label}@example.invalid')
  OR NOT EXISTS (SELECT 1 FROM public.brand_memberships WHERE brand_id='{brand}' AND user_id='{user}' AND role='owner')
  THEN RAISE EXCEPTION 'TRIAL_WORKSPACE_ONLY'; END IF; END $$;
 UPDATE public.brands SET code_profile_key='social_mobile_user_v1' WHERE id='{brand}';
 INSERT INTO public.social_accounts(id,brand_id,platform,platform_user_id,publish_enabled,
  connection_status,verified_at,vault_access_token_secret_id,vault_refresh_token_secret_id)
-SELECT '{x}',b.id,'x','541000000000000001',true,'identity_verified',now(),
+SELECT '{x}',b.id,'x','5410000000000000{ord(label)-97}1',true,'identity_verified',now(),
  vault.create_secret('synthetic-access-H4-test-only','{x}_access_token'),vault.create_secret('synthetic-refresh-H4-test-only','{x}_refresh_token')
 FROM public.brands b JOIN public.brand_memberships bm ON bm.brand_id=b.id
 WHERE b.id='{brand}' AND bm.user_id='{user}' AND bm.role='owner'
@@ -269,8 +270,8 @@ INSERT INTO public.x_account_refresh_state_v2(social_account_id,generation,last_
 -- synthetic inserts. Preserve the pinned trigger and the caller's ACL.
 SET LOCAL ROLE postgres;
 INSERT INTO public.social_accounts(id,brand_id,platform,platform_user_id,publish_enabled,connection_status,verified_at,vault_access_token_secret_id)
- VALUES ('th_'||replace('{user}','-',''),'{brand}','threads','541000000000000002',false,'identity_verified',now(),
- vault.create_secret('synthetic-threads-H4-test-only'));
+ VALUES ('th_'||replace('{user}','-',''),'{brand}','threads','5410000000000000{ord(label)-97}2',false,'identity_verified',now(),
+ vault.create_secret('synthetic-threads-H4-test-only','th_'||replace('{user}','-','')||'_access_token'));
 RESET ROLE;
 INSERT INTO postona_threads_binding.bindings(social_account_id,brand_id,threads_user_id,bound_by,oauth_state_id,connect_proof,lifecycle_version)
  SELECT a.id,a.brand_id,a.platform_user_id,'{user}'::uuid,gen_random_uuid(),gen_random_uuid(),c.lifecycle_version
@@ -279,7 +280,7 @@ INSERT INTO public.threads_account_credential_custody(social_account_id,vault_se
  SELECT id,vault_access_token_secret_id,now()+interval '1 day','{user}'::uuid
  FROM public.social_accounts WHERE id='th_'||replace('{user}','-','');
 INSERT INTO postona_ai.plans_v2(user_id,x_allowed,threads_allowed,daily_generation_quota)
- VALUES('{user}',true,false,1);
+ VALUES('{user}',true,true,1);
 DO $$ BEGIN IF postona_x_resv.g4_x_account_verified('{user}','{x}') IS NOT TRUE
  THEN RAISE EXCEPTION 'SYNTHETIC_CONNECT_FAILED'; END IF; END $$;
 COMMIT;

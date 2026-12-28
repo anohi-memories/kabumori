@@ -31,3 +31,28 @@ Deno.test("no AI transport or sender in the closed copy", () => {
  try {refuseSend();} catch {if(Number(stats.send)!==1)throw Error("unobserved");return;}
  throw Error("sent");
 });
+
+import { createXSender } from "./supabase/functions/_shared/postona_autopilot/x_sender.ts";
+import { createThreadsSender } from "./supabase/functions/_shared/postona_autopilot/threads_sender.ts";
+import {sns,arrivals,wire} from "./fake.ts";
+Deno.test("positive transport and loss after acceptance, no provider network", async()=>{
+  const x=createXSender(sns);
+  const threads=createThreadsSender(sns);
+  const user={accessToken:"synthetic-in-process-only",threadsUserId:"10102030405"};
+  const signal=new AbortController().signal;
+  for(const lost of [false,true]){
+    const body=lost?"試験返信切断":"試験応答あり";
+    const expected=lost?"uncertain":"published";
+    const tweet=await x.send({...user,body},signal);
+    if(tweet.state!==expected)throw Error("X_RESULT");
+    const containerId=await threads.create({...user,body},signal);
+    const post=await threads.publish({...user,containerId},signal);
+    if(post.state!==expected)throw Error("THREADS_RESULT");
+    const hits=arrivals.filter(a=>a.body===body && a.lost===lost);
+    if(hits.length!==2 || new Set(hits.map(a=>a.provider)).size!==2)throw Error("ARRIVALS");
+  }
+  if(wire.x!==2 || wire.create!==2 || wire.status!==2 || wire.publish!==2 || wire.read!==1 || wire.rejected)throw Error("HTTP_COUNTS");
+  let refused=false;
+  try { await sns("https://example.invalid"); } catch { refused=true; }
+  if(!refused || Number(wire.rejected)!==1 || arrivals.length!==4) throw Error("OUTSIDE");
+});

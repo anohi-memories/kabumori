@@ -176,7 +176,7 @@ def request(stack, method, path, body=None, token=None, worker=False):
 
 
 def local_auth(stack,label,signup=False):
-    guard.expect(label in ('a','b'),'SYNTHETIC_PERSON')
+    guard.expect(label in ('a','b','c','d','e'),'SYNTHETIC_PERSON')
     data=dict(email="walker-"+label+"@example.invalid",password=c.PASS+'-'+label)
     if signup:
         code,_=request(stack,'POST','/auth/v1/signup',data)
@@ -417,3 +417,215 @@ def withdraw(stack,session):
     passed(status==200 and out.get('outcome')=='ended','WITHDRAW_POSTONA')
     passed(trace['counts']['refused']==0 and trace['counts']['send']==0 and trace['counts']['revoke']>=1,
            'SYNTHETIC_REVOKE_ONLY')
+
+
+
+def ai_journey(stack):
+    """Task 26. Independent principals share a real wall-clock slot, never an account or quota."""
+    from datetime import datetime, timezone, timedelta
+    import hashlib
+    import uuid
+    from manual import name_fixture
+    import re
+    report=stack.result
+    report['assertions']=[]
+    def check(condition,label):
+        guard.expect(condition,label)
+        report['assertions'].append(label)
+
+    def person(label):
+        local_auth(stack,label,True)
+        uid,session=local_auth(stack,label)
+        enroll(stack,session)
+        return uid,session
+
+    def query(statement):
+        return sql(stack,statement,admin=True)
+
+    def call(path,data,session=None):
+        return request(stack,'POST','/functions/v1/'+path,data,session,worker=session is None)
+
+    def job(name):
+        status,answer=call(name,{})
+        counts={k:v for k,v in answer.items() if k in ('processed','errors','ai','refused','send') and type(v) is int}
+        report.setdefault('workers',[]).append(dict(job=name,http=status,**counts))
+        guard.expect(status==200 and counts.get('errors')==0,'WORKER_'+name.upper()+'_'+str(status))
+        return counts['processed']
+
+    def api(label,action,**fields):
+        _,token,brand=people[label]
+        status,reply=call('postona-autopilot-api',dict(action=action,brand=brand,**fields),token)
+        event=dict(label=label,action=action,http=status)
+        code=reply.get('code')
+        if isinstance(code,str) and re.fullmatch('[A-Z0-9_]{2,65}',code):
+            event['code']=code
+        report.setdefault('api',[]).append(event)
+        guard.expect(status==200 and reply.get('ok') is True,'API_'+action.upper()+'_'+str(status))
+        return reply
+
+    def read_wire(tag):
+        status,reply=call('h4-audit',{})
+        counts=reply['wire']
+        entries=reply['arrivals']
+        report.setdefault('transport',{})[tag]=dict(counts,arrived=len(entries),lost=sum(t['lost'] for t in entries),
+            generated=reply['counts']['ai'],refused=reply['counts']['refused'])
+        guard.expect(status==200 and counts['rejected']==reply['counts']['refused']==0,'UNEXPECTED_TRANSPORT')
+        return counts,entries
+
+    def snapshot(uid):
+        import uuid
+        u=str(uuid.UUID(uid))
+        return sql(stack,f"""SELECT jsonb_build_object(
+        'auth', (SELECT jsonb_build_array(r.id,r.last_sign_in_at,r.deleted_at) FROM auth.users r WHERE r.id='{u}'),
+        'common', (SELECT to_jsonb(r) FROM public.common_accounts r WHERE r.user_id='{u}'),
+        'services',(SELECT jsonb_agg(to_jsonb(r) ORDER BY service_key) FROM public.service_entitlements r WHERE user_id='{u}'),
+        'brands',(SELECT jsonb_agg(to_jsonb(b) ORDER BY b.id) FROM public.brands b
+          JOIN public.brand_memberships m ON b.id=m.brand_id WHERE m.user_id='{u}'),
+        'plans',(SELECT jsonb_agg(to_jsonb(p)) FROM postona_ai.plans_v2 p WHERE user_id='{u}'),
+        'runs',(SELECT count(*) FROM postona_ai.runs_v2 WHERE user_id='{u}'))::text;""",admin=True)
+    def quota():
+        return [int(query(f"""SELECT count(*) FROM postona_ai.x_daily_quota_v2
+             WHERE user_id='{people[k][0]}' AND released_at IS NULL
+               AND jst_date=(clock_timestamp() AT TIME ZONE 'Asia/Tokyo')::date;""")) for k in themes]
+
+    def records(label):
+        return api(label,'posts',**period)['posts']
+
+    def erase(label):
+        uid,_,brand=people[label]
+        fresh,token=local_auth(stack,label)
+        check(uid==fresh,'FRESH_'+label.upper())
+        withdraw(stack,token)
+        report.setdefault('service_end',{})[label]=report['withdrawal'].copy()
+        check(query(f"""SELECT NOT EXISTS(SELECT FROM postona_ai.runs_v2 WHERE user_id='{uid}')
+          AND NOT EXISTS(SELECT FROM postona_x_resv.reservations WHERE user_id='{uid}')
+          AND NOT EXISTS(SELECT FROM postona_threads_resv.reservations WHERE user_id='{uid}')
+          AND NOT EXISTS(SELECT FROM postona_ai.daily_starts_v2 WHERE user_id='{uid}')
+          AND NOT EXISTS(SELECT FROM postona_ai.x_daily_quota_v2 WHERE user_id='{uid}')
+          AND NOT EXISTS(SELECT FROM public.social_accounts WHERE brand_id='{brand}')
+          AND EXISTS(SELECT FROM public.service_entitlements WHERE user_id='{uid}' AND service_key='x_autopost' AND status='ended')
+          AND EXISTS(SELECT FROM auth.users WHERE id='{uid}');""")=='t','ERASED_'+label.upper())
+
+    themes={'a':'春の朝の湖畔','c':'夏の夕方の返信切断','d':'秋の公園で休憩'}
+    observer,_=person('b')
+    baseline=snapshot(observer)
+    people={}
+    for label in themes:
+        uid,token=person(label)
+        brand,seed=w.synthetic_x(uid,label)
+        sql(stack,seed,admin=True)
+        name_fixture(stack,uid,brand)
+        people[label]=(uid,token,brand)
+        stack.check_pressure()
+    check(len({observer,*(uid for uid,_,_ in people.values())})==4,'DISTINCT_PRINCIPALS')
+    check(call('gate-control',{},people['a'][1])==(200,{'api':503,'worker':503}),'DEFAULT_GATES_CLOSED')
+    now=datetime.now(timezone(timedelta(hours=9)))
+    due=(now+timedelta(minutes=3)).replace(second=0,microsecond=0)
+    guard.expect(due.date()==now.date(),'JST_WINDOW')
+    slot=due.strftime('%H:%M')
+    period={'from':(now-timedelta(hours=1)).isoformat(),'to':(now+timedelta(days=1)).isoformat()}
+    report['slot_jst']=due.isoformat()
+    for label,theme in themes.items():
+        for provider in ['x','threads']:
+            overview=api(label,'overview')['overview']
+            target=next(p for p in overview['providers'] if p['provider']==provider)
+            report.setdefault('initial_states',[]).append([label,provider,target['state']])
+            api(label,'save_with_consent',provider=provider,
+                settings=dict(theme=theme,tone='plain',perDay=1,start=slot,end=slot),
+                expectedSettingsVersion=target['settingsVersion'],termsVersion=overview['terms']['version'])
+            api(label,'enable',provider=provider)
+        check(all(p['state']=='running' and p['slotTimes']==[slot] for p in api(label,'overview')['overview']['providers']),
+              'CONSENT_'+label.upper())
+
+    # The real reservation endpoint must decide whether this fixture is publishable.
+    uid,token,_=people['a']
+    text='試験専用の手動予約です。'
+    data=dict(socialAccountId='th_'+uid.replace('-',''),clientRequestId=str(uuid.uuid4()),text=text,
+        contentSha256=hashlib.sha256(text.encode()).hexdigest(),scheduledAt=due.astimezone(timezone.utc).isoformat().replace('+00:00','Z'))
+    status,out=call('postona-threads-reservations',dict(action='create',payload=data),token)
+    reason=out.get('code','')
+    report['manual_threads']=dict(http=status,code=reason if re.fullmatch('[A-Z_0-9]{3,70}',reason) else 'OTHER',
+        disabled=query("SELECT bool_and(NOT publish_enabled) FROM public.social_accounts WHERE platform='threads';")=='t',
+        fence=query("SELECT position('POSTONA_THREADS_RESV_PUBLISH_DISABLED' in prosrc)>0 FROM pg_proc WHERE oid='postona_threads_resv.fence(uuid,text)'::regprocedure;")=='t',
+        constraint=query("SELECT EXISTS(SELECT FROM pg_constraint WHERE conrelid='public.social_accounts'::regclass AND convalidated AND conname='social_accounts_meta_publish_disabled');")=='t')
+    if status!=403 or reason!='POSTONA_THREADS_RESV_PUBLISH_DISABLED':
+        raise guard.Stop('CHECK_MANUAL_BOOKING_'+str(status))
+    check(query("SELECT count(*) FROM postona_threads_resv.reservations WHERE ai_run_id IS NULL;")=='0','MANUAL_REJECTED_NO_ROW')
+    report['B3']='BLOCKED_BY_PRODUCT_GATE'
+
+    report['quota']={'initial':quota()}
+    generated=job('generate')
+    report['generation_states']=query("SELECT coalesce(string_agg(state||':'||n,','),'none') FROM (SELECT state,count(*) n FROM postona_ai.generation_claims_v2 GROUP BY state) t;")
+    check(generated==3 and job('generate')==0,'THREE_SINGLE_CLAIMS_NO_REPEAT')
+    saved={}
+    for label in themes:
+        rows=records(label)
+        report.setdefault('schedule',{})[label]=[[r['provider'],r['state']] for r in rows]
+        check(len(rows)==2 and {r['provider'] for r in rows}=={'x','threads'},'SCHEDULE_PAIR_'+label.upper())
+        for row in rows:
+            check(row['state']=='scheduled' and row.get('body') and datetime.fromisoformat(row['at'].replace('Z','+00:00'))==due,
+                  'SAVED_AT_REAL_SLOT_'+label.upper())
+            saved[label,row['provider']]=row['body']
+    check(len(set(saved.values()))==6,'UNIQUE_TEXT_WITNESSES')
+    api('d','pause',scope='x')
+    stopped=api('d','overview')['overview']
+    check(not stopped['stopAll'] and {p['provider'] for p in stopped['providers'] if p['stopped']}=={'x'},'X_ONLY_PAUSED')
+    report['quota']['scheduled']=quota()
+    check(job('send')==0 and not read_wire('early')[1],'NOT_EARLY')
+    delay=(due-datetime.now(timezone.utc)).total_seconds()
+    guard.expect(0<delay<=181,'SLOT_MISSED')
+    while delay>0:
+        time.sleep(min(5,delay+0.1))
+        stack.check_pressure()
+        delay=(due-datetime.now(timezone.utc)).total_seconds()
+    processed=job('send')
+    counts,arrivals=read_wire('due')
+    report['quota']['after']=quota()
+    again=job('send')
+    later=read_wire('repeat')
+    report['quota']['repeat']=quota()
+    check(again==0 and later==(counts,arrivals),'ZERO_REDELIVERY')
+    report['history']={}
+    for label in themes:
+        rows=records(label)
+        report['history'][label]=[[r['provider'],r['state'],r.get('reason')] for r in rows]
+    starts=query("SELECT string_agg(provider||':'||outcome,',' ORDER BY provider,outcome) FROM postona_ai.daily_starts_v2;")
+    report['starts']=starts
+    report['db_status']={p:query(f"SELECT string_agg(status||':'||coalesce(outcome_code,'ok'),',' ORDER BY status) FROM postona_{p}_resv.reservations;") for p in ('x','threads')}
+    report['arrival_checks']={}
+    for (label,provider),body in saved.items():
+        matches=[r for r in arrivals if r['provider']==provider and r['body']==body]
+        report['arrival_checks'][label+'_'+provider]=dict(matches=len(matches),
+          at_or_after=all(r['at']>=due.timestamp()*1000 for r in matches),lost=sum(r['lost'] for r in matches))
+    check(processed==5 and len(arrivals)==5 and counts==dict(x=2,create=3,status=3,publish=3,read=2,rejected=0),'PROVIDER_COUNTS')
+    for key,item in report['arrival_checks'].items():
+        check(item==dict(matches=int(key!='d_x'),at_or_after=True,lost=int(key.startswith('c_'))),'DELIVERY_'+key.upper())
+    for label in themes:
+        states={p:s for p,s,_ in report['history'][label]}
+        for provider in ['x','threads']:
+            if label=='d' and provider=='x':
+                continue
+            check(states.get(provider)==('checking' if label=='c' else 'posted'),'HISTORY_'+label.upper()+'_'+provider.upper())
+    check(report['quota']['initial']==[0,0,0] and report['quota']['after']==report['quota']['repeat']==[1,1,0],
+          'ONLY_X_COUNTS_UNKNOWN_RETAINED')
+    check(query("""SELECT count(*)=2 AND bool_and(q.origin='ai_generated' AND q.released_at IS NULL)
+        FROM postona_ai.x_daily_quota_v2 q JOIN postona_x_resv.reservations r ON r.id=q.reservation_id
+        WHERE r.status IN ('published','uncertain');""")=='t','QUOTA_TIED_TO_X')
+    check(query("""SELECT count(*) FROM postona_ai.unconfirmed_posts_v2;""")=='0','NO_PRIOR_EVIDENCE')
+    ids=query("""SELECT string_agg(id::text,',' ORDER BY id) FROM
+      (SELECT id FROM postona_x_resv.reservations WHERE status='uncertain'
+       UNION ALL SELECT id FROM postona_threads_resv.reservations WHERE status='uncertain') r;""").split(',')
+    check(len(ids)==2 and len(set(ids))==2 and all(str(uuid.UUID(v))==v for v in ids),'UNCERTAIN_PAIR')
+    for label in themes:
+        erase(label)
+        check(snapshot(observer)==baseline,'OBSERVER_STABLE_'+label.upper())
+    check(query(f"""SELECT count(*)=2 AND count(distinct provider)=2 AND
+         bool_and(origin='ai' AND reservation_id IN ('{ids[0]}','{ids[1]}') AND expires_at>now()
+              AND subject_sha256=public.social_mobile_account_deletion_subject('{people["c"][0]}'))
+         FROM postona_ai.unconfirmed_posts_v2;""")=='t','ONLY_UNKNOWN_EVIDENCE')
+    check(read_wire('end')==(counts,arrivals),'NO_LATE_SEND')
+    stack.assert_network()
+    check(len(stack.ids)==6,'NO_EXTERNAL_PATH')
+    report['stage2']='NOT_RUN_OUT_OF_SCOPE'
+    report['application']='AI_CASES_PASS_MANUAL_THREADS_BLOCKED'
+    raise guard.Stop('B3_THREADS_PUBLISH_DISABLED')

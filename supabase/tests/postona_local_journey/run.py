@@ -16,8 +16,8 @@ import guard as g
 import world as w
 import runtime
 
-TASK='postona-h4-seventh-journey-20261228-25'
-ROOT=Path.home()/'Developer/postona-pg17-runs/h4-local-journey-20261228-25'
+TASK='postona-h4-ai-send-journey-20261228-26'
+ROOT=Path.home()/'Developer/postona-pg17-runs/h4-local-journey-20261228-26'
 PREFIX='supabase/tests/postona_local_journey/'
 EXPECTED=frozenset(["edge.ts", "world.py", "config.py", "runtime.py", "README.md", "run.py",
                     "test_journey.py", "versions.json", "checks.py", "manual.ts",
@@ -26,16 +26,14 @@ EXPECTED=frozenset(["edge.ts", "world.py", "config.py", "runtime.py", "README.md
 
 
 def current():
-    g.expect(w.git('branch','--show-current').strip()==b'postona/m9-local-journey','WRONG_SLOT')
+    g.expect(w.git('branch','--show-current').strip()==b'postona/m10-ai-send-journey','WRONG_SLOT')
     g.expect(not w.git('status','--porcelain','--untracked-files=all'),'WORKSPACE_DIRTY')
     head=w.git('rev-parse','HEAD').decode().strip()
-    g.expect(w.REF=='070656b1aba884bd6629b5c602398926e73e2a42', 'WRONG_CANDIDATE')
+    g.expect(w.REF=='647720546ce95d8d925c6ee631c6506a760c582a', 'WRONG_CANDIDATE')
     chain=w.git('rev-list','--first-parent','--max-count=10',head).decode().splitlines()
-    integration='24e25b272a0f09656a4d25a30a1923153df66568'
-    g.expect(integration in chain[1:] and
-             w.git('rev-parse',integration+'^2').decode().strip()==w.REF,'WRONG_MERGE')
-    g.expect(w.git('rev-parse',integration+'^1').decode().strip()=='362bea8862537f84ce8cbef908c7ff9bde55a9b5','WRONG_SLOT_BASE')
-    for trial in chain[:chain.index(integration)]:
+    g.expect(w.REF in chain[1:],'WRONG_CANDIDATE_BASE')
+    for trial in chain[:chain.index(w.REF)]:
+        g.expect(len(w.git('rev-list','--parents','-1',trial).split())==2,'NO_MERGES')
         delta=w.git('diff-tree','--no-commit-id','--name-only','-r',trial).decode().splitlines()
         g.expect(delta and set(delta)<={PREFIX+name for name in EXPECTED},'TRIAL_FILE_SCOPE')
     names=w.git('diff','--name-only',w.REF,head).decode().splitlines()
@@ -91,11 +89,6 @@ def execute(phase):
     stage='initial'
     try:
         r['head']=current()
-        if phase==2:
-            prior=ROOT/'stage1-timeout-retry'
-            previous=json.loads(((prior if prior.is_dir() else ROOT/'stage1')/'RESULT.json').read_text())
-            g.expect(previous['status']=='PASS' and previous['head']==r['head'] and
-                     previous['server']==w.REF,'STAGE1_REQUIRED')
         stage='gate'
         g.check_mac(r,'before')
         stage='preflight'
@@ -112,11 +105,7 @@ def execute(phase):
                 stage='install'
                 runtime.install(stack)
                 stage='journey'
-                if phase==1:
-                    runtime.journey(stack)
-                else:
-                    import simulator
-                    simulator.run(stack,ROOT)
+                runtime.ai_journey(stack)
                 r['status']='PASS'
             finally:
                 for sig in (signal.SIGINT,signal.SIGTERM,signal.SIGHUP):
@@ -137,8 +126,7 @@ def execute(phase):
         except Exception:
             r['after']='unreadable'
             r['status']='FAIL'
-        if phase==1 and r['status']!='PASS':
-            r['stage2']='NOT_RUN_PENDING_STAGE1'
+        r['stage2']='NOT_RUN_OUT_OF_SCOPE'
         snapshot(out,'RESULT.json',r)
         print('H4',phase,r['status'],r.get('reason',''),out/'RESULT.json')
     return 0 if r['status']=='PASS' else 2
@@ -149,5 +137,5 @@ if __name__=='__main__':
         sys.exit(2)
     os.environ['GIT_NO_LAZY_FETCH']='1'
     parser=argparse.ArgumentParser()
-    parser.add_argument('--stage',type=int,choices=(1,2),required=True)
+    parser.add_argument('--stage',type=int,choices=(1,),required=True)
     sys.exit(execute(parser.parse_args().stage))
