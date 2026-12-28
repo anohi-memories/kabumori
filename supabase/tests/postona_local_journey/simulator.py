@@ -9,6 +9,7 @@ import config as c
 import guard as g
 import world as w
 import runtime as r
+import manual
 
 APP='apps/social-mobile/'
 FEATURE=APP+'src/features/autopilot/'
@@ -54,7 +55,7 @@ def prepare(root):
 
 class Flow:
     """No generic proxy, URL parameter, SQL, or provider selector."""
-    steps=('/register','/login','/enroll','/connect','/generate','/check','/withdraw','/finish')
+    steps=('/register','/login','/enroll','/connect','/book','/instant','/tick','/generate','/check','/expiry','/withdraw','/finish')
     def __init__(self,stack):
         self.stack=stack
         self.position=0
@@ -63,21 +64,40 @@ class Flow:
         self.session=None
         self.history=False
 
+    def slot(self):
+        from datetime import datetime,timezone,timedelta
+        now=datetime.now(timezone(timedelta(hours=9)))
+        at=now+timedelta(minutes=5)
+        g.expect(now.date()==at.date(),'DAY_BOUNDARY')
+        self.due=at.replace(second=0,microsecond=0).timestamp()
+        return dict(slot=at.strftime('%H:%M'),
+                   end=min(at+timedelta(minutes=30),at.replace(hour=23,minute=59)).strftime('%H:%M'),
+                   notice='設定・同意で保存し、自動運用を開始してください')
+
     def step(self,path,body):
         g.expect(not self.complete and type(body) is dict,'ENDED')
         s=self.stack
         if path=='/api':
-            g.expect(self.position in (4,5) and body.get('brand')==self.brand,'SCOPE')
+            g.expect(self.position in (7,8) and body.get('brand')==self.brand,'SCOPE')
             verb=body.get('action')
-            allowed=('overview','posts','save_with_consent','enable') if self.position==4 else ('overview','posts','pause')
+            allowed=('overview','posts','save_with_consent','enable') if self.position==7 else ('overview','posts','pause')
             g.expect(verb in allowed,'VERB')
             status,reply=r.request(s,'POST','/functions/v1/postona-autopilot-api',body,self.session)
             g.expect(status==200 and reply.get('ok') is True,'DECLINED')
             self.actions.add(verb)
-            if verb=='posts' and self.position==5:
+            if verb=='posts' and self.position==8:
                 self.history=any(p['body']=='合成の朝の散歩本文' and p['state']=='scheduled'
                                  for p in reply['posts'])
             return reply
+        if path in ('/instant','/book','/expiry'):
+            g.expect(path==self.steps[self.position],'MANUAL_ORDER')
+            if path=='/instant': answer=self.x.immediate(body)
+            elif path=='/book': answer=self.x.book(body)
+            else: answer=self.x.block(body)
+            if path=='/expiry':
+                self.stack.result['manual_screen_blocked']=True
+            self.position+=1
+            return answer
         g.expect(path==self.steps[self.position] and not body,'ORDER')
         out={'notice':'確認済み'}
         if path=='/register':
@@ -90,14 +110,11 @@ class Flow:
         elif path=='/connect':
             from datetime import datetime,timezone,timedelta
             self.brand,seed=w.synthetic_x(self.user)
-            r.sql(s,seed)
-            now=datetime.now(timezone(timedelta(hours=9)))
-            at=now+timedelta(minutes=5)
-            g.expect(now.date()==at.date(),'DAY_BOUNDARY')
-            self.due=at.replace(second=0,microsecond=0).timestamp()
-            out.update(brand=self.brand,token=self.session,slot=at.strftime('%H:%M'),
-                       end=min(at+timedelta(minutes=30),at.replace(hour=23,minute=59)).strftime('%H:%M'),
-                       notice='設定・同意で保存し、自動運用を開始してください')
+            r.sql(s,seed,admin=True)
+            account=manual.name_fixture(s,self.user,self.brand)
+            self.x=manual.Manual(s,self.session,account)
+            out.update(account=account)
+            out.update(brand=self.brand,token=self.session)
         elif path=='/generate':
             g.expect({'enable','save_with_consent'}<=self.actions,'NEED_CONSENT')
             self.worker('generate',1)
@@ -105,7 +122,13 @@ class Flow:
         elif path=='/check':
             g.expect(self.history and 'pause' in self.actions and time.time()>self.due,'WAIT_FOR_SLOT')
             self.worker('send',0)
+            self.x.check_after_pause()
+            self.x.expire()
             out['notice']='予定時刻後の送信0件。退会すると試験用の投稿を消します'
+        elif path=='/tick':
+            self.x.deliver()
+            out.update(self.slot())
+            out['notice']='予約送信1件。Xの期限間近を確認します'
         elif path=='/withdraw':
             uid,session=r.local_auth(s,'a')
             g.expect(uid==self.user,'REAUTH')

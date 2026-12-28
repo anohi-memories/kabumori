@@ -30,6 +30,27 @@ def source(path, ref=REF):
     return git("show", ref + ":" + path)
 
 
+ROLLOUT = "supabase/candidates/postona_reservations_rollout/MANIFEST.tsv"
+X_ORDER = ["x014","x015","x017","x018"]
+
+
+def x_chain():
+    """Pin both the declared installation order and each file in the fixed object tree."""
+    manifest=source(ROLLOUT)
+    require(hashlib.sha256(manifest).hexdigest()==LOCK['x_manifest'],'reservation manifest drift')
+    entries=[line.split('\t') for line in manifest.decode().splitlines() if line.startswith('install\tx')]
+    at=next(i for i,row in enumerate(entries) if row[1]==X_ORDER[0])
+    window=entries[at:at+len(X_ORDER)]
+    require([row[1] for row in window]==X_ORDER and
+            sum(row[1] in X_ORDER for row in entries)==len(X_ORDER),'reservation install order')
+    for _,tag,relative,checksum in window:
+        require(re.fullmatch(r"postona_x_reservations/"+tag[1:]+r"_[a-z0-9_]+\.sql",relative) and
+                'rollback' not in relative and 'scheduler' not in relative,'unexpected reservation SQL')
+        raw=source('supabase/candidates/'+relative)
+        require(hashlib.sha256(raw).hexdigest()==checksum==LOCK['x_install'][tag],tag+' manifest hash')
+        yield tag,raw
+
+
 def step_world():
     """W-G4R owner order. Keep real Auth, Storage and Vault from local Supabase."""
     lines = source(AI + "world/W-G4R.tsv").decode().splitlines()
@@ -50,6 +71,11 @@ def step_world():
         if index in {9, 10, 27, 34}:
             continue
         body = data.decode()
+        if index == 20:
+            # Design 94 §2: directly after the multi-provider precondition, before connection binding.
+            guard = source('supabase/candidates/postona_account_identity_guard/001_account_identity_guard.sql')
+            require(hashlib.sha256(guard).hexdigest() == LOCK['guard'], "identity guard drift")
+            yield 'identity-guard',guard.decode()
         if index == 1:
             body = without_lines(body, 12, 39)
         elif index == 8:
@@ -62,7 +88,7 @@ def step_world():
             require(len(seed)==1 and "alter table vault.secrets" in body,"W28 fixture shape")
             name,value=seed[0]
             body="set timezone = 'UTC';\nSELECT vault.create_secret("+value+","+name+");\n"
-        if index == 2:
+        if index == 20:
             # 20260919 declares auth stand-ins already present in the PG image.
             body = "\n".join(l for l in body.splitlines() if not l.lower().startswith("create schema if not exists auth;"))+"\n"
         if index == 57:
@@ -82,6 +108,11 @@ def step_world():
                 yield label,source(path,saga_ref).decode()
             continue
         yield f"W{step}", body
+        if index==68:
+            rows=list(x_chain())
+            require(data==rows[0][1] and name.endswith('/'+rows[0][0][1:]+'_postona_x_resv_g4_verdict.sql'),'W68 and x014 disagree')
+            for key,content in rows[1:]:
+                yield key,content.decode()
 
         if index==35:
             # W-G4R installs MVP only. The local workspace runner's W0
@@ -94,11 +125,14 @@ def step_world():
     for name in ("20261010050613_ai_provider_budget_ledger", "20261017120000_ai_consumer_call_store",
                  "20261017150000_ai_ledger_user_erasure"):
         yield name[:14], source("supabase/migrations/" + name + ".sql").decode()
-    for i in range(1, 19):
-        # Ordering and atomicity are those of the fixed candidate, including 17/18.
+    for i in range(1, 23):
+        # Ordering and atomicity are those of the fixed candidate, including 19 through 22.
         files = git("ls-tree", "--name-only", REF + ":" + AI.rstrip("/")).decode().splitlines()
         name, = [x for x in files if re.fullmatch(f"{i:02d}_[a-z0-9_]+.sql", x)]
-        yield name[:2], source(AI + name).decode()
+        data = source(AI + name)
+        if i in (19, 20, 21, 22):
+            require(hashlib.sha256(data).hexdigest() == LOCK[f'sql{i}'], 'candidate SQL drift')
+        yield name[:2], data.decode()
 
 
 def without_lines(sql, start, end):
@@ -134,11 +168,30 @@ def verify():
     require(git("rev-parse", REF+"^{commit}").decode().strip() == REF, "pin")
     release = git("rev-parse", REF+"^{tree}").decode().strip()
     steps = list(step_world())
-    require(len(steps)==95, "world size")
-    require(steps[-2][0]=="17" and "DELETION_LIFECYCLE_REQUIRED" in steps[-2][1], "legacy guard")
-    require("'blocked', 'code', 'PUBLISH_IN_FLIGHT'" in steps[-1][1], "fixed 18")
+    require(len(steps)==103 and release==LOCK["tree"], "world size")
+    require(steps[-6][0]=="17" and "DELETION_LIFECYCLE_REQUIRED" in steps[-6][1], "legacy guard")
+    require("'blocked', 'code', 'PUBLISH_IN_FLIGHT'" in steps[-5][1], "fixed 18")
     require("POSTONA_AUTOPILOT_APP_ENABLED = false" in source(
         "apps/social-mobile/src/features/autopilot/app-entry.ts").decode(), "production gate")
+    require([key for key,_ in steps[-6:]]==['17','18','19','20','21','22'],'seventh sequence')
+    require('common_account_ai_ledger_erase' in steps[-4][1] and
+            'x_credential_for_manual_scheduled_v2' in steps[-3][1], 'M8')
+    names=[key for key,_ in steps]
+    pos=names.index('W68')
+    require(names[pos:pos+5]==['W68',*X_ORDER[1:],'W69'] and 'x016' not in names,
+            'X reservation order mismatch')
+    require('consume_worker_tick(' not in ''.join(sql.lower() for _,sql in steps),'016 disabled')
+    after_multi=next(i for i,(label,_) in enumerate(steps) if label=='W19')
+    require([k for k,_ in steps[after_multi:after_multi+3]]==['W19','identity-guard','W20'], 'identity order')
+    require('x_manual_quota_release_v2' in steps[-2][1] and
+            'budget_policies_note_word' in steps[-1][1], 'M9')
+    # Verify the two added entry points are disabled by default at the fixed revision.
+    for endpoint, flag in (
+        ('postona-x-single-post', 'POSTONA_X_SINGLE_POST_ENABLED'),
+        ('postona-x-reservation-worker', 'POSTONA_RESERVATION_WORKER_ENABLED')):
+        handler = source('supabase/functions/'+endpoint+'/http.ts').decode()
+        require(flag in handler and 'enabled: true' not in source(
+            'supabase/functions/'+endpoint+'/index.ts').decode(), 'release drift')
     # No image inspection or provider connections here.
     return {"server":REF, "tree":release, "app":REF, "world_steps":len(steps),
             "world_sha256": hashlib.sha256("".join(sql for _,sql in steps).encode()).hexdigest()}
@@ -165,6 +218,8 @@ GRANT USAGE ON SCHEMA auth TO authenticated, service_role;
 CREATE ROLE h4_daily LOGIN NOINHERIT;
 CREATE ROLE h4_sender LOGIN NOINHERIT;
 GRANT authenticated TO h4_api;
+CREATE ROLE h4_once LOGIN NOINHERIT;
+GRANT postona_resv_api TO h4_once;
 GRANT postona_ai_daily_runner TO h4_daily;
 GRANT postona_resv_worker TO h4_sender;
 INSERT INTO ai_ledger.budget_policies(policy_key,scope_provider,scope_application,
@@ -194,7 +249,7 @@ UPDATE public.brands SET code_profile_key='social_mobile_user_v1' WHERE id='{bra
 INSERT INTO public.social_accounts(id,brand_id,platform,platform_user_id,publish_enabled,
  connection_status,verified_at,vault_access_token_secret_id,vault_refresh_token_secret_id)
 SELECT '{x}',b.id,'x','541000000000000001',true,'identity_verified',now(),
- vault.create_secret('synthetic-access-H4-test-only'),vault.create_secret('synthetic-refresh-H4-test-only')
+ vault.create_secret('synthetic-access-H4-test-only','{x}_access_token'),vault.create_secret('synthetic-refresh-H4-test-only','{x}_refresh_token')
 FROM public.brands b JOIN public.brand_memberships bm ON bm.brand_id=b.id
 WHERE b.id='{brand}' AND bm.user_id='{user}' AND bm.role='owner'
 ON CONFLICT(id) DO UPDATE SET platform_user_id=excluded.platform_user_id,connection_status='identity_verified',
@@ -207,9 +262,9 @@ INSERT INTO postona_g4_x_oauth.connections(social_account_id,connection_epoch) V
 INSERT INTO postona_g4_x_oauth.state_bindings(oauth_state_id,initiated_by,brand_id,social_account_id,owner_epoch,connection_epoch)
  SELECT s.id,'{user}','{brand}','{x}',c.lifecycle_version,1 FROM public.social_account_oauth_states s,
  public.common_accounts c WHERE c.user_id='{user}' AND s.social_account_id='{x}' AND s.state_hash='{marker}';
-INSERT INTO public.x_account_refresh_state_v2(social_account_id,generation,access_expires_at)
- VALUES('{x}',7,now()+interval '1 hour') ON CONFLICT(social_account_id)
- DO UPDATE SET generation=7,access_expires_at=excluded.access_expires_at;
+INSERT INTO public.x_account_refresh_state_v2(social_account_id,generation,last_refreshed_at,access_expires_at)
+ VALUES('{x}',7,now(),now()+interval '1 hour') ON CONFLICT(social_account_id)
+ DO UPDATE SET generation=7,last_refreshed_at=excluded.last_refreshed_at,access_expires_at=excluded.access_expires_at;
 -- The non-X provider guard requires the actual table owner, even for
 -- synthetic inserts. Preserve the pinned trigger and the caller's ACL.
 SET LOCAL ROLE postgres;

@@ -49,6 +49,7 @@ def settings():
         KONG_DNS_RESOLVER=HOST+':1',KONG_LOG_LEVEL='error'),
       'edge':dict(H4_ISOLATED='synthetic-v1',SUPABASE_URL=PRIVATE,SUPABASE_ANON_KEY=fixture_jwt('anon'),
         SUPABASE_SERVICE_ROLE_KEY=fixture_jwt('service_role'),POSTONA_AUTOPILOT_WORKER_SECRET=WORKER,
+        POSTONA_RESV_WORKER_SECRET=WORKER,
         H4_FIXTURE_PASSWORD=PASS,X_CLIENT_ID='local-x',X_CLIENT_SECRET='local-x-only',
         DENO_NO_UPDATE_CHECK='1',SUPABASE_INTERNAL_HOST_PORT='127.0.0.1:8000'),
       'storage':dict(ANON_KEY=fixture_jwt('anon'),SERVICE_KEY=fixture_jwt('service_role'),

@@ -24,6 +24,8 @@ class Journey(unittest.TestCase):
     def test_disposable(self):
         patches=ui.changes()
         self.assertEqual(len(patches),4)
+        self.assertEqual(w.source(ui.APP+'src/app/manual-publish.tsx',w.REF).decode().count(
+            next(l for l in (w.HERE/'manual.ts').read_text().splitlines() if l.startswith('const REFRESH_MESSAGE ='))),1)
         for path,copy in patches.items():
             self.assertNotEqual(copy,w.source(path,w.REF).decode())
             self.assertTrue(c.BASE in copy or 'APP_ENABLED = true' in copy)
@@ -43,6 +45,108 @@ class Journey(unittest.TestCase):
             s.cleanup()
         self.assertFalse(s.finish['started_by_h4'])
         self.assertEqual(s.finish['own_removed'],0)
+
+    def test_seventh_candidate(self):
+        world = w.verify()
+        self.assertEqual(world['server'],w.REF)
+        self.assertEqual(world['tree'],w.LOCK['tree'])
+        self.assertEqual(world['world_steps'],103)
+        self.assertEqual([n for n,_ in list(w.step_world())[-22:]],[f'{i:02}' for i in range(1,23)])
+
+    def test_manual_trial_matches_sql08(self):
+        import re,hashlib
+        brand,seed=w.synthetic_x('00000000-0000-4000-8000-000000000001')
+        x='sa_' + hashlib.md5((brand+':x').encode()).hexdigest()[:24]
+        self.assertEqual(re.findall(r"vault.create_secret\('[^']+','([^']+)'\)",seed)[:2],
+                         [x+'_access_token',x+'_refresh_token'])
+        self.assertIn('generation,last_refreshed_at,access_expires_at)',seed)
+        self.assertIn("7,now(),now()+interval '1 hour'",seed)
+
+    def test_booking_before_instant(self):
+        import manual,inspect
+        flow=inspect.getsource(manual.run_manual)
+        self.assertLess(flow.index('case.book('),flow.index('case.immediate('))
+        self.assertLess(flow.index('case.immediate('),flow.index('case.deliver()'))
+        self.assertLess(ui.Flow.steps.index('/book'),ui.Flow.steps.index('/instant'))
+        self.assertLess(ui.Flow.steps.index('/instant'),ui.Flow.steps.index('/tick'))
+
+    def test_named_journey_contract(self):
+        self.assertEqual(len(r.BASELINE),20)
+        self.assertEqual(len(set(r.BASELINE)),20)
+        previous=tuple(s for s in r.BASELINE if s!='MANUAL_PAIR_AFTER_PAUSE')
+        self.assertEqual(len(previous),19)
+        for wrong in (previous,previous+(previous[-1],),r.BASELINE[::-1]):
+            with self.assertRaises(g.Stop):
+                r.verify_baseline(wrong)
+        r.verify_baseline(list(r.BASELINE))
+
+    def test_manual_then_ai_then_expiry(self):
+        import inspect
+        flow=inspect.getsource(r.journey)
+        self.assertLess(flow.index("run_manual(stack"),flow.index("edge('save_with_consent'"))
+        self.assertLess(flow.index("worker('send',0)"),flow.index('manual.expire()'))
+        self.assertLess(flow.index("manual.expire()"),flow.index("withdraw(stack,session)"))
+        self.assertIn('ai_run_id IS NOT NULL',flow)
+        self.assertLess(ui.Flow.steps.index('/tick'),ui.Flow.steps.index('/generate'))
+        self.assertLess(ui.Flow.steps.index('/check'),ui.Flow.steps.index('/expiry'))
+        self.assertEqual(ui.Flow.steps[-2:],('/withdraw','/finish'))
+
+    def test_lock_and_precedence(self):
+        world=list(w.step_world())
+        after_multi=next(i for i,(label,_) in enumerate(world) if label=='W19')
+        self.assertEqual([k for k,_ in world[after_multi:after_multi+3]],['W19','identity-guard','W20'])
+        self.assertIn('social_accounts_identity_guard',world[after_multi+1][1])
+        self.assertIn('x_manual_quota_release_v2',world[-2][1])
+        self.assertIn('check_note_word',world[-1][1])
+
+    def test_x_sequence_and_missing_function(self):
+        import checks
+        stages=list(w.step_world())
+        pos=next(i for i,(label,_) in enumerate(stages) if label=='W68')
+        self.assertEqual([k for k,_ in stages[pos:pos+5]],['W68','x015','x017','x018','W69'])
+        self.assertNotIn('x016',dict(stages))
+        call=[('store.ts',"select "+checks.BOUND+"($1::uuid,$2::uuid)")]
+        self.assertEqual(checks.inventory(call,stages),[checks.BOUND])
+        with self.assertRaisesRegex(ValueError,checks.BOUND):
+            checks.inventory(call,[pair for pair in stages if pair[0]!='x015'])
+
+    def test_rpc_and_direct_negative_controls(self):
+        import checks
+        t="const RPC_NAMES: Record<string,string> = {first:'outer_probe'};"
+        t+=" select postona_ai.new_probe();"
+        with self.assertRaisesRegex(ValueError,'postona_ai.new_probe, public.outer_probe'):
+            checks.inventory([('mock.ts',t)],[('none','-- create function public.outer_probe()')])
+        with self.assertRaisesRegex(ValueError,'public.gone_probe'):
+            checks.inventory([('mock.ts',"await rpc('gone_probe',{})")],[
+                ('a','create function public.gone_probe() returns void;'),
+                ('b','drop function public.gone_probe();')])
+
+    def test_audit_reason_only(self):
+        import manual
+        rid='00000000-0000-4000-8000-000000000001'
+        for raw,want in [('NO_REASON','NO_REASON'),('WORKER_SHUTDOWN','WORKER_SHUTDOWN'),
+                         ('mixed receipt','OTHER'),(rid,'OTHER'),('test\nmore','OTHER')]:
+            with patch.object(r,'sql',return_value=raw) as q:
+                self.assertEqual(manual.release_word(None,rid),want)
+                query=q.call_args.args[1]
+                self.assertIn("detail->>'reason'",query)
+                self.assertNotIn("user_id",query)
+                self.assertNotIn("body",query)
+
+    def test_manual_consent_and_slot(self):
+        import manual
+        key='90000000-0000-4000-8000-000000000001'
+        one=manual.single('trial','abc',key)
+        self.assertEqual(one['clientRequestId'],key)
+        self.assertEqual(one['consent']['contentSha256'],manual.digest('abc'))
+        post=manual.booking('trial',1799999999,key)['payload']['items'][0]
+        self.assertEqual(post['consent']['content_sha256'],manual.digest(post['body']))
+        with self.assertRaises(ValueError):
+            manual.single('trial','abc','bad')
+        flow=ui.Flow(None)
+        for path in ('/instant','/book','/tick','/expiry'):
+            with self.assertRaises(g.Stop):
+                flow.step(path,{})
 
     def test_identity(self):
         self.assertIn('example.invalid', w.synthetic_x('00000000-0000-4000-8000-000000000002')[1])

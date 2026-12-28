@@ -1,5 +1,8 @@
 // Independently check the application gates in a pinned, materialised directory.
 import {createHttpHandler} from "./supabase/functions/postona-autopilot-api/http.ts";
+import { createSinglePostHttpHandler } from "./supabase/functions/postona-x-single-post/http.ts";
+import { createWorkerHandler as reservationWorker } from "./supabase/functions/postona-x-reservation-worker/http.ts";
+import { createHttpHandler as schedulePost } from "./supabase/functions/postona-x-reservations/http.ts";
 import {createGenerateHandler,createSendHandler} from "./supabase/functions/_shared/postona_autopilot/worker_http.ts";
 import {createHandler as withdraw} from "./supabase/functions/account-delete/http.ts";
 import {createHandler as legacy} from "./supabase/functions/social-mobile-account-delete/http.ts";
@@ -9,7 +12,8 @@ import {fakeAi, fakeRevoke, refuseSend, stats} from "./fake.ts";
 const fail=():never=>{throw Error("dependency reached");};
 const env={get:fail};
 Deno.test("production gates stay closed before any I/O",async()=>{
-  const handlers=[createHttpHandler(env),createGenerateHandler(env),createSendHandler(env)];
+  const handlers=[createSinglePostHttpHandler(env),schedulePost(env),reservationWorker(env),
+    createHttpHandler(env),createGenerateHandler(env),createSendHandler(env)];
   for(const fn of handlers) {
     const r=await fn(new Request("http://127.0.0.1:8000/",{method:"POST"}));
     if(r.status!==503)throw Error("PRODUCT_OPEN");

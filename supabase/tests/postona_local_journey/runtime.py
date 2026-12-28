@@ -133,7 +133,19 @@ def install(stack):
       GRANT USAGE ON SCHEMA public TO service_role;
 
       NOTIFY pgrst,'reload schema';""")
-    guard.expect(len(applied)==95,'CHANGED_PLAN')
+    guard.expect(len(applied)==103,'CHANGED_PLAN')
+    import checks
+    import re
+    targets=stack.result['entry_functions']
+    guard.expect(checks.BOUND in targets and all(re.fullmatch(r'[a-z][a-z_0-9]*[.][a-z][a-z_0-9]*',t) for t in targets),'SQL_ROUTINES')
+    required=','.join("('"+name+"')" for name in targets)
+    missing=sql(stack,f"""SELECT c.name FROM (VALUES {required}) AS c(name)
+        WHERE NOT EXISTS (SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+          WHERE n.nspname||'.'||p.proname=c.name AND p.prokind='f') ORDER BY c.name;""",admin=True)
+    if missing:
+        stack.result['missing_functions']=[name for name in missing.splitlines() if name in targets]
+        raise guard.Stop('MISSING_ENTRY_FUNCTION')
+    stack.result['installed_entry_functions']=len(targets)
     stack.result['loading']='complete'
 
 
@@ -154,6 +166,7 @@ def request(stack, method, path, body=None, token=None, worker=False):
         opts+=['-H','Authorization: Bearer '+token]
     if worker:
         opts+=['-H','x-postona-autopilot-worker-secret: '+c.WORKER]
+        opts+=['-H','x-postona-worker-secret: '+c.WORKER]
     if body is not None:
         opts+=['--data-binary','@-']
     reply=stack.exec('pg',*opts,c.PRIVATE+path,data=raw,timeout=61)
@@ -226,7 +239,34 @@ ROLLBACK;""",admin=True)
       'context':[v for v in info.get('trace',[]) if guard.re.fullmatch(r'(?:postona_[a-z0-9_]+|public|private|auth)\.[a-z0-9_]+:[0-9]+',v)][:8]}
 
 
+BASELINE=('REGISTER_LOGIN_A',
+ 'ENROLL_A',
+ 'REGISTER_LOGIN_B',
+ 'ENROLL_B',
+ 'TWO_REAL_SESSIONS',
+ 'LOCAL_PROVIDER',
+ 'PRODUCT_GATE_CLOSED',
+ 'OTHER_PERSON_REFUSED',
+ 'CONSENT_AND_SCHEDULE',
+ 'WORKER_GENERATE',
+ 'READ_PERSISTED_POST',
+ 'STOPPED',
+ 'WORKER_SEND',
+ 'ZERO_PUBLISHED',
+ 'MANUAL_PAIR_AFTER_PAUSE',
+ 'FRESH_REAUTH',
+ 'WITHDRAW_VERIFIED',
+ 'SCOPED_ERASURE',
+ 'SIGN_IN_AGAIN',
+ 'B_UNCHANGED')
+
+
+def verify_baseline(audit):
+    guard.expect(tuple(audit)==BASELINE,'BASELINE_SEQUENCE')
+
+
 def journey(stack):
+    from manual import common, name_fixture, run_manual
     from datetime import datetime,timezone,timedelta
     audit=stack.result['assertions']=[]
     def passed(check,name):
@@ -272,6 +312,7 @@ def journey(stack):
     previous=snapshot(b)
     brand,seed=w.synthetic_x(a)
     sql(stack,seed,admin=True)
+    account=name_fixture(stack,a,brand)
     passed(True,'LOCAL_PROVIDER')
     gates=request(stack,'POST','/functions/v1/gate-control',{},auth)
     passed(gates==(200,{'api':503,'worker':503}),'PRODUCT_GATE_CLOSED')
@@ -290,6 +331,7 @@ def journey(stack):
                 'UNSUPPORTED','OTHER','NO_ROUTE','ENV','CONNECTION','NO_ACCESS','DRIVER_CONFIG','SQL')}
         raise guard.Stop('OTHER_PERSON_HTTP_'+str(code))
     passed(True,'OTHER_PERSON_REFUSED')
+    manual=run_manual(stack,auth,account)
     state=edge('overview')['overview']
     x=next(p for p in state['providers'] if p['provider']=='x')
     now=datetime.now(timezone(timedelta(hours=9)))
@@ -307,6 +349,7 @@ def journey(stack):
     worker('generate',1)
     period={'from':(now-timedelta(hours=1)).isoformat(),'to':(now+timedelta(days=1)).isoformat()}
     records=edge('posts',**period)['posts']
+    records=[p for p in records if p.get('body')=='合成の朝の散歩本文']
     passed(len(records)==1 and records[0]['state']=='scheduled' and records[0]['provider']=='x'
            and records[0]['body']=='合成の朝の散歩本文','READ_PERSISTED_POST')
     edge('pause',scope='all')
@@ -320,8 +363,15 @@ def journey(stack):
         stack.check_pressure()
         delay=(due-datetime.now(timezone.utc)).total_seconds()
     worker('send',0)
-    passed(sql(stack,"SELECT count(*) FROM postona_x_resv.reservations WHERE status='published';",admin=True)=='0',
+    passed(sql(stack,"SELECT count(*) FROM postona_x_resv.reservations WHERE ai_run_id IS NOT NULL AND status='published';",admin=True)=='0',
            'ZERO_PUBLISHED')
+    manual.check_after_pause()
+    passed(stack.result['after_pause']==dict(ai_published=0,manual_unchanged=2),'MANUAL_PAIR_AFTER_PAUSE')
+    manual.check_quota()
+    manual.expire()
+    from manual import single,BLOCKED_TEXT
+    import uuid
+    manual.block(single(account,BLOCKED_TEXT,str(uuid.uuid4())))
     u,session=local_auth(stack,'a')
     passed(u==a,'FRESH_REAUTH')
     withdraw(stack,session)
@@ -332,6 +382,9 @@ def journey(stack):
      AND EXISTS(SELECT 1 FROM auth.users WHERE id='{a}');""",admin=True)=='t','SCOPED_ERASURE')
     passed(local_auth(stack,'a')[0]==a,'SIGN_IN_AGAIN')
     passed(previous==snapshot(b),'B_UNCHANGED')
+    verify_baseline(audit)
+    common(stack,a,b)
+    passed(previous==snapshot(b),'OTHER_AFTER_COMMON')
     stack.assert_network()
     passed(len(stack.ids)==6,'NO_EXTERNAL_PATH')
 

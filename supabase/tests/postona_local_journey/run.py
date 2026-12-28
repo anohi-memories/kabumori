@@ -16,24 +16,30 @@ import guard as g
 import world as w
 import runtime
 
-TASK='postona-h4-local-environment-run-20261225-20'
-ROOT=Path.home()/'Developer/postona-pg17-runs/h4-local-journey-20261225-20'
+TASK='postona-h4-seventh-journey-20261228-25'
+ROOT=Path.home()/'Developer/postona-pg17-runs/h4-local-journey-20261228-25'
 PREFIX='supabase/tests/postona_local_journey/'
-ALLOWED=(PREFIX,'docs/postona/m7/rollout-order.md','docs/postona/m7/local-environment.md',
-         'docs/postona/m7/readonly-check/check-output','docs/postona/m7/readonly-check/README.md')
+EXPECTED=frozenset(["edge.ts", "world.py", "config.py", "runtime.py", "README.md", "run.py",
+                    "test_journey.py", "versions.json", "checks.py", "manual.ts",
+                    "manual.py", "offline_test.ts", "entry.ts", "simulator.py",
+                    "screen.tsx", "check.sh","fake.ts","bundle_test.ts"])
 
 
 def current():
-    g.expect(w.git('branch','--show-current').strip()==b'postona/m7-rollout-order','WRONG_SLOT')
+    g.expect(w.git('branch','--show-current').strip()==b'postona/m9-local-journey','WRONG_SLOT')
     g.expect(not w.git('status','--porcelain','--untracked-files=all'),'WORKSPACE_DIRTY')
     head=w.git('rev-parse','HEAD').decode().strip()
-    g.expect(w.git('merge-base','--is-ancestor','b35d4eee',head)==b'','NOT_CONTINUATION')
-    names=w.git('diff','--name-only','b35d4eee',head).decode().splitlines()
-    g.expect(len(names)>6 and all(s==ALLOWED[0] + Path(s).name or s in ALLOWED[1:] for s in names),
-             'UNEXPECTED_FILES')
-    for name in ('edge.ts','guard.py','world.py','config.py','runtime.py','README.md','run.py'):
-        g.expect(PREFIX+name in names,'A_NOT_COMMITTED')
-    g.expect(ALLOWED[3] in names,'B_NOT_COMMITTED')
+    g.expect(w.REF=='070656b1aba884bd6629b5c602398926e73e2a42', 'WRONG_CANDIDATE')
+    chain=w.git('rev-list','--first-parent','--max-count=10',head).decode().splitlines()
+    integration='24e25b272a0f09656a4d25a30a1923153df66568'
+    g.expect(integration in chain[1:] and
+             w.git('rev-parse',integration+'^2').decode().strip()==w.REF,'WRONG_MERGE')
+    g.expect(w.git('rev-parse',integration+'^1').decode().strip()=='362bea8862537f84ce8cbef908c7ff9bde55a9b5','WRONG_SLOT_BASE')
+    for trial in chain[:chain.index(integration)]:
+        delta=w.git('diff-tree','--no-commit-id','--name-only','-r',trial).decode().splitlines()
+        g.expect(delta and set(delta)<={PREFIX+name for name in EXPECTED},'TRIAL_FILE_SCOPE')
+    names=w.git('diff','--name-only',w.REF,head).decode().splitlines()
+    g.expect(bool(names) and set(names)<={PREFIX+n for n in EXPECTED},'FILE_SCOPE')
     return head
 
 
@@ -47,6 +53,9 @@ def collect(out):
     # Re-check the program hashes after the commit. Images are checked only in preflight.
     report=json.loads((out/'static.json').read_text())
     g.expect(report['server']==w.REF,'VERSION_DRIFT')
+    import checks
+    calls=checks.match_sql(out/'work/original',w.step_world())
+    g.expect(calls==report['entry_functions'],'FUNCTION_SCOPE_CHANGED')
     for name,expected in report['static_files'].items():
         g.expect(Path(name).name==name and hashlib.sha256((w.HERE/name).read_bytes()).hexdigest()==expected,
                  'SCRIPT_DRIFT')
