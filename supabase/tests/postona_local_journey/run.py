@@ -20,7 +20,7 @@ TASK='postona-h4-ai-send-journey-20261228-26'
 BASE=Path.home()/'Developer/postona-pg17-runs/h4-local-journey-20261228-26'
 ROOT=BASE
 PREFIX='supabase/tests/postona_local_journey/'
-EXPECTED=frozenset(["edge.ts", "world.py", "config.py", "runtime.py", "README.md", "run.py",
+EXPECTED=frozenset(["guard.py","edge.ts", "world.py", "config.py", "runtime.py", "README.md", "run.py",
                     "test_journey.py", "versions.json", "checks.py", "manual.ts",
                     "manual.py", "offline_test.ts", "entry.ts", "simulator.py",
                     "screen.tsx", "check.sh","fake.ts","bundle_test.ts"])

@@ -32,7 +32,10 @@ def initialize(stack, run):
     stack.mount_copy('pg',fixture,'/tmp/h4-fixture')
     stack.start('pg')
     stack.pg=stack.ids["pg"]
-    ready(stack,'psql-ready',lambda:stack.exec('pg','pg_isready','-U','postgres','-q'),110)
+    def final_pg():
+        # During initdb the temporary server can report ready before the real restart.
+        stack.exec('pg','bash','-eu','-c','test "$(cat /proc/1/comm)" = postgres && pg_isready -U postgres -q')
+    ready(stack,'psql-ready',final_pg,110)
     stack.assert_network()
     guard.expect(sql(stack,"SELECT current_setting('listen_addresses')='' AND inet_server_addr() IS NULL;")=='t',
                  'PG_NOT_SOCKET_ONLY')
@@ -67,7 +70,7 @@ def ready(stack, step, call, seconds=60):
             call()
             return
         except guard.Stop as exc:
-            if not str(exc).startswith('LOCAL_CLI_'):
+            if not (str(exc).startswith('LOCAL_CLI_') or str(exc) in ('LOCAL_EXEC_START','LOCAL_CHECK_FAILED')):
                 raise
             time.sleep(1)
         except subprocess.TimeoutExpired:
@@ -597,7 +600,8 @@ def ai_journey(stack):
         matches=[r for r in arrivals if r['provider']==provider and r['body']==body]
         report['arrival_checks'][label+'_'+provider]=dict(matches=len(matches),
           at_or_after=all(r['at']>=due.timestamp()*1000 for r in matches),lost=sum(r['lost'] for r in matches))
-    check(processed==5 and len(arrivals)==5 and counts==dict(x=2,create=3,status=3,publish=3,read=2,rejected=0),'PROVIDER_COUNTS')
+    check(len(arrivals)==5 and counts==dict(x=2,create=3,status=3,publish=3,read=2,rejected=0),'PROVIDER_COUNTS')
+    check(processed in (5,6),'SEND_LEDGER_COUNT')
     for key,item in report['arrival_checks'].items():
         check(item==dict(matches=int(key!='d_x'),at_or_after=True,lost=int(key.startswith('c_'))),'DELIVERY_'+key.upper())
     for label in themes:

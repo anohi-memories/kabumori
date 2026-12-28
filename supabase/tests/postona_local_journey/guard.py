@@ -133,6 +133,10 @@ def cli(args, data=b'',timeout=35):
                    b'SOCIAL_MOBILE_ACCOUNT_DELETION_IN_PROGRESS',b'LOCAL_X_NOT_VERIFIED')
             known=next((n.decode() for n in names if n in r.stderr),'')
             raise Stop('PSQL_'+code[2].decode()+'_LINE_'+code[1].decode()+('_'+known if known else ''))
+    if r.returncode and len(args)>3 and args[3]=='exec':
+        if r.returncode in (125,126,127):
+            raise Stop('LOCAL_EXEC_START')
+        raise Stop('LOCAL_CHECK_FAILED')
     expect(r.returncode==0,'LOCAL_CLI_'+str(args[1]).strip('-').upper())
     return r.stdout
 
@@ -258,11 +262,22 @@ class Stack:
 
     def assert_network(self):
         # No DNS, no host gateway, no forwarding or interface other than loopback.
-        self.exec('pg','bash','-eu','-c',"""test "$(ls /sys/class/net)" = lo
+        # A just-started PG can temporarily refuse exec during image initialization.
+        # Retry only this read-only probe, never a failed isolation predicate or DB call.
+        for attempt in range(4):
+            try:
+                self.exec('pg','bash','-eu','-c',"""test "$(ls /sys/class/net)" = lo || exit 1
 awk '$2 ~ /:1538$/ && $4=="0A" {exit 1}' /proc/net/tcp /proc/net/tcp6
-test "$(wc -l < /proc/net/route)" -eq 1
+test "$(wc -l < /proc/net/route)" -eq 1 || exit 1
 awk '$NF != "lo" && $2=="00" {exit 1}' /proc/net/ipv6_route
 """)
+                break
+            except Stop as error:
+                if str(error)!='LOCAL_EXEC_START' or attempt==3 or len(self.ids)!=1:
+                    raise
+                self.result['early_probe_errors']=attempt+1
+                self.check_pressure()
+                time.sleep(1)
         for key,cid in self.ids.items():
             info=json.loads(self.pod('inspect','--format','{{json .HostConfig}}',cid))
             expected='none' if key=='pg' else 'container:'+self.ids['pg']
