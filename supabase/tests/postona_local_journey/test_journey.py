@@ -83,8 +83,9 @@ class Journey(unittest.TestCase):
 
     def test_lock_and_precedence(self):
         world=list(w.step_world())
-        self.assertEqual([k for k,_ in world[14:17]],['W19','identity-guard','W20'])
-        self.assertIn('social_accounts_identity_guard',world[15][1])
+        after_multi=next(i for i,(label,_) in enumerate(world) if label=='W19')
+        self.assertEqual([k for k,_ in world[after_multi:after_multi+3]],['W19','identity-guard','W20'])
+        self.assertIn('social_accounts_identity_guard',world[after_multi+1][1])
         self.assertIn('x_manual_quota_release_v2',world[-2][1])
         self.assertIn('check_note_word',world[-1][1])
 

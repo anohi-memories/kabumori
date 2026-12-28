@@ -150,7 +150,8 @@ def verify():
     require([key for key,_ in steps[-6:]]==['17','18','19','20','21','22'],'seventh sequence')
     require('common_account_ai_ledger_erase' in steps[-4][1] and
             'x_credential_for_manual_scheduled_v2' in steps[-3][1], 'M8')
-    require([k for k,_ in steps[14:17]]==['W19','identity-guard','W20'], 'identity order')
+    after_multi=next(i for i,(label,_) in enumerate(steps) if label=='W19')
+    require([k for k,_ in steps[after_multi:after_multi+3]]==['W19','identity-guard','W20'], 'identity order')
     require('x_manual_quota_release_v2' in steps[-2][1] and
             'budget_policies_note_word' in steps[-1][1], 'M9')
     # Verify the two added entry points are disabled by default at the fixed revision.
