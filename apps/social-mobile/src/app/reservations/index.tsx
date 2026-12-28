@@ -86,6 +86,7 @@ export default function ReservationsScreen() {
   const [xList, setXList] = useState<{ scope: string; rows: ServerReservation[]; failed?: boolean } | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [confirmCancel, setConfirmCancel] = useState<string | null>(null);
+  const [cancelTarget, setCancelTarget] = useState<ServerReservation | null>(null);
   const [timeText, setTimeText] = useState('');
   const [timeEditBase, setTimeEditBase] = useState<ServerTimeEditBase | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -113,6 +114,10 @@ export default function ReservationsScreen() {
     // A reconnect has its own signal, which the new connect clears.
     if (view.blocks && action !== 'reconnect_x') setBlockedScope(mine);
     const again = view.reread && reread !== null;
+    if (isX && code === 'POSTONA_RESV_SLOT_CONFLICT') {
+      say(mine, '近い時刻にAIの予定があるかもしれません。下の一覧を確認してください。' + view.message);
+      return;
+    }
     say(mine, again ? `${view.message}${REREAD_TEXT}` : view.message, 'warning', view.button);
     if (again) reread();
   };
@@ -158,7 +163,7 @@ export default function ReservationsScreen() {
         const row = result.value;
         setXList((value) => (value && value.scope === mine ? { scope: mine, rows: value.rows.map((item) => (item.reservationId === row.reservationId ? row : item)) } : value));
         // A successful write is explicit; the next edit must start from its read-back, not the old input.
-        setTimeEditBase(null);
+        if (!isCancel || timeEditBase?.id === row.reservationId) setTimeEditBase(null);
         setConfirmCancel(null);
         say(mine, done(row), xRowView(row).needsReconfirm ? 'warning' : 'success');
       } else {
@@ -187,8 +192,10 @@ export default function ReservationsScreen() {
     void editX(row, async () => ports.x.reconfirm(row.reservationId, row.revision, await contentSha256(body)), () => 'この本文で再確認しました。');
   };
   const cancelX = (row: ServerReservation) => {
-    if (confirmCancel !== row.reservationId) { setConfirmCancel(row.reservationId); return; }
-    void editX(row, () => ports.x.cancel(row.reservationId, row.revision), () => (isSendNowRow(row) ? '即時投稿を取り消しました。' : '予約を取り消しました。'), true);
+    if (!canRead || scope === null || live.current !== scope || inFlight.current) return;
+    if (cancelTarget !== row) { setCancelTarget(row); return; }
+    setCancelTarget(null);
+    void editX(row, () => ports.x.cancel(row.reservationId, row.revision), () => (isSendNowRow(row) ? '即時投稿を取り消しました。' : '予約を取り消しました。必要なら、ご自身でもう一度予約してください。'), true);
   };
 
   // Threads: one create per press, with a new client request id; the request is kept (memory) so its receipt can be read.
@@ -272,6 +279,7 @@ export default function ReservationsScreen() {
 
   const shownNotice = notice && notice.scope === scope ? notice : null;
   const rows = xList && xList.scope === scope ? xList.rows : [];
+  if (cancelTarget && (!rows.includes(cancelTarget) || selected !== cancelTarget.reservationId)) setCancelTarget(null);
   const timeEditInterrupted = timeEditBase !== null && (timeEditBase.scope !== scope || (xList?.scope === scope && !xList.failed && !serverTimeEditMatches(timeEditBase, rows.find((row) => row.reservationId === timeEditBase.id), scope)));
   if (timeEditBase && timeEditBase.scope !== scope) setTimeEditBase(null);
   const mineRequests = threadsRequests.filter((item) => item.scope === scope);
@@ -353,7 +361,15 @@ export default function ReservationsScreen() {
               const sendNow = isSendNowRow(row);
               return (
                 <Card key={row.reservationId}>
-                  <Pressable accessibilityRole="button" accessibilityLabel={`${sendNow ? '即時投稿' : '予約'} ${formatJst(row.scheduledAt)}`} onPress={() => { setSelected(open ? null : row.reservationId); setConfirmCancel(null); setTimeText(formatJst(row.scheduledAt)); setTimeEditBase(open ? null : serverTimeEditBase(row, scope)); }}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={`${sendNow ? '即時投稿' : '予約'} ${formatJst(row.scheduledAt)}`} onPress={() => {
+                    setCancelTarget(null);
+                    setConfirmCancel(null);
+                    setSelected(open ? null : row.reservationId);
+                    if (!open && view.canReschedule && (!timeEditBase || timeEditBase.id !== row.reservationId || timeEditBase.scope !== scope)) {
+                      setTimeText(formatJst(row.scheduledAt));
+                      setTimeEditBase(serverTimeEditBase(row, scope));
+                    }
+                  }}>
                     <View style={{ gap: 4 }}>
                       <Text style={{ color: colors.ink, fontWeight: '700' }}>{formatJst(row.scheduledAt)}</Text>
                       <Pill tone={view.tone}>{view.label}</Pill>
@@ -376,7 +392,7 @@ export default function ReservationsScreen() {
                       {view.canReschedule && (timeEditBase?.id !== row.reservationId || timeEditInterrupted) ? <ActionButton label="日時の編集を始める" disabled={disabled} onPress={() => { setTimeEditBase(serverTimeEditBase(row, scope)); setTimeText(formatJst(row.scheduledAt)); }} /> : null}
                       {view.needsReconfirm ? <ActionButton label="この本文で再確認する" disabled={disabled} onPress={() => reconfirm(row)} /> : null}
                       {view.canCancel ? (
-                        <ActionButton label={confirmCancel === row.reservationId ? '本当に取り消す' : sendNow ? '即時投稿を取り消す' : '予約を取り消す'} disabled={cancelDisabled} onPress={() => cancelX(row)} />
+                        <ActionButton label={cancelTarget === row ? '本当に取り消す' : sendNow ? '即時投稿を取り消す' : '予約を取り消す'} disabled={cancelDisabled} onPress={() => cancelX(row)} />
                       ) : null}
                     </View>
                   ) : null}

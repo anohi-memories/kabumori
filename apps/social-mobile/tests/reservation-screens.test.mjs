@@ -1231,3 +1231,14 @@ test('T46 reservations screen: the same keyboard props and hint on 新しい日�
   const source = await readFile(new URL('../src/app/reservations/index.tsx', import.meta.url), 'utf8');
   for (const label of ['新しい日時', 'Threadsの日時']) assert.match(source, new RegExp(`accessibilityLabel="${label}"[^\\n]*\\{\\.\\.\\.DATE_TIME_INPUT_PROPS\\}`, 'u'), label);
 });
+
+test('H2 X time conflict keeps the edit and points to AI slots without repeating the write', async () => {
+  const store = scriptedPorts(); store.answer('x.list', { ok: true, value: [row('h14', { revision: 7 })] });
+  const h = await mount({ store }); await h.render();
+  let tree = await open(h, '予約 2026-11-02 09:30'); field(tree, '新しい日時').onChangeText('2026-11-05 10:00');
+  store.answer('x.reschedule', { ok: false, code: 'POSTONA_RESV_SLOT_CONFLICT' });
+  tree = await press(h, '時刻を変更');
+  assert.ok(has(tree, 'AIの予定'));
+  assert.equal(field(tree, '新しい日時').value, '2026-11-05 10:00');
+  assert.equal(store.count('x.reschedule'), 1);
+});

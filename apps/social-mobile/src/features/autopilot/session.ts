@@ -34,6 +34,40 @@ export function todayRange(checkedAt: string): { from: string; to: string } {
   const start = Date.UTC(jst.getUTCFullYear(), jst.getUTCMonth(), jst.getUTCDate()) - 9 * 3600000;
   return { from: new Date(start).toISOString(), to: new Date(start + 86400000).toISOString() };
 }
+const SIX_HOURS = 6 * 3600000;
+
+export type SlotReview = { scope: StopScope; rows: { provider: Provider; at: string; ref: string }[]; incomplete: boolean };
+
+export async function readSlots(port: AutopilotPort, scope: StopScope, checkedAt: string): Promise<SlotReview> {
+  const now = Date.parse(checkedAt);
+  // Use server time. Include yesterday up to, but excluding, the six-hour cutoff.
+  if (!Number.isFinite(now)) return { scope, rows: [], incomplete: true };
+  const from = now - SIX_HOURS;
+  const to = now + 86400000;
+  try {
+    const value = await port.readPosts(new Date(from).toISOString(), new Date(to).toISOString());
+    const rows: SlotReview['rows'] = [];
+    let incomplete = value.truncated;
+    for (const row of value.posts) {
+      if (row.provider && scope !== 'all' && row.provider !== scope) continue;
+      if (row.state === 'checking' || !row.provider) {
+        incomplete = true;
+        continue;
+      }
+      if (row.state !== 'scheduled') continue;
+      const at = Date.parse(row.at ?? '');
+      if (!row.at || !Number.isFinite(at)) {
+        incomplete = true;
+        continue;
+      }
+      if (at > from && at < to) rows.push({ provider: row.provider, at: row.at, ref: row.ref });
+    }
+    return { scope, rows: rows.sort((a, b) => Date.parse(a.at) - Date.parse(b.at)), incomplete };
+  } catch {
+    return { scope, rows: [], incomplete: true };
+  }
+}
+
 export function resultFeedback(result: StartResult): string | null {
   switch (result.kind) {
     case 'read_back':
@@ -68,6 +102,16 @@ export function useAutopilotSession(
   const foregroundSource = options.foregroundSource;
   const [overview, setOverview] = useState<Overview | null>(options.initialOverview ?? null);
   const [page, setPage] = useState<Page>(options.initialPage);
+  const [review, setReview] = useState<SlotReview | null>(null);
+  const [resume, setResume] = useState<SlotReview | null>(null);
+  const pendingResume = useRef<SlotReview | null>(null);
+  const reviewEpoch = useRef(0);
+  function clearReview() {
+    reviewEpoch.current++;
+    pendingResume.current = null;
+    setResume(null);
+    setReview(null);
+  }
   const [historyAttempt, setHistoryAttempt] = useState(0);
   const historyRequest = useMemo(() => page === 'history' && overview ? { overview, port, historyAttempt } : null, [page, overview, port, historyAttempt]);
   const [historyResult, setHistoryResult] = useState<{ request: NonNullable<typeof historyRequest>; value: PostsResult | null } | null>(null);
@@ -114,6 +158,7 @@ export function useAutopilotSession(
   }
   async function refresh() {
     await guarded(async () => {
+      clearReview();
       try {
         const next = await port.readOverview();
         if (!alive.current) return;
@@ -142,6 +187,11 @@ export function useAutopilotSession(
     if (elapsed !== null && elapsed >= 0 && elapsed <= REFRESH_INTERVAL_MS) return;
     void refresh();
   });
+  const readPausedOnEntry = useEffectEvent(() => {
+    if (page !== 'stop' || !overview || busyRef.current || review || resume) return;
+    if (overview.stopAll || overview.providers.some((p) => p.stopped)) void inspectSlots('all');
+  });
+  useEffect(() => { readPausedOnEntry(); }, [page, overview]);
   useEffect(() => {
     if (options.initialOverview) return;
     let current = true;
@@ -173,6 +223,7 @@ export function useAutopilotSession(
     if (!foregroundSource) return;
     let previous = foregroundSource.currentState;
     const subscription = foregroundSource.addEventListener('change', (next) => {
+      if (next !== 'active') clearReview();
       if (next === 'active' && previous !== 'active') refreshIfDue();
       previous = next;
     });
@@ -207,7 +258,8 @@ export function useAutopilotSession(
     else if (!pendingHistoryReads.current) setHistoryAttempt((value) => value + 1);
   }
   function navigate(next: Page) {
-    if (busyRef.current) return;
+    if (busyRef.current || next === page) return;
+    clearReview();
     setPage(next);
     options.onPageChange?.(next);
   }
@@ -245,13 +297,61 @@ export function useAutopilotSession(
       )
     );
   }
+  async function inspectSlots(scope: StopScope, beforeResume = false) {
+    if (!overview) return;
+    await guarded(async () => {
+      clearReview();
+      const epoch = reviewEpoch.current;
+      let value: SlotReview;
+      try {
+        const current = await port.readOverview();
+        if (!alive.current || epoch !== reviewEpoch.current) return;
+        setOverview(current);
+        value = await readSlots(port, scope, current.checkedAt);
+      } catch {
+        // No current overview: do not offer a write against stale account settings.
+        if (!alive.current || epoch !== reviewEpoch.current) return;
+        setOverview(null);
+        setFeedback('状態を確認できませんでした。');
+        return;
+      }
+      if (!alive.current || epoch !== reviewEpoch.current) return;
+      if (!beforeResume) {
+        setReview(value);
+      } else if (value.incomplete || value.rows.length > 0) {
+        pendingResume.current = value;
+        setResume(value);
+      } else {
+        finish(await writeAndRead(port, () => port.setStopped(scope, false)));
+      }
+    });
+  }
   async function setStopped(scope: StopScope, stopped: boolean) {
     if (!overview) return;
-    await guarded(async () =>
-      finish(await writeAndRead(port, () => port.setStopped(scope, stopped)))
-    );
+    if (!stopped) return inspectSlots(scope, true);
+    await guarded(async () => {
+      clearReview();
+      const epoch = reviewEpoch.current;
+      const answer = await writeAndRead(port, () => port.setStopped(scope, true));
+      finish(answer);
+      if (!alive.current || !answer.overview || reviewEpoch.current !== epoch) return;
+      const paused = scope === 'all' ? answer.overview.stopAll : answer.overview.providers.some((p) => p.provider === scope && p.stopped);
+      if (paused) {
+        const value = await readSlots(port, scope, answer.overview.checkedAt);
+        if (alive.current && reviewEpoch.current === epoch) setReview(value);
+      }
+    });
+  }
+  async function confirmResume(request: SlotReview) {
+    if (!overview || pendingResume.current !== request) return;
+    await guarded(async () => {
+      clearReview();
+      finish(await writeAndRead(port, () => port.setStopped(request.scope, false)));
+    });
   }
   async function disable(target: Provider) {
+    if (busyRef.current) return;
+    clearReview();
     if (!overview) return;
     await guarded(async () => finish(await writeAndRead(port, () => port.disable(target))));
   }
@@ -280,6 +380,11 @@ export function useAutopilotSession(
     refresh,
     start,
     setStopped,
+    review,
+    resume,
+    inspectSlots,
+    confirmResume,
+    clearReview,
     disable,
     consent,
   };

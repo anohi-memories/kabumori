@@ -100,6 +100,7 @@ function mountSession(port, overview = initial, initialPage = 'settings') {
     './start-flow.ts': flow,
   }, { Date: Clock });
   return {
+    readSlots: mod.readSlots,
     advance(ms) { now += ms; },
     foreground() {
       for (const state of ['background', 'active']) {
@@ -514,7 +515,7 @@ test('initial live panel reads once and blocks edits until the reply', async () 
 });
 
 
-function mountPanel(h, port, onConnection = () => {}) {
+function mountPanel(h, port, onConnection = () => {}, onManage) {
   const jsx = (type, props) => ({ type, props });
   const runtime = { jsx, jsxs: jsx, Fragment: 'Fragment' };
   const rn = { Text: 'Text', View: 'View', Pressable: 'Pressable', ScrollView: 'ScrollView', TextInput: 'TextInput', StyleSheet: { create: (value) => value }, Alert: { alert() { throw Error('unexpected alert'); } } };
@@ -538,7 +539,7 @@ function mountPanel(h, port, onConnection = () => {}) {
     if (!node || typeof node !== 'object') return undefined;
     return predicate(node) ? node : find(node.props.children, predicate);
   }
-  function render() { return expand(AutopilotPanel({ port, onConnection })); }
+  function render() { return expand(AutopilotPanel({ port, onConnection, onManage })); }
   function press(label, role) {
     const button = find(render(), (node) => node.type === 'Pressable' && (!role || node.props.accessibilityRole === role) && content(node) === label);
     assert.ok(button, `Missing ${label}`);
@@ -569,6 +570,10 @@ test('offline preview panel navigates and operates all four real screen componen
   await new Promise(setImmediate);
   assert.equal(fixture.snapshot().stopAll, true);
   press('すべて再開する');
+  await new Promise(setImmediate);
+  assert.equal(fixture.snapshot().stopAll, true);
+  assert.match(content(render()), /予定の時刻から6時間以内/u);
+  press('このまま再開する');
   await new Promise(setImmediate);
   assert.equal(fixture.snapshot().stopAll, false);
   press('ホーム', 'tab');
@@ -739,5 +744,146 @@ test('Threads notice on home and selected settings follows confirmed reads and e
   assert.doesNotMatch(content(render()), message);
   assert.deepEqual(connection, ['threads', 'threads']);
   assert.equal(count, 5);
+  h.unmount();
+});
+
+test('H2 paused: previous JST day, exact expiry, separate providers and unknown results', async () => {
+  const h = mountSession({});
+  const now = '2026-12-27T15:05:00.000Z'; // JST 12/28 00:05
+  const row = { ...samplePosts[0], state: 'scheduled', provider: 'x', at: '2026-12-27T14:55:00.000Z' };
+  const port = { readPosts: async (from, to) => {
+    assert.equal(from, '2026-12-27T09:05:00.000Z');
+    assert.ok(to > now);
+    return { posts: [row, { ...row, provider: 'threads' }, { ...row, at: from },
+      { ...row, state: 'cancelled' }, { ...row, state: 'sending' }], truncated: false };
+  } };
+  const x = await h.readSlots(port, 'x', now);
+  assert.equal(x.incomplete, false);
+  assert.deepEqual(x.rows.map((p) => p.at).join(','), row.at);
+  assert.equal((await h.readSlots(port, 'all', now)).rows.length, 2);
+  for (const response of [{ posts: [], truncated: true }, { posts: [{ ...row, state: 'checking' }], truncated: false },
+    { posts: [{ ...row, at: null }], truncated: false }]) {
+    assert.equal((await h.readSlots({ readPosts: async () => response }, 'all', now)).incomplete, true);
+  }
+  h.unmount();
+});
+
+test('H2 paused: stop leaves the slot, see it first without a write, double resume writes once', async () => {
+  const fixture = new AutopilotFixture('normal');
+  const h = mountSession(fixture, fixture.snapshot(), 'stop');
+  let opened = 0;
+  const ui = mountPanel(h, fixture, undefined, () => { opened++; });
+  ui.render();
+  await new Promise(setImmediate);
+  ui.press('すべて一時停止する');
+  await new Promise(setImmediate);
+  assert.match(ui.content(ui.render()), /AIの予定は残ります/u);
+  assert.equal(h.render().review.rows.length, 1);
+  ui.press('Xの予約一覧を開く');
+  assert.equal(opened, 1);
+  ui.press('すべて再開する');
+  await new Promise(setImmediate);
+  ui.press('先に予定を見る');
+  await new Promise(setImmediate);
+  assert.equal(fixture.snapshot().stopAll, true);
+  assert.equal(h.render().review.rows.length, 1);
+  let writes = 0;
+  const update = fixture.setStopped.bind(fixture);
+  fixture.setStopped = (...args) => { writes++; return update(...args); };
+  const session = h.render();
+  await Promise.all([session.setStopped('all', false), session.setStopped('all', false)]);
+  const request = h.render().resume;
+  assert.ok(request);
+  assert.equal(writes, 0);
+  const confirm = h.render().confirmResume;
+  await Promise.all([confirm(request), confirm(request)]);
+  await confirm(request);
+  assert.equal(writes, 1);
+  assert.equal(fixture.snapshot().stopAll, false);
+  h.unmount();
+});
+
+test('H2 paused: zero resumes directly, failed or partial reads require a choice; foreground invalidates it', async () => {
+  for (const result of ['empty', 'failed', 'partial']) {
+    const fixture = new AutopilotFixture('normal');
+    await fixture.setStopped('x', true);
+    fixture.readPosts = async () => {
+      if (result === 'failed') throw new Error('offline');
+      return { posts: [], truncated: result === 'partial' };
+    };
+    const h = mountSession(fixture, fixture.snapshot());
+    await h.render().setStopped('x', false);
+    const state = h.render();
+    assert.equal(fixture.snapshot().providers.find((p) => p.provider === 'x').stopped, result !== 'empty');
+    if (result === 'empty') assert.equal(state.resume, null);
+    else {
+      assert.equal(state.resume.incomplete, true);
+      h.foreground();
+      await state.confirmResume(state.resume);
+      assert.equal(fixture.snapshot().providers.find((p) => p.provider === 'x').stopped, true);
+    }
+    h.unmount();
+  }
+});
+
+test('H2 paused: a late read cannot resume after leaving the session', async () => {
+  const fixture = new AutopilotFixture('normal');
+  await fixture.setStopped('all', true);
+  let release;
+  fixture.readPosts = () => new Promise((resolve) => { release = resolve; });
+  const h = mountSession(fixture, fixture.snapshot());
+  const pending = h.render().setStopped('all', false);
+  await new Promise(setImmediate);
+  h.unmount();
+  release({ posts: [], truncated: false });
+  await pending;
+  assert.equal(fixture.snapshot().stopAll, true);
+});
+
+test('H2 paused: a failed overview cannot masquerade as an empty list', async () => {
+  const fixture = new AutopilotFixture('normal');
+  await fixture.setStopped('all', true);
+  const h = mountSession(fixture, fixture.snapshot());
+  fixture.readOverview = async () => { throw new Error('offline'); };
+  await h.render().setStopped('all', false);
+  assert.equal(h.render().overview, null);
+  assert.equal(h.render().resume, null);
+  assert.equal(fixture.snapshot().stopAll, true);
+  h.unmount();
+});
+
+test('H2 paused: a slot appearing after pause is checked anew before resuming', async () => {
+  const fixture = new AutopilotFixture('normal');
+  const read = fixture.readPosts.bind(fixture);
+  fixture.readPosts = async () => ({ posts: [], truncated: false });
+  const h = mountSession(fixture, fixture.snapshot());
+  await h.render().setStopped('all', true);
+  assert.equal(h.render().review.rows.length, 0);
+  fixture.readPosts = read;
+  await h.render().setStopped('all', false);
+  assert.ok(h.render().resume.rows.length > 0);
+  assert.equal(fixture.snapshot().stopAll, true);
+  h.unmount();
+});
+
+test('H2 paused: a failed slot read says unknown on both screens and Back keeps it stopped', async () => {
+  const fixture = new AutopilotFixture('normal');
+  fixture.readPosts = async () => { throw new AutopilotFixture('normal'); };
+  const h = mountSession(fixture, fixture.snapshot(), 'stop');
+  const ui = mountPanel(h, fixture);
+  ui.render();
+  await new Promise(setImmediate);
+  ui.press('すべて一時停止する');
+  await new Promise(setImmediate);
+  const copy = () => ui.content(ui.render());
+  assert.match(copy(), /予定の件数を確認できませんでした/u);
+  assert.doesNotMatch(copy(), /予定はありません|0件/u);
+  ui.press('すべて再開する');
+  await new Promise(setImmediate);
+  assert.match(copy(), /予定の件数を確認できませんでした/u);
+  assert.match(copy(), /6時間以内/u);
+  ui.press('戻る');
+  assert.equal(h.render().resume, null);
+  assert.equal(fixture.snapshot().stopAll, true);
   h.unmount();
 });

@@ -88,6 +88,7 @@ export default function ApprovalsScreen() {
       <ScrollView contentContainerStyle={{ gap: 16 }}>
         <SectionTitle detail="承認するまで予約には登録されず、投稿されません">投稿の承認</SectionTitle>
         {view.notice ? <Pill tone={view.notice.tone}>{view.notice.text}</Pill> : null}
+        {view.notice?.slotConflict ? <ActionButton label="予約一覧を開く" onPress={() => router.push('/reservations')} /> : null}
         <Card>
           <Text style={{ color: colors.ink, fontWeight: '800' }}>新しい投稿候補</Text>
           <TextInput accessibilityLabel="投稿候補の本文" value={draft} onChangeText={setDraft} style={[inputStyle, { minHeight: 80 }]} multiline maxLength={560} editable={!busy} />

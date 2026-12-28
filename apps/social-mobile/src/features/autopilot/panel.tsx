@@ -25,6 +25,7 @@ export function AutopilotPanel(
     tail = false,
     onPageChange,
     onConnection,
+    onManage,
     previewSlots,
   }: {
     port: AutopilotPort;
@@ -34,6 +35,7 @@ export function AutopilotPanel(
     tail?: boolean;
     onPageChange?: (page: Page) => void;
     onConnection: (provider: Provider) => void;
+    onManage?: () => void;
     previewSlots?: (settings: Settings) => string[];
   },
 ) {
@@ -109,6 +111,12 @@ export function AutopilotPanel(
               busy={s.busy}
               feedback={s.feedback}
               onChangeStop={(scope, stopped) => void s.setStopped(scope, stopped)}
+              review={s.review}
+              resume={s.resume}
+              onReview={(scope) => void s.inspectSlots(scope)}
+              onContinue={(request) => void s.confirmResume(request)}
+              onBack={s.clearReview}
+              onManage={onManage}
               onOff={turnOff}
               onRefresh={() => void s.refresh()}
             />
