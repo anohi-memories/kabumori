@@ -120,8 +120,7 @@ function settlementResult(
   }
   const actualModel = identifier(settlement.actualModel);
   if (actualModel) result.actual_model = actualModel;
-  const requestId = identifier(settlement.providerRequestId);
-  if (requestId) result.provider_request_id = requestId;
+  // The runner uses a system context, but SQL 16 charges the individual claim owner.
   if (
     settlement.errorCode && /^[A-Z][A-Z0-9_]{0,63}$/u.test(settlement.errorCode)
   ) {

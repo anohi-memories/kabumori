@@ -65,3 +65,81 @@
 | `read01/runs/run-45f618tm/RESULT.json` | FAIL | `88db298a0001c0d781b677bad22bcecf56780af78162edc5c6da00fbfdd847fd` | 12の並行試験が同一合成セッションを先に確定。後続fixtureと競合しG3の撤去保護が合成2行で拒否。 |
 | `read02/runs/run-u6_bdazf/RESULT.json` | PASS | `16b88c2179fa75c32d574bbaeedcd64b96c51747ee43a41f47d187e11cdcf0cd` | 12の試験順を分離し、この試験の合成残件のみ片付けて往復差分0。 |
 | `stable01/runs/run-nl7jmmah/RESULT.json` | PASS | `36951fa5b1d4d67888d0fe5bf1a094de59a10acf71c08fb5459a658d03683b7a` | 最終。旧SQLの前後対照、全21本、枠表示・上限、両経路、競合、変異、後片付け。 |
+
+## 第27件　手動Xの回帰試験
+
+`postona-h1-manual-quota-regression-20261227-27`。設計93 v1.0。第26件の原本と判定は上に保存。以下の表は今回の実行だけを扱う。
+
+### 再実行
+
+リポジトリのルートで、次の1命令を実行する。
+
+```sh
+docs/postona/m9/manual-quota/run.sh
+```
+
+- macOS の zsh、sandbox-exec、Python 3.9 以上、既存のローカル PG17 試験台、Deno と指定のキャッシュが必要。
+  `H1_LOCAL_PG` は、確認済みのローカルドライバー `pg/package.json` を含む node_modules ディレクトリに事前設定する。
+  W-IR12 用に legacy.py の THREADS_REV も手元の Git に必要。元の manifest の全行を SHA256 で検証する。
+- Deno の check と run はキャッシュ限定。OS で外部通信を遮断する。PG は合成行だけの Unix ソケット専用。
+  毎回独立した保存先を作り、07、20、21 の順に前のクラスタの破棄を確認して進む。JST 23:50〜00:09 は開始不可。
+- 冒頭の H1 evidence が実行ごとの保存名。summary.json に各 RESULT.json の相対位置と SHA256 を記録する。
+  末尾の H1_ALL_PASS は各試験台、復元、停止・破棄、契約別の期待値をすべて確認した印。
+- run_full は through までの up/down の対だけを実行先に複製する。後続版は main の番号列に追加し、
+  その世代の候補本数・期待権限・枠の契約と必要な回帰を独立に指定する。20 と 21 の対照は残す。
+
+### 原本と現行版
+
+- 07 原本 `06_manual_quota.sql` は W-IR12 の 01〜07 適用時に合格。手順33の旧 Threads 007 はローカル固定版で再現。現行版は `sql/07-current.sql` で統合環境の利用者と連携済みアカウントを使う。
+- 12 原本 `m4/readers/fixture.sql` ＋ `functional.sql` は W-FULL の 01〜12 適用時、13 の直前に合格。現行版は同じ fixture と `sql/12-current.sql` で、15 からの reconnectSoon も含めて項目を照合する。
+
+SQL 21 では上の現行2本、17・18、読取競合、偽X、使用数の表示、権限、履歴、日付境界と一括復元を確認。
+M8 の functional は旧入力が統合環境でどう失敗するかを比較する。01 は成功、02〜06 は失敗。
+対象の前後で結果とエラー指紋の一致を要求する。旧入力の失敗件数は合格数に含めない。
+
+### 変異の判定
+
+一時表に実際のトリガー条件と関数を複製し、各試験をロールバックする。無改変時は失敗0。
+変異時は検出ラベルの完全一致を求める。SQL 20 側でも実際に21を導入しない状態を別に流す。
+
+| 壊した箇所 | 失敗すべき判定 |
+|---|---|
+| 21 のトリガーなし | permit、remove |
+| 許可コードに X_REJECTED_429 だけを追加 | code |
+| 更新前後の ai_run_id 検査を除去 | ai、ai-return |
+| 未返却条件を除去 | once、once-return |
+
+### 判定と証跡
+
+| 項目 | 判定 | 内容 |
+|---|---|---|
+| B1 | PASS | 新規PG17.11で2回。各回07、20、21の順に 10 / 120 / 127 工程。01〜21の上げ下げ42本、V2 と G3 の差分は各0バイト。停止・データとソケットの破棄を確認。 |
+| B2 | PASS | 07・12原本の同一内容を導入時点で確認。SQL 21 では現行版を実行。 |
+| B3 | PASS | 必須3種と未返却条件を外した追加1種を2回とも検出。無改変の対照は合格。 |
+| M8 | PASS | 20 は 89 件、21 は 99 件。即時と予約の送信前失敗による増分は20で各1、21で各0。 |
+| M9 | PASS | 即時・予約22通り。5→4→5、6件目拒否。二重終了・未確定の返却・競合・再取得・利用終了の順序両方。AIとThreadsの対象外の枠は不変。外部送信0。 |
+
+legacy01 は旧権限表との不一致。W-IR12 用の権限表に合わせて legacy02 で合格。pilot01 の21は試験側の json 未読込で停止。pilot02 は07後にローカルの空き不足を検出、20の開始前に停止。空き待ちを加え、pilot03 で一式完走。タイムアウトによる失敗は0。
+最終の confirm01 と confirm02 はそれぞれ別の空の保存先で run.sh を実行した。
+NOT_RUN は実SNS・実認可・共有DB・本番・有料API（合成限定）、実機・他枠の独立試験・旧単体の全機能試験（範囲外）。
+本番許可は NO_GO。
+
+ローカルの postona-pg17-runs からの相対位置。原本は全15件。途中の PASS には最終版未満の範囲も含む。
+
+| 実行 | RESULT.json | 状態 | SHA256 |
+|---|---|---|---|
+| legacy01 | `h1-manual-quota-regression-20261227-27/legacy01/runs/run-x3o10c_m/RESULT.json` | FAIL | `2f2d7ae8fb4961b0880d36cf6a0fb2e0f87466995254c8eeae83ba289fac5eac` |
+| legacy02 | `h1-manual-quota-regression-20261227-27/legacy02/runs/run-q0kn9tl8/RESULT.json` | PASS | `8fcc34643e2866a0ad3188009a3002dff7e46153c9ec42fab3e7e3f6be7f74cb` |
+| pilot01 | `h1-manual-quota-20261228-073522-34907/sql07/runs/run-oj7mfr6x/RESULT.json` | PASS | `eb88b3dd552fc2f8918783b36857cf45bf00efc1fa18a2bedd2e452b4bf5a15c` |
+| pilot01 | `h1-manual-quota-20261228-073522-34907/sql20/runs/run-mdpucf_m/RESULT.json` | PASS | `6d9f70ad7450cb3986579cd13243a3ef0b5fb124773d6b3fec8441d86b412014` |
+| pilot01 | `h1-manual-quota-20261228-073522-34907/sql21/runs/run-nzoihknl/RESULT.json` | FAIL | `64de382d3eee1767ff94ef39252b84815dc68469566d5b10e491fdce487ad36f` |
+| pilot02 | `h1-manual-quota-regression-20261227-27/pilot02/sql07/runs/run-5k6ycksg/RESULT.json` | PASS | `7ab810f859021bce674cdef19a0cb296ad93f225c92d1843a5379667e4eb3013` |
+| pilot03 | `h1-manual-quota-regression-20261227-27/pilot03/sql07/runs/run-qfpwli_x/RESULT.json` | PASS | `17b9ac688f8aaff3aa85016934cbb36226b35e70a16365495bd491c665aa2f4b` |
+| pilot03 | `h1-manual-quota-regression-20261227-27/pilot03/sql20/runs/run-dwy4mov5/RESULT.json` | PASS | `1e7aa3d156aae0f58ee6a87d23c8c07a0bb9be0d7e1cc861a9add7fcc1885cc5` |
+| pilot03 | `h1-manual-quota-regression-20261227-27/pilot03/sql21/runs/run-45v1qubl/RESULT.json` | PASS | `53a8a5a166a8dc42810ac3537b11539d4b544d1faf5a4dc32f545ab868aedc73` |
+| confirm01 | `h1-manual-quota-20261228-074543-62377/sql07/runs/run-d5itypdl/RESULT.json` | PASS | `37494562e37352bc3e1e953356c256bc233b3f624e3b066ea1028868f2b57ec3` |
+| confirm01 | `h1-manual-quota-20261228-074543-62377/sql20/runs/run-0wx61dtn/RESULT.json` | PASS | `dbb9814952d5f2fe86753df824f76a29aeca33b49ddc34b475694ce9346089e1` |
+| confirm01 | `h1-manual-quota-20261228-074543-62377/sql21/runs/run-kcdxr6yx/RESULT.json` | PASS | `ae6c256ca4e045263205e62b330ba63f91bd847039b26f298b707cd8a9726836` |
+| confirm02 | `h1-manual-quota-20261228-074851-71583/sql07/runs/run-_9km5btj/RESULT.json` | PASS | `fb89f315e7204a60be68e87ad4599685a02789c764c2fdea441859fd32783e35` |
+| confirm02 | `h1-manual-quota-20261228-074851-71583/sql20/runs/run-qww92482/RESULT.json` | PASS | `682ec58256b53f0e4df72263ff50627d769d10b9d6120a37aa3ac8bb31cb966f` |
+| confirm02 | `h1-manual-quota-20261228-074851-71583/sql21/runs/run-9yfqvzfk/RESULT.json` | PASS | `1b7bb6dd1d2d6e7155dd376d317439a738bac83e9ae62d37ef99c080641588e5` |

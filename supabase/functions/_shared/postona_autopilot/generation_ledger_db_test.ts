@@ -113,7 +113,6 @@ test("fixed claim hash, bound query arguments, commit before permit and no DB id
     cache_write_1h_input_tokens: 0,
     reasoning_output_tokens: 0,
     actual_model: "synthetic-model",
-    provider_request_id: "synthetic-request",
     error_code: "RATE_LIMIT",
     http_status: 429,
   });
@@ -228,4 +227,30 @@ test("unknown, retry refusal and not confirmed never allow send", async () => {
   await assert.rejects(guard.markSent!(r), {
     message: "GENERATION_LEDGER_UNAVAILABLE",
   });
+});
+
+test("generation never persists a provider ID, including late and repeated settlement", async () => {
+  const m = mock(ok);
+  const controller = new AbortController();
+  const guard = await createGenerationLedgerBudget(m.connect)(claim, callId, controller.signal);
+  const r = reservationOf(await guard.reserve(context, 0.02));
+  await guard.markSent!(r);
+  controller.abort();
+  for (const outcome of ["succeeded", "failed", "unknown"] as const) {
+    const details = {
+      outcome, costBasis: "upper_bound", usage: null, errorCode: null, actualModel: null,
+      providerRequestId: "synthetic-1", httpStatus: null, latencyMs: 11, catalogVersion: "synthetic-v1",
+    } as const;
+    await guard.settle(r, 0.02, details);
+    await guard.settle(r, 0.02, details);
+    const pair = m.calls.filter((q) => q.text.includes("generation_ai_settle_v2")).slice(-2);
+    assert.equal(pair.length, 2);
+    assert.deepEqual(pair[0].args, pair[1].args);
+    const body = JSON.parse(pair[0].args![2] as string);
+    assert.equal(body.outcome, outcome);
+    assert.equal(body.estimated_cost_usd, 0.02);
+    assert.equal("provider_request_id" in body, false);
+  }
+  assert.equal(m.invocations.get("mark_sent"), 1);
+  assert.equal(m.invocations.get("settle"), 6);
 });
