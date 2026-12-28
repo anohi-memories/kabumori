@@ -1,4 +1,5 @@
 """Materialise the pinned synthetic chain from local objects only. No DB connection."""
+from functools import lru_cache
 import hashlib
 import json
 import re
@@ -23,6 +24,7 @@ def git(*args):
                                    stderr=subprocess.DEVNULL)
 
 
+@lru_cache(maxsize=512)
 def source(path, ref=REF):
     require(re.fullmatch("[a-f0-9]{40}", ref), "revision")
     require(path.startswith(("apps/social-mobile/", "supabase/")) and
@@ -34,7 +36,7 @@ ROLLOUT = "supabase/candidates/postona_reservations_rollout/MANIFEST.tsv"
 X_ORDER = ["x014","x015","x017","x018"]
 
 
-def x_chain():
+def x_chain(audit=None):
     """Pin both the declared installation order and each file in the fixed object tree."""
     manifest=source(ROLLOUT)
     require(hashlib.sha256(manifest).hexdigest()==LOCK['x_manifest'],'reservation manifest drift')
@@ -48,10 +50,26 @@ def x_chain():
                 'rollback' not in relative and 'scheduler' not in relative,'unexpected reservation SQL')
         raw=source('supabase/candidates/'+relative)
         require(hashlib.sha256(raw).hexdigest()==checksum==LOCK['x_install'][tag],tag+' manifest hash')
-        yield tag,raw
+        yield tag,raw if tag==X_ORDER[0] else candidate_sql("supabase/candidates/"+relative,raw,audit)
 
 
-def step_world():
+THREADS_007="supabase/candidates/postona_threads_reservations/007_postona_threads_reservations.sql"
+THREADS_007_SHA="bcbfe29027537dcc718de008e99c5b2dfe881ea255143d94714548f482d290ca"
+
+
+def candidate_sql(path, data, audit):
+    # Compare raw sources before the documented local Auth/Vault fixture adaptations.
+    candidate=source(path,REF)
+    require(candidate==data, "SQL_DRIFT: "+path)
+    digest=hashlib.sha256(data).hexdigest()
+    if path==THREADS_007:
+        require(digest==THREADS_007_SHA, "THREADS_007_HASH: "+path)
+    if audit is not None:
+        audit[path]=digest
+    return data
+
+
+def step_world(audit=None):
     """W-G4R owner order. Keep real Auth, Storage and Vault from local Supabase."""
     lines = source(AI + "world/W-G4R.tsv").decode().splitlines()
     assert len(lines) == 73
@@ -65,15 +83,22 @@ def step_world():
             require(ref.startswith("inline:world/"), "inline")
             name = AI + ref.split(":")[1]
             data = source(name)
-        require(hashlib.sha256(data).hexdigest() == digest, step)
+        require(hashlib.sha256(data).hexdigest() == digest, "manifest: "+name)
         # Auth sessions and identities are managed by GoTrue. Guard fixture W27
         # would install extensions already verified by the managed-schema check.
         if index in {9, 10, 27, 34}:
             continue
-        body = data.decode()
+        # Only H4's disposable install overrides W59. Check the original manifest first.
+        if index==59:
+            require(name==THREADS_007, "W59_FILE: "+name)
+            data=source(name,REF)
+        # W72 is a placeholder replaced below by the four service-end sources.
+        # Check the placeholder too, but list only actually installed sources.
+        body = candidate_sql(name,data,None if index==72 else audit).decode()
         if index == 20:
             # Design 94 §2: directly after the multi-provider precondition, before connection binding.
-            guard = source('supabase/candidates/postona_account_identity_guard/001_account_identity_guard.sql')
+            path='supabase/candidates/postona_account_identity_guard/001_account_identity_guard.sql'
+            guard=candidate_sql(path,source(path),audit)
             require(hashlib.sha256(guard).hexdigest() == LOCK['guard'], "identity guard drift")
             yield 'identity-guard',guard.decode()
         if index == 1:
@@ -105,11 +130,11 @@ def step_world():
                 ("Stage3B","supabase/migrations/20261006160200_x_account_publish_authority.sql"),
                 ("F3-001",base+"001_x_publish_entitlement_guard.sql"),
                 ("F3-002",base+"002_x_service_end_saga_stop.sql")):
-                yield label,source(path,saga_ref).decode()
+                yield label,candidate_sql(path,source(path,saga_ref),audit).decode()
             continue
         yield f"W{step}", body
         if index==68:
-            rows=list(x_chain())
+            rows=list(x_chain(audit))
             require(data==rows[0][1] and name.endswith('/'+rows[0][0][1:]+'_postona_x_resv_g4_verdict.sql'),'W68 and x014 disagree')
             for key,content in rows[1:]:
                 yield key,content.decode()
@@ -120,16 +145,18 @@ def step_world():
             folder="supabase/candidates/postona_personal_mvp_auth/"
             require(body==source(folder+"MVP_INSTALL.sql").decode(),"W35 drift")
             for add in ('W0_INSTALL','R1_EXECUTE_GRANT','W0_EXECUTE_GRANT'):
-                yield add,source(folder+"MVP_"+add+".sql").decode()
+                path=folder+"MVP_"+add+".sql"
+                yield add,candidate_sql(path,source(path),audit).decode()
 
     for name in ("20261010050613_ai_provider_budget_ledger", "20261017120000_ai_consumer_call_store",
                  "20261017150000_ai_ledger_user_erasure"):
-        yield name[:14], source("supabase/migrations/" + name + ".sql").decode()
+        path="supabase/migrations/" + name + ".sql"
+        yield name[:14], candidate_sql(path,source(path),audit).decode()
     for i in range(1, 23):
         # Ordering and atomicity are those of the fixed candidate, including 19 through 22.
         files = git("ls-tree", "--name-only", REF + ":" + AI.rstrip("/")).decode().splitlines()
         name, = [x for x in files if re.fullmatch(f"{i:02d}_[a-z0-9_]+.sql", x)]
-        data = source(AI + name)
+        data = candidate_sql(AI + name,source(AI + name),audit)
         if i in (19, 20, 21, 22):
             require(hashlib.sha256(data).hexdigest() == LOCK[f'sql{i}'], 'candidate SQL drift')
         yield name[:2], data.decode()
@@ -167,7 +194,9 @@ def entry_sources(path):
 def verify():
     require(git("rev-parse", REF+"^{commit}").decode().strip() == REF, "pin")
     release = git("rev-parse", REF+"^{tree}").decode().strip()
-    steps = list(step_world())
+    inventory = {}
+    steps = list(step_world(inventory))
+    require(len(inventory)==len(steps) and THREADS_007 in inventory, "SQL_INVENTORY")
     require(len(steps)==103 and release==LOCK["tree"], "world size")
     require(steps[-6][0]=="17" and "DELETION_LIFECYCLE_REQUIRED" in steps[-6][1], "legacy guard")
     require("'blocked', 'code', 'PUBLISH_IN_FLIGHT'" in steps[-5][1], "fixed 18")
@@ -193,7 +222,7 @@ def verify():
         require(flag in handler and 'enabled: true' not in source(
             'supabase/functions/'+endpoint+'/index.ts').decode(), 'release drift')
     # No image inspection or provider connections here.
-    return {"server":REF, "tree":release, "app":REF, "world_steps":len(steps),
+    return {"sql_sources":inventory,"server":REF, "tree":release, "app":REF, "world_steps":len(steps),
             "world_sha256": hashlib.sha256("".join(sql for _,sql in steps).encode()).hexdigest()}
 
 
@@ -234,7 +263,7 @@ NOTIFY pgrst, 'reload schema';
 def synthetic_x(user,label="a"):
     """W-G4R M2f credential stand-in keyed to the actual GoTrue person, never to a product connection."""
     import uuid
-    require(label in ("a","c","d"),"TRIAL_LABEL")
+    require(label in ("a","c","d","e"),"TRIAL_LABEL")
     user = str(uuid.UUID(user))
     brand = 'u_' + hashlib.md5(user.encode()).hexdigest()[:24]
     x = 'sa_' + hashlib.md5((brand + ':x').encode()).hexdigest()[:24]

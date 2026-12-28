@@ -16,11 +16,11 @@ import guard as g
 import world as w
 import runtime
 
-TASK='postona-h4-ai-send-journey-20261228-26'
-BASE=Path.home()/'Developer/postona-pg17-runs/h4-local-journey-20261228-26'
+TASK='postona-h4-ai-send-journey-20261228-27'
+BASE=Path.home()/'Developer/postona-pg17-runs/h4-local-journey-20261228-27'
 ROOT=BASE
 PREFIX='supabase/tests/postona_local_journey/'
-EXPECTED=frozenset(["guard.py","edge.ts", "world.py", "config.py", "runtime.py", "README.md", "run.py",
+EXPECTED=frozenset(["test_stack.py","guard.py","edge.ts", "world.py", "config.py", "runtime.py", "README.md", "run.py",
                     "test_journey.py", "versions.json", "checks.py", "manual.ts",
                     "manual.py", "offline_test.ts", "entry.ts", "simulator.py",
                     "screen.tsx", "check.sh","fake.ts","bundle_test.ts"])
@@ -31,8 +31,10 @@ def current():
     g.expect(not w.git('status','--porcelain','--untracked-files=all'),'WORKSPACE_DIRTY')
     head=w.git('rev-parse','HEAD').decode().strip()
     g.expect(w.REF=='647720546ce95d8d925c6ee631c6506a760c582a', 'WRONG_CANDIDATE')
+    g.expect(w.git('rev-parse','4447809ec84c398d48ea6260139c23ebd2594923').decode().strip()=='4447809ec84c398d48ea6260139c23ebd2594923','TASK26_BASE')
     chain=w.git('rev-list','--first-parent','--max-count=10',head).decode().splitlines()
     g.expect(w.REF in chain[1:],'WRONG_CANDIDATE_BASE')
+    g.expect('4447809ec84c398d48ea6260139c23ebd2594923' in chain[1:],'M10_BASE')
     for trial in chain[:chain.index(w.REF)]:
         g.expect(len(w.git('rev-list','--parents','-1',trial).split())==2,'NO_MERGES')
         delta=w.git('diff-tree','--no-commit-id','--name-only','-r',trial).decode().splitlines()
@@ -53,6 +55,7 @@ def collect(out):
     report=json.loads((out/'static.json').read_text())
     g.expect(report['server']==w.REF,'VERSION_DRIFT')
     import checks
+    g.expect(w.verify()['sql_sources']==report['sql_sources'],'SQL_SOURCE_DRIFT')
     calls=checks.match_sql(out/'work/original',w.step_world())
     g.expect(calls==report['entry_functions'],'FUNCTION_SCOPE_CHANGED')
     for name,expected in report['static_files'].items():
@@ -83,6 +86,8 @@ def execute(phase):
     stage='initial'
     try:
         r['head']=current()
+        stage='sql_inventory'
+        r['sql_sources']=w.verify()['sql_sources']
         stage='gate'
         g.check_mac(r,'before')
         stage='preflight'
@@ -109,8 +114,10 @@ def execute(phase):
                          and stack.finish['machine'] in
                          ('untouched','stopped','held_busy'),'CLEANUP_PENDING')
     except BaseException as exc:
-        r['status']='NOT_RUN' if stage in ('initial','gate','preflight') and not stack.ids else 'FAIL'
-        r['reason']=str(exc) if isinstance(exc,g.Stop) and str(exc).replace('_','').isalnum() else type(exc).__name__
+        r['status']='NOT_RUN' if stage in ('initial','sql_inventory','gate','preflight') and not stack.ids else 'FAIL'
+        if isinstance(exc,ValueError) and str(exc).startswith(('SQL_DRIFT: ', 'THREADS_007_HASH: ','manifest: ','W59_FILE: ')):
+            r['sql_mismatch']=str(exc).split(': ',1)[1]
+        r['reason']=str(exc) if isinstance(exc,g.Stop) and str(exc).replace('_','').replace('-','').isalnum() else type(exc).__name__
         r['last_step']=stage
         r['location']=[(Path(a.filename).name,a.lineno) for a in traceback.extract_tb(exc.__traceback__)
                        if Path(a.filename).parent.resolve()==w.HERE][-4:]

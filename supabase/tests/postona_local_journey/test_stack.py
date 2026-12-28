@@ -17,9 +17,9 @@ class GuardCase(TestCase):
         return {**values,**changes}
 
     def test_ranges_and_window(self):
-        for t in ("00:10","23:49","07:00"):
+        for t in ("00:11","23:19","07:00"):
             g.can_start([self.sample(t)]*3)
-        for item in (self.sample("23:50"),self.sample("00:09"),self.sample("00:00"),
+        for item in (self.sample("23:20"),self.sample("23:50"),self.sample("00:10"),self.sample("00:00"),
                      self.sample(disk_bytes=25*g.GIB-1), self.sample(swap_bytes=12*g.GIB),
                      self.sample(available_percent=59),self.sample(pressure_level=2),
                      self.sample(pressure_level=4),self.sample(load_avg=[40,1,1])):

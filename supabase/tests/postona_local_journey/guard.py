@@ -67,7 +67,7 @@ def can_start(samples):
     expect(len(samples)>=3,'SAMPLES')
     for s in samples[-3:]:
         t=dt.datetime.fromisoformat(s['jst']).astimezone(JST)
-        expect(10 <= t.hour*60+t.minute < 1430,'QUIET_TIME')
+        expect(11 <= t.hour*60+t.minute < 1400,'QUIET_TIME')
         expect(s['pressure_level']==1,'START_PRESSURE')
         expect(s['available_percent']>=60,'AVAILABLE_UNDER_60')
         expect(s['load_avg'][0]<40,'LOAD_AT_LEAST_40')
@@ -187,6 +187,7 @@ class Stack:
         if self.cleaning:
             return
         sample=metrics()
+        expect(sample['jst'][:10]==self.result.get('at_launch',sample)['jst'][:10],'JST_DAY_CHANGED')
         self.result.setdefault('during',[]).append(sample)
         check_pressure(sample)
         if self.start_swap is None:
@@ -219,6 +220,7 @@ class Stack:
         expect(self.state()=='stopped','MACHINE_STATE_CHANGED')
         # Never change memory, disk, rootful mode, connection defaults, or the image store.
         self.result['at_launch']=metrics()
+        expect(self.result['before'][0]['jst'][:10]==self.result['at_launch']['jst'][:10],'JST_WINDOW_CHANGED')
         can_start(self.result['before']+[self.result['at_launch']])
         self.machine('start','--no-info',cfg.MACHINE,timeout=105)
         self.started=True

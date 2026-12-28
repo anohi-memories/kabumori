@@ -154,5 +154,30 @@ class Journey(unittest.TestCase):
         self.assertNotEqual(c.PRIVATE,c.BASE)
 
 
+class ServerProof(unittest.TestCase):
+    def test_sql_pin_is_checked_by_name(self):
+        data=w.source(w.THREADS_007)
+        with self.assertRaisesRegex(ValueError,'007_postona_threads_reservations.sql'):
+            w.candidate_sql(w.THREADS_007,data+b'-- drift',{})
+        with self.assertRaisesRegex(ValueError,'other.sql'):
+            with patch.object(w,'source',return_value=data):
+                w.candidate_sql('other.sql',b'wrong',{})
+
+    def test_socket_errors_and_restart_clear_streak(self):
+        from unittest.mock import Mock
+        stack=Mock(result={})
+        stack.exec.side_effect=[g.Stop('LOCAL_CHECK_FAILED')]+[None]*6
+        with patch.object(r,'sql',side_effect=['t|11','t|11',g.Stop('LOCAL_CHECK_FAILED'),'t|12','t|12','t|12']), \
+             patch.object(r.time,'sleep') as sleep:
+            r.wait_pg(stack)
+        self.assertEqual([x['consecutive'] for x in stack.result['pg_ready']],[0,1,2,0,1,2,3])
+        self.assertEqual([c.args[0] for c in sleep.call_args_list],[2]*6)
+
+    def test_tcp_never_qualifies(self):
+        from unittest.mock import Mock
+        with patch.object(r,'sql',return_value='f|123'),self.assertRaisesRegex(g.Stop,'SOCKET_ONLY'):
+            r.wait_pg(Mock(result={}))
+
+
 if __name__=='__main__':
     unittest.main()
