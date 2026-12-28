@@ -70,6 +70,16 @@ class Journey(unittest.TestCase):
         self.assertLess(ui.Flow.steps.index('/book'),ui.Flow.steps.index('/instant'))
         self.assertLess(ui.Flow.steps.index('/instant'),ui.Flow.steps.index('/tick'))
 
+    def test_named_journey_contract(self):
+        self.assertEqual(len(r.BASELINE),20)
+        self.assertEqual(len(set(r.BASELINE)),20)
+        previous=tuple(s for s in r.BASELINE if s!='MANUAL_PAIR_AFTER_PAUSE')
+        self.assertEqual(len(previous),19)
+        for wrong in (previous,previous+(previous[-1],),r.BASELINE[::-1]):
+            with self.assertRaises(g.Stop):
+                r.verify_baseline(wrong)
+        r.verify_baseline(list(r.BASELINE))
+
     def test_manual_then_ai_then_expiry(self):
         import inspect
         flow=inspect.getsource(r.journey)

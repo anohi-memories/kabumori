@@ -239,6 +239,32 @@ ROLLBACK;""",admin=True)
       'context':[v for v in info.get('trace',[]) if guard.re.fullmatch(r'(?:postona_[a-z0-9_]+|public|private|auth)\.[a-z0-9_]+:[0-9]+',v)][:8]}
 
 
+BASELINE=('REGISTER_LOGIN_A',
+ 'ENROLL_A',
+ 'REGISTER_LOGIN_B',
+ 'ENROLL_B',
+ 'TWO_REAL_SESSIONS',
+ 'LOCAL_PROVIDER',
+ 'PRODUCT_GATE_CLOSED',
+ 'OTHER_PERSON_REFUSED',
+ 'CONSENT_AND_SCHEDULE',
+ 'WORKER_GENERATE',
+ 'READ_PERSISTED_POST',
+ 'STOPPED',
+ 'WORKER_SEND',
+ 'ZERO_PUBLISHED',
+ 'MANUAL_PAIR_AFTER_PAUSE',
+ 'FRESH_REAUTH',
+ 'WITHDRAW_VERIFIED',
+ 'SCOPED_ERASURE',
+ 'SIGN_IN_AGAIN',
+ 'B_UNCHANGED')
+
+
+def verify_baseline(audit):
+    guard.expect(tuple(audit)==BASELINE,'BASELINE_SEQUENCE')
+
+
 def journey(stack):
     from manual import common, name_fixture, run_manual
     from datetime import datetime,timezone,timedelta
@@ -340,6 +366,7 @@ def journey(stack):
     passed(sql(stack,"SELECT count(*) FROM postona_x_resv.reservations WHERE ai_run_id IS NOT NULL AND status='published';",admin=True)=='0',
            'ZERO_PUBLISHED')
     manual.check_after_pause()
+    passed(stack.result['after_pause']==dict(ai_published=0,manual_unchanged=2),'MANUAL_PAIR_AFTER_PAUSE')
     manual.check_quota()
     manual.expire()
     from manual import single,BLOCKED_TEXT
@@ -355,7 +382,7 @@ def journey(stack):
      AND EXISTS(SELECT 1 FROM auth.users WHERE id='{a}');""",admin=True)=='t','SCOPED_ERASURE')
     passed(local_auth(stack,'a')[0]==a,'SIGN_IN_AGAIN')
     passed(previous==snapshot(b),'B_UNCHANGED')
-    passed(len(stack.result['assertions'])==20,'BASELINE_COUNT')
+    verify_baseline(audit)
     common(stack,a,b)
     passed(previous==snapshot(b),'OTHER_AFTER_COMMON')
     stack.assert_network()
