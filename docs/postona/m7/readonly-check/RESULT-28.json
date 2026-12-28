@@ -1,0 +1,387 @@
+{
+  "task_id": "postona-h1-readonly-check-update-20261228-28",
+  "base": "070656b1aba884bd6629b5c602398926e73e2a42",
+  "design_sha256": "9c9dbd9791cbbb92faa569c59d55c8d9a05c71083ad8a2d77e6df3a4a8e8e5ea",
+  "status": "PASS_LOCAL_ONLY",
+  "production_permission": "NO_GO",
+  "tests": {
+    "B1": "PASS",
+    "B2": "PASS",
+    "B3": "PASS",
+    "B4": "PASS"
+  },
+  "pg17": {
+    "version": 170011,
+    "tcp": false,
+    "unix_socket": true,
+    "synthetic_only": true,
+    "sequential": true,
+    "cleanup": true
+  },
+  "evidence_root": "h1-readonly-check-20261228-28",
+  "results": [
+    {
+      "name": "accept01",
+      "path": "accept01/runs/run-xnssds6c/RESULT.json",
+      "status": "PASS",
+      "sha256": "19c2e87d95a7c68f65457a84453551db65f061067e87b611e561edb3e20d7a09",
+      "cleanup": true
+    },
+    {
+      "name": "probe03",
+      "path": "probe03/runs/run-cl6uftab/RESULT.json",
+      "status": "FAIL",
+      "sha256": "2c180cefbbb5d891dd10fe0d28d93567584d7fd358d7e30e75c282a0cd526491",
+      "cleanup": true
+    },
+    {
+      "name": "probe04",
+      "path": "probe04/runs/run-5esbmi_g/RESULT.json",
+      "status": "FAIL",
+      "sha256": "c8e23f837fb5ab0087edb032ee06ddac695abcbd7124e79c0f0dd51e15500067",
+      "cleanup": true
+    },
+    {
+      "name": "probe05",
+      "path": "probe05/runs/run-51xhg3a1/RESULT.json",
+      "status": "PASS",
+      "sha256": "faed583bc7b18ba085ca190a2bed2decae4931dac3388c4e1bf6d64c16684b97",
+      "cleanup": true
+    },
+    {
+      "name": "probe06",
+      "path": "probe06/runs/run-633l58fc/RESULT.json",
+      "status": "PASS",
+      "sha256": "4c02c83e6bfe59d21bcce4bc42366c6cc4776d902bd550a2247e56c5ed6e9a9d",
+      "cleanup": true
+    }
+  ],
+  "worlds": {
+    "empty": {
+      "statuses": {
+        "ai_ledger-billing_observations": "absent",
+        "ai_ledger-budget_policies": "absent",
+        "ai_ledger-reservations": "absent",
+        "cron-job": "absent",
+        "postona_ai-threads_refresh_ops_v2": "absent",
+        "postona_x_resv-reservations": "absent",
+        "private-account_lifecycle_operations": "absent",
+        "private-account_lifecycle_release_gates": "absent",
+        "public-post_execution_logs": "absent",
+        "public-posting_windows": "absent",
+        "public-publish_claims": "absent",
+        "public-scheduled_posts": "absent",
+        "public-social_accounts": "absent",
+        "public-social_mobile_account_deletions": "absent",
+        "public-x_account_refresh_state_v2": "absent"
+      },
+      "gate": {
+        "stage1-catalog": "OK",
+        "ai_ledger-billing_observations": "OK",
+        "ai_ledger-budget_policies": "OK",
+        "ai_ledger-reservations": "OK",
+        "cron-job": "OK",
+        "postona_ai-threads_refresh_ops_v2": "OK",
+        "postona_x_resv-reservations": "OK",
+        "private-account_lifecycle_operations": "OK",
+        "private-account_lifecycle_release_gates": "OK",
+        "public-post_execution_logs": "OK",
+        "public-posting_windows": "OK",
+        "public-publish_claims": "OK",
+        "public-scheduled_posts": "OK",
+        "public-social_accounts": "OK",
+        "public-social_mobile_account_deletions": "OK",
+        "public-x_account_refresh_state_v2": "OK"
+      },
+      "diff_bytes": 0,
+      "count_files": 16
+    },
+    "synthetic": {
+      "statuses": {
+        "ai_ledger-billing_observations": "present",
+        "ai_ledger-budget_policies": "present",
+        "ai_ledger-reservations": "absent",
+        "cron-job": "absent",
+        "postona_ai-threads_refresh_ops_v2": "absent",
+        "postona_x_resv-reservations": "absent",
+        "private-account_lifecycle_operations": "absent",
+        "private-account_lifecycle_release_gates": "absent",
+        "public-post_execution_logs": "absent",
+        "public-posting_windows": "absent",
+        "public-publish_claims": "absent",
+        "public-scheduled_posts": "absent",
+        "public-social_accounts": "present",
+        "public-social_mobile_account_deletions": "absent",
+        "public-x_account_refresh_state_v2": "absent"
+      },
+      "gate": {
+        "stage1-catalog": "OK",
+        "ai_ledger-billing_observations": "OK",
+        "ai_ledger-budget_policies": "OK",
+        "ai_ledger-reservations": "OK",
+        "cron-job": "OK",
+        "postona_ai-threads_refresh_ops_v2": "OK",
+        "postona_x_resv-reservations": "OK",
+        "private-account_lifecycle_operations": "OK",
+        "private-account_lifecycle_release_gates": "OK",
+        "public-post_execution_logs": "OK",
+        "public-posting_windows": "OK",
+        "public-publish_claims": "OK",
+        "public-scheduled_posts": "OK",
+        "public-social_accounts": "OK",
+        "public-social_mobile_account_deletions": "OK",
+        "public-x_account_refresh_state_v2": "OK"
+      },
+      "diff_bytes": 0,
+      "count_files": 16
+    },
+    "pre_guard": {
+      "statuses": {
+        "ai_ledger-billing_observations": "absent",
+        "ai_ledger-budget_policies": "absent",
+        "ai_ledger-reservations": "absent",
+        "cron-job": "absent",
+        "postona_ai-threads_refresh_ops_v2": "absent",
+        "postona_x_resv-reservations": "absent",
+        "private-account_lifecycle_operations": "present",
+        "private-account_lifecycle_release_gates": "present",
+        "public-post_execution_logs": "present",
+        "public-posting_windows": "present",
+        "public-publish_claims": "present",
+        "public-scheduled_posts": "present",
+        "public-social_accounts": "present",
+        "public-social_mobile_account_deletions": "present",
+        "public-x_account_refresh_state_v2": "present"
+      },
+      "gate": {
+        "stage1-catalog": "STOP",
+        "ai_ledger-billing_observations": "OK",
+        "ai_ledger-budget_policies": "OK",
+        "ai_ledger-reservations": "OK",
+        "cron-job": "OK",
+        "postona_ai-threads_refresh_ops_v2": "OK",
+        "postona_x_resv-reservations": "OK",
+        "private-account_lifecycle_operations": "OK",
+        "private-account_lifecycle_release_gates": "OK",
+        "public-post_execution_logs": "OK",
+        "public-posting_windows": "OK",
+        "public-publish_claims": "OK",
+        "public-scheduled_posts": "OK",
+        "public-social_accounts": "OK",
+        "public-social_mobile_account_deletions": "OK",
+        "public-x_account_refresh_state_v2": "OK"
+      },
+      "diff_bytes": 0,
+      "count_files": 16
+    },
+    "before": {
+      "statuses": {
+        "ai_ledger-billing_observations": "present",
+        "ai_ledger-budget_policies": "present",
+        "ai_ledger-reservations": "present",
+        "cron-job": "absent",
+        "postona_ai-threads_refresh_ops_v2": "absent",
+        "postona_x_resv-reservations": "present",
+        "private-account_lifecycle_operations": "present",
+        "private-account_lifecycle_release_gates": "present",
+        "public-post_execution_logs": "present",
+        "public-posting_windows": "present",
+        "public-publish_claims": "present",
+        "public-scheduled_posts": "present",
+        "public-social_accounts": "present",
+        "public-social_mobile_account_deletions": "present",
+        "public-x_account_refresh_state_v2": "present"
+      },
+      "gate": {
+        "stage1-catalog": "STOP",
+        "ai_ledger-billing_observations": "OK",
+        "ai_ledger-budget_policies": "OK",
+        "ai_ledger-reservations": "OK",
+        "cron-job": "OK",
+        "postona_ai-threads_refresh_ops_v2": "OK",
+        "postona_x_resv-reservations": "OK",
+        "private-account_lifecycle_operations": "OK",
+        "private-account_lifecycle_release_gates": "OK",
+        "public-post_execution_logs": "OK",
+        "public-posting_windows": "OK",
+        "public-publish_claims": "OK",
+        "public-scheduled_posts": "OK",
+        "public-social_accounts": "OK",
+        "public-social_mobile_account_deletions": "OK",
+        "public-x_account_refresh_state_v2": "OK"
+      },
+      "diff_bytes": 0,
+      "count_files": 16
+    },
+    "installed": {
+      "statuses": {
+        "ai_ledger-billing_observations": "present",
+        "ai_ledger-budget_policies": "present",
+        "ai_ledger-reservations": "present",
+        "cron-job": "absent",
+        "postona_ai-threads_refresh_ops_v2": "present",
+        "postona_x_resv-reservations": "present",
+        "private-account_lifecycle_operations": "present",
+        "private-account_lifecycle_release_gates": "present",
+        "public-post_execution_logs": "present",
+        "public-posting_windows": "present",
+        "public-publish_claims": "present",
+        "public-scheduled_posts": "present",
+        "public-social_accounts": "present",
+        "public-social_mobile_account_deletions": "present",
+        "public-x_account_refresh_state_v2": "present"
+      },
+      "gate": {
+        "stage1-catalog": "STOP",
+        "ai_ledger-billing_observations": "OK",
+        "ai_ledger-budget_policies": "OK",
+        "ai_ledger-reservations": "OK",
+        "cron-job": "OK",
+        "postona_ai-threads_refresh_ops_v2": "OK",
+        "postona_x_resv-reservations": "OK",
+        "private-account_lifecycle_operations": "OK",
+        "private-account_lifecycle_release_gates": "OK",
+        "public-post_execution_logs": "OK",
+        "public-posting_windows": "OK",
+        "public-publish_claims": "OK",
+        "public-scheduled_posts": "OK",
+        "public-social_accounts": "OK",
+        "public-social_mobile_account_deletions": "OK",
+        "public-x_account_refresh_state_v2": "OK"
+      },
+      "diff_bytes": 0,
+      "count_files": 16
+    }
+  },
+  "controls": {
+    "accounts": {
+      "x_missing_all": 3,
+      "duplicate_rows": 5,
+      "duplicate_groups": 2,
+      "x_verified_blank": 3,
+      "x_duplicate_groups": 1,
+      "other_verified_blank": 1,
+      "threads_verified_blank": 2,
+      "threads_duplicate_groups": 1
+    },
+    "policies": 2,
+    "billing": 7
+  },
+  "predecessor_drift_detected": 11,
+  "unsafe_shapes": 4,
+  "functions_checked": 24,
+  "triggers_checked": 4,
+  "initial_policies_before_22": [
+    0,
+    2
+  ],
+  "checks_stopped": 19,
+  "protections": {
+    "write-stage1-catalog": {
+      "state": "25006",
+      "elapsed": 0.012
+    },
+    "write-ai_ledger-billing_observations": {
+      "state": "25006",
+      "elapsed": 0.011
+    },
+    "write-ai_ledger-budget_policies": {
+      "state": "25006",
+      "elapsed": 0.011
+    },
+    "write-ai_ledger-reservations": {
+      "state": "25006",
+      "elapsed": 0.011
+    },
+    "write-cron-job": {
+      "state": "25006",
+      "elapsed": 0.011
+    },
+    "write-postona_ai-threads_refresh_ops_v2": {
+      "state": "25006",
+      "elapsed": 0.012
+    },
+    "write-postona_x_resv-reservations": {
+      "state": "25006",
+      "elapsed": 0.011
+    },
+    "write-private-account_lifecycle_operations": {
+      "state": "25006",
+      "elapsed": 0.012
+    },
+    "write-private-account_lifecycle_release_gates": {
+      "state": "25006",
+      "elapsed": 0.012
+    },
+    "write-public-post_execution_logs": {
+      "state": "25006",
+      "elapsed": 0.011
+    },
+    "write-public-posting_windows": {
+      "state": "25006",
+      "elapsed": 0.012
+    },
+    "write-public-publish_claims": {
+      "state": "25006",
+      "elapsed": 0.011
+    },
+    "write-public-scheduled_posts": {
+      "state": "25006",
+      "elapsed": 0.012
+    },
+    "write-public-social_accounts": {
+      "state": "25006",
+      "elapsed": 0.012
+    },
+    "write-public-social_mobile_account_deletions": {
+      "state": "25006",
+      "elapsed": 0.011
+    },
+    "write-public-x_account_refresh_state_v2": {
+      "state": "25006",
+      "elapsed": 0.011
+    },
+    "lock": {
+      "state": "55P03",
+      "elapsed": 1.015
+    },
+    "statement": {
+      "state": "57014",
+      "elapsed": 5.013
+    }
+  },
+  "sql_sha256": {
+    "stage1-catalog.sql": "df48dcf335ea89103a89be615b5aecb661816dc016f7a2b314fa934dfad9f49b",
+    "stage2-counts/ai_ledger-billing_observations.sql": "21e91319528867ff39465dc4988b0582484910ac05b8c22a77673a0db0664448",
+    "stage2-counts/ai_ledger-budget_policies.sql": "fadffe711f401dd27ba286eef335122e035198047cf47db9b6c3a0d11accec2f",
+    "stage2-counts/ai_ledger-reservations.sql": "7cc265719080ac702c757a0c422a6cedb58879e234075b3a1bfc29efd04dbb20",
+    "stage2-counts/cron-job.sql": "d20297e0c0c4c7f6ac99984161206d1fa7ae6ae3bccd7ada457d0b8652f551f5",
+    "stage2-counts/postona_ai-threads_refresh_ops_v2.sql": "9b70ff9e3ee29bf443a7c0a239d37a65c0c092667242c700b2a3bd09eb0dee0a",
+    "stage2-counts/postona_x_resv-reservations.sql": "67433b91f88ff939bdd80e6bb3930f8ef4dd298a5690cade18b100f5f55eb9b7",
+    "stage2-counts/private-account_lifecycle_operations.sql": "31a90dc09e1da7103d1f1a868d44150bac19fbacf8ca77bf175c91cd99342c5c",
+    "stage2-counts/private-account_lifecycle_release_gates.sql": "c1e27ac1d772a2df56dc5bd3efa5fcfd33df2f55a70bea9d1578d424cb99924e",
+    "stage2-counts/public-post_execution_logs.sql": "e40490e2fd61de0f0649ee814150dc15c8b4155ab4b59092d043a691a76ff709",
+    "stage2-counts/public-posting_windows.sql": "ec9b7761bc390b1e1e3c5a20ccbdaac36a4463f293adca835c05399fbf0c7b3e",
+    "stage2-counts/public-publish_claims.sql": "19d7771af784a8366b1c907c68c0eadea37fb8fddb8b5da45b6477528961277a",
+    "stage2-counts/public-scheduled_posts.sql": "79517b8abd5bd815f836025a41f47172a09d41916b30dd3bf24323dc25311550",
+    "stage2-counts/public-social_accounts.sql": "6e7894002b106193187a348d21628233fc0e5f8378ee03cf2d2deaf60cc3b60f",
+    "stage2-counts/public-social_mobile_account_deletions.sql": "d356ced7e37615cbe50b9335b922491a334b8319260579229340b5eccd21198f",
+    "stage2-counts/public-x_account_refresh_state_v2.sql": "6558af0aac318dcc80d2cf327a6ba21f9ca914e2e90a5c4462e97cbc268c78a6",
+    "check-output": "163e3745a8648dd54d1f3619a06282998b65ad91684ddac2271f6e3458299f23"
+  },
+  "baseline_diff_bytes": 0,
+  "g3_baseline_diff_bytes": 0,
+  "diagnostics": [
+    "probe01, probe02: harness startup errors before PG (Python syntax, then file count). No RESULT.",
+    "probe03: synthetic reader could not log in. Fixed only in disposable fixture.",
+    "probe04: checker expected installer for two SQL20 entries. SQL20 uses G4 owner. Corrected expectation.",
+    "probe05, probe06: intermediate passes. accept01: final files. No load-related timeout.",
+    "Catalog STOP in pre_guard, before and installed: pre-existing URL-shaped column default. No raw output shared.",
+    "cron.job absent in installed fixture. No real scheduler or network.",
+    "Lock and statement timeouts were deliberate negative controls."
+  ],
+  "not_run": [
+    "Production/shared DB and real identities: synthetic-only authority",
+    "SNS/OAuth, paid APIs, delivery, cutover and release: out of scope"
+  ]
+}

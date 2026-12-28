@@ -93,6 +93,77 @@ def default_url(result, location):
     return None
 
 
+
+# A count response has a closed vocabulary. Text or an extra field must stop
+# even when it looks unlike a conventional credential or URL.
+COUNT_FIELDS = {
+    "ai_ledger.billing_observations": (
+        "nonstandard_notes",
+    ),
+    "ai_ledger.budget_policies": (
+        "nonstandard_notes",
+    ),
+    "ai_ledger.reservations": (
+        "old_scope_rows", "new_scope_reserved", "new_scope_sent",
+    ),
+    "cron.job": (
+        "matching_active", "matching_inactive",
+    ),
+    "postona_ai.threads_refresh_ops_v2": (
+        "live_leases",
+    ),
+    "postona_x_resv.reservations": (
+        "waiting", "in_flight", "unresolved",
+    ),
+    "private.account_lifecycle_operations": (
+        "in_progress", "live_leases",
+    ),
+    "private.account_lifecycle_release_gates": (
+        "blocked", "open",
+    ),
+    "public.post_execution_logs": (
+        "null_scope",
+    ),
+    "public.posting_windows": (
+        "null_scope",
+    ),
+    "public.publish_claims": (
+        "null_scope",
+    ),
+    "public.scheduled_posts": (
+        "null_scope", "running",
+    ),
+    "public.social_accounts": (
+        "x_missing_all", "x_verified_blank", "threads_verified_blank",
+        "other_verified_blank", "duplicate_groups", "duplicate_rows",
+        "x_duplicate_groups", "threads_duplicate_groups",
+    ),
+    "public.social_mobile_account_deletions": (
+        "live_leases",
+    ),
+    "public.x_account_refresh_state_v2": (
+        "refreshing",
+    ),
+}
+
+
+def counts_safe(result):
+    if not isinstance(result, dict) or (result.get("stage") != "counts" and "counts" not in result):
+        return True
+    if result.get("stage") != "counts" or not isinstance(result.get("relation"), str):
+        return False
+    keys = COUNT_FIELDS.get(result["relation"])
+    if keys is None:
+        return False
+    shape = {"stage", "relation", "status"}
+    if result.get("status") in ("absent", "unavailable"):
+        return set(result) == shape
+    counts = result.get("counts")
+    return (result.get("status") == "present" and set(result) == shape | {"counts"}
+            and isinstance(counts, dict) and set(counts) == set(keys)
+            and all(type(n) is int and 0 <= n < 2**63 for n in counts.values()))
+
+
 def main():
     try:
         raw = sys.stdin.buffer.read(MAX_BYTES + 1)
@@ -104,6 +175,9 @@ def main():
     except (ValueError, RecursionError, OSError):
         print("STOP: invalid or oversized JSON", file=sys.stderr)
         return 2
+    if not counts_safe(result):
+        print("STOP: invalid count shape", file=sys.stderr)
+        return 1
     location = find(result)
     if location is not None:
         print(default_url(result, location) or f"STOP: sensitive pattern at {location}", file=sys.stderr)
