@@ -50,8 +50,8 @@ def step_world():
         if index in {9, 10, 27, 34}:
             continue
         body = data.decode()
-        if index == 2:
-            # W01 creates the account table. Bind its identity before OAuth or reservations.
+        if index == 20:
+            # Design 94 §2: directly after the multi-provider precondition, before connection binding.
             guard = source('supabase/candidates/postona_account_identity_guard/001_account_identity_guard.sql')
             require(hashlib.sha256(guard).hexdigest() == LOCK['guard'], "identity guard drift")
             yield 'identity-guard',guard.decode()
@@ -67,7 +67,7 @@ def step_world():
             require(len(seed)==1 and "alter table vault.secrets" in body,"W28 fixture shape")
             name,value=seed[0]
             body="set timezone = 'UTC';\nSELECT vault.create_secret("+value+","+name+");\n"
-        if index == 2:
+        if index == 20:
             # 20260919 declares auth stand-ins already present in the PG image.
             body = "\n".join(l for l in body.splitlines() if not l.lower().startswith("create schema if not exists auth;"))+"\n"
         if index == 57:
@@ -150,7 +150,7 @@ def verify():
     require([key for key,_ in steps[-6:]]==['17','18','19','20','21','22'],'seventh sequence')
     require('common_account_ai_ledger_erase' in steps[-4][1] and
             'x_credential_for_manual_scheduled_v2' in steps[-3][1], 'M8')
-    require([k for k,_ in steps[:3]]==['W01','identity-guard','W02'], 'identity order')
+    require([k for k,_ in steps[14:17]]==['W19','identity-guard','W20'], 'identity order')
     require('x_manual_quota_release_v2' in steps[-2][1] and
             'budget_policies_note_word' in steps[-1][1], 'M9')
     # Verify the two added entry points are disabled by default at the fixed revision.
