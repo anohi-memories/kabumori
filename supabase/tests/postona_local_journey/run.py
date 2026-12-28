@@ -17,7 +17,8 @@ import world as w
 import runtime
 
 TASK='postona-h4-ai-send-journey-20261228-26'
-ROOT=Path.home()/'Developer/postona-pg17-runs/h4-local-journey-20261228-26'
+BASE=Path.home()/'Developer/postona-pg17-runs/h4-local-journey-20261228-26'
+ROOT=BASE
 PREFIX='supabase/tests/postona_local_journey/'
 EXPECTED=frozenset(["edge.ts", "world.py", "config.py", "runtime.py", "README.md", "run.py",
                     "test_journey.py", "versions.json", "checks.py", "manual.ts",
@@ -74,14 +75,7 @@ def execute(phase):
     if ROOT.is_symlink() or not ROOT.is_dir() or ROOT.resolve()!=ROOT or ROOT.stat().st_uid!=os.geteuid():
         raise g.Stop('RESULT_LOCATION')
     out=ROOT/('stage'+str(phase))
-    if out.exists():
-        first=json.loads((out/'RESULT.json').read_text())
-        g.expect(first['head']==current() and first['task_id']==TASK and
-                 first.get('reason')=='TimeoutExpired' and
-                 first['cleanup']['machine'] in ('untouched','stopped') and
-                 first['cleanup'].get('own_created',0)==first['cleanup']['own_removed'] and
-                 first['cleanup'].get('socket_removed',True),'NO_RETRY')
-        out=ROOT/('stage'+str(phase)+'-timeout-retry')
+    g.expect(not out.exists(),'ATTEMPT_ALREADY_EXISTS')
     out.mkdir(mode=0o700)
     r={'task_id':TASK,'phase':phase,'status':'NOT_RUN','production':'NO_GO','network':'NOT_STARTED',
        'application':'NOT_RUN','assertions':[]}
@@ -138,4 +132,16 @@ if __name__=='__main__':
     os.environ['GIT_NO_LAZY_FETCH']='1'
     parser=argparse.ArgumentParser()
     parser.add_argument('--stage',type=int,choices=(1,),required=True)
-    sys.exit(execute(parser.parse_args().stage))
+    parser.add_argument('--attempt',type=int,choices=(0,1,2),default=0)
+    args=parser.parse_args()
+    for i in range(args.attempt):
+        last=BASE if not i else BASE.with_name(BASE.name+'-r'+str(i))
+        previous=json.loads((last/'stage1/RESULT.json').read_text())
+        finish=previous['cleanup']
+        g.expect(previous['task_id']==TASK and previous['status'] in ('NOT_RUN','FAIL')
+                 and finish['machine'] in ('untouched','stopped')
+                 and finish.get('own_created',0)==finish.get('own_removed',0)
+                 and finish.get('socket_removed',True),'UNCLEAN_OR_COMPLETE')
+    if args.attempt:
+        ROOT=BASE.with_name(BASE.name+'-r'+str(args.attempt))
+    sys.exit(execute(args.stage))
