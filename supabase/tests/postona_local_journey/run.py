@@ -16,8 +16,8 @@ import guard as g
 import world as w
 import runtime
 
-TASK='postona-h4-seventh-journey-20261228-24'
-ROOT=Path.home()/'Developer/postona-pg17-runs/h4-local-journey-20261228-24'
+TASK='postona-h4-seventh-journey-20261228-25'
+ROOT=Path.home()/'Developer/postona-pg17-runs/h4-local-journey-20261228-25'
 PREFIX='supabase/tests/postona_local_journey/'
 EXPECTED=frozenset(["edge.ts", "world.py", "config.py", "runtime.py", "README.md", "run.py",
                     "test_journey.py", "versions.json", "checks.py", "manual.ts",
@@ -30,7 +30,7 @@ def current():
     g.expect(not w.git('status','--porcelain','--untracked-files=all'),'WORKSPACE_DIRTY')
     head=w.git('rev-parse','HEAD').decode().strip()
     g.expect(w.REF=='070656b1aba884bd6629b5c602398926e73e2a42', 'WRONG_CANDIDATE')
-    chain=w.git('rev-list','--first-parent','--max-count=6',head).decode().splitlines()
+    chain=w.git('rev-list','--first-parent','--max-count=10',head).decode().splitlines()
     integration='24e25b272a0f09656a4d25a30a1923153df66568'
     g.expect(integration in chain[1:] and
              w.git('rev-parse',integration+'^2').decode().strip()==w.REF,'WRONG_MERGE')
@@ -53,6 +53,9 @@ def collect(out):
     # Re-check the program hashes after the commit. Images are checked only in preflight.
     report=json.loads((out/'static.json').read_text())
     g.expect(report['server']==w.REF,'VERSION_DRIFT')
+    import checks
+    calls=checks.match_sql(out/'work/original',w.step_world())
+    g.expect(calls==report['entry_functions'],'FUNCTION_SCOPE_CHANGED')
     for name,expected in report['static_files'].items():
         g.expect(Path(name).name==name and hashlib.sha256((w.HERE/name).read_bytes()).hexdigest()==expected,
                  'SCRIPT_DRIFT')

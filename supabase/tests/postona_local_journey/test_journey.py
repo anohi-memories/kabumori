@@ -50,7 +50,7 @@ class Journey(unittest.TestCase):
         world = w.verify()
         self.assertEqual(world['server'],w.REF)
         self.assertEqual(world['tree'],w.LOCK['tree'])
-        self.assertEqual(world['world_steps'],100)
+        self.assertEqual(world['world_steps'],103)
         self.assertEqual([n for n,_ in list(w.step_world())[-22:]],[f'{i:02}' for i in range(1,23)])
 
     def test_manual_trial_matches_sql08(self):
@@ -88,6 +88,40 @@ class Journey(unittest.TestCase):
         self.assertIn('social_accounts_identity_guard',world[after_multi+1][1])
         self.assertIn('x_manual_quota_release_v2',world[-2][1])
         self.assertIn('check_note_word',world[-1][1])
+
+    def test_x_sequence_and_missing_function(self):
+        import checks
+        stages=list(w.step_world())
+        pos=next(i for i,(label,_) in enumerate(stages) if label=='W68')
+        self.assertEqual([k for k,_ in stages[pos:pos+5]],['W68','x015','x017','x018','W69'])
+        self.assertNotIn('x016',dict(stages))
+        call=[('store.ts',"select "+checks.BOUND+"($1::uuid,$2::uuid)")]
+        self.assertEqual(checks.inventory(call,stages),[checks.BOUND])
+        with self.assertRaisesRegex(ValueError,checks.BOUND):
+            checks.inventory(call,[pair for pair in stages if pair[0]!='x015'])
+
+    def test_rpc_and_direct_negative_controls(self):
+        import checks
+        t="const RPC_NAMES: Record<string,string> = {first:'outer_probe'};"
+        t+=" select postona_ai.new_probe();"
+        with self.assertRaisesRegex(ValueError,'postona_ai.new_probe, public.outer_probe'):
+            checks.inventory([('mock.ts',t)],[('none','-- create function public.outer_probe()')])
+        with self.assertRaisesRegex(ValueError,'public.gone_probe'):
+            checks.inventory([('mock.ts',"await rpc('gone_probe',{})")],[
+                ('a','create function public.gone_probe() returns void;'),
+                ('b','drop function public.gone_probe();')])
+
+    def test_audit_reason_only(self):
+        import manual
+        rid='00000000-0000-4000-8000-000000000001'
+        for raw,want in [('NO_REASON','NO_REASON'),('WORKER_SHUTDOWN','WORKER_SHUTDOWN'),
+                         ('mixed receipt','OTHER'),(rid,'OTHER'),('test\nmore','OTHER')]:
+            with patch.object(r,'sql',return_value=raw) as q:
+                self.assertEqual(manual.release_word(None,rid),want)
+                query=q.call_args.args[1]
+                self.assertIn("detail->>'reason'",query)
+                self.assertNotIn("user_id",query)
+                self.assertNotIn("body",query)
 
     def test_manual_consent_and_slot(self):
         import manual

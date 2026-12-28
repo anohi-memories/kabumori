@@ -30,6 +30,27 @@ def source(path, ref=REF):
     return git("show", ref + ":" + path)
 
 
+ROLLOUT = "supabase/candidates/postona_reservations_rollout/MANIFEST.tsv"
+X_ORDER = ["x014","x015","x017","x018"]
+
+
+def x_chain():
+    """Pin both the declared installation order and each file in the fixed object tree."""
+    manifest=source(ROLLOUT)
+    require(hashlib.sha256(manifest).hexdigest()==LOCK['x_manifest'],'reservation manifest drift')
+    entries=[line.split('\t') for line in manifest.decode().splitlines() if line.startswith('install\tx')]
+    at=next(i for i,row in enumerate(entries) if row[1]==X_ORDER[0])
+    window=entries[at:at+len(X_ORDER)]
+    require([row[1] for row in window]==X_ORDER and
+            sum(row[1] in X_ORDER for row in entries)==len(X_ORDER),'reservation install order')
+    for _,tag,relative,checksum in window:
+        require(re.fullmatch(r"postona_x_reservations/"+tag[1:]+r"_[a-z0-9_]+\.sql",relative) and
+                'rollback' not in relative and 'scheduler' not in relative,'unexpected reservation SQL')
+        raw=source('supabase/candidates/'+relative)
+        require(hashlib.sha256(raw).hexdigest()==checksum==LOCK['x_install'][tag],tag+' manifest hash')
+        yield tag,raw
+
+
 def step_world():
     """W-G4R owner order. Keep real Auth, Storage and Vault from local Supabase."""
     lines = source(AI + "world/W-G4R.tsv").decode().splitlines()
@@ -87,6 +108,11 @@ def step_world():
                 yield label,source(path,saga_ref).decode()
             continue
         yield f"W{step}", body
+        if index==68:
+            rows=list(x_chain())
+            require(data==rows[0][1] and name.endswith('/'+rows[0][0][1:]+'_postona_x_resv_g4_verdict.sql'),'W68 and x014 disagree')
+            for key,content in rows[1:]:
+                yield key,content.decode()
 
         if index==35:
             # W-G4R installs MVP only. The local workspace runner's W0
@@ -142,7 +168,7 @@ def verify():
     require(git("rev-parse", REF+"^{commit}").decode().strip() == REF, "pin")
     release = git("rev-parse", REF+"^{tree}").decode().strip()
     steps = list(step_world())
-    require(len(steps)==100 and release==LOCK["tree"], "world size")
+    require(len(steps)==103 and release==LOCK["tree"], "world size")
     require(steps[-6][0]=="17" and "DELETION_LIFECYCLE_REQUIRED" in steps[-6][1], "legacy guard")
     require("'blocked', 'code', 'PUBLISH_IN_FLIGHT'" in steps[-5][1], "fixed 18")
     require("POSTONA_AUTOPILOT_APP_ENABLED = false" in source(
@@ -150,6 +176,11 @@ def verify():
     require([key for key,_ in steps[-6:]]==['17','18','19','20','21','22'],'seventh sequence')
     require('common_account_ai_ledger_erase' in steps[-4][1] and
             'x_credential_for_manual_scheduled_v2' in steps[-3][1], 'M8')
+    names=[key for key,_ in steps]
+    pos=names.index('W68')
+    require(names[pos:pos+5]==['W68',*X_ORDER[1:],'W69'] and 'x016' not in names,
+            'X reservation order mismatch')
+    require('consume_worker_tick(' not in ''.join(sql.lower() for _,sql in steps),'016 disabled')
     after_multi=next(i for i,(label,_) in enumerate(steps) if label=='W19')
     require([k for k,_ in steps[after_multi:after_multi+3]]==['W19','identity-guard','W20'], 'identity order')
     require('x_manual_quota_release_v2' in steps[-2][1] and

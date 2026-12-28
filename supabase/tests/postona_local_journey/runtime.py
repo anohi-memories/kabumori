@@ -133,7 +133,19 @@ def install(stack):
       GRANT USAGE ON SCHEMA public TO service_role;
 
       NOTIFY pgrst,'reload schema';""")
-    guard.expect(len(applied)==100,'CHANGED_PLAN')
+    guard.expect(len(applied)==103,'CHANGED_PLAN')
+    import checks
+    import re
+    targets=stack.result['entry_functions']
+    guard.expect(checks.BOUND in targets and all(re.fullmatch(r'[a-z][a-z_0-9]*[.][a-z][a-z_0-9]*',t) for t in targets),'SQL_ROUTINES')
+    required=','.join("('"+name+"')" for name in targets)
+    missing=sql(stack,f"""SELECT c.name FROM (VALUES {required}) AS c(name)
+        WHERE NOT EXISTS (SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+          WHERE n.nspname||'.'||p.proname=c.name AND p.prokind='f') ORDER BY c.name;""",admin=True)
+    if missing:
+        stack.result['missing_functions']=[name for name in missing.splitlines() if name in targets]
+        raise guard.Stop('MISSING_ENTRY_FUNCTION')
+    stack.result['installed_entry_functions']=len(targets)
     stack.result['loading']='complete'
 
 

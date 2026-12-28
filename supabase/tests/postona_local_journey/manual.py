@@ -65,6 +65,20 @@ def audit(stack,count):
     return ids
 
 
+def release_word(stack,reservation):
+    # Project a fixed reason word only. The audit document and IDs never leave PG.
+    rid=str(uuid.UUID(reservation))
+    reason=r.sql(stack,f"""SELECT coalesce((
+            SELECT CASE WHEN a.detail->>'reason' IN
+              ('WORKER_SHUTDOWN','SERVICE_BUSY','QUOTA_BUSY','LEASE_EXPIRED_BEFORE_SEND',
+               'LEASE_TOO_SHORT_BEFORE_SEND','LEASE_BUDGET_LOW','CREDENTIAL_GENERATION_CHANGED',
+               'X_CREDENTIALS_UNAVAILABLE','REFRESH_REQUIRED','NOT_PUBLISHABLE_AT_SEND','LEASE_LOST')
+              THEN a.detail->>'reason' ELSE 'OTHER' END
+            FROM postona_x_resv.audit a WHERE a.reservation_id='{rid}' AND a.detail ? 'reason'
+            ORDER BY a.id DESC LIMIT 1),'NO_REASON');""",admin=True)
+    return reason if re.fullmatch('[A-Z_]{3,46}',reason) else 'OTHER'
+
+
 class Manual:
     def __init__(self,stack,session,account):
         self.stack=stack
@@ -131,26 +145,9 @@ class Manual:
         result=self.call(WORKER,{},'TICK')['report']
         counts=[result.get(k) for k in ('claimed','sends','published')]
         self.stack.result.setdefault('manual_ticks',[]).append(counts)
+        if n==1 and counts[1]==0:
+            self.stack.result['audit_reason']=release_word(self.stack,self.reservation)
         if counts!=[n,n,n]:
-            # Classify only: no request, social identity, receipt or text enters this diagnostic.
-            keys=('failedBeforeSend','uncertain','skipped','released','stopped','notAvailable')
-            self.stack.result['manual_report']={k:result[k] for k in keys
-                if type(result.get(k)) in (int,bool)}
-            states=r.sql(self.stack,f"""SELECT status,
-              CASE WHEN outcome_code IN ('X_CREDENTIALS_UNAVAILABLE','CREDENTIAL_GENERATION_CHANGED',
-                'PLAN_X_DAILY_LIMIT','QUOTA_BUSY','NOT_PUBLISHABLE_AT_SEND','SERVICE_BUSY',
-                'LEASE_EXPIRED_BEFORE_SEND','LEASE_TOO_SHORT_BEFORE_SEND','LEASE_EXPIRED',
-                'SENDER_UNAVAILABLE','CREDENTIALS_UNAVAILABLE','WORKER_STOPPED','WORKER_BUDGET',
-                'NOT_PUBLISHABLE','LEASE_LOST','NOT_AVAILABLE','AUTH_REQUIRED','X_REFRESH_REQUIRED')
-                THEN outcome_code WHEN outcome_code IS NULL THEN 'NONE' ELSE 'OTHER' END,
-              round(extract(epoch FROM clock_timestamp()-scheduled_at))::int,
-              ai_run_id IS NULL AND origin='user_authored',
-              claim_credential_generation IS NOT NULL
-              FROM postona_x_resv.reservations WHERE id='{self.reservation}';""",admin=True)
-            parts=states.split('|')
-            if len(parts)==5 and re.fullmatch('[a-z_]{3,18}',parts[0]) and re.fullmatch('[A-Z_]{3,52}',parts[1]):
-                self.stack.result['manual_row']=dict(state=parts[0],reason=parts[1],
-                    seconds_late=int(parts[2]),is_manual=parts[3]=='t',pin=parts[4]=='t')
             audit(self.stack,1 if not counts[1] else 2)
         g.expect(counts==[n,n,n],'WORKER_COUNT')
 
