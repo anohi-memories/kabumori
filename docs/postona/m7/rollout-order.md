@@ -1,6 +1,6 @@
 # POSTONA M7 本番導入順の調査
 
-**PRODUCTION_NO_GO。** これは適用候補の順序と停止条件の文書。Gitの固定ソースとH2途中報告を照合し、DB起動、SQL実行、本番読取りは行っていない。前回の [rollout-inventory.md](rollout-inventory.md) は01〜14の出所と試験環境の内訳。設計73 v1.0。第3候補はちゃが承認し、12/24 18:31に `postona/trunk`（`d2cbff0cf2ef0fccfce471f0a283aa6bf4e178c2`）へ統合済み。第4候補は `ca5173a099a56c21a8b9bc2c53d6c13fcb301b01`（[H3への固定通知](https://github.com/anohi-memories/kabumori/issues/330)）。受入・本番許可は別判定。[Mac内の通し試験](../../../supabase/tests/postona_local_journey/README.md)。
+**PRODUCTION_NO_GO。** これは適用候補の順序と停止条件の文書。Gitの固定ソースとH2途中報告を照合し、初版は文書調査のみ。設計95の追試は隔離PG17で実施（本番未確認）。前回の [rollout-inventory.md](rollout-inventory.md) は01〜14の出所と試験環境の内訳。設計73 v1.0。第3候補はちゃが承認し、12/24 18:31に `postona/trunk`（`d2cbff0cf2ef0fccfce471f0a283aa6bf4e178c2`）へ統合済み。第4候補は `ca5173a099a56c21a8b9bc2c53d6c13fcb301b01`（[H3への固定通知](https://github.com/anohi-memories/kabumori/issues/330)）。受入・本番許可は別判定。[Mac内の通し試験](../../../supabase/tests/postona_local_journey/README.md)。
 
 | 参照 | 固定値 |
 | --- | --- |
@@ -14,10 +14,11 @@
 | アプリ | `fad6e26f18101b8194aea13a61eb9ea2e7435cf6`（H5、画面変更は `dfc8984a` まで）。旧版の比較は `ac9e33aa` |
 | 設計70 v1.1 | SHA256 `514037fd1d688b299605b3ec7de2acbb2dd8b11eaf63178a4b1aa796b36b46be` |
 | 設計65 v1.0 | SHA256 `21427cf28de0a802eb0c4560644bf1f0adf2073213f357465f5bd12aec94191e` |
+| 予約の追加（設計95 §2） | `fa0547ef367746d668e478a0e322c32781e7c483`。予約の正本は `candidates/postona_reservations_rollout/MANIFEST.tsv` |
 
 ## 1. 順序表
 
-**102段**。実在するSQL 96本（固定mainに同一31本、未収録65本）と、読取り/管理/GAP/切替前提の6段。候補01〜18はすべてmain未収録。ファイルは `supabase/` からの相対パス、末尾の短縮値は上の固定参照のコミット。下る列の `down/` は同じ候補ディレクトリ内。**◆は共有表・関数・権限への変更、または共有変更を管理する段**。◆以外でも共通owner/権限、Vault、台帳の既存契約は照合する。
+**105段**。実在するSQL 99本（固定mainに同一31本、未収録68本）と、読取り/管理/GAP/切替前提の6段。候補01〜18はすべてmain未収録。ファイルは `supabase/` からの相対パス、末尾の短縮値は上の固定参照のコミット。下る列の `down/` は同じ候補ディレクトリ内。**◆は共有表・関数・権限への変更、または共有変更を管理する段**。◆以外でも共通owner/権限、Vault、台帳の既存契約は照合する。
 
 番号は依存を満たす一案。main収録は本番適用を意味しない。履歴と実定義が一致した段は再実行せず再利用する。履歴のみ一致、定義のみ一致、部分適用、owner・ACL・MD5不一致では停止し、各所有者が正式な前方差分を決める。とくに既存かぶモリのmigrationをこの表の番号順に再適用しない。試験のW-G4R順は本番順ではない。台帳のような独立する列の先行は所有者間で調整可能。切替の互換性で段を分割して公開できない箇所は§3に記す。
 
@@ -88,48 +89,81 @@
 | 63 | `candidates/postona_x_reservations/005_postona_x_single_post.sql` @ `b6efb994` | 無 | W51–54、X API/worker/credential | post_now lease・結果保存・read-back | `candidates/postona_x_reservations/005_postona_x_single_post_rollback.sql` を照合して逆順 | 即時投稿を送った後 |
 | 64 | `candidates/postona_x_reservations/006_postona_x_single_post_live_fence.sql` @ `b6efb994` | 無 | W55、credential generation、X binding | single_post_bindings、live fence・pin、古い世代拒否 | `candidates/postona_x_reservations/006_postona_x_single_post_live_fence_rollback.sql` を照合して逆順 | 派生binding・既送信後 |
 | 65 | `candidates/postona_x_reservations/008_postona_x_resv_personal_mvp.sql` @ `b6efb994` | 無 | W35/51–56、G5 R1/W1/lifecycle | 個人X予約のowner/version fenceと旧予約 | `candidates/postona_x_reservations/008_postona_x_resv_personal_mvp_rollback.sql` を照合して逆順 | 異なる世代のレコード混在後 |
-| 66 | `candidates/postona_threads_reservations/007_postona_threads_reservations.sql` @ `b6efb994` | 無 | W37–42、W52/54、G5 workspace / R1役 | Threads manual予約/audit・claim/preflight、Xと分離 | `candidates/postona_threads_reservations/007_postona_threads_reservations_rollback.sql` を照合して逆順 | Threads予約作成・送信後 |
-| 67 | `candidates/postona_threads_reservations/009_postona_threads_resv_personal_mvp.sql` @ `b6efb994` | 無 | W35/59、G5 personal owner verdict | Threads個人条件・保存/workerのowner epoch | `candidates/postona_threads_reservations/009_postona_threads_resv_personal_mvp_rollback.sql` を照合して逆順 | personal予約やclaimを作った後 |
-| 68 | `candidates/postona_x_reservations/010_postona_x_resv_owner_cancel.sql` @ `b6efb994` | 無 | W58、x reservation owner境界 | X cancelを本人に限定、旧履歴保持 | `candidates/postona_x_reservations/010_postona_x_resv_owner_cancel_rollback.sql` を照合して逆順 | cancelを確定した後 |
-| 69 | `candidates/postona_threads_reservations/011_postona_threads_resv_uncertain_audit.sql` @ `b6efb994` | 無 | W59/60、Threads audit/worker | Threads uncertain audit保持、再送なし | `candidates/postona_threads_reservations/011_postona_threads_resv_uncertain_audit_rollback.sql` を照合して逆順 | 結果不明証跡作成後 |
-| 70 | `candidates/postona_x_reservations/012_postona_x_resv_owner_read.sql` @ `b6efb994` | 無 | W58/61、本人owner verdict | X本人予約読取り・ACL、他人操作0 | `candidates/postona_x_reservations/012_postona_x_resv_owner_read_rollback.sql` を照合して逆順 | アプリの利用契約切替後 |
+| 66 | `candidates/postona_x_reservations/010_postona_x_resv_owner_cancel.sql` @ `b6efb994` | 無 | W58、x reservation owner境界 | X cancelを本人に限定、旧履歴保持 | `candidates/postona_x_reservations/010_postona_x_resv_owner_cancel_rollback.sql` を照合して逆順 | cancelを確定した後 |
+| 67 | `candidates/postona_x_reservations/012_postona_x_resv_owner_read.sql` @ `b6efb994` | 無 | W58/61、本人owner verdict | X本人予約読取り・ACL、他人操作0 | `candidates/postona_x_reservations/012_postona_x_resv_owner_read_rollback.sql` を照合して逆順 | アプリの利用契約切替後 |
+| 68 | `candidates/postona_threads_reservations/007_postona_threads_reservations.sql` @ `b6efb994` | 無 | W37–42、W52/54、G5 workspace / R1役 | Threads manual予約/audit・claim/preflight、Xと分離 | `candidates/postona_threads_reservations/007_postona_threads_reservations_rollback.sql` を照合して逆順 | Threads予約作成・送信後 |
+| 69 | `candidates/postona_threads_reservations/009_postona_threads_resv_personal_mvp.sql` @ `b6efb994` | 無 | W35/59、G5 personal owner verdict | Threads個人条件・保存/workerのowner epoch | `candidates/postona_threads_reservations/009_postona_threads_resv_personal_mvp_rollback.sql` を照合して逆順 | personal予約やclaimを作った後 |
+| 70 | `candidates/postona_threads_reservations/011_postona_threads_resv_uncertain_audit.sql` @ `b6efb994` | 無 | W59/60、Threads audit/worker | Threads uncertain audit保持、再送なし | `candidates/postona_threads_reservations/011_postona_threads_resv_uncertain_audit_rollback.sql` を照合して逆順 | 結果不明証跡作成後 |
 | 71 ◆ | `candidates/postona_g4_credential_verdict/001_threads_publish_credential_verdict.sql` @ `b6efb994` | 無 | W37–42、Threads custody/binding/世代 | Threads G4 credential verdict MD5/owner/ACL | `candidates/postona_g4_credential_verdict/001_threads_publish_credential_verdict_rollback.sql` を照合して逆順 | credential判定・既送信後 |
 | 72 ◆ | `candidates/postona_g4_credential_verdict/002_x_publish_credential_verdict.sql` @ `b6efb994` | 無 | W45–50、X generation/epoch | X G4 credential verdict MD5/owner/ACL | `candidates/postona_g4_credential_verdict/002_x_publish_credential_verdict_rollback.sql` を照合して逆順 | credential判定・既送信後 |
 | 73 ◆ | `candidates/postona_g4_x_oauth_personal_mvp/007_x_refresh_precheck.sql` @ `b6efb994` | 無 | W65、X refresh core/rollout・G5 lifecycle | X refresh precheck signature・旧lease拒否 | `candidates/postona_g4_x_oauth_personal_mvp/007_x_refresh_precheck_rollback.sql` を照合して逆順 | refresh受付や資格回転後 |
 | 74 | `candidates/postona_threads_reservations/013_postona_threads_resv_g4_verdict.sql` @ `b6efb994` | 無 | W59/60/64、Threads予約owner | Threads G4予約verdict、期限切れ・ownerが拒否 | `candidates/postona_threads_reservations/013_postona_threads_resv_g4_verdict_rollback.sql` を照合して逆順 | claim・provider送信済み |
 | 75 | `candidates/postona_x_reservations/014_postona_x_resv_g4_verdict.sql` @ `b6efb994` | 無 | W58/65、X予約・pin trigger | X G4予約verdict / row_publishable MD5とpin有効 | `candidates/postona_x_reservations/014_postona_x_resv_g4_verdict_rollback.sql` を照合して逆順 | claim・provider送信済み |
-| 76 ◆ | `candidates/postona_g4_credential_verdict/003_x_send_credential_read.sql` @ `b6efb994` | 無 | W65/68、公式VaultとX claim | X send credential readの限定ACL・世代一致 | `candidates/postona_g4_credential_verdict/003_x_send_credential_read_rollback.sql` を照合して逆順 | 資格返却・provider送信済み |
-| 77 ◆ | `candidates/postona_g4_threads_manual_publish_verdict/001_manual_publish_requires_credential_verdict.sql` @ `b6efb994` | 無 | W41/42/64、Threads即時投稿 | manual publish authorizeのcredential verdict/旧経路回帰 | `candidates/postona_g4_threads_manual_publish_verdict/001_manual_publish_requires_credential_verdict_rollback.sql` を照合して逆順 | 即時送信開始後 |
-| 78 ◆ | `candidates/postona_g4_threads_manual_publish_verdict/002_manual_publish_attempt_credential_generation.sql` @ `b6efb994` | 無 | W70、Threads credential generation | Threads publish attemptの資格世代・失効時拒否 | `candidates/postona_g4_threads_manual_publish_verdict/002_manual_publish_attempt_credential_generation_rollback.sql` を照合して逆順 | attempt保存または実送信後 |
-| 79 ◆ | `candidates/postona_x_publish_entitlement/001_x_publish_entitlement_guard.sql` @ `ac9e33aa` | 無 | 本物Stage3B、G5 Phase 5、X予約/既存dispatcher | G5 entitlementと停止、株モリ/AI Labの非対象分岐 | `candidates/postona_x_publish_entitlement/001_x_publish_entitlement_guard_rollback.sql` を照合して逆順 | 権限停止・予約取消・送信後 |
-| 80 ◆ | `candidates/postona_x_publish_entitlement/002_x_service_end_saga_stop.sql` @ `ac9e33aa` | 無 | F3 guard 001、旧saga、X予約、G5 Phase 10記録側 | stop_x / precheck、旧X ACKはsnapshotのみ、lease再確認 | `candidates/postona_x_publish_entitlement/002_x_service_end_saga_stop_rollback.sql` を照合して逆順 | 停止・取消/証跡作成/ACK後（downの証跡guard） |
-| 81 ◆ | `migrations/20261010050613_ai_provider_budget_ledger.sql` @ `6ddb725c` | 有・同一 | 管理role・共有AI owner・PG17 | ai_ledger、scope/集計、共通台帳実績保持 | 正常な既存段は保持。差異は担当の前方修正 | 他サービスが予約/精算を記録した時点 |
-| 82 ◆ | `migrations/20261017120000_ai_consumer_call_store.sql` @ `ac9e33aa` | 無 | 共通ledger reservations/usage_events、所要owner | ai_calls.consumer_calls、5 RPCのservice_role限定、in-flight/replay | `tests/ai_consumer_call_store_rollback.sql` は隔離用候補。実採用では保全/前方修正 | 保存済み結果/監査がある時点 |
-| 83 ◆ | `migrations/20261017150000_ai_ledger_user_erasure.sql` @ `ac9e33aa` | 無 | call store＋ledger同一owner、READ COMMITTED | 削除/仮名化/footprint/recovery、既存台帳の金額保持 | `tests/ai_ledger_user_erasure_rollback.sql` は隔離用候補。仮名化・削除を戻さない | 本人識別子置換・call store消去を実行後 |
-| 84 | `candidates/postona_ai_v2/01_schema_roles.sql` @ `0d2f8973` | 無 | G5 personal/R1、予約表owner、common_accounts・entitlements | WORLD_OWNER条件、NOLOGIN owner4、daily role、schema/L1 | `down/01_schema_roles_down.sql` を後続停止・逆順で照合 | 後続role/schemaや業務行を作った後 |
-| 85 | `candidates/postona_ai_v2/02_stop.sql` @ `0d2f8973` | 無 | 01 STOP owner、Auth.uid、L1とbrand owner | STOP controls全体/X/Threadsの最小権限・fail closed | `down/02_stop_down.sql` を後続停止・逆順で照合 | 停止状態が実運用の根拠になった後 |
-| 86 | `candidates/postona_ai_v2/03_g5.sql` @ `0d2f8973` | 無 | 01/02、サービス個体、G3/G4契約 | settings/consents/plans/receipts/runs、世代・他人拒否 | `down/03_g5_down.sql` を後続停止・逆順で照合 | 同意、設定、下書き、run作成後 |
-| 87 | `candidates/postona_ai_v2/04_g3.sql` @ `0d2f8973` | 無 | 03、X/Threads予約&worker role | ai_run_idと手動claim_dueを分離、start/quota・旧予約互換 | `down/04_g3_down.sql` を後続停止・逆順で照合 | 手動/AI予約取得・投稿記録後 |
-| 88 | `candidates/postona_ai_v2/05_g4.sql` @ `0d2f8973` | 無 | 04、G4 source/holder、claim | 資格readのgate、未接続が拒否、owner/ACL | `down/05_g4_down.sql` を後続停止・逆順で照合 | 資格返却・結果確定後 |
-| 89 | `candidates/postona_ai_v2/06_grants.sql` @ `0d2f8973` | 無 | 01–05、API/worker role、auth.uid | 最小EXECUTE、no public/service_role表アクセス | `down/06_grants_down.sql` を後続停止・逆順で照合 | API/workerが権限を使用中 |
-| 90 | `candidates/postona_ai_v2/07_m2e_manual_quota.sql` @ `0d2f8973` | 無 | 04/05/06、X single_post_bindings・auditと前提MD5 | X手動/AI共通quota、pre_publish_check/post_now_begin、旧X回帰 | `down/07_m2e_manual_quota_down.sql` を後続停止・逆順で照合 | quota消費・手動投稿開始後 |
-| 91 | `candidates/postona_ai_v2/08_m2f_credential_source.sql` @ `0d2f8973` | 無 | 05/07、G4 9関数MD5、X pin trigger、Vault/refresh列 | 実credential source限定、role権限・旧provider回帰 | `down/08_m2f_credential_source_down.sql` を後続停止・逆順で照合 | 資格送信/使用済み |
-| 92 ◆ | `candidates/postona_ai_v2/09_m2g_x_refresh.sql` @ `0d2f8973` | 無 | 08、共有X refresh state、G4 precheck・Vault update | lease_operation_id / postona kind、旧X lease互換、runner最小権限 | `down/09_m2g_x_refresh_down.sql` を後続停止・逆順で照合 | active POSTONA leaseでdown拒否。新資格に回転すると旧値は戻らない |
-| 93 ◆ | `candidates/postona_ai_v2/10_m3a_service_end.sql` @ `0d2f8973` | 無 | 09、G5 cleanup_authorized、F3/Threads cleanup、退会Edge切替窓 | 共通ended/DELETE guard、90日uncertain証跡、in-flight rollback | `down/10_m3a_service_end_down.sql` を後続停止・逆順で照合 | 証跡が1件でもあればdown拒否。実消去/purge後の復元不可 |
-| 94 | `candidates/postona_ai_v2/11_m3b_runtime.sql` @ `0d2f8973` | 無 | 10、03–06と役、同意・credential | generation claims / claim/save/fail/sweep、due/send前置 | `down/11_m3b_runtime_down.sql` を後続停止・逆順で照合 | 受付・run/送信・記録確定後 |
-| 95 | `candidates/postona_ai_v2/12_m4b_readers.sql` @ `0d2f8973` | 無 | 11、G5 personal session/owner、G4 credential | AI overview/history、fn owner/grant・本人一致 | `down/12_m4b_readers_down.sql` を後続停止・逆順で照合 | APIが新読取仕様を利用中 |
-| 96 | `candidates/postona_ai_v2/13_m5_generation_context.sql` @ `0d2f8973` | 無 | 12、claim/receipt/run/consent、G5 owner | 有効受付の材料だけ、role/API/他人の拒否 | `down/13_m5_generation_context_down.sql` を後続停止・逆順で照合 | 材料を既にproviderに渡した後 |
-| 97 ◆ | `candidates/postona_ai_v2/14_m5_ai_ledger.sql` @ `0d2f8973` | 無 | 13、ledger/call store同一WORLD_OWNER・既存4 RPC | claim-bound wrapper、READ COMMITTEDと共通消去lock、正確なACL | `down/14_m5_ai_ledger_down.sql` を後続停止・逆順で照合 | 予約・精算・課金後。旧scopeの予約があれば16停止 |
-| 98 ◆ | `candidates/postona_ai_v2/15_m6_threads_refresh.sql` @ `0d2f8973` | 無 | 10/11/12、G4/Threads手動・予約関数のMD5 9件、Vault | Threads refresh専用役/ops・gate、G4判定不変・reconnectSoon/退会回帰 | `down/15_m6_threads_refresh_down.sql` を後続停止・逆順で照合 | 延長lease/確定資格・結果証跡、downはops/runnerを削除 |
-| 99 ◆ | `candidates/postona_ai_v2/16_m7_generation_ledger.sql` @ `022ca957` | 無 | 14のinternal MD5、共通ledger/erasure、旧scope行0 | 新scope autopilot_generation、2 essential policy必須、recoverはdailyのみ・既存他scope不変 | `down/16_m7_generation_ledger_down.sql` を後続停止・逆順で照合 | 予約/送信前まで。open reserved/sentでdown拒否。精算・課金は戻せない |
-| 100 ◆ | `candidates/postona_ai_v2/17_m7_service_end.sql` @ `34b71db8` | 無 | 10/15、G5 Phase 6/8/10、Threads owner-only cleanup、旧処理を隔離 | common accountもsocial_only、Threads件数と2権限、G5の許可のない新規・再取得を拒否、返却可 | 18を先に戻し、入口停止下で `down/17_m7_service_end_down.sql` を照合 | 防御解除で旧直行復活。資格・Auth削除後に復元不可 |
-| 101 ◆ | `candidates/postona_ai_v2/18_m7_deletion_remainders.sql` @ `ec7d2ca8` | 無 | 17、既存3関数の本文・所有者・設定、両SNSのaudit、手動投稿履歴、10/15 | 監査・更新の残件、90日証跡、15分境界のblockedと再試行、他人・共有台帳の保持 | `down/18_m7_deletion_remainders_down.sql` で照合後に旧3関数へ。既存証跡は保持 | 消去済み行は戻らない。古いdownや処理中の巻戻し禁止 |
-| 102 ◆ | 退会の入口とアプリを同じ期間内に切替（§3） | 適用なし | 受付を閉じて旧処理を排出、SQL 17・18・19適用確認 | 内側X → account-delete → アプリ。本人・別人、旧直行の並行試験、終了と共通削除の区別 | 新規受付停止、操作の進行地点と証跡を照合 | 外部連携の解除・データ消去・配布済みアプリは一括で戻せない |
-<!-- rows=102 SQL=96 main=31 absent=65 shared=76 -->
+| 76 | `candidates/postona_x_reservations/015_postona_x_resv_bound_pre_publish.sql` @ `fa0547ef` | 無 | X予約014、ownerとworker権限 | 送信直前の pre_publish_check_bound が接続世代と判定を同時に返す。欠落時は送信0で予約を戻す | `candidates/postona_x_reservations/015_postona_x_resv_bound_pre_publish_rollback.sql` を下記の順で照合 | 処理中の送信・結果不明あり |
+| 77 | `candidates/postona_x_reservations/017_postona_x_resv_connection_generation.sql` @ `fa0547ef` | 無 | X予約012・014・015、既存読取権限 | list_reservations / get_reservation の返却列 connection_generation と権限維持を確認 | `candidates/postona_x_reservations/017_postona_x_resv_connection_generation_rollback.sql` を下記の順で照合 | 新しい返却型を使う画面の公開後 |
+| 78 | `candidates/postona_x_reservations/018_postona_x_resv_approvals.sql` @ `fa0547ef` | 無 | X予約017、個人所有者と接続世代 | 承認候補の作成・承認、予約への紐付け、通知・利用終了時の消去を確認 | `candidates/postona_x_reservations/018_postona_x_resv_approvals_rollback.sql` を下記の順で照合 | 承認候補・通知・未処理イベントの発生後 |
+| 79 ◆ | `candidates/postona_g4_credential_verdict/003_x_send_credential_read.sql` @ `b6efb994` | 無 | W65/68、公式VaultとX claim | X send credential readの限定ACL・世代一致 | `candidates/postona_g4_credential_verdict/003_x_send_credential_read_rollback.sql` を照合して逆順 | 資格返却・provider送信済み |
+| 80 ◆ | `candidates/postona_g4_threads_manual_publish_verdict/001_manual_publish_requires_credential_verdict.sql` @ `b6efb994` | 無 | W41/42/64、Threads即時投稿 | manual publish authorizeのcredential verdict/旧経路回帰 | `candidates/postona_g4_threads_manual_publish_verdict/001_manual_publish_requires_credential_verdict_rollback.sql` を照合して逆順 | 即時送信開始後 |
+| 81 ◆ | `candidates/postona_g4_threads_manual_publish_verdict/002_manual_publish_attempt_credential_generation.sql` @ `b6efb994` | 無 | W70、Threads credential generation | Threads publish attemptの資格世代・失効時拒否 | `candidates/postona_g4_threads_manual_publish_verdict/002_manual_publish_attempt_credential_generation_rollback.sql` を照合して逆順 | attempt保存または実送信後 |
+| 82 ◆ | `candidates/postona_x_publish_entitlement/001_x_publish_entitlement_guard.sql` @ `ac9e33aa` | 無 | 本物Stage3B、G5 Phase 5、X予約/既存dispatcher | G5 entitlementと停止、株モリ/AI Labの非対象分岐 | `candidates/postona_x_publish_entitlement/001_x_publish_entitlement_guard_rollback.sql` を照合して逆順 | 権限停止・予約取消・送信後 |
+| 83 ◆ | `candidates/postona_x_publish_entitlement/002_x_service_end_saga_stop.sql` @ `ac9e33aa` | 無 | F3 guard 001、旧saga、X予約、G5 Phase 10記録側 | stop_x / precheck、旧X ACKはsnapshotのみ、lease再確認 | `candidates/postona_x_publish_entitlement/002_x_service_end_saga_stop_rollback.sql` を照合して逆順 | 停止・取消/証跡作成/ACK後（downの証跡guard） |
+| 84 ◆ | `migrations/20261010050613_ai_provider_budget_ledger.sql` @ `6ddb725c` | 有・同一 | 管理role・共有AI owner・PG17 | ai_ledger、scope/集計、共通台帳実績保持 | 正常な既存段は保持。差異は担当の前方修正 | 他サービスが予約/精算を記録した時点 |
+| 85 ◆ | `migrations/20261017120000_ai_consumer_call_store.sql` @ `ac9e33aa` | 無 | 共通ledger reservations/usage_events、所要owner | ai_calls.consumer_calls、5 RPCのservice_role限定、in-flight/replay | `tests/ai_consumer_call_store_rollback.sql` は隔離用候補。実採用では保全/前方修正 | 保存済み結果/監査がある時点 |
+| 86 ◆ | `migrations/20261017150000_ai_ledger_user_erasure.sql` @ `ac9e33aa` | 無 | call store＋ledger同一owner、READ COMMITTED | 削除/仮名化/footprint/recovery、既存台帳の金額保持 | `tests/ai_ledger_user_erasure_rollback.sql` は隔離用候補。仮名化・削除を戻さない | 本人識別子置換・call store消去を実行後 |
+| 87 | `candidates/postona_ai_v2/01_schema_roles.sql` @ `0d2f8973` | 無 | G5 personal/R1、予約表owner、common_accounts・entitlements | WORLD_OWNER条件、NOLOGIN owner4、daily role、schema/L1 | `down/01_schema_roles_down.sql` を後続停止・逆順で照合 | 後続role/schemaや業務行を作った後 |
+| 88 | `candidates/postona_ai_v2/02_stop.sql` @ `0d2f8973` | 無 | 01 STOP owner、Auth.uid、L1とbrand owner | STOP controls全体/X/Threadsの最小権限・fail closed | `down/02_stop_down.sql` を後続停止・逆順で照合 | 停止状態が実運用の根拠になった後 |
+| 89 | `candidates/postona_ai_v2/03_g5.sql` @ `0d2f8973` | 無 | 01/02、サービス個体、G3/G4契約 | settings/consents/plans/receipts/runs、世代・他人拒否 | `down/03_g5_down.sql` を後続停止・逆順で照合 | 同意、設定、下書き、run作成後 |
+| 90 | `candidates/postona_ai_v2/04_g3.sql` @ `0d2f8973` | 無 | 03、X/Threads予約&worker role | ai_run_idと手動claim_dueを分離、start/quota・旧予約互換 | `down/04_g3_down.sql` を後続停止・逆順で照合 | 手動/AI予約取得・投稿記録後 |
+| 91 | `candidates/postona_ai_v2/05_g4.sql` @ `0d2f8973` | 無 | 04、G4 source/holder、claim | 資格readのgate、未接続が拒否、owner/ACL | `down/05_g4_down.sql` を後続停止・逆順で照合 | 資格返却・結果確定後 |
+| 92 | `candidates/postona_ai_v2/06_grants.sql` @ `0d2f8973` | 無 | 01–05、API/worker role、auth.uid | 最小EXECUTE、no public/service_role表アクセス | `down/06_grants_down.sql` を後続停止・逆順で照合 | API/workerが権限を使用中 |
+| 93 | `candidates/postona_ai_v2/07_m2e_manual_quota.sql` @ `0d2f8973` | 無 | 04/05/06、X single_post_bindings・auditと前提MD5 | X手動/AI共通quota、pre_publish_check/post_now_begin、旧X回帰 | `down/07_m2e_manual_quota_down.sql` を後続停止・逆順で照合 | quota消費・手動投稿開始後 |
+| 94 | `candidates/postona_ai_v2/08_m2f_credential_source.sql` @ `0d2f8973` | 無 | 05/07、G4 9関数MD5、X pin trigger、Vault/refresh列 | 実credential source限定、role権限・旧provider回帰 | `down/08_m2f_credential_source_down.sql` を後続停止・逆順で照合 | 資格送信/使用済み |
+| 95 ◆ | `candidates/postona_ai_v2/09_m2g_x_refresh.sql` @ `0d2f8973` | 無 | 08、共有X refresh state、G4 precheck・Vault update | lease_operation_id / postona kind、旧X lease互換、runner最小権限 | `down/09_m2g_x_refresh_down.sql` を後続停止・逆順で照合 | active POSTONA leaseでdown拒否。新資格に回転すると旧値は戻らない |
+| 96 ◆ | `candidates/postona_ai_v2/10_m3a_service_end.sql` @ `0d2f8973` | 無 | 09、G5 cleanup_authorized、F3/Threads cleanup、退会Edge切替窓 | 共通ended/DELETE guard、90日uncertain証跡、in-flight rollback | `down/10_m3a_service_end_down.sql` を後続停止・逆順で照合 | 証跡が1件でもあればdown拒否。実消去/purge後の復元不可 |
+| 97 | `candidates/postona_ai_v2/11_m3b_runtime.sql` @ `0d2f8973` | 無 | 10、03–06と役、同意・credential | generation claims / claim/save/fail/sweep、due/send前置 | `down/11_m3b_runtime_down.sql` を後続停止・逆順で照合 | 受付・run/送信・記録確定後 |
+| 98 | `candidates/postona_ai_v2/12_m4b_readers.sql` @ `0d2f8973` | 無 | 11、G5 personal session/owner、G4 credential | AI overview/history、fn owner/grant・本人一致 | `down/12_m4b_readers_down.sql` を後続停止・逆順で照合 | APIが新読取仕様を利用中 |
+| 99 | `candidates/postona_ai_v2/13_m5_generation_context.sql` @ `0d2f8973` | 無 | 12、claim/receipt/run/consent、G5 owner | 有効受付の材料だけ、role/API/他人の拒否 | `down/13_m5_generation_context_down.sql` を後続停止・逆順で照合 | 材料を既にproviderに渡した後 |
+| 100 ◆ | `candidates/postona_ai_v2/14_m5_ai_ledger.sql` @ `0d2f8973` | 無 | 13、ledger/call store同一WORLD_OWNER・既存4 RPC | claim-bound wrapper、READ COMMITTEDと共通消去lock、正確なACL | `down/14_m5_ai_ledger_down.sql` を後続停止・逆順で照合 | 予約・精算・課金後。旧scopeの予約があれば16停止 |
+| 101 ◆ | `candidates/postona_ai_v2/15_m6_threads_refresh.sql` @ `0d2f8973` | 無 | 10/11/12、G4/Threads手動・予約関数のMD5 9件、Vault | Threads refresh専用役/ops・gate、G4判定不変・reconnectSoon/退会回帰 | `down/15_m6_threads_refresh_down.sql` を後続停止・逆順で照合 | 延長lease/確定資格・結果証跡、downはops/runnerを削除 |
+| 102 ◆ | `candidates/postona_ai_v2/16_m7_generation_ledger.sql` @ `022ca957` | 無 | 14のinternal MD5、共通ledger/erasure、旧scope行0 | 新scope autopilot_generation、2 essential policy必須、recoverはdailyのみ・既存他scope不変 | `down/16_m7_generation_ledger_down.sql` を後続停止・逆順で照合 | 予約/送信前まで。open reserved/sentでdown拒否。精算・課金は戻せない |
+| 103 ◆ | `candidates/postona_ai_v2/17_m7_service_end.sql` @ `34b71db8` | 無 | 10/15、G5 Phase 6/8/10、Threads owner-only cleanup、旧処理を隔離 | common accountもsocial_only、Threads件数と2権限、G5の許可のない新規・再取得を拒否、返却可 | 18を先に戻し、入口停止下で `down/17_m7_service_end_down.sql` を照合 | 防御解除で旧直行復活。資格・Auth削除後に復元不可 |
+| 104 ◆ | `candidates/postona_ai_v2/18_m7_deletion_remainders.sql` @ `ec7d2ca8` | 無 | 17、既存3関数の本文・所有者・設定、両SNSのaudit、手動投稿履歴、10/15 | 監査・更新の残件、90日証跡、15分境界のblockedと再試行、他人・共有台帳の保持 | `down/18_m7_deletion_remainders_down.sql` で照合後に旧3関数へ。既存証跡は保持 | 消去済み行は戻らない。古いdownや処理中の巻戻し禁止 |
+| 105 ◆ | 退会の入口とアプリを同じ期間内に切替（§3） | 適用なし | 受付を閉じて旧処理を排出、SQL 17・18・19適用確認 | 内側X → account-delete → アプリ。本人・別人、旧直行の並行試験、終了と共通削除の区別 | 新規受付停止、操作の進行地点と証跡を照合 | 外部連携の解除・データ消去・配布済みアプリは一括で戻せない |
+<!-- rows=105 SQL=99 main=31 absent=68 shared=76 -->
+
+### 予約の導入・復旧（設計95 §2）
+
+段59〜70・74〜78は `candidates/postona_reservations_rollout/MANIFEST.tsv` の install 17本を上から照合し、各ファイルを個別に適用する。段71〜73は013・014の判定に必要な前提。旧段66〜70を X 010 → X 012 → Threads 007 → 009 → 011 に並べ替えた。W番号は旧試験の識別子として読む。W-G4Rだけでは014で止まる。014 → 015 → 017 → 018 を確認するまで、送信・承認画面の切替を止める。
+
+戻す時は受付・worker・後続の依存を止める。段65を戻す前に管理者がAPI・worker専用のロールを利用するログインを照合し、停止したログインへのロール付与を解除する。002は利用者が残ると拒否する。**予約は表の単純な逆順にしない**。MANIFEST の rollback 行のハッシュと順序を使用する。018 → 017 → 015 → 014 → Threads 013、段73〜71の依存を照合して逆に戻し、Threads 009 → 011 → 007 → X 008 → 006 → 005 → 004 → 003 → 012 → 002 → 010 → 001。008を先に外し、012の読取関数を戻す。018は候補・通知・保留イベントの実数照合と破棄の個別判断が必要。空の隔離試験だけが `0:0:0` を使える。実データの破棄は承認範囲外。
+
+#### 送信開始直前だけの別承認（標準の105段には含めない）
+
+- 016本体を個別承認後に `candidates/postona_x_reservations/016_postona_x_resv_worker_tick.sql` で導入する。015、pg_net、pgcrypto（extensions）、Vault の鍵名 `postona_resv_worker_secret`（32文字以上）、同じ鍵で署名を確認する worker が前提。値は転記しない。所有者が `postona_x_resv.worker_target.project_ref` に対象プロジェクトの ref（英小文字と数字で20文字）を一度だけ固定。宛先は `https://<ref>.supabase.co/functions/v1/postona-x-reservation-worker` に限定。URLの外部入力は禁止。署名・時刻（120秒以内）・ref と `consume_worker_tick` の一度限りの受理を確認するまでは停止。
+- 自動起動はさらに別承認。pg_cron、016と同じ所有者、同名ジョブの不存在、送信許可を確認してから `candidates/postona_x_reservations/016_postona_x_resv_worker_tick_schedule.sql` で毎分の呼出しを登録する。停止は `016_postona_x_resv_worker_tick_schedule_rollback.sql` → 処理中・結果不明の確認 → 全ジョブを確認できる管理者の `016_postona_x_resv_worker_tick_rollback_admin_check.sql`（確認記録は15分有効）→ `016_postona_x_resv_worker_tick_rollback.sql` の順。今回の候補では両段とも保留。
+
+### サーバーが使う関数の追加条件（設計95 §2）
+
+標準表は旧候補01〜18と予約の土台。以下は表の外の依存で、該当経路の公開前に別途照合する。初期状態は送信停止。共有部品の採用・実DBの状態・実行権限は未確認。所有者の承認と前提が欠けていれば該当経路を開けない。
+
+<!-- rpc-supplements -->
+| 経路 | 順序とSQL（supabase/ 起点） |
+| --- | --- |
+| Threads個人版 | 段43・46と `owner_bridge.ts` の personal 分岐を合わせる。既定値は full なので、個人版の指定を確認できなければ接続を止める。`lifecycle_version` を使う。full 用の世代関数があると段46が `THREADS_BINDING_G5PV_PRECONDITION_FULL_PROFILE` で止まる。 |
+| 共通AIの標準 owner_held 経路 | 段84〜86の後、G6が `migrations/20261020154536_ai_calls_owner_held_rc_guard.sql` → `candidates/common_ai_g6/001_ai_calls_owner_held_ledger.sql` の順で所有者と権限を確認する。claim の検査に加えて reserve / mark_sent / release の3 RPCが必要。実送信は別承認。 |
+| 接続先の保護・AI 19〜22 | 次節の適用時点を守る。18の後に `candidates/postona_ai_v2/19_m8_common_account_ledger.sql` → `candidates/postona_ai_v2/20_m8_x_manual_credential.sql` → `candidates/postona_ai_v2/21_m9_manual_quota_release.sql` → `candidates/postona_ai_v2/22_m9_ledger_note_words.sql`。22は21と独立。 |
+<!-- /rpc-supplements -->
+
+**今回の対象外の分岐**。同じブリッジの full 分岐だけが `private.account_lifecycle_brand_owner_epoch` を呼ぶ。定義元は `candidates/common_account_brand_owner_epoch/001_brand_owner_epoch.sql`。個人版と排他のため同時に導入できない。full 版の導入順は別の設計・承認が必要。
+
+照合はリポジトリのルートで `node docs/postona/m7/check-rollout-order.cjs`（アプリに導入済みの TypeScript を使用）。Edge の入口と共有処理から固定SQL・RPC名を抽出し、導入SQLの関数定義と照合する。016の消費関数だけは別承認の段で検査する。削除処理の短いキーはHTTPの RPC_NAMES が関数名へ変換するため、キーの文字列そのものは数えない。コメント・型名・テスト専用コードも実呼出しに含めない。動的な組立て、引数の全型・権限や、その後の置換の正しさは別途DBで調べる。
+
+隔離PG17の個人版では標準・追加経路155件をカタログで照合した。予約前と復旧後の比較には接続の前提を残す。段44・45など専用downが未確定の接続部品を含むため、接続前の状態へ全段を巻き戻せるかは未確認。G6追加2本の適用確認は別の試験DBで行った。自動送信と本番導入の判断は保留。
+
 
 ### SQL 19〜22の追加条件（設計84 §1・§2）
 
-上の102段は01〜18までの固定版。19〜22は別途、承認された本文とdownを照合する。本番の読取りには個別の許可が必要。確認できない項目があれば切替を止める。
+上の105段は01〜18までの固定版。19〜22は別途、承認された本文とdownを照合する。本番の読取りには個別の許可が必要。確認できない項目があれば切替を止める。
 
 #### 第7候補の適用・復旧（設計94 §2）
 
@@ -142,7 +176,7 @@
 
 導入前の別承認の読取りでは、本人確認済みで外部IDがNULL・空・空白のみの行を媒体ごとに数える。手順2のX全行の確認も必要。導入前の付け替えの有無は判定できない。旧接続方式を経た予約には手順3の確認を続ける。
 
-1. **退会の切替**。段102と§3の受付を閉じたまま、18の後にSQL 19を適用し、適用結果を確認してから対応する `account-delete` を出す。順番が逆だと共通アカウント削除が毎回500で止まり、ログインが残る。本人と別人の確認が済むまで受付を閉じておく。
+1. **退会の切替**。段105と§3の受付を閉じたまま、18の後にSQL 19を適用し、適用結果を確認してから対応する `account-delete` を出す。順番が逆だと共通アカウント削除が毎回500で止まり、ログインが残る。本人と別人の確認が済むまで受付を閉じておく。
 2. **Xの接続の事前確認**。導入前に `public.social_accounts` の `platform = 'x'` の全行で、`platform_user_id IS NULL OR btrim(platform_user_id) = ''` に当たる件数を確認する。記録は件数のみ。1件でもあれば導入を止め、接続の所有者と解消方法を確認し、再照合で0件を確認する。SQL 20の適用前には `public.postona_x_connect_profile_v1()` が `personal` を返し、`send_credential_read_v2` と `postona_x_refresh_precheck_v1` の関数本文のmd5がそれぞれSQL 20の固定値と一致することも確認する。
 3. **Xの接続を古い版へ戻す時**。予約の受付と送信を閉じ、処理中の送信の結果を確定する。外部ID保護を残す。22・21が入っている場合は22、21の順に戻してからSQL 20のdownを適用し、確認してから08以前の関数や接続の関数を戻す。外部ID保護の導入前に古い版を経由した場合、接続の世代が進まず、以前の予約が別のXへ送られ得る。**新しい版を入れ直す前に、順番待ちの予約を全部取り消すか、予約時と同じXのIDであることを1件ずつ確認する。** 世代の一致だけで再開しない。未確認の予約が残れば再導入と送信を止める。再導入時も手順2を再確認する。
 4. **手動Xの枠返却（設計89 §2）**。SQL 20の後に `candidates/postona_ai_v2/21_m9_manual_quota_release.sql` を適用。戻す時は22を適用済みなら先に22を外し、20の前に `down/21_m9_manual_quota_release_down.sql` を実行し、返却済みの枠は維持する。
@@ -155,7 +189,7 @@
 - 16の旧scopeは `post_generation / postona.post.generate`。該当するPOSTONA自動生成の旧台帳行が1件でもあればupは拒否する。新scopeは `autopilot_generation / postona.autopilot.generate`。新scopeのopen reservationはdownで拒否される。勝手に旧行を消さずG6と回復・互換方針を決める。保留・精算・課金、既存の他consumerの台帳は維持。
 - 17はscope変更、Threads件数RPCと2本のcleanup権限に加え、`social_mobile_deletion_lifecycle_required` を導入する。既存の2関数がまだservice_roleから到達不能かを確認するため、単独の `threads_cleanup_execute_grant_candidate.sql` を重ねない。共通ログインのある人は `social_only`。旧sagaの処理権の新規・再取得はG5の有効な消去権が必要。処理権の返却は可能。既存処理の失効・同一利用者の競合は§3で別に確認する。
 - 18はSQL 10・15等から引き継ぐ3関数の本文と権限条件を検査する。X・Threadsの予約監査と更新記録を残件に加え、送信中・更新中は消去を止める。Threads即時投稿の結果不明分は削除時に90日保管する。`publish_returned`・`uncertain`・15分を超えた `publishing` が対象。X即時投稿の新しい証跡は18に含めない。Xの既存の証跡と共有AI台帳の仮名化、素材BOX、Apple、共通削除の公開は個別判定。期限や合計を一括で推定しない。
-- `20261020154536_ai_calls_owner_held_rc_guard.sql` は固定main未収録、H4/H1のGit objectに有り。共通AI gatewayの `ai_calls_claim_held` を伴う版を同じ切替期間に出す場合は、G6が `20261017120000`→`17150000`→このSQL→そのEdge の順を固定する。14/16のclaim-bound生成経路はこのRPCを直接呼ばないため、表の必須102段に含めていない。
+- 共通AI gateway の標準設定は `owner_held`。上の追加条件どおり、RC guard と G6 の保持者用台帳を両方確認する。14/16の生成処理は別の権限で実行する。
 
 ## 2. 足りないものと所有者
 
@@ -173,7 +207,7 @@ W-G4Rの13試験段（W01/05/08/09/10/17/18/27/28/33/34/57/72）は適用から�
 
 ## 3. Edge Functionの順番と止める組
 
-### 退会の切替窓（段100〜102）
+### 退会の切替窓（段103〜105）
 
 対象サービスの新規退会・再開と投稿の開始を閉じ、取得済みの処理権、結果待ち、古い処理の再開を調べる。他製品の利用中の操作を止める判断は各所有者に戻す。完了が分からない場合は切替を中断。SQL 10の影響が始まる前から、古い呼出しが消去まで進めないようにする。
 
@@ -526,6 +560,6 @@ WHERE jobname ILIKE '%postona%' OR jobname ILIKE '%ledger%' OR jobname ILIKE '%r
 4. H1がH2修正版を含む第4候補を固定済み。H3が独立試験。第3候補の共通AI登録と旧試験の差分も確認する。順序、partial rollout、up/downと失敗・再試行を隔離環境で再現した上で、ちゃが候補ごとに受入を判断する。
 5. 友也さんとちゃが本番読取りを許可する場合、対象project、許可するカタログと集計、実施担当、時間窓を指定する。読取り承認は書込み承認とは別。各◆の共存、復旧手段、影響、ゲート開放条件を確認するまで本番NO_GO。
 
-**NOT_RUN。** 使い捨てPG17の起動、SQLの構文/適用/rollback実行、本番/共有DBの読取り、migration履歴・実DDL・実role/ACLの確認、Edge deploy、Cron、Secrets、実OAuth/SNS/有料AI、push/PR/merge、製品試験は文書限定のため未実施。本番の存在・実適用・実行中状態はすべて未確認。文書と固定Gitオブジェクトの照合のみ。
+**初版調査時の NOT_RUN。** 使い捨てPG17の起動、SQLの構文/適用/rollback実行、本番/共有DBの読取り、migration履歴・実DDL・実role/ACLの確認、Edge deploy、Cron、Secrets、実OAuth/SNS/有料AI、push/PR/merge、製品試験は文書限定のため未実施。本番の存在・実適用・実行中状態はすべて未確認。文書と固定Gitオブジェクトの照合のみ。
 
 返却先は くろちゃん（POSTONA設計責任者・Claude Code）、完了コード C4。
