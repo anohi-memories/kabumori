@@ -1,0 +1,304 @@
+{
+  "task_id": "postona-h1-readonly-check-followup-20261228-29",
+  "status": "PASS_LOCAL_ONLY",
+  "production_permission": "NO_GO",
+  "base": "f6c8e99e6429d3b75a04756456e37b0169a4a2f6",
+  "design_sha256": "50ef11bd3dfed3bf244c4b738b859eb6ed8d890a81b731ab462eec0879511557",
+  "pg17": {
+    "server_version_num": 170011,
+    "single_cluster_at_a_time": true,
+    "private_unix_socket": true,
+    "tcp": false,
+    "cleanup_verified": true
+  },
+  "B1": {
+    "result": "PASS",
+    "installed_order": [
+      "014",
+      "015",
+      "017",
+      "018"
+    ],
+    "manifest_sha256": "e422b4ab3379c61cf4a5ae5687463bf6f67338e203fd62960d973f06ba57f56a",
+    "checked_sources": {
+      "x015": "6b56ae317ac45bd74ee9e0c9d67171665c9d7e8c714c53a8f2db643aa7cb4b7b",
+      "x017": "484dd3ad884e1ca82ee1d1ec972b28a6f87c0ba646fa4162ae9a9cee2b8b3e30",
+      "x018": "49e9ca6aeff8207a3c497fab0a7d77c8d4ee252c7582a5196e0cabc2f8b14e00"
+    },
+    "presence_only": "016 (4 absent; outside matches; no schedule applied)",
+    "counts_order": [
+      "present",
+      "correct_owner",
+      "correct_body"
+    ],
+    "variants": {
+      "no-017-018": {
+        "summary": {
+          "015": [
+            1,
+            1,
+            1
+          ],
+          "017": [
+            2,
+            2,
+            0
+          ],
+          "018": [
+            0,
+            0,
+            0
+          ]
+        },
+        "matches": {
+          "015": true,
+          "017": false,
+          "018": false
+        },
+        "deferred_present": 0,
+        "diff_bytes": 0
+      },
+      "ready-018": {
+        "summary": {
+          "015": [
+            1,
+            1,
+            1
+          ],
+          "017": [
+            3,
+            3,
+            3
+          ],
+          "018": [
+            19,
+            19,
+            19
+          ]
+        },
+        "matches": {
+          "015": true,
+          "017": true,
+          "018": true
+        },
+        "deferred_present": 0,
+        "diff_bytes": 0
+      },
+      "no-015": {
+        "summary": {
+          "015": [
+            0,
+            0,
+            0
+          ],
+          "017": [
+            3,
+            3,
+            3
+          ],
+          "018": [
+            19,
+            19,
+            19
+          ]
+        },
+        "matches": {
+          "015": false,
+          "017": true,
+          "018": true
+        },
+        "deferred_present": 0,
+        "diff_bytes": 0
+      }
+    },
+    "missing_015_fixture": "Isolated signature rename of exactly the 015 function in the synthetic world. Restored after check.",
+    "missing_017_018_fixture": "Read at the actual manifest boundary after 015. Both earlier same-name reader definitions were present but stale.",
+    "controls": [
+      "owner",
+      "body",
+      "restore"
+    ],
+    "exact_set": true
+  },
+  "B2": {
+    "result": "PASS",
+    "counts": {
+      "none": {
+        "all_policy": 0,
+        "user_policy": 0,
+        "nonstandard_notes": 0
+      },
+      "neither-with-text": {
+        "all_policy": 0,
+        "user_policy": 0,
+        "nonstandard_notes": 1
+      },
+      "all": {
+        "all_policy": 1,
+        "user_policy": 0,
+        "nonstandard_notes": 1
+      },
+      "both": {
+        "all_policy": 1,
+        "user_policy": 1,
+        "nonstandard_notes": 2
+      },
+      "extra": {
+        "all_policy": 1,
+        "user_policy": 1,
+        "nonstandard_notes": 2
+      },
+      "disabled-user": {
+        "all_policy": 1,
+        "user_policy": 0,
+        "nonstandard_notes": 2
+      },
+      "no-positive-cap": {
+        "all_policy": 0,
+        "user_policy": 0,
+        "nonstandard_notes": 2
+      },
+      "ready-after-restore": {
+        "all_policy": 1,
+        "user_policy": 1,
+        "nonstandard_notes": 2
+      }
+    },
+    "scope_variants": 16,
+    "incomplete_shape_or_missing_privilege": "unavailable",
+    "prior_filters_and_column_contract": "restored; prior predicates compared with parent of base",
+    "prior_seed_notes": [
+      0,
+      2
+    ],
+    "shape": "Exactly three nonnegative integer fields for present tables"
+  },
+  "B3": {
+    "result": "PASS",
+    "worlds": {
+      "empty": {
+        "files": 16,
+        "status_counts": {
+          "absent": 15
+        },
+        "catalog_checker": "OK",
+        "counts_checker_ok": 15,
+        "diff_bytes": 0
+      },
+      "synthetic": {
+        "files": 16,
+        "status_counts": {
+          "present": 2,
+          "unavailable": 1,
+          "absent": 12
+        },
+        "catalog_checker": "OK",
+        "counts_checker_ok": 15,
+        "diff_bytes": 0
+      },
+      "pre_guard": {
+        "files": 16,
+        "status_counts": {
+          "absent": 6,
+          "present": 9
+        },
+        "catalog_checker": "STOP",
+        "counts_checker_ok": 15,
+        "diff_bytes": 0
+      },
+      "before": {
+        "files": 16,
+        "status_counts": {
+          "present": 13,
+          "absent": 2
+        },
+        "catalog_checker": "STOP",
+        "counts_checker_ok": 15,
+        "diff_bytes": 0
+      },
+      "installed": {
+        "files": 16,
+        "status_counts": {
+          "present": 14,
+          "absent": 1
+        },
+        "catalog_checker": "STOP",
+        "counts_checker_ok": 15,
+        "diff_bytes": 0
+      }
+    },
+    "deny_states": {
+      "25006": 16,
+      "55P03": 1,
+      "57014": 1
+    },
+    "review_gate_negative": 19,
+    "url_stop": "Existing URL-form column default. Catalog STOP retained. No output released.",
+    "column_view_acl_rls_controls": 4,
+    "up_down_inputs": 44,
+    "logical_dump_diff_bytes": 0,
+    "g3_baseline_diff_bytes": 0,
+    "baseline_diff_bytes": 0
+  },
+  "original_root": "h1-readonly-check-followup-20261228-29",
+  "results": [
+    {
+      "run": "final01",
+      "path": "final01/runs/run-jrm4h5hs/RESULT.json",
+      "status": "PASS",
+      "sha256": "c13f167c1154e6ac5d3f56911cbf6e4e8f6c33e4c0f78b3ae06fd4d7dd492fbd",
+      "destroyed": true,
+      "purpose": "Full repeat including 16 individual scope controls and exact signature set verification"
+    },
+    {
+      "run": "trial01",
+      "path": "trial01/runs/run-tem4p724/RESULT.json",
+      "status": "FAIL",
+      "sha256": "32e90fa36d633faca28158dd9997e718d92f44576f3b813c19e92c421ee7bfe6",
+      "destroyed": true,
+      "cause": "42703: new owner comparison referenced id rather than oid in the catalog. Fixed before trial02."
+    },
+    {
+      "run": "trial02",
+      "path": "trial02/runs/run-8vc2xbhk/RESULT.json",
+      "status": "FAIL",
+      "sha256": "5cb78df8c70afe93a6881092c488def5009f014b690eaf78cc0bb2fff887ee2a",
+      "destroyed": true,
+      "cause": "Synthetic fixture sent postcheck to the shell dispatcher. Corrected to invoke the local SQL postcheck via mode=postcheck."
+    },
+    {
+      "run": "trial03",
+      "path": "trial03/runs/run-l_uehd5g/RESULT.json",
+      "status": "PASS",
+      "sha256": "ecef14785b2d334477c614417fd3ecdf849f07a5880d03261e0b7145cab25f72",
+      "destroyed": true,
+      "purpose": "Complete primary and legacy coverage"
+    }
+  ],
+  "tested_inputs": {
+    "stage1-catalog.sql": "e9af56cc5ec64908be79eda9581d5fc0ab82b018aacc6009f4da8bd271064ee0",
+    "stage2-counts/ai_ledger-billing_observations.sql": "21e91319528867ff39465dc4988b0582484910ac05b8c22a77673a0db0664448",
+    "stage2-counts/ai_ledger-budget_policies.sql": "d556dcc0de3eab2772433b31154c782419f854c5847c4d7cd6969a1092f3f8a0",
+    "stage2-counts/ai_ledger-reservations.sql": "7cc265719080ac702c757a0c422a6cedb58879e234075b3a1bfc29efd04dbb20",
+    "stage2-counts/cron-job.sql": "d20297e0c0c4c7f6ac99984161206d1fa7ae6ae3bccd7ada457d0b8652f551f5",
+    "stage2-counts/postona_ai-threads_refresh_ops_v2.sql": "9b70ff9e3ee29bf443a7c0a239d37a65c0c092667242c700b2a3bd09eb0dee0a",
+    "stage2-counts/postona_x_resv-reservations.sql": "67433b91f88ff939bdd80e6bb3930f8ef4dd298a5690cade18b100f5f55eb9b7",
+    "stage2-counts/private-account_lifecycle_operations.sql": "31a90dc09e1da7103d1f1a868d44150bac19fbacf8ca77bf175c91cd99342c5c",
+    "stage2-counts/private-account_lifecycle_release_gates.sql": "c1e27ac1d772a2df56dc5bd3efa5fcfd33df2f55a70bea9d1578d424cb99924e",
+    "stage2-counts/public-post_execution_logs.sql": "e40490e2fd61de0f0649ee814150dc15c8b4155ab4b59092d043a691a76ff709",
+    "stage2-counts/public-posting_windows.sql": "ec9b7761bc390b1e1e3c5a20ccbdaac36a4463f293adca835c05399fbf0c7b3e",
+    "stage2-counts/public-publish_claims.sql": "19d7771af784a8366b1c907c68c0eadea37fb8fddb8b5da45b6477528961277a",
+    "stage2-counts/public-scheduled_posts.sql": "79517b8abd5bd815f836025a41f47172a09d41916b30dd3bf24323dc25311550",
+    "stage2-counts/public-social_accounts.sql": "6e7894002b106193187a348d21628233fc0e5f8378ee03cf2d2deaf60cc3b60f",
+    "stage2-counts/public-social_mobile_account_deletions.sql": "d356ced7e37615cbe50b9335b922491a334b8319260579229340b5eccd21198f",
+    "stage2-counts/public-x_account_refresh_state_v2.sql": "6558af0aac318dcc80d2cf327a6ba21f9ca914e2e90a5c4462e97cbc268c78a6",
+    "check-output": "78a818f41813d0c8b074af0eb92768c7355ac58a15f958e186dbd30fe74390b2"
+  },
+  "not_run": [
+    "Real reservations, X, approvals UI or scheduling: no live permission",
+    "016 and its schedule: separate explicit approval pending",
+    "Production, shared databases, OAuth, paid AI, external requests, deployment and publication: synthetic only",
+    "Deno: SQL and Python tools only"
+  ],
+  "timeouts": "Only the two intentional timeout controls. No machine-load timeout."
+}
