@@ -30,10 +30,14 @@ def current():
     g.expect(not w.git('status','--porcelain','--untracked-files=all'),'WORKSPACE_DIRTY')
     head=w.git('rev-parse','HEAD').decode().strip()
     g.expect(w.REF=='070656b1aba884bd6629b5c602398926e73e2a42', 'WRONG_CANDIDATE')
-    integration=w.git('rev-parse','HEAD^').decode().strip()
-    g.expect(integration=='24e25b272a0f09656a4d25a30a1923153df66568' and
+    chain=w.git('rev-list','--first-parent','--max-count=5',head).decode().splitlines()
+    integration='24e25b272a0f09656a4d25a30a1923153df66568'
+    g.expect(integration in chain[1:] and
              w.git('rev-parse',integration+'^2').decode().strip()==w.REF,'WRONG_MERGE')
     g.expect(w.git('rev-parse',integration+'^1').decode().strip()=='362bea8862537f84ce8cbef908c7ff9bde55a9b5','WRONG_SLOT_BASE')
+    for trial in chain[:chain.index(integration)]:
+        delta=w.git('diff-tree','--no-commit-id','--name-only','-r',trial).decode().splitlines()
+        g.expect(delta and set(delta)<={PREFIX+name for name in EXPECTED},'TRIAL_FILE_SCOPE')
     names=w.git('diff','--name-only',w.REF,head).decode().splitlines()
     g.expect(bool(names) and set(names)<={PREFIX+n for n in EXPECTED},'FILE_SCOPE')
     return head
