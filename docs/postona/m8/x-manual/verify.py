@@ -39,7 +39,10 @@ def write_expectation(src, dst):
 verify_refresh_acl=base.verify_refresh_acl
 
 class Manual(base.LocalRig):
-    candidate_count = 19
+    # 01-18, optional 19, 20, optional 21. Each file must have its matching down.
+    candidate_count = len(list(previous.CORE.glob("[0-9][0-9]_*.sql")))
+    probe_file = HERE / "probe.ts"
+    probe_actors = ("only","busy","lost","other","legacy","ai","g0","g1","g2")
     fixture_other = True
     fixture_additional = ("only","busy","lost","legacy","ai","g0","g1","g2")
     def setup(self):
@@ -129,6 +132,16 @@ class Manual(base.LocalRig):
             self.result.setdefault('m7_acl',{})[label]={'functions':self.candidate_count+75,'tables':13,'service_end_permissions':6,'manual_trigger':'PASS'}
         self.result.setdefault("m6_acl", {})[label] = "PASS"
         self.save()
+    def install_level(self):
+        has_release = any(name.startswith("21_") for name in self.result["product_inputs"])
+        with Session(self.socket, PORT, "postgres", self.logs / "manual-contract.log") as db:
+            installed = db.query("""SELECT count(*) FROM pg_trigger WHERE
+                tgrelid='postona_x_resv.reservations'::regclass
+                AND tgname='postona_ai_v2_manual_quota_release' AND tgenabled='O';""")
+        assert installed == str(int(has_release)), "requested chain != installed release trigger"
+        self.result["quota_contract"] = "21" if has_release else "20"
+        return self.result["quota_contract"]
+
     def test_api(self):
         # Driver is an already installed, reviewed local-only node-pg directory.
         # Only the bus address and module location are in argv. The fixture goes over stdin.
@@ -139,7 +152,7 @@ class Manual(base.LocalRig):
              "DENO_NO_UPDATE_CHECK":"1","PATH":base.ENV["PATH"]+":/opt/homebrew/bin"}
         tests=["deno","run","--cached-only","--no-config","--no-lock","--node-modules-dir=none","--no-prompt",
                "--allow-env","--allow-net=unix:"+endpoint,"--allow-read="+str(self.socket)+","+str(pg.parent),
-               "--allow-write="+endpoint, str(HERE/"probe.ts"),str(self.socket),str(pg/"pg")]
+               "--allow-write="+endpoint, str(self.probe_file),str(self.socket),str(pg/"pg"),self.install_level()]
         # Load only the old PL/pgSQL definitions; no provider or real state.
         import re
         sqlroot=HERE.parents[3]/'supabase'
@@ -167,7 +180,7 @@ class Manual(base.LocalRig):
         self.result["manual"]=result
         self.save()
 
-        people = [self.fixture_data, *(self.fixture_data[k] for k in ("only","busy","lost","other","legacy","ai","g0","g1","g2"))]
+        people = [self.fixture_data, *(self.fixture_data[k] for k in self.probe_actors)]
         ids = ",".join(lit(person["user"]) + "::uuid" for person in people)
         with Session(self.socket, previous.m4.harness.PORT, "postgres", self.logs / "rig-cleanup.log") as db:
             for schema in ("postona_x_resv", "postona_threads_resv"):
@@ -198,6 +211,10 @@ if __name__ == "__main__":
     assert sum(stat.S_ISSOCK(sock.stat().st_mode) for sock in Path("/private/tmp").glob("pgh-*/.s.PGSQL.5432")) < 2
     expect = scratch / "expected-acl-m8-full.json"
     write_expectation(previous.EXPECT, expect)
+    if (previous.CORE / "21_m9_manual_quota_release.sql").exists():
+        sys.path.insert(0, str(HERE.parents[1] / "m9/manual-quota"))
+        from contract import extend_acl
+        extend_acl(expect)
     args = SimpleNamespace(expect=expect,
         concurrency=None, prereq_files=[], catalog_audit=previous.CORE/"tests/concurrency/acl.py",
         bootstrap_sql=None, prereq_role=None, concurrency_arg=[], mutation_spec=None,

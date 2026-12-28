@@ -93,6 +93,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 export class SupabaseLedgerBudgetGuard implements BudgetGuard {
+  // Only the original system reservation can carry a provider ID.
+  // A reconstructed handle still settles, but has no subject evidence.
+  readonly #systemReservations = new WeakMap<BudgetReservation, string>();
   readonly #base: string;
   readonly #key: SecretValue;
   readonly #fetch: FetchLike;
@@ -175,7 +178,9 @@ export class SupabaseLedgerBudgetGuard implements BudgetGuard {
       result = await this.#rpc("ai_ledger_reserve", p);
     }
     if (result.allowed === true && typeof result.reservation_id === "string") {
-      return { allowed: true, reservation: { id: result.reservation_id, limitIds: [], reservedUsd: ceilUsd(upperBoundUsd) } };
+      const reservation = { id: result.reservation_id, limitIds: [], reservedUsd: ceilUsd(upperBoundUsd) };
+      if (p.subject_kind === "system") this.#systemReservations.set(reservation, reservation.id);
+      return { allowed: true, reservation };
     }
     return { allowed: false, reason: denyReason(result.reason), limitId: safeToken(result.policy_key) };
   }
@@ -237,7 +242,7 @@ export class SupabaseLedgerBudgetGuard implements BudgetGuard {
     }
     const actualModel = ledgerIdentifier(details.actualModel);
     if (actualModel) p.actual_model = actualModel;
-    const requestId = ledgerIdentifier(details.providerRequestId);
+    const requestId = this.#systemReservations.get(reservation) === reservation.id ? ledgerIdentifier(details.providerRequestId) : null;
     if (requestId) p.provider_request_id = requestId;
     if (details.errorCode && ERROR_CODE.test(details.errorCode)) p.error_code = details.errorCode;
     if (Number.isInteger(details.httpStatus) && (details.httpStatus as number) >= 100 && (details.httpStatus as number) <= 599) {

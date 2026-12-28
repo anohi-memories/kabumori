@@ -14,9 +14,12 @@ import v23_cases
 old="eq(code(worker.query(self.start_sql())),'SERVICE_NOT_ACTIVE','start service gate')"
 new="eq(code(worker.query(self.start_sql())),'SERVICE_NOT_ACTIVE' if reason=='owner' else 'CONSENT_REVOKED','start service gate')"
 method=textwrap.dedent(inspect.getsource(v23_cases.V23Cases.service_gate))
-assert method.count(old)==1
+if (method.count(old),method.count(new)) not in ((1,0),(0,1)):
+    raise AssertionError('expected a unique legacy or current service gate assertion')
+if old in method:
+    method=method.replace(old,new)
 namespace=dict(vars(v23_cases))
-exec(method.replace(old,new),namespace)
+exec(method,namespace)
 
 class M3aTests(Tests):
     service_gate=namespace['service_gate']

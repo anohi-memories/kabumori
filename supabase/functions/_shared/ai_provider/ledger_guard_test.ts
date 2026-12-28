@@ -200,3 +200,61 @@ test("subject and callId are validated before any RPC", async () => {
   assert.equal(calls.length, 0);
   assert.equal(provider.calls.length, 0);
 });
+
+test("consult and post assistance: only the original system reservation carries a provider ID", async () => {
+  const rows: Record<string, unknown>[] = [];
+  const { guard } = ledger((name, p) => {
+    if (name === "ai_ledger_settle") rows.push(p);
+    return okLedger(name, p);
+  });
+  const details = {
+    outcome: "unknown", costBasis: "upper_bound", usage: null, errorCode: "NETWORK",
+    actualModel: null, providerRequestId: "synthetic-1", httpStatus: null, latencyMs: 17, catalogVersion: "v1",
+  } as const;
+  for (const feature of ["consult", "post_generation"]) {
+    const ctx = { provider: "openai" as const, model: "m", application: "postona", feature, logicalRole: "r", callId: feature, attempt: 1 };
+    const system = await guard.reserve({ ...ctx, subject: { kind: "system" } }, 0.02);
+    const user = await guard.reserve({ ...ctx, subject: { kind: "user", userId: USER } }, 0.02);
+    assert.ok(system.allowed && user.allowed);
+    // Even when the fake RPC reuses an id, handles must stay separate.
+    for (const r of [user.reservation, { ...system.reservation }, user.reservation, system.reservation, system.reservation]) {
+      await guard.settle(r, 0.02, details);
+    }
+    const systemRow = rows[4];
+    assert.equal(systemRow.provider_request_id, "synthetic-1");
+    const { provider_request_id: _id, ...expected } = systemRow;
+    assert.deepEqual(rows.splice(0), [expected, expected, expected, systemRow, systemRow]);
+  }
+});
+
+test("user settlement preserves the system answer, send count and charges for each outcome", async () => {
+  for (const outcome of ["succeeded", "failed", "unknown"]) {
+    const run = async (kind: "system" | "user") => {
+      const rows: Record<string, unknown>[] = [];
+      const { guard } = ledger((name, p) => {
+        if (name === "ai_ledger_settle") rows.push(p);
+        return okLedger(name, p);
+      });
+      const provider = recordingFetch(() => {
+        if (outcome === "unknown") throw new TypeError("reset");
+        const body = outcome === "failed" ? anthropicBody(null, { stopReason: "refusal", text: "" }) : anthropicBody(VALID_PAYLOAD);
+        return jsonResponse(200, body, { "request-id": "synthetic-2" });
+      });
+      const request = sampleRequest("anthropic", {
+        callId: "synthetic-2", transport: { maxAttempts: 1 },
+        usageContext: { application: "postona", feature: "consult", subject: kind === "user" ? { kind, userId: USER } : { kind } },
+      });
+      const answer = await executeAiRequest(request, testDeps(provider.fetch, { budget: guard }).deps);
+      assert.equal(provider.calls.length, 1);
+      assert.equal(rows.length, 1);
+      assert.equal(rows[0].outcome, outcome);
+      return { answer, row: rows[0] };
+    };
+    const system = await run("system");
+    const user = await run("user");
+    const { provider_request_id: id, ...expected } = system.row;
+    assert.equal(id, outcome === "unknown" ? undefined : "synthetic-2");
+    assert.deepEqual(user.row, expected);
+    assert.deepEqual(user.answer, system.answer);
+  }
+});
