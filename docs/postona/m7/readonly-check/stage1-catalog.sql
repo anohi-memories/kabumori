@@ -53,6 +53,50 @@ procedures AS (
   WHERE n.nspname IN ('public','private','postona_ai','postona_x_resv','postona_g4_x_oauth','ai_ledger')
     AND p.prokind='f'
 ),
+-- X schema candidates: compare the exact signature and stored source, never call a worker.
+-- The three installed steps follow the install records of the reservation manifest.
+x_expected(step, sig, pin) AS (VALUES
+    ('015', 'postona_x_resv.pre_publish_check_bound(uuid,uuid)', '1220c208d2b268e15ae67a1e6474f58c'),
+    ('017', 'postona_x_resv.connection_generation_of(postona_x_resv.reservations)', '85a744364a315797f7be6bc4bc01dfb0'),
+    ('017', 'postona_x_resv.list_reservations(text)', '11072a3f672194978d0726ef9b1aee07'),
+    ('017', 'postona_x_resv.get_reservation(uuid)', '92cb23ba829777aaab61f0e80e466a46'),
+    ('018', 'postona_x_resv.approval_generation_active(uuid,text,bigint)', 'd07b35b652b5c425d928a5a17d31be27'),
+    ('018', 'postona_x_resv.approval_workspace_live(uuid,text)', '89ed4ed50d254eb2f601cb7115e8d056'),
+    ('018', 'postona_x_resv.approval_credential_generation(text)', '703dee179defa4c09dc9ab16d34c6cce'),
+    ('018', 'postona_x_resv.notify(uuid,text,text,text,uuid,uuid,integer,text,timestamp with time zone)', 'e5aa09164781a24f0111430fe03b5f7e'),
+    ('018', 'postona_x_resv.drain_reservation_events(uuid,integer)', '041354bc2113223518e3b57e9b38ece5'),
+    ('018', 'postona_x_resv.sync_reservation_notifications(uuid)', '485ff63274f8194cc0abbc2a3bd25f84'),
+    ('018', 'postona_x_resv.approval_owned(uuid,text)', '47766827f58c54aec5cfadb74f34fe1e'),
+    ('018', 'postona_x_resv.approval_check_input(text,timestamp with time zone)', '016c59d48e1801e8e1d1279568e524f3'),
+    ('018', 'postona_x_resv.lock_own_candidate(uuid,uuid)', '8fb24b533cd3bca254bfab97d9e2e0df'),
+    ('018', 'postona_x_resv.approval_row(uuid)', '02ac0857d32fb5b1da984caf4ff9b05b'),
+    ('018', 'postona_x_resv.submit_approval(text,uuid,text,timestamp with time zone)', 'f2b16c18fe9294972da945e36fccf1b5'),
+    ('018', 'postona_x_resv.revise_approval(uuid,integer,text,timestamp with time zone)', '07fe066d6e3303046d315326541e0c5f'),
+    ('018', 'postona_x_resv.approve_candidate(uuid,integer,text)', '8a752ec7f4def4468f116dc21f5a1a0e'),
+    ('018', 'postona_x_resv.reject_candidate(uuid,integer)', 'bfd6070a8a4651fa635233d5dad3118f'),
+    ('018', 'postona_x_resv.list_approvals(text)', '320042691c53669d0c1d3ffb2bc6c53e'),
+    ('018', 'postona_x_resv.get_approval(uuid)', 'e45edbfe2a73df997207aeea3d851d0c'),
+    ('018', 'postona_x_resv.list_notifications(integer,bigint)', 'a6ca31ffc4a568fa6a0caa1aa53b014a'),
+    ('018', 'postona_x_resv.mark_notification_read(uuid)', 'eff978db73997d1edc516684aa78249d'),
+    ('018', 'postona_x_resv.record_reservation_event()', 'cc63672b5f5ab12d102544a414de023a')
+),
+x_checks AS (
+  SELECT e.step, e.sig, jsonb_build_object(
+    'status',CASE WHEN p.oid IS NULL THEN 'absent' ELSE 'present' END,
+    'owner_matches',coalesce(p.proowner=o.oid AND p.proowner=n.nspowner,false),
+    'body_matches',coalesce(md5(p.prosrc)=e.pin,false)
+  ) AS detail
+  FROM x_expected e CROSS JOIN operator_role o
+  LEFT JOIN procedures p ON p.signature=e.sig
+  LEFT JOIN pg_namespace n ON n.oid=p.pronamespace
+),
+-- 016 needs a separate approval. Existence only, outside the three-step decision.
+x_deferred(sig) AS (VALUES
+    ('postona_x_resv.worker_url(text)'),
+    ('postona_x_resv.tick_delivery_worker()'),
+    ('postona_x_resv.consume_worker_tick(text)'),
+    ('postona_x_resv.worker_tick_health(interval)')
+),
 dependencies AS (
   SELECT d.step,d.sig,jsonb_strip_nulls(jsonb_build_object(
     'status',CASE WHEN p.oid IS NULL THEN 'absent' ELSE 'present' END,
@@ -144,6 +188,16 @@ trigger_checks AS (
 ),
 readiness AS (
   SELECT jsonb_build_object(
+    'x_reservations',jsonb_build_object(
+      'install_order',jsonb_build_array('015','017','018'),
+      'functions',(SELECT jsonb_object_agg(sig, detail || jsonb_build_object('step',step)) FROM x_checks),
+      'matches',(SELECT jsonb_object_agg(step,ok) FROM (
+        SELECT step,bool_and(detail @> '{"owner_matches":true,"body_matches":true}') AS ok
+        FROM x_checks GROUP BY step
+      ) AS results),
+      'deferred_016',(SELECT jsonb_object_agg(d.sig,CASE WHEN p.oid IS NULL THEN 'absent' ELSE 'present' END)
+                       FROM x_deferred d LEFT JOIN procedures p ON p.signature=d.sig)
+    ),
     'direct_non_superuser',(SELECT direct_login FROM operator_role),
     'schemas',(SELECT jsonb_object_agg(w.name,coalesce(n.nspowner=o.oid,false))
       FROM (VALUES ('ai_ledger'),('ai_calls'),('private')) w(name) CROSS JOIN operator_role o

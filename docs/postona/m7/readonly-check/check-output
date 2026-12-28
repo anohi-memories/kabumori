@@ -101,6 +101,7 @@ COUNT_FIELDS = {
         "nonstandard_notes",
     ),
     "ai_ledger.budget_policies": (
+        "all_policy", "user_policy",
         "nonstandard_notes",
     ),
     "ai_ledger.reservations": (
