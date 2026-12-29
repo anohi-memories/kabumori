@@ -155,6 +155,8 @@
 | 共通AIの標準 owner_held 経路 | 段84〜86の後、G6が `migrations/20261020154536_ai_calls_owner_held_rc_guard.sql` → `candidates/common_ai_g6/001_ai_calls_owner_held_ledger.sql` の順で所有者と権限を確認する。claim の検査に加えて reserve / mark_sent / release の3 RPCが必要。実送信は別承認。 |
 | 接続先の保護・AI 19〜22 | 次節の適用時点を守る。18の後に `candidates/postona_ai_v2/19_m8_common_account_ledger.sql` → `candidates/postona_ai_v2/20_m8_x_manual_credential.sql` → `candidates/postona_ai_v2/21_m9_manual_quota_release.sql` → `candidates/postona_ai_v2/22_m9_ledger_note_words.sql`。22は21と独立。 |
 | 手動Threadsの予約配信・退会の担当確認（AI 23・24） | 22の後に `candidates/postona_ai_v2/23_m10_threads_manual_credential.sql` → `candidates/postona_ai_v2/24_m10_owned_cleanup.sql`。23と24は互いに独立。24は次節の5を守る。 |
+| AI送信の媒体選択（AI 25） | 23・24の次。22を前提に `candidates/postona_ai_v2/25_m10_provider_queue.sql` を適用。23・24・26への依存なし。不一致で中断。新入口より先に導入し、撤収後に `down/25_m10_provider_queue_down.sql` で戻す。 |
+| Metaの連携解除・データ削除の受付（AI 26） | 24の後に `candidates/postona_ai_v2/26_m10_meta_callback_store.sql` を適用。25への依存なし。適用時に本人の連携解除の公開停止と関数本文のハッシュを照合し、違えば中断。専用の接続役に `postona_meta_callback` を割り当てるのは別承認。受付記録が1件でもあれば `down/26_m10_meta_callback_store_down.sql` は拒否するため、戻さず入口を閉じて前方修正する。 |
 <!-- /rpc-supplements -->
 
 **今回の対象外の分岐**。同じブリッジの full 分岐だけが `private.account_lifecycle_brand_owner_epoch` を呼ぶ。定義元は `candidates/common_account_brand_owner_epoch/001_brand_owner_epoch.sql`。個人版と排他のため同時に導入できない。full 版の導入順は別の設計・承認が必要。

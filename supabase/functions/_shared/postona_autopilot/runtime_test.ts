@@ -69,7 +69,7 @@ async function refused(response: Response, status = 503) {
 type Options = NonNullable<
   Parameters<typeof createAutopilotGenerateRuntime>[1]
 >;
-function fixture(options: Options = {}) {
+function fixture(options: Options = {}, queueInstalled = true) {
   const values: Record<string, string | undefined> = {
     [WORKER_SECRET_NAME]: secret,
     [names.daily]: database("daily"),
@@ -113,7 +113,10 @@ function fixture(options: Options = {}) {
               ) rows = [["0"]];
               else if (text.includes("postona_ai.sweep_v2")) {
                 rows = [[JSON.stringify({ code: "ok", processed: 0 })]];
-              } else if (text.includes("due_runs_v2")) rows = [["[]"]];
+              } else if (text.includes("due_provider_runs_v2")) {
+                if (!queueInstalled) throw new Error("missing candidate routine");
+                rows = [["[]"]];
+              }
               else if (text.includes("x_refresh_sweep_v2")) rows = [[0]];
               else if (text.includes("threads_refresh_sweep_v2")) {
                 rows = [["0"]];
@@ -397,7 +400,7 @@ Deno.test("authenticated generation, send, X refresh, Threads refresh and mainte
       assert.equal(url, database("daily"));
     }
     if (
-      /due_runs_v2|unconfirmed_purge_v2|postona_ai\.sweep_v2|postona_resv_worker/u
+      /due_provider_runs_v2|unconfirmed_purge_v2|postona_ai\.sweep_v2|postona_resv_worker/u
         .test(sql)
     ) assert.equal(url, database("send"));
     if (/x_refresh_|postona_x_refresh/u.test(sql)) {
@@ -423,11 +426,21 @@ Deno.test("authenticated generation, send, X refresh, Threads refresh and mainte
   );
 });
 
+Deno.test("SQL 25 absence stops provider selection without a legacy lookup", async () => {
+  const f = fixture({}, false);
+  f.parts.send.realTransport!(both);
+  const db = f.parts.send.db();
+  await assert.rejects(() => db.due(50, ["threads"]), /AUTOPILOT_DB_OUTCOME_UNKNOWN/u);
+  assert.equal(f.queries.filter(q => q.sql.includes("due_provider_runs_v2")).length, 1);
+  assert.ok(f.queries.every(q => !/due_runs_v2|start_v2|credential_for_ai_start/u.test(q.sql)));
+  assert.deepEqual(f.requests, []);
+});
+
 Deno.test("daily and worker dependency objects cannot borrow the other role", async () => {
   const f = fixture();
   assert.ok(f.parts.generate.generator);
   const daily = f.parts.generate.db();
-  await assert.rejects(() => daily.due(1), /AUTOPILOT_DB_UNAVAILABLE/u);
+  await assert.rejects(() => daily.due(1, ["x"]), /AUTOPILOT_DB_UNAVAILABLE/u);
   f.parts.send.realTransport!(both);
   const worker = f.parts.send.db();
   await assert.rejects(() => worker.claim(1), /AUTOPILOT_DB_UNAVAILABLE/u);

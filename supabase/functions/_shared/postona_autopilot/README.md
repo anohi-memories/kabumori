@@ -45,6 +45,15 @@ The 409 reason-code expectations are updated. A save uses the same bodies on BUS
   remains uncertain. Public write is never retried.
 - `due_runs_v2` uses a three-second lock timeout; its grants and query are unchanged.
 
+## Provider queue (SQL 25, offline candidate)
+
+Install SQL 25 before the new reader. Pass only providers with enabled senders.
+The due_provider_runs_v2(text[],int) function checks the run binding and filters
+providers before ranking each user's rows and applying the global limit.
+A missing function stops the lane. Never retry with the old combined reader.
+Start independent maintenance before enabling a single sender. Drain senders
+before stopping maintenance or reverting SQL 25.
+
 ## Daily maintenance (design 39 §3, candidate only)
 
 The fourth Edge entry uses its own statically false maintenance gate and the existing

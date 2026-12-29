@@ -1,0 +1,548 @@
+{
+  "task_id": "postona-h1-deletion-lease-check-20261229-34",
+  "base": "79909a5dec44fd56c09cd249bb124fc2eab79188",
+  "test_commit": "91a819e8da01efc41d286dfa1cd633b2ed652da8",
+  "cases": "A2 4/4; A4 blocked 3/3 and resumed 3/3; B1 26/26; SQL23 extension 3/3",
+  "production": "NO_GO",
+  "runs": {
+    "full01": {
+      "file": "full01/runs/run-h4adaxdo/RESULT.json",
+      "sha256": "d5f1ed404416ef8682e1c6525587e925309a24a13741d253cfea2e468c95fe9e",
+      "runner": "integrated02.py",
+      "test_sha256": "92441d4c82d6906f7ed37f24e771e35032e8c7421982b299dd13553563562ea5",
+      "state": "FAIL",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "pg": 170011,
+      "threads007": "bcbfe29027537dcc718de008e99c5b2dfe881ea255143d94714548f482d290ca",
+      "identity_guard": true,
+      "world": {
+        "up": 24,
+        "pg": 17,
+        "mode": "full",
+        "test_sha256": "0f2c8f6cc04d55553dd26e9eb9097658112dedf8046bb5bc2332f1f843546afe",
+        "TCP": false
+      },
+      "posts": 0,
+      "observed": {
+        "e2e": {
+          "code": 0,
+          "counts": [
+            4,
+            0
+          ],
+          "markers": {
+            "SERVICE_CLEANUP_INCOMPLETE": 0,
+            "500 !== 200": 0,
+            "FAILED": 0,
+            "missing from cache": 0,
+            "not found in cache": 0
+          },
+          "identical": true
+        },
+        "after-1": {
+          "login": 1,
+          "profile": 1,
+          "active_stock": 0,
+          "objects": 0,
+          "account": "active",
+          "completed": 0,
+          "entitlement": "active",
+          "connected": null
+        },
+        "after-2": {
+          "login": 0,
+          "profile": 0,
+          "active_stock": 0,
+          "objects": 0,
+          "account": null,
+          "completed": 1,
+          "entitlement": null,
+          "connected": null
+        },
+        "after-3": {
+          "login": 0,
+          "profile": 0,
+          "active_stock": 0,
+          "objects": 0,
+          "account": null,
+          "completed": 1,
+          "entitlement": null,
+          "connected": null
+        },
+        "after-4": {
+          "login": 0,
+          "profile": 0,
+          "active_stock": 0,
+          "objects": 0,
+          "account": null,
+          "completed": 1,
+          "entitlement": null,
+          "connected": null
+        }
+      },
+      "failure": "setup skipped transient fixture roles; after E2E 4/4 the common teardown could not find h3_m2_service"
+    },
+    "full02": {
+      "file": "full02/runs/run-ak1wfh0s/RESULT.json",
+      "sha256": "a15fafbab39e243028f9a448a105361a029ba9b48a4bf9475eeff2a3a8ad75db",
+      "runner": "integrated03.py",
+      "test_sha256": "6e3e2f713294a072a726b9f8136f422c2a7a78bf72227ef888b403c5ebb24a12",
+      "state": "PASS",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "pg": 170011,
+      "threads007": "bcbfe29027537dcc718de008e99c5b2dfe881ea255143d94714548f482d290ca",
+      "identity_guard": true,
+      "world": {
+        "up": 24,
+        "pg": 17,
+        "mode": "full",
+        "test_sha256": "0f2c8f6cc04d55553dd26e9eb9097658112dedf8046bb5bc2332f1f843546afe",
+        "TCP": false
+      },
+      "posts": 0,
+      "observed": {
+        "e2e": {
+          "code": 0,
+          "counts": [
+            4,
+            0
+          ],
+          "markers": {
+            "SERVICE_CLEANUP_INCOMPLETE": 0,
+            "500 !== 200": 0,
+            "FAILED": 0,
+            "missing from cache": 0,
+            "not found in cache": 0
+          },
+          "identical": true
+        },
+        "after-1": {
+          "login": 1,
+          "profile": 1,
+          "active_stock": 0,
+          "objects": 0,
+          "account": "active",
+          "completed": 0,
+          "entitlement": "active",
+          "connected": null
+        },
+        "after-2": {
+          "login": 0,
+          "profile": 0,
+          "active_stock": 0,
+          "objects": 0,
+          "account": null,
+          "completed": 1,
+          "entitlement": null,
+          "connected": null
+        },
+        "after-3": {
+          "login": 0,
+          "profile": 0,
+          "active_stock": 0,
+          "objects": 0,
+          "account": null,
+          "completed": 1,
+          "entitlement": null,
+          "connected": null
+        },
+        "after-4": {
+          "login": 0,
+          "profile": 0,
+          "active_stock": 0,
+          "objects": 0,
+          "account": null,
+          "completed": 1,
+          "entitlement": null,
+          "connected": null
+        }
+      }
+    },
+    "missing01": {
+      "file": "missing01/runs/run-jx8g1egj/RESULT.json",
+      "sha256": "5f50ec2764c2ee6439cb1ef3c5a3336941ba69fcd1f8fd542d0adb19dec7d60f",
+      "runner": "integrated03.py",
+      "test_sha256": "6e3e2f713294a072a726b9f8136f422c2a7a78bf72227ef888b403c5ebb24a12",
+      "state": "PASS",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "pg": 170011,
+      "threads007": "bcbfe29027537dcc718de008e99c5b2dfe881ea255143d94714548f482d290ca",
+      "identity_guard": true,
+      "world": {
+        "up": 23,
+        "pg": 17,
+        "mode": "without24",
+        "test_sha256": "0f2c8f6cc04d55553dd26e9eb9097658112dedf8046bb5bc2332f1f843546afe",
+        "TCP": false
+      },
+      "posts": 0,
+      "observed": {
+        "e2e": {
+          "code": 1,
+          "counts": [
+            1,
+            3
+          ],
+          "markers": {
+            "SERVICE_CLEANUP_INCOMPLETE": 2,
+            "500 !== 200": 1,
+            "FAILED": 4,
+            "missing from cache": 0,
+            "not found in cache": 0
+          },
+          "identical": true
+        },
+        "after-1": {
+          "login": 1,
+          "profile": 1,
+          "active_stock": 0,
+          "objects": 0,
+          "account": "active",
+          "completed": 0,
+          "entitlement": "active",
+          "connected": null
+        },
+        "after-2": {
+          "login": 1,
+          "profile": 1,
+          "active_stock": 1,
+          "objects": 2,
+          "account": "deleting",
+          "completed": 0,
+          "entitlement": "active",
+          "connected": "deleting"
+        },
+        "after-3": {
+          "login": 1,
+          "profile": 1,
+          "active_stock": 0,
+          "objects": 0,
+          "account": "deleting",
+          "completed": 0,
+          "entitlement": "active",
+          "connected": "deleting"
+        },
+        "after-4": {
+          "login": 1,
+          "profile": 1,
+          "active_stock": 0,
+          "objects": 0,
+          "account": "deleting",
+          "completed": 0,
+          "entitlement": "active",
+          "connected": "deleting"
+        },
+        "replay": {
+          "exit_code": 0,
+          "counts": [
+            [
+              "1",
+              "0"
+            ]
+          ],
+          "same_ids": 3,
+          "categories": []
+        },
+        "replay-2": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        "replay-3": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        "replay-4": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        "control": {
+          "tables": 7,
+          "before_retry_diffs": 0,
+          "after_retry_diffs": 0,
+          "same_operations": 3
+        }
+      },
+      "expected_negative": true
+    },
+    "matrix01": {
+      "file": "matrix01/runs/run-v5sldr8u/RESULT.json",
+      "sha256": "059e736b714f74963f59adb1afef1b5627cb1c6dd966d72ac52cc8f80b39a31a",
+      "runner": "integrated04.py",
+      "test_sha256": "6728acf345fd1293ee53d84d00c12df09f80e4aad4162a83473c0e9ad5541023",
+      "state": "PASS",
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "pg": 170011,
+      "threads007": "bcbfe29027537dcc718de008e99c5b2dfe881ea255143d94714548f482d290ca",
+      "identity_guard": true,
+      "world": {
+        "up": 24,
+        "x_guard": 64,
+        "pg": 170011
+      },
+      "posts": 0,
+      "cases": {
+        "service-T": {
+          "verdict": "PASS",
+          "other_unchanged": true
+        },
+        "service-X1": {
+          "verdict": "PASS",
+          "other_unchanged": true
+        },
+        "service-X2": {
+          "verdict": "PASS",
+          "other_unchanged": true
+        },
+        "service-AI": {
+          "verdict": "PASS",
+          "other_unchanged": true
+        },
+        "account-T": {
+          "verdict": "PASS",
+          "other_unchanged": true
+        },
+        "account-X1": {
+          "verdict": "PASS",
+          "other_unchanged": true
+        },
+        "account-X2": {
+          "verdict": "PASS",
+          "other_unchanged": true
+        },
+        "account-AI": {
+          "verdict": "PASS",
+          "other_unchanged": true
+        },
+        "stale": {
+          "verdict": "PASS",
+          "other_unchanged": true
+        },
+        "contend": {
+          "verdict": "PASS",
+          "other_unchanged": true
+        },
+        "pending": {
+          "verdict": "PASS",
+          "other_unchanged": true
+        },
+        "refresh": {
+          "verdict": "PASS",
+          "other_unchanged": true
+        },
+        "publishing": {
+          "verdict": "PASS",
+          "other_unchanged": true
+        },
+        "handoff-T": {
+          "verdict": "PASS",
+          "other_unchanged": true
+        },
+        "handoff-AI": {
+          "verdict": "PASS",
+          "other_unchanged": true
+        },
+        "handoff-K": {
+          "verdict": "PASS",
+          "other_unchanged": true
+        },
+        "parent-T": {
+          "verdict": "PASS",
+          "other_unchanged": true
+        },
+        "parent-AI": {
+          "verdict": "PASS",
+          "other_unchanged": true
+        },
+        "parent-only": {
+          "verdict": "PASS",
+          "other_unchanged": true
+        },
+        "cancelled": {
+          "verdict": "PASS",
+          "other_unchanged": true
+        },
+        "single": {
+          "verdict": "PASS",
+          "other_unchanged": true
+        },
+        "wrong-context": {
+          "verdict": "PASS",
+          "other_unchanged": true
+        },
+        "deadline": {
+          "verdict": "PASS",
+          "other_unchanged": true
+        },
+        "expiry-wait": {
+          "verdict": "PASS",
+          "other_unchanged": true
+        },
+        "oracles": {
+          "verdict": "PASS",
+          "other_unchanged": true
+        },
+        "provider-wait": {
+          "verdict": "PASS",
+          "other_unchanged": true
+        },
+        "extra23-populated": {
+          "verdict": "PASS",
+          "other_unchanged": true
+        },
+        "extra23-absent": {
+          "verdict": "PASS",
+          "other_unchanged": true
+        },
+        "extra23-restored": {
+          "verdict": "PASS",
+          "other_unchanged": true
+        }
+      },
+      "retired_lease": {
+        "outcome": "blocked",
+        "code": "LEASE_NOT_HELD",
+        "accounts_before": 2,
+        "accounts_after": 2
+      },
+      "roundtrip": {
+        "restore_bytes": 0,
+        "reinstall_bytes": 0
+      },
+      "marker": [
+        1,
+        0
+      ],
+      "sql23": {
+        "populated": {
+          "column": true,
+          "completed": true,
+          "all_three_owned_calls": true
+        },
+        "absent": {
+          "column": false,
+          "completed": true,
+          "all_three_owned_calls": true
+        },
+        "restored": {
+          "column": true,
+          "completed": true,
+          "all_three_owned_calls": true
+        }
+      },
+      "rollout_steps": 81,
+      "catalog": {
+        "tables": 87,
+        "columns": 743
+      },
+      "cases26": {
+        "passed": 26,
+        "cases": [
+          "service-T",
+          "service-X1",
+          "service-X2",
+          "service-AI",
+          "account-T",
+          "account-X1",
+          "account-X2",
+          "account-AI",
+          "stale",
+          "contend",
+          "pending",
+          "refresh",
+          "publishing",
+          "handoff-T",
+          "handoff-AI",
+          "handoff-K",
+          "parent-T",
+          "parent-AI",
+          "parent-only",
+          "cancelled",
+          "single",
+          "wrong-context",
+          "deadline",
+          "expiry-wait",
+          "oracles",
+          "provider-wait"
+        ]
+      },
+      "product_hashes": {
+        "01_schema_roles.sql": "49b0cdc8c35e19b7b427302362a7c77154df5887d7adbe2ca9797ed126e040fa",
+        "02_stop.sql": "ef535eabdaf0127882cf0a54d5e1d07fbaeacc6d20450b3908cd0ffbf2eb8a28",
+        "03_g5.sql": "40e3fa5fb1fcf6c2549d77dce11ac5386c2b7b34cc2101af32ae7191a4382235",
+        "04_g3.sql": "faa431d6e43bb068b7506fcab41617da1f75e002742f984fcc28eb8cde14f478",
+        "05_g4.sql": "96388286cc06168bf84260327c4c8d56ea818d3cfeb7301ae3bb1673961e27d6",
+        "06_grants.sql": "f70203cb4ffc415b38c59fe21206e0f0ce2ef81c517e2dddf46562bf8d9e2bf5",
+        "07_m2e_manual_quota.sql": "a077b73e6f7fef7b2515bfd28b5fcb8937566cd7e46a75ddb96d477fe1545c6f",
+        "08_m2f_credential_source.sql": "44e1f9beb3d879bde0d1a33e77a4e33b337c2f35af8ab13f0186eb731e3b2ce1",
+        "09_m2g_x_refresh.sql": "6beb3126abfe1ec0f542fb12ffe475c37ca9d023afc91e91ed297ec04da2de8c",
+        "10_m3a_service_end.sql": "d51de361d70ea149b115b70f9f00770ba1ccd0b841986853c620324b8fdb9b2a",
+        "11_m3b_runtime.sql": "b41800f855e3b8fa50d1354439ce368f9a8ed6390674500c8e9b61341e344dd8",
+        "12_m4b_readers.sql": "ffe36abee878ce6bdf5e9bb6d5a3d9aeb54470036ace9c80b6950c0aa33cd12c",
+        "13_m5_generation_context.sql": "190045e3f7f7573b61b85427b49a92a47902762783c525ad6708b01905214b7f",
+        "14_m5_ai_ledger.sql": "3e65dfd7378427b21428bf41b69f28ee29b8952408e76768b570fc0c6d15e95e",
+        "15_m6_threads_refresh.sql": "f2a19647e1cb71a902b62e4363ccba2afcc0f63728c4aacf27d6a98950a1bb0a",
+        "16_m7_generation_ledger.sql": "2e1046420123fc8c1a7a6b02e31a36c169be2a900ffddb6d9335c457119a3bc4",
+        "17_m7_service_end.sql": "c6d6c6b4f1042bca47ad0c54d18ae59d3426c82e3ff98136a3ad054aac8266b9",
+        "18_m7_deletion_remainders.sql": "0f611e6adb6240571f496cf5d7b3e551ee1db3f05095b74d5c1021135aa28ce2",
+        "19_m8_common_account_ledger.sql": "00c2a1c0c697695a452ef1a58d34562a84d9763de2e3aebcb6b64f414ab4d580",
+        "20_m8_x_manual_credential.sql": "e9c992acad5d0cf1000ea8e56f8a4d1ff7d865cb6610149de8afbff62f5e8781",
+        "21_m9_manual_quota_release.sql": "22a1abf02a979cafad0da38d2edb4cb35d7ff82247a65474a29071f961d5bb99",
+        "22_m9_ledger_note_words.sql": "47cb2d9c4c06fa128879258e7c7f04af4ca36ac4f90e73179850a41cf7a46cff",
+        "23_m10_threads_manual_credential.sql": "8b9c488d2948dfea66b91c2908864f1944d99e1ce0fe40b5a52cb7bbcd240314",
+        "24_m10_owned_cleanup.sql": "05fc7ad9cc5209b9f86cb4365134e1f06b0704885ffb2dc82143599ab8951c38",
+        "down/24_m10_owned_cleanup_down.sql": "1395a0087e3bdceaad3db815b966c874cd04ad05fc3efd1b8c4594b9448d1789",
+        "down/23_m10_threads_manual_credential_down.sql": "4ba114ed097c612eda27ef70765975871286b24db034ef17298f1feef5603928",
+        "down/22_m9_ledger_note_words_down.sql": "f1b7829a9911c1c5ca3f8b34f927e02e3c2650c81ed8a891acab757c2980cd4c",
+        "down/21_m9_manual_quota_release_down.sql": "724ff37fe4943bed4d7a6d6428aa15f85262076c218a6c537093079e26733bed",
+        "down/20_m8_x_manual_credential_down.sql": "fb1facbeb724feb637f61c97e8bf0b0b3744d7cbde9776261b5c05bd668b0d8a",
+        "down/19_m8_common_account_ledger_down.sql": "eb7b5df80139e83e1aae1bf2c3753646d65bd7dab429e600acc033dac38c3f1e",
+        "down/18_m7_deletion_remainders_down.sql": "66b0400457d619570d08882587988125c26b69046ed1220f832aa7443366cf99",
+        "down/17_m7_service_end_down.sql": "71bce68b627c8fe9b472c1f0e8625e66137804959f3c19470a951a85b1c1431f",
+        "down/16_m7_generation_ledger_down.sql": "11e117e0460192687531becfbff8fd1ef09549da1750fcf47365b59ef3681f30",
+        "down/15_m6_threads_refresh_down.sql": "bdd33365aa544f8f2953db8c6029939583b1e8f3c26d21e85fb76d5e6200f3e3",
+        "down/14_m5_ai_ledger_down.sql": "58699ed644ce2f7f00e4c38fe3ec3b313e5879b298ad251bd86162b271fd6ebe",
+        "down/13_m5_generation_context_down.sql": "2a42751f4fc05e48905936d8100864843df1d743aa8421cae97779b0224d35e3",
+        "down/12_m4b_readers_down.sql": "06fed935ae2e77d6cf688163e2998d80694f8e4bdccb8f3e7604b0dbceb8dde4",
+        "down/11_m3b_runtime_down.sql": "a847a4dc43293f7bf537aa4f70e4114c0370c6cb0f9cac5fcc518a0f77c833db",
+        "down/10_m3a_service_end_down.sql": "8d300574433e887d06ef077c1e2dc76eded3ea36556f10dc99114645a1c192a7",
+        "down/09_m2g_x_refresh_down.sql": "723dff0c75019287425042a91d15de7f76991dcc3b6e682cdee1d23e068055ab",
+        "down/08_m2f_credential_source_down.sql": "8a071c68b93d3204c86e7c4806f967f7863ecae724cc65b70311587cf5ac3f9b",
+        "down/07_m2e_manual_quota_down.sql": "b6b02a7f25bdb85eae7748a5bc3a265a59df50f54e7d123541821105932dd356",
+        "down/06_grants_down.sql": "7ce7d2d1b5ffbce44815418b8deb5f9b73aa80130c330643e156f750c0f3456c",
+        "down/05_g4_down.sql": "6244fc8b64b8c1b8fb2d9c47884cfb1f7a07426e11fb14c8a728e030e88fb9ef",
+        "down/04_g3_down.sql": "95877c6b54d4295a6e7fee9cd58cfc3814c0a0ea70f05ed7315aa51b1758dd67",
+        "down/03_g5_down.sql": "c23cc8f60c945fa8121ec0ca0acf37e8a52afc48ac52897e2048f042bf2fd4c5",
+        "down/02_stop_down.sql": "ad6efb72b533559e0ddc7c07e76113d39cd513c66a8080054f7ef91f8fd58b6b",
+        "down/01_schema_roles_down.sql": "ee4e986445473b4404c90b15d46e0640730a9c56c7d9f4e7a498df5dae797f97"
+      }
+    }
+  }
+}

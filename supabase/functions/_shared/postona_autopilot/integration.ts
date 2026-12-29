@@ -205,7 +205,7 @@ for (let i=0;i<3;i++) {
 await person("SELECT postona_ai.set_enabled_v2($1,'threads',true)",[fixture.other.brand],fixture.other);
 const other=await additionalClaim(["threads"],false,fixture.other);
 assert.equal((await db.save(other.id,other.bodies)).code,"ok");
-const firstTwo=await db.due(2);
+const firstTwo=await db.due(2, ["x","threads"]);
 assert.equal(firstTwo.length,2);
 assert.ok(firstTwo.some(row=>row.runId===other.items[0].runId));
 pass("due selection interleaves users despite older reservations");
@@ -560,8 +560,8 @@ for (const name of ["confirmed", "disconnect", "timeout", "5xx", "malformed", "d
       permalink:"https://www.threads.net/@synthetic/post/xxx"});
   });
   // Read the real due list, limiting this lane execution to the current fixture.
-  const targetDb:DbSession = {...db, async due(limit) {
-    const entries = await db.due(limit);
+  const targetDb:DbSession = {...db, async due(limit, providers) {
+    const entries = await db.due(limit, providers);
     const selected = entries.filter(entry => entry.runId === target.runId);
     assert.equal(selected.length,1);
     return selected;
@@ -636,7 +636,7 @@ let generatedOnce=0, publishedOnce=0, returnedClaim=false;
 const activeGeneration=generationLane({...db,claim:()=>Promise.resolve(returnedClaim?[]:(returnedClaim=true,[{
   claimId:liveClaim.id,slotAt:minute,items:[{provider:"threads",theme:"synthetic",tone:"plain"}],
 }]))},{async generate(c,signal){generatedOnce++;generatorStarted();await generationHold;return await mockGenerator().generate(c,signal);}});
-const activeSend=sendLane({...db,async due(limit){return (await db.due(limit)).filter(i=>i.runId===liveSend.items[0].runId);}},noX,{
+const activeSend=sendLane({...db,async due(limit, providers){return (await db.due(limit, providers)).filter(i=>i.runId===liveSend.items[0].runId);}},noX,{
   ...threads,async publish(input,signal){publishedOnce++;senderStarted();await sendHold;return await threads.publish(input,signal);},
 });
 try {

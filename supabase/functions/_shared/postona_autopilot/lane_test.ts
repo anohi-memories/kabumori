@@ -58,7 +58,7 @@ Deno.test("complete retries same result at most three times, one send",async()=>
 Deno.test("remaining time less than 30 seconds stops before start",async()=>{
   let current=0;let starts=0;
   const db=fixture();
-  await sendLane({...db,async due(){current=16_000;return await db.due(50);},async start(r,a){starts++;return await db.start(r,a);}},mockXSender(),mockThreadsSender(),()=>current);
+  await sendLane({...db,async due(){current=16_000;return await db.due(50, ["x", "threads"]);},async start(r,a){starts++;return await db.start(r,a);}},mockXSender(),mockThreadsSender(),()=>current);
   assert.equal(starts,0);
 });
 

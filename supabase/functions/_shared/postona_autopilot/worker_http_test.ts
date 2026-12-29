@@ -199,25 +199,25 @@ Deno.test("all send combinations: one synthetic delivery per authorized reservat
   }
 });
 
-Deno.test("a combined 50-row window never gets drained by consuming closed reservations", async () => {
+Deno.test("filter closed providers before taking the first 50 reservations", async () => {
   for (const closed of ["x", "threads"] as const) {
     const store = db();
     const queued = Array.from({ length: 51 }, (_, i) => ({ runId: String(i), provider: closed }));
     const open: "x" | "threads" = closed === "x" ? "threads" : "x";
     const backlog = [...queued, { runId: "eligible", provider: open }];
     const started: string[] = [];
-    store.due = (limit) => Promise.resolve(backlog.slice(0, limit));
+    store.due = (limit, providers) => {
+      assert.deepEqual(providers, [open]);
+      return Promise.resolve(backlog.filter(row => providers.includes(row.provider)).slice(0, limit));
+    };
     store.start = (id) => { started.push(id); return Promise.resolve({ code: "blocked" }); };
     store.credential = store.complete = store.sendSweep = store.purgeUnconfirmed = notCalled;
     const handler = createSendHandler(env, { db: () => store, realTransport: () => notCalled },
       { x: open === "x", threads: open === "threads" });
-    for (let i = 0; i < 2; i++) {
-      const outcome = await handler(request(secret));
-      assert.equal(outcome.status, 200);
-      assert.deepEqual(await outcome.json(), { processed: 0, errors: 0 });
-    }
-    // Documents the current SQL limitation, not a release acceptance test.
-    assert.deepEqual(started, []);
+    const outcome = await handler(request(secret));
+    assert.equal(outcome.status, 200);
+    assert.deepEqual(await outcome.json(), { processed: 0, errors: 0 });
+    assert.deepEqual(started, ["eligible"]);
     assert.equal(backlog.length, 52);
   }
 });

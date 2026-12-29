@@ -69,6 +69,11 @@ export async function readSlots(port: AutopilotPort, scope: StopScope, checkedAt
 }
 
 export function resultFeedback(result: StartResult): string | null {
+  if ('code' in result && result.code === 'NOT_AVAILABLE') {
+    if (result.kind === 'enable_failed') return '設定と同意は保存されました。今は始められませんでした。';
+    if (result.kind === 'save_failed') return '今は始められませんでした。';
+    return '今は操作できませんでした。';
+  }
   switch (result.kind) {
     case 'read_back':
       return null;

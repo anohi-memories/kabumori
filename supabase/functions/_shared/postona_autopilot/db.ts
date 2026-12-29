@@ -115,14 +115,19 @@ export function createDbSession(connections: { daily: PgConnect; worker: PgConne
     async purgeUnconfirmed() {
       await maintenance.purgeExpiredEvidence();
     },
-    async due(limit) {
+    async due(limit, providers) {
       const rows = await call(worker,
-        "SELECT coalesce(jsonb_agg(jsonb_build_object('runId',d.run_id,'provider',d.provider) ORDER BY d.ordinality),'[]')::text FROM postona_ai.due_runs_v2($1::int) WITH ORDINALITY d(run_id,provider,ordinality)",
-        [limit]);
+        `SELECT coalesce(jsonb_agg(jsonb_build_object('runId', d.run_id, 'provider', d.provider)
+            ORDER BY d.ordinality), '[]')::text
+          FROM postona_ai.due_provider_runs_v2($1::text[], $2::int)
+          WITH ORDINALITY d(run_id, provider, ordinality)`,
+        [providers, limit]);
       if (!Array.isArray(rows) || rows.length > limit) throw new Error("AUTOPILOT_DB_ANSWER");
       return rows.map((value: unknown) => {
         const row = object(value);
-        if (!isUuid(row.runId) || !isProvider(row.provider)) throw new Error("AUTOPILOT_DB_ANSWER");
+        if (!isUuid(row.runId) || !isProvider(row.provider) || !providers.includes(row.provider)) {
+          throw new Error("AUTOPILOT_DB_ANSWER");
+        }
         return { runId: row.runId, provider: row.provider };
       });
     },
