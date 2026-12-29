@@ -24,7 +24,7 @@ class ProofFinished(Exception):
     pass
 
 class Path30(m5.M5Path):
-    candidate_count=25
+    candidate_count=26
     fixture_other=True
     fixture_additional=("exit",)
 

@@ -26,7 +26,7 @@ folder = scratch / ('queue-' + rig.uuid4().hex[:6])
 rig.helper.start_world(folder)
 
 class Proof(rig.Rig,rig.helper.m.base.LocalRig):
-    candidate_count = 25
+    candidate_count = 26
     fixture_additional = ()
     def audit(self, label):
         with self.db(label) as db:

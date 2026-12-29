@@ -67,7 +67,7 @@ class Finished(Exception):
     pass
 
 class Rig(helper.m.previous.M5Path):
-    candidate_count = 24
+    candidate_count = 26
     fixture_other = True
     fixture_additional = ("pT", "pX1", "pX2", "pAi", "aT", "aX1", "aX2", "aAi", "take", "both", "premature", "rotating", "posting", "fT", "fA", "fK", "fPT", "fPA", "fP", "fAbort", "fOnly", "fScope", "fExpire", "fClock", "fOracle", "fWait", "extraShape", "extraRow", "extraDown", "extraUp")
 
@@ -1220,11 +1220,11 @@ if __name__ == '__main__':
     import shutil
     chain = root / 'chain'
     (chain / 'down').mkdir(parents=True)
-    for i in range(1, 25):
+    for i in range(1, 27):
         for part in ['.', 'down']:
             path, = (candidate / part).glob(f"{i:02d}_*.sql")
             shutil.copyfile(path, chain / part / path.name)
-    assert len(list(chain.glob('*.sql')))==24
+    assert len(list(chain.glob('*.sql')))==26
     m4.CORE = chain
     run = Rig(helper.run_args(None), [], [], [], {})
     sys.exit(run.execute())
