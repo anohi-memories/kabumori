@@ -78,6 +78,9 @@ for (const [side, base] of Object.entries(roots)) walk(base, '', side);
 assert.equal(new Set(inventory.map(row => row.location)).size, inventory.length, 'Repeated source location');
 // These are independent release decisions, even when two operations share an Edge.
 const split = [
+  'POSTONA_META_MAINTENANCE_ENABLED',
+  'THREADS_META_CALLBACKS_ENABLED',
+  'POSTONA_AUTOPILOT_MAINTENANCE_ENABLED',
   'POSTONA_AUTOPILOT_GENERATION_JOB_ENABLED',
   'POSTONA_AUTOPILOT_X_SEND_ENABLED',
   'POSTONA_AUTOPILOT_THREADS_SEND_ENABLED',
