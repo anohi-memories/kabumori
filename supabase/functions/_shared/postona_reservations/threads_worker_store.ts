@@ -3,7 +3,7 @@
  *
  * The Threads reservation ledger is its OWN table (postona_threads_resv.reservations, SQL 007 + 009 + 011 + 013), not G4's manual publish
  * attempt ledger: a reservation's owner, time, consent and lease live here; G4 decides the account (verdict + credential generation) inside
- * these functions and sends through its own two-step port. This adapter reaches exactly the four functions 007 grants to
+ * these functions and sends through its own two-step port. This adapter reaches the four functions 007 grants to
  * postona_resv_worker, the same session protocol as the X delivery store (postgres_delivery_store.ts):
  *   BEGIN ISOLATION LEVEL READ COMMITTED
  *   SET LOCAL ROLE postona_resv_worker         -- a constant
@@ -11,13 +11,14 @@
  *   SELECT ... FROM postona_threads_resv.<claim_due | preflight | record | release_unsent>($1, ...)   -- bind parameters only
  *   COMMIT
  * There is no subject: the worker acts for no user; every row carries its owner and the SQL re-checks owner, account, G4 verdict, G5 state,
- * publish switch and the credential generation bound at claim.
+ * and the credential generation bound at claim.
  *
  * Outcomes: a definite answer of the function, or a THROW ("not known"). The dispatcher never sends on a throw; a claimed row it could not
  * hand back is fenced to 'uncertain' by the next claim when its lease has run out (never re-sent). Nothing is logged.
  */
 import type { PgConnect } from "./postgres_db.ts";
-import type { ClaimedThreadsReservation, ThreadsDispatchOutcome, ThreadsDispatchStore, ThreadsPreflight } from "./threads_dispatch.ts";
+import { parseThreadsCredentialRow } from "../social/threads_send_port.ts";
+import type { ThreadsCredentialPort, ClaimedThreadsReservation, ThreadsDispatchOutcome, ThreadsDispatchStore, ThreadsPreflight } from "./threads_dispatch.ts";
 
 export const THREADS_WORKER_ROLE = "postona_resv_worker";
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
@@ -98,6 +99,24 @@ export function createPostgresThreadsDispatchStore(connect: PgConnect): ThreadsD
       const answer = await once(connect, "SELECT postona_threads_resv.release_unsent($1::uuid, $2::uuid)", [reservationId, leaseToken]);
       if (!RELEASES.includes(answer)) throw new Error("THREADS_WORKER_ANSWER_INVALID");
       return answer;
+    },
+  };
+}
+
+/** The lease and account travel together. Never surface the answer in a worker error. */
+export function manualThreadsSource(connect: PgConnect): ThreadsCredentialPort {
+  return {
+    available: true,
+    async credentialFor(account, claim) {
+      if (!claim || !UUID_RE.test(claim.reservationId) || !UUID_RE.test(claim.leaseToken) || !ACCOUNT_RE.test(account)) return null;
+      try {
+        const answer = await once(connect,
+          "SELECT coalesce(json_agg(c), '[]'::json)::text FROM postona_ai.threads_manual_credential_v2($1::uuid, $2::uuid, $3::text) c",
+          [claim.reservationId, claim.leaseToken, account]);
+        return parseThreadsCredentialRow(account, JSON.parse(answer));
+      } catch {
+        return null;
+      }
     },
   };
 }
