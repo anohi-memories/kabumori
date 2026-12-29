@@ -1,6 +1,6 @@
 import { ThreadsPreparationError } from "./threads_sender.ts";
 import {
-  budget, type DbSession, failed, type LaneResult, normalizeOutcome, type Outcome,
+  budget, type DbSession, failed, type LaneResult, normalizeOutcome, type Outcome, type Provider,
   type ThreadsSender, unknownOutcome, type XSender,
 } from "./contracts.ts";
 
@@ -19,9 +19,10 @@ export async function sendLane(
     await time.run(() => db.sendSweep());
     await time.run(() => db.purgeUnconfirmed(), 30_000, 3_000).catch(() => undefined);
   }
-  // The current RPC caps the *combined* window at 50. Never consume disabled
-  // rows to advance it. A provider-scoped query is required before rollout.
-  for (const item of await time.run(() => db.due(50))) {
+  const providers: Provider[] = [];
+  if (x) providers.push("x");
+  if (threads) providers.push("threads");
+  for (const item of await time.run(() => db.due(50, providers))) {
     if (time.remaining() < 30_000) break;
     const sender = item.provider === "x" && x
       ? { provider: "x" as const, port: x }
