@@ -315,3 +315,71 @@ def common(stack,a,b):
     stack.result['ledger_after']=0
     stack.result['preserved_cost_rows']=len(r.json.loads(event_ids))
     stack.result['assertions'].extend(['HTTP_COMMON_DELETE','SQL19_NO_PERSON_LINK','COMMON_OTHER_UNCHANGED'])
+
+
+def immediate_pair(stack,user,token,check):
+    """Real owner-scoped begin, claim, publish and readback. Only SNS HTTP is synthetic."""
+    import world
+    label='b'
+    user=str(uuid.UUID(user))
+    brand,seed=world.synthetic_x(user,label)
+    r.sql(stack,seed,admin=True)
+    account=name_fixture(stack,user,brand)
+    threads_id='th_'+user.replace('-','')
+    r.sql(stack,"""SELECT vault.create_secret('synthetic-h4-only-no-provider-0000000000000000',
+        'postona_threads_publish_attestation_v1');""",admin=True)
+    route='/functions/v1/social-mobile-threads-publish'
+    report=stack.result['immediate']={'events':[],'cases':{}}
+    def caller(path,params,tag):
+        code,res=r.request(stack,'POST',path,params,token)
+        event={'tag':tag,'http':code}
+        reason=res.get('code',res.get('error'))
+        if isinstance(reason,str) and re.fullmatch('[A-Z_0-9]{1,65}',reason):event['reason']=reason
+        report['events'].append(event)
+        g.expect(code==200 and (res.get('ok') is True if path==POST else res.get('success') is True),'MANUAL_'+tag+'_'+str(code))
+        return res
+    def proof():
+        code,res=r.request(stack,'POST','/functions/v1/h4-audit',{},worker=True)
+        g.expect(code==200 and res['counts']['refused']==res['wire']['rejected']==0,'MANUAL_AUDIT')
+        return res['wire'],res['arrivals']
+    def quota():
+        return int(r.sql(stack,f"""SELECT count(*) FROM postona_ai.x_daily_quota_v2
+            WHERE user_id='{user}' AND released_at IS NULL
+              AND origin='manual_now';""",admin=True))
+    allowed=caller(route,dict(action='set_permission',social_account_id=threads_id,desired_enabled=True,expected_current_enabled=False),'CONSENT')
+    check(allowed['account']['manual_publish_permitted'] is True,'MANUAL_THREADS_PERMISSION')
+    for lost in (False,True):
+        for provider in ('x','threads'):
+            tag=provider.upper()+('_LOST' if lost else '_OK')
+            body='H4 manual '+provider+(' 返信切断' if lost else ' saved')
+            key=str(uuid.uuid4())
+            is_x=provider=='x'
+            path=POST if is_x else route
+            args=single(account,body,key) if is_x else dict(action='publish',social_account_id=threads_id,idempotency_key=key,text=body)
+            def post(attempt):
+                result=caller(path,args,tag+'_'+attempt)
+                if is_x:
+                    g.expect(result.get('simulated') is True,'SIMULATED_ONLY')
+                    return result['status'],str(uuid.UUID(result['reservationId']))
+                return result['attempt']['status'],str(uuid.UUID(result['attempt']['id']))
+            before=quota()
+            wire,old=proof()
+            state,identifier=post('FIRST')
+            sent,items=proof()
+            used=quota()
+            again,repeat=post('REPLAY')
+            later=proof()
+            db=r.sql(stack,f"""SELECT status FROM postona_x_resv.reservations WHERE user_id='{user}'
+                  AND id='{identifier}' AND body='{body}' AND ai_run_id IS NULL;""" if is_x else
+                  f"""SELECT status FROM public.threads_manual_publish_attempts WHERE id='{identifier}';""",admin=True)
+            received=items[len(old):]
+            match=len(received)==1 and received[0]['body']==body and received[0]['provider']==provider and received[0]['lost']==lost
+            report['cases'][tag]=dict(provider=provider,status=state,stored=db,replay=again,arrived=len(received),
+                matches=match,quota=[before,used,quota()],unchanged=later==(sent,items),same_id=repeat==identifier)
+            target='uncertain' if lost else ('sent' if is_x else 'published')
+            check(db==('published' if target=='sent' else target) and state==again==target,tag+'_RECORDED')
+            check(match and repeat==identifier and later==(sent,items),tag+'_ONCE')
+            check(used==quota()==before+int(is_x),tag+'_QUOTA')
+    report['totals']=dict(proof()[0])
+    report['final_quota']=quota()
+    check(report['final_quota']==2,'X_MANUAL_BOTH_RETAINED')

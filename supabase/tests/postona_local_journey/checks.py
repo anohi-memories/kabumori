@@ -48,6 +48,14 @@ def entry_calls(file,text):
     held={'ai_calls_reserve_held','ai_calls_mark_sent_held','ai_calls_release_held'}
     if file.endswith('/threads_provider_cleanup.ts'):
         names.update(re.findall(r"""\bcall\(\s*['"]("""+NAME+r""")['"]""",src))
+    if file.endswith('/social-mobile-threads-publish/http.ts'):
+        # All six production calls use the same immutable RPC object.
+        block=re.search(r'const THREADS_PUBLISH_RPC = Object.freeze\(\{([^}]+)\}\)',src)
+        if not block:raise ValueError('missing Threads publish RPC map')
+        mapping=dict(re.findall(r'(\w+): "('+NAME+')"',block[1]))
+        if len(mapping)!=6 or set(mapping)!=set(re.findall(r'THREADS_PUBLISH_RPC\.(\w+)',src)):
+            raise ValueError('incomplete Threads publish RPC map')
+        names.update(mapping.values())
     for method in CALL.findall(src):
         # No held call is injected: H4 uses the synthetic generator and PG budget driver.
         if file.endswith('/ledger_guard.ts') and method in held:continue
@@ -90,7 +98,7 @@ def match_sql(work,steps):
 def static(work):
     result = w.verify()
     world = dict(w.step_world())
-    assert len(world) == 107
+    assert len(world) == 108
     assert "social_mobile_account_deletion_x_precheck" in world["F3-002"] and "W72" not in world
     assert 'blocked' in world['18'] and 'DELETION_LIFECYCLE_REQUIRED' in world['17']
     assert all('create schema auth;' not in sql.lower() for sql in world.values())
