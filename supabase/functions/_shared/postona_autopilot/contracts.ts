@@ -22,7 +22,7 @@ export interface DbSession {
   fail(claimId: string, code: string): Promise<Answer>;
   sendSweep(): Promise<void>;
   purgeUnconfirmed(): Promise<void>;
-  due(limit: number): Promise<Due[]>;
+  due(limit: number, providers: readonly Provider[]): Promise<Due[]>;
   start(runId: string, attempt: string): Promise<Start>;
   credential(provider: Provider, reservationId: string, attempt: string): Promise<Credential>;
   threadsIdentity(reservationId: string, attempt: string): Promise<Answer & { threadsUserId?: string }>;

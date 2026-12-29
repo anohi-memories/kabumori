@@ -44,6 +44,11 @@ export function createAutopilotPort(deps: Dependencies): AutopilotPort {
         answer.status === 200 && isRecord(answer.body) && answer.body.ok === true &&
         Object.keys(answer.body).length === 1
       ) return { kind: 'applied' };
+      // Only the pre-write availability gates can return this exact refusal.
+      if (
+        answer.status === 503 && isRecord(answer.body) && answer.body.ok === false &&
+        answer.body.code === 'NOT_AVAILABLE' && Object.keys(answer.body).length === 2
+      ) return { kind: 'refused', code: answer.body.code };
       if (
         answer.status >= 400 && answer.status < 500 && isRecord(answer.body) &&
         answer.body.ok === false &&

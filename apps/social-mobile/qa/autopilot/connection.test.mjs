@@ -270,3 +270,20 @@ test('public key classification refuses secret keys and legacy service role', ()
     })
   );
 });
+
+test('only an exact pre-write 503 refusal can settle the start result', async () => {
+  const gate = { status: 503, body: { ok: false, code: 'NOT_AVAILABLE' } };
+  const first = scripted([gate, view]);
+  const result = await startAutopilot(first.port, input);
+  assert.equal(result.kind, 'save_failed');
+  assert.match(resultFeedback(result), /今は始められませんでした/);
+  assert.deepEqual(first.actions(), ['save_with_consent', 'overview']);
+  const second = scripted([ok, gate, view]);
+  const enabled = await startAutopilot(second.port, input);
+  assert.equal(enabled.kind, 'enable_failed');
+  assert.match(resultFeedback(enabled), /保存されました。今は始められませんでした/);
+  for (const response of [unavailable, { ...gate, body: { ...gate.body, extra: true } },
+    { ...gate, body: { code: 'NOT_AVAILABLE' } }, { ...gate, status: 502 }]) {
+    assert.equal((await scripted([response]).port.enable('x')).kind, 'unknown');
+  }
+});
