@@ -287,9 +287,11 @@ test("isolation: the module imports only the existing transport; only the approv
   assert.deepEqual(importers.sort(), [
     // G3 local-only twin imports a blob-pinned copy and injects a fake Threads API.
     "supabase/candidates/postona_reservations_rollout/local_stack/postona-threads-reservation-worker-e2etest/index.ts",
+    "supabase/functions/_shared/postona_reservations/threads_worker_store.ts", // H2-29: lease-bound reader and gated entry only
     "supabase/functions/_shared/social/threads_account_binding.ts",
     "supabase/functions/_shared/social/threads_connect_to_send.ts", // G4-04 composes the same ports
     "supabase/functions/_shared/social/threads_send_port_test.ts",
+    "supabase/functions/postona-threads-reservation-worker/index.ts", // H2-29: lease-bound reader and gated entry only
   ]);
 });
 
