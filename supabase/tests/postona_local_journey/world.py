@@ -152,12 +152,12 @@ def step_world(audit=None):
                  "20261017150000_ai_ledger_user_erasure"):
         path="supabase/migrations/" + name + ".sql"
         yield name[:14], candidate_sql(path,source(path),audit).decode()
-    for i in range(1, 23):
-        # Ordering and atomicity are those of the fixed candidate, including 19 through 22.
+    for i in range(1, 25):
+        # Ordering and atomicity are those of the fixed candidate, including 19 through 24.
         files = git("ls-tree", "--name-only", REF + ":" + AI.rstrip("/")).decode().splitlines()
         name, = [x for x in files if re.fullmatch(f"{i:02d}_[a-z0-9_]+.sql", x)]
         data = candidate_sql(AI + name,source(AI + name),audit)
-        if i in (19, 20, 21, 22):
+        if 19 <= i <= 24:
             require(hashlib.sha256(data).hexdigest() == LOCK[f'sql{i}'], 'candidate SQL drift')
         yield name[:2], data.decode()
 
@@ -197,14 +197,16 @@ def verify():
     inventory = {}
     steps = list(step_world(inventory))
     require(len(inventory)==len(steps) and THREADS_007 in inventory, "SQL_INVENTORY")
-    require(len(steps)==103 and release==LOCK["tree"], "world size")
-    require(steps[-6][0]=="17" and "DELETION_LIFECYCLE_REQUIRED" in steps[-6][1], "legacy guard")
-    require("'blocked', 'code', 'PUBLISH_IN_FLIGHT'" in steps[-5][1], "fixed 18")
+    require(len(steps)==105 and release==LOCK["tree"], "world size")
+    require(steps[-8][0]=="17" and "DELETION_LIFECYCLE_REQUIRED" in steps[-8][1], "legacy guard")
+    require("'blocked', 'code', 'PUBLISH_IN_FLIGHT'" in steps[-7][1], "fixed 18")
     require("POSTONA_AUTOPILOT_APP_ENABLED = false" in source(
         "apps/social-mobile/src/features/autopilot/app-entry.ts").decode(), "production gate")
-    require([key for key,_ in steps[-6:]]==['17','18','19','20','21','22'],'seventh sequence')
-    require('common_account_ai_ledger_erase' in steps[-4][1] and
-            'x_credential_for_manual_scheduled_v2' in steps[-3][1], 'M8')
+    require([key for key,_ in steps[-8:]]==['17','18','19','20','21','22','23','24'],'eighth sequence')
+    require('common_account_ai_ledger_erase' in steps[-6][1] and
+            'x_credential_for_manual_scheduled_v2' in steps[-5][1], 'M8')
+    require('threads_manual_credential_v2' in steps[-2][1] and
+            'lock_cleanup_owner_v2' in steps[-1][1], 'M10')
     names=[key for key,_ in steps]
     pos=names.index('W68')
     require(names[pos:pos+5]==['W68',*X_ORDER[1:],'W69'] and 'x016' not in names,
@@ -212,8 +214,8 @@ def verify():
     require('consume_worker_tick(' not in ''.join(sql.lower() for _,sql in steps),'016 disabled')
     after_multi=next(i for i,(label,_) in enumerate(steps) if label=='W19')
     require([k for k,_ in steps[after_multi:after_multi+3]]==['W19','identity-guard','W20'], 'identity order')
-    require('x_manual_quota_release_v2' in steps[-2][1] and
-            'budget_policies_note_word' in steps[-1][1], 'M9')
+    require('x_manual_quota_release_v2' in steps[-4][1] and
+            'budget_policies_note_word' in steps[-3][1], 'M9')
     # Verify the two added entry points are disabled by default at the fixed revision.
     for endpoint, flag in (
         ('postona-x-single-post', 'POSTONA_X_SINGLE_POST_ENABLED'),

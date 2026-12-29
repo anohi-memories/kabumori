@@ -174,7 +174,7 @@ def install(stack):
       GRANT USAGE ON SCHEMA public TO service_role;
 
       NOTIFY pgrst,'reload schema';""")
-    guard.expect(len(applied)==103,'CHANGED_PLAN')
+    guard.expect(len(applied)==105,'CHANGED_PLAN')
     import checks
     import re
     targets=stack.result['entry_functions']
@@ -461,14 +461,66 @@ def withdraw(stack,session):
 
 
 
+class SlotClock:
+    # Only counts and clock data leave the DB. Never record account or run ids.
+    def __init__(self,stack):
+        self.stack=stack
+        self.samples=stack.result['clocks']=[]
+        self.waits=stack.result['wait_samples']=[]
+
+    def observe(self,tag,due=None,ledger=False):
+        stack=self.stack
+        stack.power.check()
+        stack.check_pressure()
+        extra="""
+          ,(SELECT count(*) FROM postona_x_resv.reservations WHERE ai_run_id IS NOT NULL
+              AND status='planned' AND scheduled_at<=statement_timestamp())
+          ,(SELECT count(*) FROM postona_threads_resv.reservations WHERE ai_run_id IS NOT NULL
+              AND status='planned' AND scheduled_at<=statement_timestamp())
+          ,(SELECT count(*) FROM postona_threads_resv.reservations WHERE ai_run_id IS NULL
+              AND status='planned' AND scheduled_at<=statement_timestamp())
+          ,(SELECT count(*) FROM postona_ai.due_runs_v2(50))""" if ledger else ''
+        start=time.time()
+        values=sql(stack,'SELECT extract(epoch FROM clock_timestamp())'+extra+';',admin=True,timeout=12).split('|')
+        end=time.time()
+        stack.power.elapsed()
+        db=float(values[0])
+        host=(start+end)/2
+        entry=dict(tag=tag,host_epoch=host,db_epoch=db,db_minus_host_s=round(db-host,6),
+                   roundtrip_s=round(end-start,6))
+        if due is not None:
+            entry['db_after_due_s']=round(db-due.timestamp(),6)
+        if ledger:
+            entry.update(zip(['x_due','threads_due','manual_due','candidates'],map(int,values[1:]),strict=True))
+        (self.waits if tag=='wait' else self.samples).append(entry)
+        guard.expect(abs(db-host)<=2,'CLOCK_DRIFT')
+        guard.expect(0<=end-start<=2,'CLOCK_PROBE_SLOW')
+        return db
+
+    def wait_until(self,due):
+        # The Mac never authorises a send. Only a fresh DB reading can end the wait.
+        target=due.timestamp()+1
+        deadline=time.monotonic()+190
+        while True:
+            self.stack.power.elapsed()
+            guard.expect(time.monotonic()<deadline,'SLOT_WAIT_TIMEOUT')
+            delta=target-self.observe('wait',due)
+            if delta<=0:
+                break
+            time.sleep(min(1.5,delta))
+        guard.expect(self.observe('after_wait',due)>=target,'DB_SLOT_CHANGED')
+
+
 def ai_journey(stack):
-    """Task 27. Independent principals share a real wall-clock slot, never an account or quota."""
+    """Task 28. Independent principals share a real wall-clock slot, never an account or quota."""
     from datetime import datetime, timezone, timedelta
     import hashlib
     import uuid
     from manual import name_fixture
     import re
     report=stack.result
+    clock=SlotClock(stack)
+    clock.observe('before_start')
     report['assertions']=[]
     problems=report['failed_checks']=[]
     def check(condition,label):
@@ -595,12 +647,11 @@ def ai_journey(stack):
         return reply if status==200 and reply.get('ok') is True else {}
 
     reference=dict(socialAccountId=data['socialAccountId'],clientRequestId=data['clientRequestId'])
-    def read_manual():
+    def receipt_valid():
         # The fixed Threads store exposes a per-request receipt. Also enumerate
         # this owner's scheduled manual rows without returning text or ids.
         receipt=booking('receipt',reference).get('receipt',{})
-        row=manual_rows()
-        return receipt.get('reservationId')==rid and receipt.get('state')=='pending' and row=='1|t'
+        return receipt.get('reservationId')==rid and receipt.get('state')=='pending'
 
     def manual_rows():
         return query(f"""SELECT count(*),bool_and(r.id='{rid}' AND r.status='planned'
@@ -614,13 +665,18 @@ def ai_journey(stack):
     rid=created.get('reservationId','')
     booked=created.get('created') is True and created.get('status')=='planned' and bool(re.fullmatch('[a-f0-9-]{36}',rid)) and str(uuid.UUID(rid))==rid
     manual['created']=booked
-    manual['listed']=booked and read_manual()
+    manual['receipt_before_send']=booked and receipt_valid()
+    manual['row_before_send']=booked and manual_rows()=='1|t'
+    manual['listed']=manual['receipt_before_send'] and manual['row_before_send']
     report['B3']='PENDING' if manual['listed'] else 'FAIL'
 
     def finish_manual():
         if not booked:
             return
-        manual['due_untouched']=read_manual() and query(f"SELECT scheduled_at<=clock_timestamp() FROM postona_threads_resv.reservations WHERE id='{rid}';")=='t'
+        manual['receipt_after_send']=receipt_valid()
+        manual['row_after_send']=manual_rows()=='1|t'
+        manual['time_reached']=query(f"SELECT scheduled_at<=clock_timestamp() FROM postona_threads_resv.reservations WHERE id='{rid}';")=='t'
+        manual['due_untouched']=all(manual[k] for k in ('receipt_after_send','row_after_send','time_reached'))
         cancelled=booking('cancel',dict(reservationId=rid)).get('reservation',{})
         after=booking('receipt',reference).get('receipt',{})
         manual['cancelled']=cancelled.get('status')=='cancelled' and cancelled.get('reservationId')==rid and after.get('reservationId')==rid and after.get('state')=='cancelled'
@@ -645,16 +701,14 @@ def ai_journey(stack):
     stopped=api('d','overview')['overview']
     check(not stopped['stopAll'] and {p['provider'] for p in stopped['providers'] if p['stopped']}=={'x'},'X_ONLY_PAUSED')
     report['quota']['scheduled']=quota()
+    clock.observe('before_wait',due)
     guard.expect(job('send')==0 and not read_wire('early')[1],'NOT_EARLY')
-    delay=(due-datetime.now(timezone.utc)).total_seconds()
-    guard.expect(0<delay<=181,'SLOT_MISSED')
-    while delay>0:
-        time.sleep(min(5,delay+0.1))
-        stack.check_pressure()
-        delay=(due-datetime.now(timezone.utc)).total_seconds()
+    clock.wait_until(due)
+    clock.observe('pre_send',due,ledger=True)
     processed=job('send')
     counts,arrivals=read_wire('due')
     report['quota']['after']=quota()
+    clock.observe('pre_repeat',due,ledger=True)
     again=job('send')
     later=read_wire('repeat')
     report['quota']['repeat']=quota()

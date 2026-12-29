@@ -13,8 +13,6 @@ import { createGenerationLedgerBudget } from "./supabase/functions/_shared/posto
 import { createSyntheticAutopilotGenerator } from "./supabase/functions/_shared/postona_autopilot/generator.ts";
 import { createGenerateHandler, createSendHandler, WORKER_SECRET_HEADER } from "./supabase/functions/_shared/postona_autopilot/worker_http.ts";
 import type { PgConnect } from "./supabase/functions/_shared/postona_reservations/postgres_db.ts";
-import { createXSender } from "./supabase/functions/_shared/postona_autopilot/x_sender.ts";
-import { createThreadsSender } from "./supabase/functions/_shared/postona_autopilot/threads_sender.ts";
 import { createHttpHandler as threadsBooking } from "./supabase/functions/postona-threads-reservations/http.ts";
 import { sns, wire, arrivals, fakeX, received, fakeAi, fakeRevoke, stats } from "./fake.ts";
 
@@ -64,12 +62,9 @@ const feature={enabled:true,revision:"h3-strict",provider:"openai" as const,mode
   maxCostUsdPerOperation:0.5,maxInputBytes:8000,entitlements:["postona:x_autopost"]};
 const generator=createSyntheticAutopilotGenerator({feature,context:createGenerationContextReader(daily),
   budgetForClaim:createGenerationLedgerBudget(daily),fakeReadEnv:()=>"synthetic-secret-0123456789-not-real",fakeFetch:fakeAi});
-const gate={enabled:true,realSendEnabled:false};
-const make=createGenerateHandler(env,{db:()=>db,generator},gate);
-const send=createSendHandler(env,{db:()=>db,simulated:()=>({
-  x:createXSender(sns),threads:createThreadsSender(sns),
-})},gate);
-const api=createHttpHandler(env,{enabled:true,connect:connect("h4_api"),fetch:localFetch});
+const make=createGenerateHandler(env,{db:()=>db,generator},true);
+const send=createSendHandler(env,{db:()=>db,realTransport:()=>sns},{x:true,threads:true});
+const api=createHttpHandler(env,{gates:{viewStop:true,start:true},connect:connect("h4_api"),fetch:localFetch});
 const owner=connect("h4_once");
 const manualThreads=threadsBooking(env,{enabled:true,connect:owner,fetch:localFetch});
 const instant=createSinglePostHttpHandler(env,{

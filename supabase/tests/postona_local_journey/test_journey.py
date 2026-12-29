@@ -50,8 +50,8 @@ class Journey(unittest.TestCase):
         world = w.verify()
         self.assertEqual(world['server'],w.REF)
         self.assertEqual(world['tree'],w.LOCK['tree'])
-        self.assertEqual(world['world_steps'],103)
-        self.assertEqual([n for n,_ in list(w.step_world())[-22:]],[f'{i:02}' for i in range(1,23)])
+        self.assertEqual(world['world_steps'],105)
+        self.assertEqual([n for n,_ in list(w.step_world())[-24:]],[f'{i:02}' for i in range(1,25)])
 
     def test_manual_trial_matches_sql08(self):
         import re,hashlib
@@ -96,8 +96,8 @@ class Journey(unittest.TestCase):
         after_multi=next(i for i,(label,_) in enumerate(world) if label=='W19')
         self.assertEqual([k for k,_ in world[after_multi:after_multi+3]],['W19','identity-guard','W20'])
         self.assertIn('social_accounts_identity_guard',world[after_multi+1][1])
-        self.assertIn('x_manual_quota_release_v2',world[-2][1])
-        self.assertIn('check_note_word',world[-1][1])
+        self.assertIn('x_manual_quota_release_v2',world[-4][1])
+        self.assertIn('check_note_word',world[-3][1])
 
     def test_x_sequence_and_missing_function(self):
         import checks
@@ -177,6 +177,36 @@ class ServerProof(unittest.TestCase):
         from unittest.mock import Mock
         with patch.object(r,'sql',return_value='f|123'),self.assertRaisesRegex(g.Stop,'SOCKET_ONLY'):
             r.wait_pg(Mock(result={}))
+
+
+class ClockStops(unittest.TestCase):
+    def test_ac_before_caffeinate(self):
+        with patch.object(g,'ac_power',return_value=False),patch.object(g.sp,'Popen') as launch:
+            with self.assertRaisesRegex(g.Stop,'AC_REQUIRED'):
+                g.Awake({}).start()
+            launch.assert_not_called()
+
+    def test_sleep_stops(self):
+        a=g.Awake({})
+        a.baseline=500
+        with patch.object(g.time,'monotonic',return_value=100),patch.object(g.time,'time',return_value=602.01):
+            with self.assertRaisesRegex(g.Stop,'HOST_SLEPT'):
+                a.elapsed()
+
+    def test_db_drift_stops(self):
+        from unittest.mock import Mock
+        s=Mock(result={})
+        with patch.object(r,'sql',return_value='597.9'),patch.object(r.time,'time',return_value=600):
+            with self.assertRaisesRegex(g.Stop,'CLOCK_DRIFT'):
+                r.SlotClock(s).observe('before_start')
+
+    def test_db_time_controls_wait(self):
+        from unittest.mock import Mock
+        s=Mock(result={})
+        c=r.SlotClock(s)
+        with patch.object(c,'observe',side_effect=[600.8,601,601]),patch.object(r.time,'sleep') as wait:
+            c.wait_until(Mock(timestamp=lambda:600))
+        self.assertAlmostEqual(wait.call_args.args[0],0.2)
 
 
 if __name__=='__main__':

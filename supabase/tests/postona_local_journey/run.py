@@ -16,8 +16,8 @@ import guard as g
 import world as w
 import runtime
 
-TASK='postona-h4-ai-send-journey-20261228-27'
-BASE=Path.home()/'Developer/postona-pg17-runs/h4-local-journey-20261228-27'
+TASK='postona-h4-ai-send-journey-20261229-28'
+BASE=Path.home()/'Developer/postona-pg17-runs/h4-local-journey-20261229-28'
 ROOT=BASE
 PREFIX='supabase/tests/postona_local_journey/'
 EXPECTED=frozenset(["test_stack.py","guard.py","edge.ts", "world.py", "config.py", "runtime.py", "README.md", "run.py",
@@ -30,12 +30,14 @@ def current():
     g.expect(w.git('branch','--show-current').strip()==b'postona/m10-ai-send-journey','WRONG_SLOT')
     g.expect(not w.git('status','--porcelain','--untracked-files=all'),'WORKSPACE_DIRTY')
     head=w.git('rev-parse','HEAD').decode().strip()
-    g.expect(w.REF=='647720546ce95d8d925c6ee631c6506a760c582a', 'WRONG_CANDIDATE')
-    g.expect(w.git('rev-parse','4447809ec84c398d48ea6260139c23ebd2594923').decode().strip()=='4447809ec84c398d48ea6260139c23ebd2594923','TASK26_BASE')
+    g.expect(w.REF=='79909a5dec44fd56c09cd249bb124fc2eab79188', 'WRONG_CANDIDATE')
+    merge='b1337192d4a6423f8222df0be53d46176e031495'
+    g.expect(w.git('rev-list','--parents','-1',merge).decode().split()==
+             [merge,'d28b26e0461740ce5f645ca3103504ca3cffe0ea',w.REF],'MERGE_PARENTS')
+    g.expect(w.git('rev-parse','postona/m10-candidate8').decode().strip()==w.REF,'FIXED_REF')
     chain=w.git('rev-list','--first-parent','--max-count=10',head).decode().splitlines()
-    g.expect(w.REF in chain[1:],'WRONG_CANDIDATE_BASE')
-    g.expect('4447809ec84c398d48ea6260139c23ebd2594923' in chain[1:],'M10_BASE')
-    for trial in chain[:chain.index(w.REF)]:
+    g.expect(merge in chain[1:],'M10_BASE')
+    for trial in chain[:chain.index(merge)]:
         g.expect(len(w.git('rev-list','--parents','-1',trial).split())==2,'NO_MERGES')
         delta=w.git('diff-tree','--no-commit-id','--name-only','-r',trial).decode().splitlines()
         g.expect(delta and set(delta)<={PREFIX+name for name in EXPECTED},'TRIAL_FILE_SCOPE')
@@ -83,12 +85,14 @@ def execute(phase):
     r={'task_id':TASK,'phase':phase,'status':'NOT_RUN','production':'NO_GO','network':'NOT_STARTED',
        'application':'NOT_RUN','assertions':[]}
     stack=g.Stack(r)
+    power=g.Awake(r)
     stage='initial'
     try:
         r['head']=current()
         stage='sql_inventory'
         r['sql_sources']=w.verify()['sql_sources']
         stage='gate'
+        power.check()
         g.check_mac(r,'before')
         stage='preflight'
         r.update(collect(ROOT))
@@ -96,7 +100,11 @@ def execute(phase):
             for sig in (signal.SIGINT,signal.SIGTERM,signal.SIGHUP):
                 signal.signal(sig,lambda *a: (_ for _ in ()).throw(g.Stop('INTERRUPTED')))
             try:
+                power.start()
+                stack.power=power
+                power.check()
                 stack.preflight()
+                power.check()
                 stage='stack'
                 stack.check_pressure()
                 runtime.initialize(stack,ROOT)
@@ -109,7 +117,10 @@ def execute(phase):
             finally:
                 for sig in (signal.SIGINT,signal.SIGTERM,signal.SIGHUP):
                     signal.signal(sig,signal.SIG_IGN)
-                stack.cleanup()
+                try:
+                    stack.cleanup()
+                finally:
+                    power.close()
                 g.expect(stack.finish.get('socket_removed',True) and stack.finish['own_removed']==len(stack.ids)
                          and stack.finish['machine'] in
                          ('untouched','stopped','held_busy'),'CLEANUP_PENDING')
@@ -117,6 +128,9 @@ def execute(phase):
         r['status']='NOT_RUN' if stage in ('initial','sql_inventory','gate','preflight') and not stack.ids else 'FAIL'
         if isinstance(exc,ValueError) and str(exc).startswith(('SQL_DRIFT: ', 'THREADS_007_HASH: ','manifest: ','W59_FILE: ')):
             r['sql_mismatch']=str(exc).split(': ',1)[1]
+        if isinstance(exc,g.Stop) and str(exc) in ('AC_REQUIRED','HOST_SLEPT','CLOCK_DRIFT','CLOCK_PROBE_SLOW','POWER_UNREADABLE','CAFFEINATE_LOST'):
+            r['status']='NOT_RUN'
+            r['application']='NOT_RUN'
         r['reason']=str(exc) if isinstance(exc,g.Stop) and str(exc).replace('_','').replace('-','').isalnum() else type(exc).__name__
         r['last_step']=stage
         r['location']=[(Path(a.filename).name,a.lineno) for a in traceback.extract_tb(exc.__traceback__)
