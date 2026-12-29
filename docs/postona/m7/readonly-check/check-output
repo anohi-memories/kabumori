@@ -196,6 +196,10 @@ PROFILE_ITEMS = frozenset((
     'after26_lookup',
     'after26_receive',
     'after26_resume',
+    'after27_purge',
+    'after27_retry_pending',
+    'after27_pending_summary',
+    'after27_resume',
     'after26_threads_send_unresolved_v26',
     'after26_disconnect_threads_account',
 ))
@@ -205,11 +209,17 @@ PROFILE_GUARDS = frozenset((
     'issued_column',
     'worker_ok',
     'callback_ok',
+    'prior27_clean',
+    'maintenance_ok',
+    'completion_column',
     'disconnect_closed',
     'receipt_guard',
     'binding_frozen',
 ))
 FIXED_COUNTS = {
+    'postona_meta.retention': (
+        'stop_due', 'erase_due', 'unresolved', 'invalid_completion',
+    ),
     'postona_ai.queue_binding': (
         'x_mismatch',
         'threads_mismatch',
@@ -366,12 +376,15 @@ def main():
     except (ValueError, RecursionError, OSError):
         print("STOP: invalid or oversized JSON", file=sys.stderr)
         return 2
-    if not counts_safe(result):
-        print("STOP: invalid count shape", file=sys.stderr)
-        return 1
+    safe = counts_safe(result)
+    # For a malformed envelope only report the indexed position, never a name.
     location = find(result)
     if location is not None:
-        print(default_url(result, location) or f"STOP: sensitive pattern at {location}", file=sys.stderr)
+        diagnosis = default_url(result, location) if safe else None
+        print(diagnosis or f"STOP: sensitive pattern at {location}", file=sys.stderr)
+        return 1
+    if not safe:
+        print("STOP: invalid count shape", file=sys.stderr)
         return 1
     print("OK")
     return 0

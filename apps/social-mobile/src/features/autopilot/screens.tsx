@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import { ActionButton, Card, Pill, SectionTitle } from '@/components/ui';
 import { colors, radius, spacing, typography } from '@/constants/theme';
 import {
-  japanTime, NO_PREVIEW, postDetail, postLabel, providerLabel, providerName, quotaText, STOP_NOTE, UNKNOWN, providerActionLabel, startButtonLabel, individualStopLabel, postBodyText, partitionPosts,
+  japanTime, NO_PREVIEW, postDetail, scheduleStatus, providerLabel, providerName, quotaText, STOP_NOTE, UNKNOWN, providerActionLabel, startButtonLabel, individualStopLabel, postBodyText, partitionPosts,
   type Overview, type Post, type Provider, type ProviderOverview, type Settings,
 } from './contract.ts';
 import { isValidSettings } from './wire.ts';
@@ -183,8 +183,8 @@ export function AutopilotSettings({
   </PageBody>;
 }
 
-function PostRow({ post }: { post: Post }) {
-  const status = postLabel(post.state);
+function PostRow({ post, overview, now }: { post: Post; overview: Overview | null; now: number }) {
+  const { status, note } = scheduleStatus(post, overview, now);
   const detail = postDetail(post.state, post.reason);
   const body=postBodyText(post);
   return <Card>
@@ -192,11 +192,12 @@ function PostRow({ post }: { post: Post }) {
       <Text style={styles.strong}>{providerName(post.provider)}</Text><Text style={styles.muted}>{japanTime(post.at, true)}</Text>
     </View><Pill tone={status.tone}>{status.label}</Pill></View>
     {body!==null?<Text style={post.body===null||post.state==='skipped'?styles.muted:styles.body}>{body}</Text>:null}
+    {note ? <Text style={styles.warning}>{note}</Text> : null}
     {detail !== null ? <View style={styles.callout}><Text style={styles.body}>{detail}</Text></View> : null}
   </Card>;
 }
 
-export function AutopilotHistory({ posts, truncated = false, startAtEnd = false, onRetry, reading = false }: { reading?: boolean; onRetry?: () => void; posts: readonly Post[] | null; truncated?: boolean; startAtEnd?: boolean }) {
+export function AutopilotHistory({ overview, now, posts, truncated = false, startAtEnd = false, onRetry, reading = false }: { overview: Overview | null; now: number; reading?: boolean; onRetry?: () => void; posts: readonly Post[] | null; truncated?: boolean; startAtEnd?: boolean }) {
   const {scheduled:upcoming,history}=partitionPosts(posts??[]);
   return <PageBody startAtEnd={startAtEnd}>
     <Header title="今日の予定と履歴" subtitle="SNS別の予定と、確認できた投稿の状況です。日本時間で表示します。" />
@@ -208,9 +209,9 @@ export function AutopilotHistory({ posts, truncated = false, startAtEnd = false,
     </Card> : <>
       {truncated ? <Text style={styles.warning}>一部の投稿を表示しています。</Text> : null}
       <SectionTitle>今日の予定</SectionTitle>
-      {upcoming?.length ? upcoming.map((post) => <PostRow key={post.ref} post={post} />) : <Card><Text style={styles.muted}>予定はありません。</Text></Card>}
+      {upcoming?.length ? upcoming.map((post) => <PostRow key={post.ref} post={post} overview={overview} now={now} />) : <Card><Text style={styles.muted}>予定はありません。</Text></Card>}
       <SectionTitle>投稿の履歴</SectionTitle>
-      {history?.length ? history.map((post) => <PostRow key={post.ref} post={post} />) : <Card><Text style={styles.muted}>履歴はありません。</Text></Card>}
+      {history?.length ? history.map((post) => <PostRow key={post.ref} post={post} overview={overview} now={now} />) : <Card><Text style={styles.muted}>履歴はありません。</Text></Card>}
     </>}
   </PageBody>;
 }

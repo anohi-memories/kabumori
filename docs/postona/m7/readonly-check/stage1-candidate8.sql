@@ -43,7 +43,12 @@ WITH expected(label,sig,holder,pin,grantee,lang,vol,answer,definer,short_lock) A
   ('before24_account_lifecycle_lock', 'private.account_lifecycle_lock(uuid,boolean,boolean)', 'operator', 'fc6e8c2f083a832c3819903c7dd002deef082f2eacd689c7a0162c56350d7597', '-', 'plpgsql', 'v', 'public.common_accounts', true, false),
   ('estimate_social_mobile_account_deletion_workspace', 'public.social_mobile_account_deletion_workspace(uuid)', 'operator', '728ce02a90e19dd4a6d6a9e72ef4142f5a0d23b4183d44ee6f10208c0eba2385', '-', 'sql', 'i', 'text', false, false),
   ('before23_threads_account_credential_expires_at', 'public.threads_account_credential_expires_at(text)', 'operator', 'cd2aba7f5ad0c63ce1e987852795a2cb67e3a0cd46851935f919e1a5f03d963a', '-', 'sql', 's', 'timestamp with time zone', true, false),
-  ('before26_threads_manual_publish_session_id', 'public.threads_manual_publish_session_id()', 'operator', 'de25250d875a34a445ac9735ab7ecf9bc2deb251837a1ba848d8a7115e323855', '-', 'plpgsql', 's', 'uuid', false, false)
+  ('before26_threads_manual_publish_session_id', 'public.threads_manual_publish_session_id()', 'operator', 'de25250d875a34a445ac9735ab7ecf9bc2deb251837a1ba848d8a7115e323855', '-', 'plpgsql', 's', 'uuid', false, false),
+  ('after27_resume', 'postona_meta.resume(uuid)', 'operator', '3733f074c1f76b72d08dec4aaf8b93cf169650b374adc6b16234e144f653b37c', 'postona_meta_callback', 'plpgsql', 'v', 'text', true, true),
+  ('after27_pending_summary', 'postona_meta.pending_summary()', 'operator', 'b38b350eeece64430f76454775864b8753275f17c6dc2f4a2e4194eb26098fde', 'postona_meta_maintenance', 'sql', 's', 'TABLE(pending bigint, oldest timestamp with time zone)', true, false),
+  -- Reviewed draft only. Replace this single row after the H2 change (pin AND return type).
+  ('after27_retry_pending', 'postona_meta.retry_pending(integer)', 'operator', '207f4b2b75ff3258729dc103d76cfe64fd8577d7059805df779569f670e705a8', 'postona_meta_maintenance', 'plpgsql', 'v', 'integer', true, true),
+  ('after27_purge', 'postona_meta.purge(integer)', 'operator', '4c677f93ca82307c886307a425ab8a463c34197ef7330c27c3e1f7c2e8aa206f', 'postona_meta_maintenance', 'plpgsql', 'v', 'integer', true, true)
 ), identity AS (
   SELECT oid, current_user=session_user AND NOT rolsuper AND rolcanlogin AND rolcreaterole AS direct
     FROM pg_roles WHERE rolname=current_user
@@ -80,7 +85,7 @@ WITH expected(label,sig,holder,pin,grantee,lang,vol,answer,definer,short_lock) A
                SELECT FROM pg_roles x WHERE x.oid=a.grantee AND x.rolname='postona_ai_g5_owner')))))
       AND NOT EXISTS (SELECT FROM pg_roles z
         WHERE z.rolname IN ('anon','authenticated','authenticator','service_role','postona_resv_worker',
-          'postona_resv_api','postona_ai_daily_runner','postona_meta_callback')
+          'postona_resv_api','postona_ai_daily_runner','postona_meta_callback','postona_meta_maintenance')
           AND has_function_privilege(z.oid,pairs.oid,'EXECUTE') IS DISTINCT FROM (z.oid IS NOT DISTINCT FROM expected_exec))
     ) AS acl_ok
   FROM pairs
@@ -96,6 +101,31 @@ WITH expected(label,sig,holder,pin,grantee,lang,vol,answer,definer,short_lock) A
    EXISTS (SELECT FROM pg_roles WHERE rolname='postona_meta_callback' AND NOT
      (rolcanlogin OR rolinherit OR rolsuper OR rolcreaterole OR rolcreatedb OR rolreplication OR rolbypassrls)
      AND has_schema_privilege(oid,(SELECT oid FROM pg_namespace WHERE nspname='postona_meta'),'USAGE')) AS callback_ok,
+   -- A wrong type must not be mistaken for an uninstalled column.
+   EXISTS (SELECT FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+     WHERE n.nspname='postona_meta' AND c.relname='receipts' AND c.relkind='r'
+       AND NOT EXISTS (SELECT FROM pg_attribute a WHERE a.attrelid=c.oid
+           AND a.attname='completed_at' AND a.attnum>0 AND NOT a.attisdropped)
+       AND NOT EXISTS (SELECT FROM pg_roles WHERE rolname='postona_meta_maintenance')
+       AND NOT EXISTS (SELECT FROM pg_proc p WHERE p.pronamespace=n.oid
+           AND p.proname IN ('pending_summary','retry_pending','purge'))
+   ) AS prior27_clean,
+   EXISTS (SELECT FROM pg_roles w JOIN pg_namespace n ON n.nspname='postona_meta'
+     JOIN pg_class t ON t.relnamespace=n.oid AND t.relname='receipts'
+     WHERE w.rolname='postona_meta_maintenance'
+       AND NOT (w.rolcanlogin OR w.rolinherit OR w.rolsuper OR w.rolcreaterole OR w.rolcreatedb
+                OR w.rolreplication OR w.rolbypassrls)
+       AND has_schema_privilege(w.oid,n.oid,'USAGE') AND NOT has_schema_privilege(w.oid,n.oid,'CREATE')
+       AND NOT has_table_privilege(w.oid,t.oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
+       AND NOT has_any_column_privilege(w.oid,t.oid,'SELECT,INSERT,UPDATE,REFERENCES')
+       AND NOT EXISTS (SELECT FROM pg_auth_members a WHERE a.member=w.oid OR
+           (a.roleid=w.oid AND (a.member<>(SELECT oid FROM identity) OR a.inherit_option OR a.set_option)))
+   ) AS maintenance_ok,
+   EXISTS (SELECT FROM pg_namespace n JOIN pg_class c ON c.relnamespace=n.oid
+     JOIN pg_attribute a ON a.attrelid=c.oid WHERE n.nspname='postona_meta' AND c.relname='receipts'
+       AND a.attname='completed_at' AND a.attnum>0 AND NOT a.attisdropped
+       AND a.atttypid='timestamptz'::regtype AND NOT a.attnotnull AND NOT a.atthasdef AND a.attgenerated=''
+   ) AS completion_column,
    EXISTS (SELECT FROM flags WHERE label='before26_threads_disconnect_gate_open' AND found AND own_ok AND source_ok AND acl_ok) AS disconnect_closed,
    EXISTS (SELECT FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace CROSS JOIN identity i
      WHERE n.nspname='postona_meta' AND c.relname='receipts' AND c.relkind='r' AND c.relrowsecurity

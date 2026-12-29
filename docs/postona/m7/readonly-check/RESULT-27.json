@@ -1,0 +1,214 @@
+{
+  "task_id": "postona-h5-paused-label-and-kit27-20261229-27",
+  "source_draft": "4367c89f89fc890009b8ebd132afaf3e846c22e5",
+  "design_sha256": "5aed5564f409f739efaa721afef5567fcd4784c464fe429c12dde38845c71a29",
+  "production_permission": "NO_GO",
+  "raw_root": "Developer/postona-pg17-runs/h5-kit27-20261229-27/",
+  "results": [
+    {
+      "result": "pg01/runs/run-g95468m5/RESULT.json",
+      "state": "FAIL",
+      "cleanup": "PASS"
+    },
+    {
+      "result": "pg02/runs/run-5e6oh8yg/RESULT.json",
+      "state": "FAIL",
+      "cleanup": "PASS"
+    },
+    {
+      "result": "pg03/runs/run-bwunoza2/RESULT.json",
+      "state": "PASS",
+      "cleanup": "PASS"
+    },
+    {
+      "result": "pg04/runs/run-laafmp8k/RESULT.json",
+      "state": "PASS",
+      "cleanup": "PASS"
+    }
+  ],
+  "logs": [
+    "original-a.log",
+    "a1.log",
+    "a2.log",
+    "ui-before.log",
+    "ui-after.log",
+    "all-ui.log",
+    "ui-offline.log",
+    "tsc.log",
+    "h527-order.log",
+    "h527-switches.log"
+  ],
+  "failed_trials": {
+    "original-a": "Three legacy catalog tests failed as reported.",
+    "a1": "The full catalog URL now gives the narrow location. Test generic handling outside a recognized URL default separately.",
+    "ui-before": "All three new screen checks failed before the product fix.",
+    "pg01": "A new test expected the entry point to be absent. SQL 27 replaces the pre-existing body.",
+    "pg02": "PG17 granted the creating operator admin membership without SET or INHERIT. Only that operator exception is allowed.",
+    "pg03": "PASS. Strengthened prior-state checks and added membership drift for pg04.",
+    "all-ui": "T49 rig copy attempted .env.local. Offline sandbox denied it. No access granted. This is not a timeout."
+  },
+  "verified": {
+    "python": {
+      "pass": 50,
+      "failed": 0
+    },
+    "app": {
+      "all": 1341,
+      "pass": 1340,
+      "blocked": 1,
+      "timed_out": 0
+    },
+    "app_offline_rerun": {
+      "pass": 1340,
+      "excluded": 1
+    },
+    "tsc_no_emit": "PASS",
+    "rollout_order": "169 files, 160 calls",
+    "switches": "37/37",
+    "messages": [
+      "停止中",
+      "予定",
+      "停止中かどうかを確認できませんでした。",
+      "再開すると、予定の時刻から6時間以内なら送られることがあります"
+    ],
+    "current_chain_length": 27,
+    "sql_files": 24,
+    "routine_profiles": 42,
+    "worlds": {
+      "empty": {
+        "unchanged": true,
+        "retention": "absent",
+        "guards": {
+          "worker_ok": false,
+          "callback_ok": false,
+          "direct_owner": false,
+          "issued_column": false,
+          "prior27_clean": false,
+          "receipt_guard": false,
+          "threads_owner": false,
+          "binding_frozen": false,
+          "maintenance_ok": false,
+          "completion_column": false,
+          "disconnect_closed": false
+        }
+      },
+      "base22": {
+        "unchanged": true,
+        "retention": "absent",
+        "guards": {
+          "worker_ok": true,
+          "callback_ok": false,
+          "direct_owner": true,
+          "issued_column": false,
+          "prior27_clean": false,
+          "receipt_guard": false,
+          "threads_owner": true,
+          "binding_frozen": true,
+          "maintenance_ok": false,
+          "completion_column": false,
+          "disconnect_closed": true
+        }
+      },
+      "only26": {
+        "unchanged": true,
+        "retention": "unavailable",
+        "guards": {
+          "worker_ok": true,
+          "callback_ok": true,
+          "direct_owner": true,
+          "issued_column": true,
+          "prior27_clean": true,
+          "receipt_guard": true,
+          "threads_owner": true,
+          "binding_frozen": true,
+          "maintenance_ok": false,
+          "completion_column": false,
+          "disconnect_closed": true
+        }
+      },
+      "all_installed": {
+        "unchanged": true,
+        "retention": "present",
+        "guards": {
+          "worker_ok": true,
+          "callback_ok": true,
+          "direct_owner": true,
+          "issued_column": true,
+          "prior27_clean": false,
+          "receipt_guard": true,
+          "threads_owner": true,
+          "binding_frozen": true,
+          "maintenance_ok": true,
+          "completion_column": true,
+          "disconnect_closed": true
+        }
+      }
+    },
+    "legacy_catalog": {
+      "empty": "OK",
+      "base22": "STOP: default URL",
+      "only26": "STOP: default URL",
+      "all_installed": "STOP: default URL"
+    },
+    "negative_checks": {
+      "drift27": [
+        "acl",
+        "owner",
+        "config",
+        "column",
+        "member"
+      ],
+      "negative_guards": [
+        "acl",
+        "open",
+        "owner"
+      ],
+      "readonly_denials": 24,
+      "rejected_outputs": 284,
+      "unchanged_after_denials": true,
+      "lock_seconds": 1.08,
+      "statement_seconds": 5.07
+    },
+    "receipts": {
+      "postona_meta-receipts": {
+        "total": 8,
+        "unclassified": 0,
+        "stop_received": 2,
+        "erase_received": 2,
+        "stop_completed": 1,
+        "erase_completed": 3
+      },
+      "postona_meta-retention": {
+        "stop_due": 1,
+        "erase_due": 1,
+        "unresolved": 2,
+        "invalid_completion": 0
+      }
+    }
+  },
+  "NOT_RUN": [
+    "T49 rig copy incomplete: .env.local denied",
+    "physical device and build: screen proof only",
+    "real services and shared databases: no permission",
+    "candidate 28/29 and revised retry_pending: beyond fixed draft"
+  ],
+  "remaining": [
+    "H2 retry_pending draft pin must be reviewed after the implementation changes.",
+    "90-day window provisional.",
+    "T49 staging copy blocked."
+  ],
+  "sha256": {
+    "apps/social-mobile/qa/autopilot/app-correction.test.mjs": "caa6d8fbb2c24164e0345519bc390b3ae013dbed654e7ed0ab61dc0571c4d47f",
+    "apps/social-mobile/src/features/autopilot/contract.ts": "8db63e926b42df3f7a6e560a0ce80b55abb12af506167fbc51eb4f327673d034",
+    "apps/social-mobile/src/features/autopilot/screens.tsx": "d423168584aa188709eafd9332a642b2b96795bad49e5b90bfb811f49b877b52",
+    "apps/social-mobile/src/features/autopilot/panel.tsx": "c2efa2377040880c5eb6bfeb44b71262132839e37143b223a7037a5a5c68ae6c",
+    "apps/social-mobile/src/features/autopilot/session.ts": "c9fd62c4b948295ad5c35d492d16b59b13d216ed81134816e7b5b428c17a7814",
+    "supabase/tests/postona_local_journey/test_check_output.py": "40ef432bda8fe9710aa8bcc58c0484d57e46fa0e9c18bd4b94362e37e9975b52",
+    "docs/postona/m7/readonly-check/README.md": "0d08d5066cba1af503f864a9e58cca45bce4e7d5f9b978f117739c8fdc2eb1d6",
+    "docs/postona/m7/readonly-check/SCOPE.md": "1780c166611dd3b6dca4a758286cdcd790916b29d163fed6a2f65da42b47ed3e",
+    "docs/postona/m7/readonly-check/check-output": "7e3af7634cbd081d95ea6db0dceb9474f66a2d1d3e04afe5791dc298fe23047f",
+    "docs/postona/m7/readonly-check/stage1-candidate8.sql": "f7820db040421e9b96b8256bb4deab4b6b5663b83d5348bdf1ee223510b549a6",
+    "docs/postona/m7/readonly-check/tests/proof.py": "942e94a576f298ca6a56f842a8ce2a753755f53fae86d007c0964c790e2ee5e4",
+    "docs/postona/m7/readonly-check/stage2-counts/postona_meta-retention.sql": "75e1064316dbb3a3fe37ad70a967a2dc5fbc7558ece1c1639067b72d9ff4638a"
+  }
+}

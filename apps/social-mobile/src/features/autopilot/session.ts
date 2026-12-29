@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
-import { reasonLabel } from './contract.ts';
+import { reasonLabel, SIX_HOURS } from './contract.ts';
 import {
   isValidSettings,
   type Overview,
@@ -34,7 +34,6 @@ export function todayRange(checkedAt: string): { from: string; to: string } {
   const start = Date.UTC(jst.getUTCFullYear(), jst.getUTCMonth(), jst.getUTCDate()) - 9 * 3600000;
   return { from: new Date(start).toISOString(), to: new Date(start + 86400000).toISOString() };
 }
-const SIX_HOURS = 6 * 3600000;
 
 export type SlotReview = { scope: StopScope; rows: { provider: Provider; at: string; ref: string }[]; incomplete: boolean };
 
@@ -118,17 +117,38 @@ export function useAutopilotSession(
     setReview(null);
   }
   const [historyAttempt, setHistoryAttempt] = useState(0);
-  const historyRequest = useMemo(() => page === 'history' && overview ? { overview, port, historyAttempt } : null, [page, overview, port, historyAttempt]);
+  const [busy, setBusy] = useState(!options.initialOverview);
+  // A failed overview must not hide otherwise readable posts. The scoped port
+  // still checks the current session for each read. Never reuse a previous flag.
+  const waitingForOverview = busy && overview === null;
+  const historyRequest = useMemo(() => page === 'history' && !waitingForOverview
+    ? { overview, port, historyAttempt } : null, [page, overview, port, historyAttempt, waitingForOverview]);
   const [historyResult, setHistoryResult] = useState<{ request: NonNullable<typeof historyRequest>; value: PostsResult | null } | null>(null);
   const posts = historyRequest && historyResult?.request === historyRequest ? historyResult.value : null;
-  const readingHistory = historyRequest !== null && historyResult?.request !== historyRequest;
+  const readingHistory = waitingForOverview || (historyRequest !== null && historyResult?.request !== historyRequest);
+
+  // The clock is anchored to the latest server observation. Wake only when a
+  // displayed window expires; no polling, refresh or mutation at the deadline.
+  const offset = useMemo(() => overview ? Date.parse(overview.checkedAt) - Date.now() : 0, [overview]);
+  const [, tick] = useState(0);
+  const historyNow = Date.now() + offset;
+  let nextExpiry = Infinity;
+  for (const post of posts?.posts ?? []) {
+    if (post.state !== 'scheduled' || !post.at) continue;
+    const expires = Date.parse(post.at) + SIX_HOURS;
+    if (expires > historyNow) nextExpiry = Math.min(nextExpiry, expires);
+  }
+  useEffect(() => {
+    if (!Number.isFinite(nextExpiry)) return;
+    const timer = setTimeout(() => tick((v) => v + 1), Math.max(0, nextExpiry - (Date.now() + offset)));
+    return () => clearTimeout(timer);
+  }, [nextExpiry, offset]);
   const [provider, setProvider] = useState<Provider>('x');
   const [draft, setDraft] = useState<Settings>(() =>
     draftFor(options.initialOverview ?? null, 'x', initial)
   );
   const [agreement, setAgreement] = useState<Agreement | null>(null);
   const agreed = agreement !== null;
-  const [busy, setBusy] = useState(!options.initialOverview);
   const [feedback, setFeedback] = useState<string | null>(null);
   const busyRef = useRef(!options.initialOverview);
   const draftEdited = useRef(false);
@@ -237,7 +257,7 @@ export function useAutopilotSession(
   useEffect(() => {
     if (!historyRequest) return;
     let current = true;
-    const { from, to } = todayRange(historyRequest.overview.checkedAt);
+    const { from, to } = todayRange(historyRequest.overview?.checkedAt ?? new Date(Date.now()).toISOString());
     pendingHistoryReads.current += 1;
     void historyRequest.port.readPosts(from, to).then((value) => {
       if (current) setHistoryResult({ request: historyRequest, value });
@@ -371,6 +391,7 @@ export function useAutopilotSession(
     overview,
     posts,
     readingHistory,
+    historyNow,
     retryHistory,
     page,
     provider,

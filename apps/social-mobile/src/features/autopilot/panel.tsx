@@ -96,6 +96,8 @@ export function AutopilotPanel(
         {s.page === 'history'
           ? (
             <AutopilotHistory
+              overview={s.overview}
+              now={s.historyNow}
               reading={s.readingHistory}
               onRetry={s.retryHistory}
               posts={s.posts?.posts ?? null}
