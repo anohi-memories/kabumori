@@ -90,7 +90,7 @@ def match_sql(work,steps):
 def static(work):
     result = w.verify()
     world = dict(w.step_world())
-    assert len(world) == 105
+    assert len(world) == 107
     assert "social_mobile_account_deletion_x_precheck" in world["F3-002"] and "W72" not in world
     assert 'blocked' in world['18'] and 'DELETION_LIFECYCLE_REQUIRED' in world['17']
     assert all('create schema auth;' not in sql.lower() for sql in world.values())
@@ -112,6 +112,7 @@ def static(work):
         assert key+' = false' in gate
     local=(w.HERE/'edge.ts').read_text()
     assert 'realTransport:()=>sns' in local and 'simulated:' not in local
+    assert '"send-x":sender(true,false)' in local and '"send-threads":sender(false,true)' in local
     assert 'gates:{viewStop:true,start:true}' in local
     assert 'PUBLISH_IN_FLIGHT' in world['18']
     assert 'lease_token' in world['17']
