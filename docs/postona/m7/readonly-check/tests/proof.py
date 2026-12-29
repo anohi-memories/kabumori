@@ -1,4 +1,4 @@
-"""The pinned 26-step PG17 world. Invoke only under the offline wrapper."""
+"""The candidate chain through SQL 27+ in the pinned PG17 world. Invoke only under the offline wrapper."""
 import datetime, importlib.util, json, sys, subprocess
 from zoneinfo import ZoneInfo
 from pathlib import Path
@@ -27,24 +27,39 @@ def run(cls):
     sys.exit(cls(opts,[],[],[],{}).execute())
 
 files=sorted(tools.glob('stage1-*.sql'))+sorted((tools/'stage2-counts').glob('*.sql'))
-assert len(files)==23
+assert len(files)==24
+# Keep the manifest and source checks of the inherited rig. It validates both directions.
+steps = sorted(core.glob('[0-9][0-9]_*.sql'))
+assert len(steps) >= 27
+assert [int(p.name[:2]) for p in steps] == list(range(1, len(steps)+1))
+assert sorted(p.name[:2] for p in (core/'down').glob('[0-9][0-9]_*.sql')) == [p.name[:2] for p in steps]
 prefix="""BEGIN READ ONLY;
 SET LOCAL statement_timeout = '5s';
 SET LOCAL lock_timeout = '1s';
 SET LOCAL search_path = pg_catalog;"""
 
 class Probe(meta.Path30):
+    candidate_count = len(steps)
+
     def audit(self,label):
         # The inherited product tests mutate the world. This probe checks its own snapshots.
         return
     def stage(self,name,action):
         if name.startswith("up-23_"): self.check("base22")
+        if name.startswith("up-27_"):
+            self.psql('legacy-receipt','-qc',"""
+              INSERT INTO postona_meta.receipts(action,state,event_hash,subject_hash,recorded_at)
+              VALUES ('erase','completed',repeat('b',64),repeat('a',64),now()-interval '200 days')
+            """)
+            self.check('only26')
+        if name.startswith("up-28_"):
+            self.check('only27')
         result=super().stage(name,action)
         if name=='init': self.check('empty')
         return result
     def test_api(self):
         self.seed()
-        self.output_tests(self.check("full26"))
+        self.output_tests(self.check("all_installed"))
         self.negative()
     def output_tests(self, rows):
         from copy import deepcopy
@@ -115,9 +130,15 @@ class Probe(meta.Path30):
             SELECT 'u_'||substr(md5(u::text),1,24),(SELECT u FROM people WHERE i=2),'owner'
               FROM people WHERE i=5;
           UPDATE public.common_accounts SET status='locked' WHERE user_id IN(SELECT u FROM people WHERE i=6);
-          INSERT INTO postona_meta.receipts(action,state,event_hash,subject_hash)
-            SELECT k,s,encode(sha256(convert_to(k||s,'UTF8')),'hex'),repeat('a',64)
+          INSERT INTO postona_meta.receipts(action,state,event_hash,subject_hash,completed_at)
+            SELECT k,s,encode(sha256(convert_to(k||s,'UTF8')),'hex'),repeat('a',64),CASE WHEN k='erase' AND s='completed' THEN now()-interval '2159 hours' END
             FROM unnest(ARRAY['stop','erase']) k CROSS JOIN unnest(ARRAY['received','completed']) s;
+          INSERT INTO postona_meta.receipts(action,state,event_hash,subject_hash,recorded_at,completed_at)
+            SELECT kind,phase,repeat(mark,64),repeat('c',64),now()-interval '120 days',finished FROM (VALUES
+              ('erase','completed','d',now()-interval '2161 hours'),
+              ('erase','received','e',NULL::timestamptz),
+              ('stop','received','f',NULL::timestamptz)
+            ) AS sample(kind,phase,mark,finished);
           INSERT INTO ai_ledger.reservations(request_id,attempt,provider,model,application,feature,logical_role,
             subject_kind,billing_month,usage_day,reserved_usd,bucket_ids,status,created_at,expires_at)
           VALUES('fixture-ledger',1,'openai','mock','kabumori','offline','fixture','system','2023-02-01',
@@ -140,7 +161,11 @@ class Probe(meta.Path30):
         data=json.loads(raw)
         # No legacy schema text is approved just because it parses.
         gate=subprocess.run([sys.executable,'-I','-B',tools/'check-output'],input=raw,capture_output=True)
-        assert gate.returncode==(1 if path.name=='stage1-catalog.sql' and as_user==owner else 0),tag
+        if path.name=='stage1-catalog.sql' and as_user==owner:
+            assert gate.returncode==1 and not gate.stdout
+            assert gate.stderr.strip()==b'STOP: social_account_oauth_states.redirect_uri '+ '初期値がURL形式'.encode(),tag
+        else:
+            assert gate.returncode==0 and gate.stdout==b'OK\n' and not gate.stderr,tag
         return data
 
     def fingerprint(self):
@@ -179,20 +204,44 @@ class Probe(meta.Path30):
         d=rows['stage1-candidate8']
         guards=d['guards']
         entries=d['functions']
-        assert len(entries)==38
+        assert len(entries)==42
         if label=='empty':
             assert all(q['status']=='absent' for q in entries.values()) and not any(guards.values())
             assert all(q['status']=='absent' for q in rows.values() if q['stage']=='counts')
             return
-        full=label=='full26'
-        assert {k for k,v in guards.items() if not v}==(set() if full else {'callback_ok','issued_column','receipt_guard'})
+        full=label!='base22'
+        installed=label in ('only27','all_installed')
+        missing={'prior27_clean'} if installed else {'maintenance_ok','completion_column'}
+        if not full:
+            missing.update({'prior27_clean','callback_ok','issued_column','receipt_guard'})
+        assert {k for k,v in guards.items() if not v}==missing
         for name,flags in entries.items():
+            # Both profiles refer to the same entry point. 27 replaces its body.
+            if name=='after27_resume' and label=='only26':
+                assert flags['status']=='present' and flags['acl_matches'] and flags['owner_matches']
+                assert not flags['body_matches']
+                continue
+            if name.startswith('after27_') and not installed:
+                assert flags['status']=='absent',name
+                continue
+            if name=='after26_resume' and installed:
+                assert flags['status']=='present' and flags['acl_matches'] and flags['owner_matches']
+                assert not flags['body_matches']
+                continue
             if name.startswith('after')!=full and name.startswith(('before','after')):
                 continue
             assert flags['status']=='present' and all(flags.values()),name
         def counts(stem):
-            assert rows[stem]['status']=='present'
+            assert rows[stem]['status']=='present', stem
             return rows[stem]['counts']
+        if label in ('only26','only27'):
+            assert counts('postona_meta-receipts')['erase_completed']==1
+            if not installed:
+                assert rows['postona_meta-retention']['status']=='unavailable'
+            else:
+                assert counts('postona_meta-retention')==dict(
+                    erase_due=0,stop_due=0,unresolved=0,invalid_completion=0)
+            return
         pairs=counts('postona_ai-queue-binding')
         assert pairs=={'x_mismatch':2 if full else 0,'threads_mismatch':3 if full else 0}
         assert counts('stage1-shared-waits')['covered_tables']==20
@@ -205,14 +254,17 @@ class Probe(meta.Path30):
         assert rights['suspended_operator']==1 and rights['unclassified']==0
         assert counts('public-x_backfill_estimate')=={'would_create':2}
         receipts=counts('postona_meta-receipts')
-        assert receipts['total']==4 and receipts['unclassified']==0
-        assert all(receipts[x+'_'+y]==1 for x in ['stop','erase'] for y in ['received','completed'])
+        assert receipts['total']==8 and receipts['unclassified']==0
+        assert receipts['stop_received']==2 and receipts['stop_completed']==1
+        assert receipts['erase_received']==2 and receipts['erase_completed']==3
+        assert counts('postona_meta-retention')==dict(
+            erase_due=1,stop_due=1,unresolved=2,invalid_completion=0)
         ledger=counts('ai_ledger-retention-start')
         assert ledger['first_month']==202302 and ledger['by_month']=={'202302':1}
         assert ledger['first_due_any']==20240401 and ledger['open_requests']==1
         self.result['synthetic_counts']={k:v['counts'] for k,v in rows.items() if k in
             ('postona_ai-queue-binding','public-service_entitlements','public-x_backfill_estimate',
-             'postona_meta-receipts','ai_ledger-retention-start')}
+             'postona_meta-receipts','postona_meta-retention','ai_ledger-retention-start')}
         self.save()
 
     def denied(self, tag, sql, expected):
@@ -283,6 +335,20 @@ class Probe(meta.Path30):
         self.psql('owner-drift','-qc','ALTER FUNCTION public.threads_disconnect_gate_open() OWNER TO postgres')
         d=self.sql_check('detect-owner',f,owner)
         assert not d['functions']['before26_threads_disconnect_gate_open']['owner_matches']
+        self.psql('callback-extra','-qc',
+                  'GRANT EXECUTE ON FUNCTION postona_meta.retry_pending(integer) TO postona_meta_callback')
+        assert not self.sql_check('detect-grant27',f,owner)['functions']['after27_retry_pending']['acl_matches']
+        self.psql('change-summary','-qc',"""ALTER FUNCTION postona_meta.pending_summary() OWNER TO postgres;
+          ALTER FUNCTION postona_meta.purge(integer) RESET lock_timeout;
+          ALTER TABLE postona_meta.receipts RENAME COLUMN completed_at TO no_completion""")
+        bad=self.sql_check('detect27',f,owner)
+        assert not bad['guards']['completion_column'] and not bad['guards']['prior27_clean']
+        assert not bad['functions']['after27_pending_summary']['owner_matches']
+        assert not bad['functions']['after27_purge']['body_matches']
+        assert self.sql_check('missing-date',tools/'stage2-counts/postona_meta-retention.sql',role)['status']=='unavailable'
+        self.psql('extra-member','-qc','GRANT postona_meta_maintenance TO postona_meta_callback')
+        assert not self.sql_check('detect-member',f,owner)['guards']['maintenance_ok']
+        self.result['drift27']=['acl','owner','config','column','member']
         self.result['negative_guards']=['acl','open','owner']
         self.save()
 

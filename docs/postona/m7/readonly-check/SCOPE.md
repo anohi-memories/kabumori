@@ -1,4 +1,4 @@
-# 読取申請範囲　第8候補
+# 読取申請範囲　第9候補下書き
 
 **未承認・本番 NO_GO**　環境＿＿　実行者＿＿　日時・時間帯＿＿　対象段とファイル＿＿　非公開の保存場所と保管期限＿＿　承認者2名＿＿
 
@@ -10,7 +10,7 @@
 |---|---|---|
 | stage1-catalog.sql | `supabase_migrations.schema_migrations.version` の14桁だけ。下記10表は全列の定義、既定値、制約、索引、トリガー、ポリシー、権限、連動シーケンスの設定。行と連番の現在値は読まない | 履歴番号と構造。旧形式には所有役・権限名や式の文字列を含む。URLでも停止。原本の共有不可 |
 | 同上 | 追加の定義確認は存在・型・所有区分・権限・行保護・定義の照合だけ。認証、保管、定時実行もこの段では定義だけ | 有無・照合印・定義の短い印。関数、拡張、役の条件はSQLの固定リスト |
-| stage1-candidate8.sql | PG17の関数38条件、予約・実行・受付の所有、列、実行権、更新権、行保護、役の属性。関数の本文はDB内でSHA256照合 | 固定条件の有無と一致の真偽のみ。関数は実行しない |
+| stage1-candidate8.sql | PG17の関数42条件、保守役と関連する権限付与、受付の完了列の有無と型、予約・実行・受付の所有、列、実行権、更新権、行保護、役の属性。関数の本文はDB内でSHA256照合 | 固定条件の有無と一致の真偽のみ。関数は実行しない |
 | stage1-shared-waits.sql | 同じDBの `pg_locks(database,relation,pid,granted,mode,waitstart)` と `pg_stat_activity(datid,pid,xact_start,query_start,state)`。対象は下記20表の表ロック。自分を除外。統計の閲覧権が必要 | 表数、保有・待ちの件数、最長秒数、長時間の件数。SQL本文・接続元・人・処理番号を出さない |
 
 **publicの構造10表**　`brands`、`brand_settings`、`social_accounts`、`social_account_oauth_states`、`daily_content_plans`、`published_content_fingerprints`、`scheduled_posts`、`posting_windows`、`publish_claims`、`post_execution_logs`
@@ -37,6 +37,7 @@
 | `postona_ai-queue-binding.sql` | `postona_x_resv.reservations` — id, user_id, ai_run_id<br>`postona_threads_resv.reservations` — id, user_id, ai_run_id<br>`postona_ai.runs_v2` — id, user_id, reservation_id, provider |
 | `postona_ai-threads_refresh_ops_v2.sql` | `postona_ai.threads_refresh_ops_v2` — outcome, lease_expires_at |
 | `postona_meta-receipts.sql` | `postona_meta.receipts` — action, state |
+| `postona_meta-retention.sql` | `postona_meta.receipts` — action, state, recorded_at, completed_at |
 | `postona_x_resv-reservations.sql` | `postona_x_resv.reservations` — status |
 | `private-account_lifecycle_operations.sql` | `private.account_lifecycle_operations` — status, owner_lease_expires_at |
 | `private-account_lifecycle_release_gates.sql` | `private.account_lifecycle_release_gates` — gate, state |
@@ -53,3 +54,5 @@
 - 移行見込は本人番号の列の承認が必要です。メール・認証状態・資格列は対象外です。予約の照合には両方の予約表とAI実行表の承認が必要です。
 - 受付の処理区分と状態、利用権の状態・経路、共通台帳の月・件数・期限目安だけを集計します。説明欄・定時実行名は条件照合だけです。
 - 件数だけで本人を特定できません。想定外の文字・番号・列や検査停止があれば、値を出さず段と理由だけを連絡します。権限追加・移行・データ変更・公開は申請外です。
+
+SQL 27の完了時刻と受付時刻は、DB内で90日を過ぎたかどうかの比較だけに使います。受付内容、各行の時刻・照会番号・ハッシュを出力しません。

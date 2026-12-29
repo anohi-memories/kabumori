@@ -46,6 +46,7 @@ function mountSession(port, overview = initial, initialPage = 'settings') {
   let cursor = 0;
   let effects = [];
   let now = 1_000;
+  const timers = new Map();
   const listeners = new Set();
   const appState = {
     currentState: 'active',
@@ -98,10 +99,26 @@ function mountSession(port, overview = initial, initialPage = 'settings') {
     './contract.ts': contract,
     './wire.ts': wire,
     './start-flow.ts': flow,
-  }, { Date: Clock });
+  }, {
+    Date: Clock,
+    setTimeout(fn, delay) {
+      timers.set(fn, now + delay);
+      return fn;
+    },
+    clearTimeout(handle) { timers.delete(handle); },
+  });
   return {
     readSlots: mod.readSlots,
-    advance(ms) { now += ms; },
+    timerCount() { return timers.size; },
+    advance(ms) {
+      now += ms;
+      for (const [fn, at] of timers) {
+        if (at <= now) {
+          timers.delete(fn);
+          fn();
+        }
+      }
+    },
     foreground() {
       for (const state of ['background', 'active']) {
         appState.currentState = state;
@@ -885,5 +902,93 @@ test('H2 paused: a failed slot read says unknown on both screens and Back keeps 
   ui.press('戻る');
   assert.equal(h.render().resume, null);
   assert.equal(fixture.snapshot().stopAll, true);
+  h.unmount();
+});
+
+test('scheduled rows reflect per-provider and global stops, then follow the confirmed resume', async () => {
+  const fixture = new AutopilotFixture('normal');
+  const h = mountSession(fixture, fixture.snapshot(), 'history');
+  const panel = mountPanel(h, fixture);
+  const history = async () => {
+    h.render().navigate('history');
+    panel.render();
+    await new Promise(setImmediate);
+    return panel.content(panel.render());
+  };
+  const hint = '再開すると、予定の時刻から6時間以内なら送られることがあります';
+  const x = samplePosts[0];
+  fixture.readPosts = async () => ({
+    posts: [x, { ...x, ref: 'threads-future', provider: 'threads', body: '別のSNSの予定' }, ...samplePosts.slice(1)],
+    truncated: false,
+  });
+  try {
+    await fixture.setStopped('x', true);
+    await h.render().refresh();
+    const partial = await history();
+    assert.match(partial, /停止中.*午後のお茶の時間/u);
+    assert.equal(partial.split(hint).length - 1, 1);
+    assert.match(partial, /予定別のSNSの予定/u);
+    for (const state of ['投稿済み', '確認中', '失敗', '送信中']) assert.ok(partial.includes(state));
+    h.render().navigate('stop'); h.render();
+    await new Promise(setImmediate);
+    await h.render().setStopped('all', true);
+    const all = await history();
+    assert.equal(all.split(hint).length - 1, 2);
+    await fixture.setStopped('all', false);
+    await fixture.setStopped('x', false);
+    await h.render().refresh();
+    assert.doesNotMatch(await history(), /停止中|送られることがあります/u);
+  } finally {
+    h.unmount();
+  }
+});
+
+test('unreadable stop state keeps the schedule and never borrows the previous login', async () => {
+  const owner = new AutopilotFixture('paused');
+  const first = mountSession(owner, owner.snapshot(), 'history');
+  const old = mountPanel(first, owner);
+  old.render();
+  await new Promise(setImmediate);
+  assert.match(old.content(old.render()), /停止中/u);
+  first.unmount();
+  assert.equal(first.timerCount(), 0);
+
+  const other = new AutopilotFixture('normal');
+  other.readOverview = async () => { throw Error('offline'); };
+  other.readPosts = async () => ({ posts: [samplePosts[0]], truncated: false });
+  const second = mountSession(other, null, 'history');
+  const page = mountPanel(second, other);
+  page.render();
+  await new Promise(setImmediate);
+  page.render();
+  await new Promise(setImmediate);
+  const shown = page.content(page.render());
+  assert.match(shown, /予定午後のお茶の時間/u);
+  assert.ok(shown.includes('停止中かどうかを確認できませんでした。'));
+  assert.doesNotMatch(shown, /停止中午後|送られることがあります/u);
+  second.unmount();
+});
+
+test('expiry uses server time and updates a visible row at six hours without another API call', async () => {
+  const fixture = new AutopilotFixture('paused');
+  const overview = fixture.snapshot();
+  const row = { ...samplePosts[0], at: new Date(Date.parse(overview.checkedAt) - 21600000 + 1).toISOString() };
+  let reads = 0;
+  fixture.readPosts = async () => {
+    reads++;
+    return { posts: [row, { ...row, ref: 'older', at: new Date(Date.parse(row.at) - 2).toISOString() }], truncated: false };
+  };
+  const h = mountSession(fixture, overview, 'history');
+  const panel = mountPanel(h, fixture);
+  panel.render();
+  await new Promise(setImmediate);
+  const before = panel.content(panel.render());
+  assert.equal(before.split('送られることがあります').length - 1, 1);
+  assert.equal(before.split('停止中').length - 1, 2);
+  assert.equal(h.timerCount(), 1);
+  h.advance(2);
+  assert.equal(h.timerCount(), 0);
+  assert.doesNotMatch(panel.content(panel.render()), /送られることがあります/u);
+  assert.equal(reads, 1);
   h.unmount();
 });

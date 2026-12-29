@@ -1,5 +1,5 @@
 import { reasons } from './wire.ts';
-import type { Overview, Provider, ProviderState, PostState } from './wire.ts';
+import type { Overview, Post, Provider, ProviderState, PostState } from './wire.ts';
 export type { Overview, Post, PostState, Provider, ProviderOverview, ProviderState, Settings, Terms, PostsResult, StopScope } from './wire.ts';
 export { supportedReasonCodes } from './wire.ts';
 
@@ -50,6 +50,24 @@ export function providerName(provider: Provider | null): string {
 
 // Copy follows the survey §5 and M3/M4 design §6.3. Never display an arbitrary
 // server string, raw credential error or internal identifier.
+export const SIX_HOURS = 6 * 3600000;
+
+export function scheduleStatus(post: Post, overview: Overview | null, now: number) {
+  const standard = postLabel(post.state);
+  if (post.state !== 'scheduled') return { status: standard, note: null };
+  const row = overview?.providers.find((item) => item.provider === post.provider);
+  const paused = overview?.stopAll || row?.stopped;
+  if (paused === undefined) {
+    return { status: standard, note: '停止中かどうかを確認できませんでした。' };
+  }
+  if (!paused) return { status: standard, note: null };
+  const expires = Date.parse(post.at ?? '') + SIX_HOURS;
+  return {
+    status: providerLabel('paused'),
+    note: now < expires ? '再開すると、予定の時刻から6時間以内なら送られることがあります' : null,
+  };
+}
+
 export function reasonLabel(code: unknown): string {
   if (typeof code === 'string' && code.startsWith('X_REJECTED_')) return 'SNSに投稿を受け付けてもらえませんでした';
   return typeof code === 'string' ? reasons.get(code) ?? UNKNOWN : UNKNOWN;
