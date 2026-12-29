@@ -491,7 +491,9 @@ class SlotClock:
         if due is not None:
             entry['db_after_due_s']=round(db-due.timestamp(),6)
         if ledger:
-            entry.update(zip(['x_due','threads_due','manual_due','candidates'],map(int,values[1:]),strict=True))
+            names=['x_due','threads_due','manual_due','candidates']
+            guard.expect(len(values)==len(names)+1,'DUE_COUNT_SHAPE')
+            entry.update(zip(names,map(int,values[1:])))
         (self.waits if tag=='wait' else self.samples).append(entry)
         guard.expect(abs(db-host)<=2,'CLOCK_DRIFT')
         guard.expect(0<=end-start<=2,'CLOCK_PROBE_SLOW')

@@ -200,6 +200,15 @@ class ClockStops(unittest.TestCase):
             with self.assertRaisesRegex(g.Stop,'CLOCK_DRIFT'):
                 r.SlotClock(s).observe('before_start')
 
+    def test_due_counts_before_dispatch(self):
+        from unittest.mock import Mock
+        c=r.SlotClock(Mock(result={}))
+        with patch.object(r,'sql',side_effect=['600|2|3|1|5','600|2|3|1']),patch.object(r.time,'time',return_value=600):
+            c.observe('pre_send',ledger=True)
+            self.assertEqual([c.samples[-1][n] for n in ('x_due','threads_due','manual_due','candidates')],[2,3,1,5])
+            with self.assertRaisesRegex(g.Stop,'DUE_COUNT_SHAPE'):
+                c.observe('pre_send',ledger=True)
+
     def test_db_time_controls_wait(self):
         from unittest.mock import Mock
         s=Mock(result={})
