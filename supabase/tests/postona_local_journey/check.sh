@@ -4,9 +4,9 @@ set -eu
 umask 077
 cd "$(dirname "$0")"
 out="$1"
-[[ "$out" == "$HOME"/Developer/postona-pg17-runs/h4-local-journey-* && ! -L "$out" && -d "$out" ]]
+[[ "$out" == "$HOME"/Developer/postona-pg17-runs/h4-local-journey-20261229-28* && ! -L "$out" && -d "$out" ]]
 [[ "$(cd "$out" && pwd -P)" == "$out" ]]
-[[ "$(git branch --show-current)" == postona/m9-local-journey ]]
+[[ "$(git branch --show-current)" == postona/m10-ai-send-journey ]]
 [[ ! -e "$out/work/status" ]]
 export PYTHONDONTWRITEBYTECODE=1 GIT_NO_LAZY_FETCH=1
 mkdir -p "$out/work"

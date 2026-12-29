@@ -90,7 +90,7 @@ def match_sql(work,steps):
 def static(work):
     result = w.verify()
     world = dict(w.step_world())
-    assert len(world) == 103
+    assert len(world) == 105
     assert "social_mobile_account_deletion_x_precheck" in world["F3-002"] and "W72" not in world
     assert 'blocked' in world['18'] and 'DELETION_LIFECYCLE_REQUIRED' in world['17']
     assert all('create schema auth;' not in sql.lower() for sql in world.values())
@@ -108,8 +108,11 @@ def static(work):
     tool = (M/'readonly-check/check-output').read_text()
     assert len(tables) == 10 and all(f'"{t}"' in tool for t in tables)
     gate = w.source('supabase/functions/_shared/postona_autopilot/worker_http.ts').decode()
-    assert 'REAL_SEND_ENABLED = false' in gate
-    assert 'realSendEnabled:false' in (w.HERE/'edge.ts').read_text()
+    for key in ('X_SEND_ENABLED','THREADS_SEND_ENABLED','GENERATION_JOB_ENABLED'):
+        assert key+' = false' in gate
+    local=(w.HERE/'edge.ts').read_text()
+    assert 'realTransport:()=>sns' in local and 'simulated:' not in local
+    assert 'gates:{viewStop:true,start:true}' in local
     assert 'PUBLISH_IN_FLIGHT' in world['18']
     assert 'lease_token' in world['17']
     assert 'FROM public.social_account_oauth_states' in w.synthetic_x('00000000-0000-4000-8000-000000000001')[1]

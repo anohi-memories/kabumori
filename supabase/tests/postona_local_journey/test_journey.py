@@ -50,8 +50,8 @@ class Journey(unittest.TestCase):
         world = w.verify()
         self.assertEqual(world['server'],w.REF)
         self.assertEqual(world['tree'],w.LOCK['tree'])
-        self.assertEqual(world['world_steps'],103)
-        self.assertEqual([n for n,_ in list(w.step_world())[-22:]],[f'{i:02}' for i in range(1,23)])
+        self.assertEqual(world['world_steps'],105)
+        self.assertEqual([n for n,_ in list(w.step_world())[-24:]],[f'{i:02}' for i in range(1,25)])
 
     def test_manual_trial_matches_sql08(self):
         import re,hashlib
@@ -96,8 +96,8 @@ class Journey(unittest.TestCase):
         after_multi=next(i for i,(label,_) in enumerate(world) if label=='W19')
         self.assertEqual([k for k,_ in world[after_multi:after_multi+3]],['W19','identity-guard','W20'])
         self.assertIn('social_accounts_identity_guard',world[after_multi+1][1])
-        self.assertIn('x_manual_quota_release_v2',world[-2][1])
-        self.assertIn('check_note_word',world[-1][1])
+        self.assertIn('x_manual_quota_release_v2',world[-4][1])
+        self.assertIn('check_note_word',world[-3][1])
 
     def test_x_sequence_and_missing_function(self):
         import checks
@@ -152,6 +152,70 @@ class Journey(unittest.TestCase):
         self.assertIn('example.invalid', w.synthetic_x('00000000-0000-4000-8000-000000000002')[1])
         self.assertIn('127.0.0.1',c.PRIVATE)
         self.assertNotEqual(c.PRIVATE,c.BASE)
+
+
+class ServerProof(unittest.TestCase):
+    def test_sql_pin_is_checked_by_name(self):
+        data=w.source(w.THREADS_007)
+        with self.assertRaisesRegex(ValueError,'007_postona_threads_reservations.sql'):
+            w.candidate_sql(w.THREADS_007,data+b'-- drift',{})
+        with self.assertRaisesRegex(ValueError,'other.sql'):
+            with patch.object(w,'source',return_value=data):
+                w.candidate_sql('other.sql',b'wrong',{})
+
+    def test_socket_errors_and_restart_clear_streak(self):
+        from unittest.mock import Mock
+        stack=Mock(result={})
+        stack.exec.side_effect=[g.Stop('LOCAL_CHECK_FAILED')]+[None]*6
+        with patch.object(r,'sql',side_effect=['t|11','t|11',g.Stop('LOCAL_CHECK_FAILED'),'t|12','t|12','t|12']), \
+             patch.object(r.time,'sleep') as sleep:
+            r.wait_pg(stack)
+        self.assertEqual([x['consecutive'] for x in stack.result['pg_ready']],[0,1,2,0,1,2,3])
+        self.assertEqual([c.args[0] for c in sleep.call_args_list],[2]*6)
+
+    def test_tcp_never_qualifies(self):
+        from unittest.mock import Mock
+        with patch.object(r,'sql',return_value='f|123'),self.assertRaisesRegex(g.Stop,'SOCKET_ONLY'):
+            r.wait_pg(Mock(result={}))
+
+
+class ClockStops(unittest.TestCase):
+    def test_ac_before_caffeinate(self):
+        with patch.object(g,'ac_power',return_value=False),patch.object(g.sp,'Popen') as launch:
+            with self.assertRaisesRegex(g.Stop,'AC_REQUIRED'):
+                g.Awake({}).start()
+            launch.assert_not_called()
+
+    def test_sleep_stops(self):
+        a=g.Awake({})
+        a.baseline=500
+        with patch.object(g.time,'monotonic',return_value=100),patch.object(g.time,'time',return_value=602.01):
+            with self.assertRaisesRegex(g.Stop,'HOST_SLEPT'):
+                a.elapsed()
+
+    def test_db_drift_stops(self):
+        from unittest.mock import Mock
+        s=Mock(result={})
+        with patch.object(r,'sql',return_value='597.9'),patch.object(r.time,'time',return_value=600):
+            with self.assertRaisesRegex(g.Stop,'CLOCK_DRIFT'):
+                r.SlotClock(s).observe('before_start')
+
+    def test_due_counts_before_dispatch(self):
+        from unittest.mock import Mock
+        c=r.SlotClock(Mock(result={}))
+        with patch.object(r,'sql',side_effect=['600|2|3|1|5','600|2|3|1']),patch.object(r.time,'time',return_value=600):
+            c.observe('pre_send',ledger=True)
+            self.assertEqual([c.samples[-1][n] for n in ('x_due','threads_due','manual_due','candidates')],[2,3,1,5])
+            with self.assertRaisesRegex(g.Stop,'DUE_COUNT_SHAPE'):
+                c.observe('pre_send',ledger=True)
+
+    def test_db_time_controls_wait(self):
+        from unittest.mock import Mock
+        s=Mock(result={})
+        c=r.SlotClock(s)
+        with patch.object(c,'observe',side_effect=[600.8,601,601]),patch.object(r.time,'sleep') as wait:
+            c.wait_until(Mock(timestamp=lambda:600))
+        self.assertAlmostEqual(wait.call_args.args[0],0.2)
 
 
 if __name__=='__main__':

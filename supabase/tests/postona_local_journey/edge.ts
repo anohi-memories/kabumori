@@ -13,7 +13,8 @@ import { createGenerationLedgerBudget } from "./supabase/functions/_shared/posto
 import { createSyntheticAutopilotGenerator } from "./supabase/functions/_shared/postona_autopilot/generator.ts";
 import { createGenerateHandler, createSendHandler, WORKER_SECRET_HEADER } from "./supabase/functions/_shared/postona_autopilot/worker_http.ts";
 import type { PgConnect } from "./supabase/functions/_shared/postona_reservations/postgres_db.ts";
-import { fakeX, received, fakeAi, fakeRevoke, refuseSend, stats } from "./fake.ts";
+import { createHttpHandler as threadsBooking } from "./supabase/functions/postona-threads-reservations/http.ts";
+import { sns, wire, arrivals, fakeX, received, fakeAi, fakeRevoke, stats } from "./fake.ts";
 
 const loop = "http://127.0.0.1:8000";
 const original = globalThis.fetch.bind(globalThis);
@@ -61,13 +62,11 @@ const feature={enabled:true,revision:"h3-strict",provider:"openai" as const,mode
   maxCostUsdPerOperation:0.5,maxInputBytes:8000,entitlements:["postona:x_autopost"]};
 const generator=createSyntheticAutopilotGenerator({feature,context:createGenerationContextReader(daily),
   budgetForClaim:createGenerationLedgerBudget(daily),fakeReadEnv:()=>"synthetic-secret-0123456789-not-real",fakeFetch:fakeAi});
-const gate={enabled:true,realSendEnabled:false};
-const make=createGenerateHandler(env,{db:()=>db,generator},gate);
-const send=createSendHandler(env,{db:()=>db,simulated:()=>({
-  x:{send:async():Promise<never>=>refuseSend()},threads:{create:async():Promise<never>=>refuseSend(),publish:async():Promise<never>=>refuseSend()},
-})},gate);
-const api=createHttpHandler(env,{enabled:true,connect:connect("h4_api"),fetch:localFetch});
+const make=createGenerateHandler(env,{db:()=>db,generator},true);
+const send=createSendHandler(env,{db:()=>db,realTransport:()=>sns},{x:true,threads:true});
+const api=createHttpHandler(env,{gates:{viewStop:true,start:true},connect:connect("h4_api"),fetch:localFetch});
 const owner=connect("h4_once");
+const manualThreads=threadsBooking(env,{enabled:true,connect:owner,fetch:localFetch});
 const instant=createSinglePostHttpHandler(env,{
   enabled:true,connect:owner,authFetch:localFetch,xFetch:fakeX,
   createCredentials:(session)=>manualXSource(session,"now"),
@@ -108,6 +107,7 @@ async function run(request:Request) {
       worker:(await createGenerateHandler(env)(request.clone())).status});
   }
   if (path === "h4-quota") return await noCredential(request);
+  if (path === "postona-threads-reservations") return await manualThreads(request);
   if (path === "postona-x-single-post") return await instant(request);
   if (path === "postona-x-reservations") return await reserve(request);
   if (request.method !== "POST" || !request.headers.has(WORKER_SECRET_HEADER)) return denied();
@@ -136,7 +136,7 @@ async function run(request:Request) {
     return Response.json({auth,db});
   }
   if(path==="h4-audit" && request.headers.get(WORKER_SECRET_HEADER)===env.get("POSTONA_AUTOPILOT_WORKER_SECRET")){
-    return Response.json({trace,counts:stats,publishedIds:received,slotRead});
+    return Response.json({trace,counts:stats,arrivals,wire,publishedIds:received,slotRead});
   }
   if (path === "generate" || path === "send") {
     const result=await (path==="generate"?make:send)(request);

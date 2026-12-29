@@ -125,6 +125,17 @@ def safe_env():
 
 def cli(args, data=b'',timeout=35):
     r=sp.run(args,input=data,capture_output=True,env=safe_env(),timeout=timeout)
+    if r.returncode and list(args[1:3])==['machine','start']:
+        # Closed categories only: no machine paths, user names or process output.
+        message=r.stderr.lower()
+        for term,reason in ((b'timed out','TIMEOUT'),(b'timeout','TIMEOUT'),
+                           (b'already running','ALREADY_RUNNING'),(b'connection refused','LOCAL_REFUSED'),
+                           (b'occupied','BUSY'),(b'in use','BUSY'),(b'not permitted','DENIED'),
+                           (b'permission denied','DENIED'),(b'no space left','STORAGE'),
+                           (b'exited unexpectedly','UNEXPECTED_EXIT'),(b'vfkit','VM_START')):
+            if term in message:
+                raise Stop('LOCAL_BOOT_'+reason)
+        raise Stop('LOCAL_BOOT_EXIT_'+str(abs(r.returncode)))
     if r.returncode and 'psql' in args:
         # Keep SQLSTATE and line only, never input, stderr or values.
         code=re.search(rb'psql:<stdin>:(\d+):\s+(?:ERROR|FATAL):\s+([0-9A-Z]{5}):',r.stderr)
@@ -133,6 +144,10 @@ def cli(args, data=b'',timeout=35):
                    b'SOCIAL_MOBILE_ACCOUNT_DELETION_IN_PROGRESS',b'LOCAL_X_NOT_VERIFIED')
             known=next((n.decode() for n in names if n in r.stderr),'')
             raise Stop('PSQL_'+code[2].decode()+'_LINE_'+code[1].decode()+('_'+known if known else ''))
+    if r.returncode and len(args)>3 and args[3]=='exec':
+        if r.returncode in (125,126,127):
+            raise Stop('LOCAL_EXEC_START')
+        raise Stop('LOCAL_CHECK_FAILED')
     expect(r.returncode==0,'LOCAL_CLI_'+str(args[1]).strip('-').upper())
     return r.stdout
 
@@ -182,7 +197,10 @@ class Stack:
     def tick(self,*args):
         if self.cleaning:
             return
+        if hasattr(self,"power"):
+            self.power.elapsed()
         sample=metrics()
+        expect(sample['jst'][:10]==self.result.get('at_launch',sample)['jst'][:10],'JST_DAY_CHANGED')
         self.result.setdefault('during',[]).append(sample)
         check_pressure(sample)
         if self.start_swap is None:
@@ -215,6 +233,7 @@ class Stack:
         expect(self.state()=='stopped','MACHINE_STATE_CHANGED')
         # Never change memory, disk, rootful mode, connection defaults, or the image store.
         self.result['at_launch']=metrics()
+        expect(self.result['before'][0]['jst'][:10]==self.result['at_launch']['jst'][:10],'JST_WINDOW_CHANGED')
         can_start(self.result['before']+[self.result['at_launch']])
         self.machine('start','--no-info',cfg.MACHINE,timeout=105)
         self.started=True
@@ -258,11 +277,22 @@ class Stack:
 
     def assert_network(self):
         # No DNS, no host gateway, no forwarding or interface other than loopback.
-        self.exec('pg','bash','-eu','-c',"""test "$(ls /sys/class/net)" = lo
+        # A just-started PG can temporarily refuse exec during image initialization.
+        # Retry only this read-only probe, never a failed isolation predicate or DB call.
+        for attempt in range(4):
+            try:
+                self.exec('pg','bash','-eu','-c',"""test "$(ls /sys/class/net)" = lo || exit 1
 awk '$2 ~ /:1538$/ && $4=="0A" {exit 1}' /proc/net/tcp /proc/net/tcp6
-test "$(wc -l < /proc/net/route)" -eq 1
+test "$(wc -l < /proc/net/route)" -eq 1 || exit 1
 awk '$NF != "lo" && $2=="00" {exit 1}' /proc/net/ipv6_route
 """)
+                break
+            except Stop as error:
+                if str(error)!='LOCAL_EXEC_START' or attempt==3 or len(self.ids)!=1:
+                    raise
+                self.result['early_probe_errors']=attempt+1
+                self.check_pressure()
+                time.sleep(1)
         for key,cid in self.ids.items():
             info=json.loads(self.pod('inspect','--format','{{json .HostConfig}}',cid))
             expected='none' if key=='pg' else 'container:'+self.ids['pg']
@@ -351,3 +381,58 @@ def exclusive():
         except BlockingIOError:
             raise Stop('H4_IN_USE') from None
         yield
+
+
+def ac_power():
+    try:
+        source=sp.run(['/usr/bin/pmset','-g','batt'],env=safe_env(),capture_output=True,
+                      timeout=6,check=True).stdout.decode().splitlines()[0]
+    except (OSError,sp.SubprocessError,IndexError,UnicodeError):
+        raise Stop('POWER_UNREADABLE') from None
+    return source.strip()=="Now drawing from 'AC Power'"
+
+
+class Awake:
+    def __init__(self, report):
+        self.proof=report['power']={'started':False,'stopped':False,'ac_samples':0,'max_gap_s':0}
+        self.process=None
+        self.baseline=None
+
+    def check(self):
+        ac=ac_power()
+        self.proof['source']='AC Power' if ac else 'NOT_AC'
+        expect(ac,'AC_REQUIRED')
+        self.proof['ac_samples']+=1
+        self.elapsed()
+
+    def elapsed(self):
+        if self.process is not None:
+            expect(self.process.poll() is None,'CAFFEINATE_LOST')
+        if self.baseline is not None:
+            gap=abs(time.time()-time.monotonic()-self.baseline)
+            self.proof['max_gap_s']=max(self.proof['max_gap_s'],round(gap,6))
+            expect(gap<=2,'HOST_SLEPT')
+
+    def start(self):
+        self.check()
+        self.baseline=time.time()-time.monotonic()
+        try:
+            self.process=sp.Popen(['/usr/bin/caffeinate','-i','-s'],env=safe_env(),
+                                  stdin=sp.DEVNULL,stdout=sp.DEVNULL,stderr=sp.DEVNULL)
+        except OSError:
+            raise Stop('CAFFEINATE_LOST') from None
+        self.proof['started']=True
+        self.elapsed()
+
+    def close(self):
+        own=self.process
+        if own is None:
+            return
+        if own.poll() is None:
+            own.terminate()
+        try:
+            own.wait(timeout=5)
+        except sp.TimeoutExpired:
+            own.kill()
+            own.wait(timeout=5)
+        self.proof['stopped']=own.poll() is not None

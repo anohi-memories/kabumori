@@ -32,7 +32,7 @@ def initialize(stack, run):
     stack.mount_copy('pg',fixture,'/tmp/h4-fixture')
     stack.start('pg')
     stack.pg=stack.ids["pg"]
-    ready(stack,'psql-ready',lambda:stack.exec('pg','pg_isready','-U','postgres','-q'),110)
+    wait_pg(stack)
     stack.assert_network()
     guard.expect(sql(stack,"SELECT current_setting('listen_addresses')='' AND inet_server_addr() IS NULL;")=='t',
                  'PG_NOT_SOCKET_ONLY')
@@ -59,6 +59,43 @@ def initialize(stack, run):
     return stack
 
 
+def wait_pg(stack,seconds=110):
+    """Sample the real socket and the postmaster in one connection. No process-name assumption."""
+    proof=stack.result['pg_ready']=[]
+    start=time.monotonic()
+    previous=None
+    streak=0
+    while time.monotonic()-start < seconds:
+        stack.check_pressure()
+        row={'elapsed':round(time.monotonic()-start,2)}
+        stamp=None
+        try:
+            row['step']='socket'
+            stack.exec('pg','pg_isready','-h',c.PG_SOCKET,'-U','postgres','-d','postgres','-t','2','-q',timeout=5)
+            row['step']='start_time'
+            value=sql(stack,"SELECT inet_server_addr() IS NULL AND current_setting('listen_addresses')='', extract(epoch FROM pg_postmaster_start_time());",timeout=6)
+            if not value.startswith('t|'):
+                raise guard.Stop('PG_NOT_SOCKET_ONLY')
+            import re
+            if not re.fullmatch(r'[0-9]+(?:\.[0-9]+)?',value[2:]):
+                raise guard.Stop('INVALID_PG_START_TIME')
+            stamp=value[2:]
+            row.update(step='stable' if previous==stamp else 'changed' if previous else 'first',epoch=stamp)
+        except guard.Stop as exc:
+            if not str(exc).startswith(('LOCAL_','PSQL_')):
+                raise
+            row['reason']=str(exc)
+        except subprocess.TimeoutExpired:
+            row['reason']='TIMEOUT'
+        streak=0 if not stamp else streak+1 if stamp==previous else 1
+        previous=stamp
+        proof.append(dict(row,consecutive=streak))
+        if streak==3:
+            return
+        time.sleep(2)
+    raise guard.Stop('PG_READY_TIMEOUT')
+
+
 def ready(stack, step, call, seconds=60):
     deadline=time.monotonic()+seconds
     while time.monotonic() < deadline:
@@ -67,7 +104,7 @@ def ready(stack, step, call, seconds=60):
             call()
             return
         except guard.Stop as exc:
-            if not str(exc).startswith('LOCAL_CLI_'):
+            if not (str(exc).startswith('LOCAL_CLI_') or str(exc) in ('LOCAL_EXEC_START','LOCAL_CHECK_FAILED')):
                 raise
             time.sleep(1)
         except subprocess.TimeoutExpired:
@@ -91,6 +128,10 @@ def sql(stack, text, admin=False, timeout=90):
 
 
 def install(stack):
+    import hashlib
+    steps=list(w.step_world())
+    fingerprint=hashlib.sha256("".join(body for _,body in steps).encode()).hexdigest()
+    guard.expect(fingerprint==stack.result['world_sha256'],'SQL_PLAN_DRIFT')
     # Runtime migrations must have finished; fixture stand-ins must stay out.
     stack.assert_network()
     sql(stack,w.BEFORE,admin=True)
@@ -115,7 +156,7 @@ def install(stack):
         sql(stack,"""GRANT USAGE ON SCHEMA auth TO postgres WITH GRANT OPTION;
                      GRANT EXECUTE ON FUNCTION auth.uid() TO postgres WITH GRANT OPTION;""",True)
     applied=stack.result['schema_groups']=[]
-    for label,body in w.step_world():
+    for label,body in steps:
         stack.result['loading']=label
         sql(stack,body,admin=(label=='W57'))
         applied.append(label)
@@ -133,7 +174,7 @@ def install(stack):
       GRANT USAGE ON SCHEMA public TO service_role;
 
       NOTIFY pgrst,'reload schema';""")
-    guard.expect(len(applied)==103,'CHANGED_PLAN')
+    guard.expect(len(applied)==105,'CHANGED_PLAN')
     import checks
     import re
     targets=stack.result['entry_functions']
@@ -176,7 +217,7 @@ def request(stack, method, path, body=None, token=None, worker=False):
 
 
 def local_auth(stack,label,signup=False):
-    guard.expect(label in ('a','b'),'SYNTHETIC_PERSON')
+    guard.expect(label in ('a','b','c','d','e'),'SYNTHETIC_PERSON')
     data=dict(email="walker-"+label+"@example.invalid",password=c.PASS+'-'+label)
     if signup:
         code,_=request(stack,'POST','/auth/v1/signup',data)
@@ -417,3 +458,316 @@ def withdraw(stack,session):
     passed(status==200 and out.get('outcome')=='ended','WITHDRAW_POSTONA')
     passed(trace['counts']['refused']==0 and trace['counts']['send']==0 and trace['counts']['revoke']>=1,
            'SYNTHETIC_REVOKE_ONLY')
+
+
+
+class SlotClock:
+    # Only counts and clock data leave the DB. Never record account or run ids.
+    def __init__(self,stack):
+        self.stack=stack
+        self.samples=stack.result['clocks']=[]
+        self.waits=stack.result['wait_samples']=[]
+
+    def observe(self,tag,due=None,ledger=False):
+        stack=self.stack
+        stack.power.check()
+        stack.check_pressure()
+        extra="""
+          ,(SELECT count(*) FROM postona_x_resv.reservations WHERE ai_run_id IS NOT NULL
+              AND status='planned' AND scheduled_at<=statement_timestamp())
+          ,(SELECT count(*) FROM postona_threads_resv.reservations WHERE ai_run_id IS NOT NULL
+              AND status='planned' AND scheduled_at<=statement_timestamp())
+          ,(SELECT count(*) FROM postona_threads_resv.reservations WHERE ai_run_id IS NULL
+              AND status='planned' AND scheduled_at<=statement_timestamp())
+          ,(SELECT count(*) FROM postona_ai.due_runs_v2(50))""" if ledger else ''
+        start=time.time()
+        values=sql(stack,'SELECT extract(epoch FROM clock_timestamp())'+extra+';',admin=True,timeout=12).split('|')
+        end=time.time()
+        stack.power.elapsed()
+        db=float(values[0])
+        host=(start+end)/2
+        entry=dict(tag=tag,host_epoch=host,db_epoch=db,db_minus_host_s=round(db-host,6),
+                   roundtrip_s=round(end-start,6))
+        if due is not None:
+            entry['db_after_due_s']=round(db-due.timestamp(),6)
+        if ledger:
+            names=['x_due','threads_due','manual_due','candidates']
+            guard.expect(len(values)==len(names)+1,'DUE_COUNT_SHAPE')
+            entry.update(zip(names,map(int,values[1:])))
+        (self.waits if tag=='wait' else self.samples).append(entry)
+        guard.expect(abs(db-host)<=2,'CLOCK_DRIFT')
+        guard.expect(0<=end-start<=2,'CLOCK_PROBE_SLOW')
+        return db
+
+    def wait_until(self,due):
+        # The Mac never authorises a send. Only a fresh DB reading can end the wait.
+        target=due.timestamp()+1
+        deadline=time.monotonic()+190
+        while True:
+            self.stack.power.elapsed()
+            guard.expect(time.monotonic()<deadline,'SLOT_WAIT_TIMEOUT')
+            delta=target-self.observe('wait',due)
+            if delta<=0:
+                break
+            time.sleep(min(1.5,delta))
+        guard.expect(self.observe('after_wait',due)>=target,'DB_SLOT_CHANGED')
+
+
+def ai_journey(stack):
+    """Task 28. Independent principals share a real wall-clock slot, never an account or quota."""
+    from datetime import datetime, timezone, timedelta
+    import hashlib
+    import uuid
+    from manual import name_fixture
+    import re
+    report=stack.result
+    clock=SlotClock(stack)
+    clock.observe('before_start')
+    report['assertions']=[]
+    problems=report['failed_checks']=[]
+    def check(condition,label):
+        if condition:
+            report['assertions'].append(label)
+        else:
+            problems.append(label)
+
+    def person(label):
+        local_auth(stack,label,True)
+        uid,session=local_auth(stack,label)
+        enroll(stack,session)
+        return uid,session
+
+    def query(statement):
+        return sql(stack,statement,admin=True)
+
+    def call(path,data,session=None):
+        return request(stack,'POST','/functions/v1/'+path,data,session,worker=session is None)
+
+    def job(name):
+        status,answer=call(name,{})
+        counts={k:v for k,v in answer.items() if k in ('processed','errors','ai','refused','send') and type(v) is int}
+        report.setdefault('workers',[]).append(dict(job=name,http=status,**counts))
+        guard.expect(status==200 and counts.get('errors')==0,'WORKER_'+name.upper()+'_'+str(status))
+        return counts['processed']
+
+    def api(label,action,**fields):
+        _,token,brand=people[label]
+        status,reply=call('postona-autopilot-api',dict(action=action,brand=brand,**fields),token)
+        event=dict(label=label,action=action,http=status)
+        code=reply.get('code')
+        if isinstance(code,str) and re.fullmatch('[A-Z0-9_]{2,65}',code):
+            event['code']=code
+        report.setdefault('api',[]).append(event)
+        guard.expect(status==200 and reply.get('ok') is True,'API_'+action.upper()+'_'+str(status))
+        return reply
+
+    def read_wire(tag):
+        status,reply=call('h4-audit',{})
+        counts=reply['wire']
+        entries=reply['arrivals']
+        report.setdefault('transport',{})[tag]=dict(counts,arrived=len(entries),lost=sum(t['lost'] for t in entries),
+            generated=reply['counts']['ai'],refused=reply['counts']['refused'])
+        guard.expect(status==200 and counts['rejected']==reply['counts']['refused']==0,'UNEXPECTED_TRANSPORT')
+        return counts,entries
+
+    def snapshot(uid):
+        import uuid
+        u=str(uuid.UUID(uid))
+        return sql(stack,f"""SELECT jsonb_build_object(
+        'auth', (SELECT jsonb_build_array(r.id,r.last_sign_in_at,r.deleted_at) FROM auth.users r WHERE r.id='{u}'),
+        'common', (SELECT to_jsonb(r) FROM public.common_accounts r WHERE r.user_id='{u}'),
+        'services',(SELECT jsonb_agg(to_jsonb(r) ORDER BY service_key) FROM public.service_entitlements r WHERE user_id='{u}'),
+        'brands',(SELECT jsonb_agg(to_jsonb(b) ORDER BY b.id) FROM public.brands b
+          JOIN public.brand_memberships m ON b.id=m.brand_id WHERE m.user_id='{u}'),
+        'plans',(SELECT jsonb_agg(to_jsonb(p)) FROM postona_ai.plans_v2 p WHERE user_id='{u}'),
+        'runs',(SELECT count(*) FROM postona_ai.runs_v2 WHERE user_id='{u}'))::text;""",admin=True)
+    def quota():
+        return [int(query(f"""SELECT count(*) FROM postona_ai.x_daily_quota_v2
+             WHERE user_id='{people[k][0]}' AND released_at IS NULL
+               AND jst_date=(clock_timestamp() AT TIME ZONE 'Asia/Tokyo')::date;""")) for k in themes]
+
+    def records(label):
+        return api(label,'posts',**period)['posts']
+
+    def erase(label):
+        uid,_,brand=people[label]
+        fresh,token=local_auth(stack,label)
+        check(uid==fresh,'FRESH_'+label.upper())
+        withdraw(stack,token)
+        report.setdefault('service_end',{})[label]=report['withdrawal'].copy()
+        check(query(f"""SELECT NOT EXISTS(SELECT FROM postona_ai.runs_v2 WHERE user_id='{uid}')
+          AND NOT EXISTS(SELECT FROM postona_x_resv.reservations WHERE user_id='{uid}')
+          AND NOT EXISTS(SELECT FROM postona_threads_resv.reservations WHERE user_id='{uid}')
+          AND NOT EXISTS(SELECT FROM postona_ai.daily_starts_v2 WHERE user_id='{uid}')
+          AND NOT EXISTS(SELECT FROM postona_ai.x_daily_quota_v2 WHERE user_id='{uid}')
+          AND NOT EXISTS(SELECT FROM public.social_accounts WHERE brand_id='{brand}')
+          AND EXISTS(SELECT FROM public.service_entitlements WHERE user_id='{uid}' AND service_key='x_autopost' AND status='ended')
+          AND EXISTS(SELECT FROM auth.users WHERE id='{uid}');""")=='t','ERASED_'+label.upper())
+
+    themes={'a':'春の朝の湖畔','c':'夏の夕方の返信切断','d':'秋の公園で休憩'}
+    observer,_=person('b')
+    baseline=snapshot(observer)
+    people={}
+    for label in [*themes,'e']:
+        uid,token=person(label)
+        brand,seed=w.synthetic_x(uid,label)
+        sql(stack,seed,admin=True)
+        name_fixture(stack,uid,brand)
+        people[label]=(uid,token,brand)
+        stack.check_pressure()
+    check(len({observer,*(uid for uid,_,_ in people.values())})==5,'DISTINCT_PRINCIPALS')
+    check(call('gate-control',{},people['a'][1])==(200,{'api':503,'worker':503}),'DEFAULT_GATES_CLOSED')
+    now=datetime.now(timezone(timedelta(hours=9)))
+    due=(now+timedelta(minutes=3)).replace(second=0,microsecond=0)
+    guard.expect(due.date()==now.date(),'JST_WINDOW')
+    slot=due.strftime('%H:%M')
+    period={'from':(now-timedelta(hours=1)).isoformat(),'to':(now+timedelta(days=1)).isoformat()}
+    report['slot_jst']=due.isoformat()
+    for label,theme in themes.items():
+        for provider in ['x','threads']:
+            overview=api(label,'overview')['overview']
+            target=next(p for p in overview['providers'] if p['provider']==provider)
+            report.setdefault('initial_states',[]).append([label,provider,target['state']])
+            api(label,'save_with_consent',provider=provider,
+                settings=dict(theme=theme,tone='plain',perDay=1,start=slot,end=slot),
+                expectedSettingsVersion=target['settingsVersion'],termsVersion=overview['terms']['version'])
+            api(label,'enable',provider=provider)
+        check(all(p['state']=='running' and p['slotTimes']==[slot] for p in api(label,'overview')['overview']['providers']),
+              'CONSENT_'+label.upper())
+
+    # Separate account: a planned manual item must not occupy an AI slot.
+    uid,token,_=people['e']
+    text='試験専用の手動予約です。'
+    data=dict(socialAccountId='th_'+uid.replace('-',''),clientRequestId=str(uuid.uuid4()),text=text,
+        contentSha256=hashlib.sha256(text.encode()).hexdigest(),scheduledAt=due.astimezone(timezone.utc).isoformat().replace('+00:00','Z'))
+    manual=report['manual_threads']={'calls':[]}
+    def booking(action,fields):
+        status,reply=call('postona-threads-reservations',dict(action=action,payload=fields),token)
+        code=reply.get('code','')
+        manual['calls'].append(dict(action=action,http=status,
+            code=code if isinstance(code,str) and re.fullmatch('[A-Z0-9_]{2,70}',code) else 'NONE'))
+        return reply if status==200 and reply.get('ok') is True else {}
+
+    reference=dict(socialAccountId=data['socialAccountId'],clientRequestId=data['clientRequestId'])
+    def receipt_valid():
+        # The fixed Threads store exposes a per-request receipt. Also enumerate
+        # this owner's scheduled manual rows without returning text or ids.
+        receipt=booking('receipt',reference).get('receipt',{})
+        return receipt.get('reservationId')==rid and receipt.get('state')=='pending'
+
+    def manual_rows():
+        return query(f"""SELECT count(*),bool_and(r.id='{rid}' AND r.status='planned'
+          AND r.body='{text}' AND r.scheduled_at='{data["scheduledAt"]}'::timestamptz
+          AND r.lease_token IS NULL AND r.provider_post_id IS NULL AND NOT a.publish_enabled)
+          FROM postona_threads_resv.reservations r JOIN public.social_accounts a ON a.id=r.social_account_id
+          WHERE r.user_id='{uid}' AND r.ai_run_id IS NULL AND r.social_account_id='{reference["socialAccountId"]}';""")
+
+    manual['publish_off']=query(f"SELECT publish_enabled IS FALSE FROM public.social_accounts WHERE id='{reference['socialAccountId']}' AND platform='threads';")=='t'
+    created=booking('create',data).get('reservation',{})
+    rid=created.get('reservationId','')
+    booked=created.get('created') is True and created.get('status')=='planned' and bool(re.fullmatch('[a-f0-9-]{36}',rid)) and str(uuid.UUID(rid))==rid
+    manual['created']=booked
+    manual['receipt_before_send']=booked and receipt_valid()
+    manual['row_before_send']=booked and manual_rows()=='1|t'
+    manual['listed']=manual['receipt_before_send'] and manual['row_before_send']
+    report['B3']='PENDING' if manual['listed'] else 'FAIL'
+
+    def finish_manual():
+        if not booked:
+            return
+        manual['receipt_after_send']=receipt_valid()
+        manual['row_after_send']=manual_rows()=='1|t'
+        manual['time_reached']=query(f"SELECT scheduled_at<=clock_timestamp() FROM postona_threads_resv.reservations WHERE id='{rid}';")=='t'
+        manual['due_untouched']=all(manual[k] for k in ('receipt_after_send','row_after_send','time_reached'))
+        cancelled=booking('cancel',dict(reservationId=rid)).get('reservation',{})
+        after=booking('receipt',reference).get('receipt',{})
+        manual['cancelled']=cancelled.get('status')=='cancelled' and cancelled.get('reservationId')==rid and after.get('reservationId')==rid and after.get('state')=='cancelled'
+        manual['still_off']=query(f"SELECT NOT publish_enabled FROM public.social_accounts WHERE id='{reference['socialAccountId']}';")=='t'
+        report['B3']='PASS' if all(manual[k] for k in ('publish_off','listed','due_untouched','cancelled','still_off')) else 'FAIL'
+
+    report['quota']={'initial':quota()}
+    generated=job('generate')
+    report['generation_states']=query("SELECT coalesce(string_agg(state||':'||n,','),'none') FROM (SELECT state,count(*) n FROM postona_ai.generation_claims_v2 GROUP BY state) t;")
+    guard.expect(generated==3 and job('generate')==0,'THREE_SINGLE_CLAIMS_NO_REPEAT')
+    saved={}
+    for label in themes:
+        rows=records(label)
+        report.setdefault('schedule',{})[label]=[[r['provider'],r['state']] for r in rows]
+        check(len(rows)==2 and {r['provider'] for r in rows}=={'x','threads'},'SCHEDULE_PAIR_'+label.upper())
+        for row in rows:
+            check(row['state']=='scheduled' and row.get('body') and datetime.fromisoformat(row['at'].replace('Z','+00:00'))==due,
+                  'SAVED_AT_REAL_SLOT_'+label.upper())
+            saved[label,row['provider']]=row['body']
+    guard.expect(len(set(saved.values()))==6,'UNIQUE_TEXT_WITNESSES')
+    api('d','pause',scope='x')
+    stopped=api('d','overview')['overview']
+    check(not stopped['stopAll'] and {p['provider'] for p in stopped['providers'] if p['stopped']}=={'x'},'X_ONLY_PAUSED')
+    report['quota']['scheduled']=quota()
+    clock.observe('before_wait',due)
+    guard.expect(job('send')==0 and not read_wire('early')[1],'NOT_EARLY')
+    clock.wait_until(due)
+    clock.observe('pre_send',due,ledger=True)
+    processed=job('send')
+    counts,arrivals=read_wire('due')
+    report['quota']['after']=quota()
+    clock.observe('pre_repeat',due,ledger=True)
+    again=job('send')
+    later=read_wire('repeat')
+    report['quota']['repeat']=quota()
+    check(again==0 and later==(counts,arrivals),'ZERO_REDELIVERY')
+    report['history']={}
+    for label in themes:
+        rows=records(label)
+        report['history'][label]=[[r['provider'],r['state'],r.get('reason')] for r in rows]
+    starts=query("SELECT string_agg(provider||':'||outcome,',' ORDER BY provider,outcome) FROM postona_ai.daily_starts_v2;")
+    report['starts']=starts
+    report['db_status']={p:query(f"SELECT string_agg(status||':'||coalesce(outcome_code,'ok'),',' ORDER BY status) FROM postona_{p}_resv.reservations;") for p in ('x','threads')}
+    finish_manual()
+    report['arrival_checks']={}
+    for (label,provider),body in saved.items():
+        matches=[r for r in arrivals if r['provider']==provider and r['body']==body]
+        report['arrival_checks'][label+'_'+provider]=dict(matches=len(matches),
+          at_or_after=all(r['at']>=due.timestamp()*1000 for r in matches),lost=sum(r['lost'] for r in matches))
+    check(len(arrivals)==5 and counts==dict(x=2,create=3,status=3,publish=3,read=2,rejected=0),'PROVIDER_COUNTS')
+    check(processed in (5,6),'SEND_LEDGER_COUNT')
+    for key,item in report['arrival_checks'].items():
+        check(item==dict(matches=int(key!='d_x'),at_or_after=True,lost=int(key.startswith('c_'))),'DELIVERY_'+key.upper())
+    for label in themes:
+        states={p:s for p,s,_ in report['history'][label]}
+        for provider in ['x','threads']:
+            if label=='d' and provider=='x':
+                continue
+            check(states.get(provider)==('checking' if label=='c' else 'posted'),'HISTORY_'+label.upper()+'_'+provider.upper())
+    check(report['quota']['initial']==[0,0,0] and report['quota']['after']==report['quota']['repeat']==[1,1,0],
+          'ONLY_X_COUNTS_UNKNOWN_RETAINED')
+    check(query("""SELECT count(*)=2 AND bool_and(q.origin='ai_generated' AND q.released_at IS NULL)
+        FROM postona_ai.x_daily_quota_v2 q JOIN postona_x_resv.reservations r ON r.id=q.reservation_id
+        WHERE r.status IN ('published','uncertain');""")=='t','QUOTA_TIED_TO_X')
+    check(query("""SELECT count(*) FROM postona_ai.unconfirmed_posts_v2;""")=='0','NO_PRIOR_EVIDENCE')
+    ids=query("""SELECT string_agg(id::text,',' ORDER BY id) FROM
+      (SELECT id FROM postona_x_resv.reservations WHERE status='uncertain'
+       UNION ALL SELECT id FROM postona_threads_resv.reservations WHERE status='uncertain') r;""").split(',')
+    check(len(ids)==2 and len(set(ids))==2 and all(str(uuid.UUID(v))==v for v in ids),'UNCERTAIN_PAIR')
+    for label in people:
+        try:
+            erase(label)
+        except guard.Stop as exc:
+            if str(exc) not in ('WITHDRAW_POSTONA','SYNTHETIC_REVOKE_ONLY','UNEXPECTED_ACK','WITHDRAW_PREVIEW'):
+                raise
+            report.setdefault('service_end',{})[label]=dict(reason=str(exc))
+            problems.append('WITHDRAW_'+label.upper())
+        check(snapshot(observer)==baseline,'OBSERVER_STABLE_'+label.upper())
+    if len(ids)==2 and all(str(uuid.UUID(i))==i for i in ids):
+        check(query(f"""SELECT count(*)=2 AND count(distinct provider)=2 AND
+             bool_and(origin='ai' AND reservation_id IN ('{ids[0]}','{ids[1]}') AND expires_at>now()
+                  AND subject_sha256=public.social_mobile_account_deletion_subject('{people["c"][0]}'))
+             FROM postona_ai.unconfirmed_posts_v2;""")=='t','ONLY_UNKNOWN_EVIDENCE')
+    else:
+        report['evidence']='PAIR_MISSING'
+    check(read_wire('end')==(counts,arrivals),'NO_LATE_SEND')
+    stack.assert_network()
+    check(len(stack.ids)==6,'NO_EXTERNAL_PATH')
+    report['stage2']='NOT_RUN_OUT_OF_SCOPE'
+    check(report['B3']=='PASS','MANUAL_THREADS_INDEPENDENT')
+    guard.expect(not problems,'CASE_FAILURES')
+    report['application']='PASS'
