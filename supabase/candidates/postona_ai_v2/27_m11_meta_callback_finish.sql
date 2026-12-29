@@ -61,7 +61,11 @@ BEGIN
   END IF;
   -- A missing row has no owner lock. Serialize only this final absence check with
   -- writers, fail fast on a concurrent bind and re-read in a fresh RC snapshot.
-  LOCK TABLE public.social_accounts IN SHARE MODE NOWAIT;
+  BEGIN
+    LOCK TABLE public.social_accounts IN SHARE MODE NOWAIT;
+  EXCEPTION WHEN lock_not_available THEN
+    RAISE EXCEPTION 'META_BIND_BUSY';
+  END;
   IF EXISTS(SELECT FROM public.social_accounts s WHERE s.platform='threads'
     AND encode(sha256(convert_to('threads:'||s.platform_user_id,'UTF8')),'hex')=r.subject_hash)
   THEN RETURN 'received'; END IF;
@@ -81,28 +85,52 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$
   SELECT count(*), min(recorded_at) FROM postona_meta.receipts WHERE action='erase' AND state='received';
 $$;
 
--- One transaction per bounded batch. Ignore transient contention, rotate unresolved
--- receipts to the tail. Other faults abort instead of silently acknowledging a failure.
+-- Bounded retry. Read only the three counters, never receipt data or exception text.
 CREATE FUNCTION postona_meta.retry_pending(p_limit integer)
-RETURNS integer LANGUAGE plpgsql SECURITY DEFINER SET search_path='' SET lock_timeout='3s' AS $$
+RETURNS TABLE(completed integer, pending integer, failed integer)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path='' SET lock_timeout='3s' AS $$
 DECLARE
   item uuid;
-  done integer:=0;
+  outcome text;
 BEGIN
+  completed:=0;
+  pending:=0;
+  failed:=0;
   IF p_limit IS NULL OR p_limit NOT BETWEEN 1 AND 50 THEN RAISE EXCEPTION 'META_BATCH'; END IF;
+  IF current_setting('transaction_isolation')<>'read committed' THEN RAISE EXCEPTION 'META_ISOLATION'; END IF;
   FOR item IN SELECT code FROM postona_meta.receipts WHERE action='erase' AND state='received'
     ORDER BY last_checked_at NULLS FIRST,recorded_at,code LIMIT p_limit FOR UPDATE SKIP LOCKED
   LOOP
+    -- Keep the row lock and rotate even if resume fails. A failed row's changes
+    -- to the binding and receipt roll back together in the inner subtransaction.
     UPDATE postona_meta.receipts SET last_checked_at=clock_timestamp() WHERE code=item;
+    IF NOT FOUND THEN RAISE EXCEPTION 'META_NOT_RECORDED'; END IF;
     BEGIN
-      IF postona_meta.resume(item)='completed' THEN done:=done+1; END IF;
+      outcome:=postona_meta.resume(item);
+      IF outcome='completed' THEN
+        completed:=completed+1;
+      ELSIF outcome='received' THEN
+        pending:=pending+1;
+      ELSE
+        RAISE EXCEPTION 'META_INVALID_OUTCOME';
+      END IF;
     EXCEPTION
-      WHEN lock_not_available OR deadlock_detected THEN CONTINUE;
+      -- Let cancellation, statement/lock timeouts, shutdown and serialization
+      -- abort the batch. NOWAIT contention is a normal deferral.
+      WHEN query_canceled OR assert_failure OR transaction_rollback OR insufficient_resources
+        OR operator_intervention OR system_error OR internal_error OR connection_exception THEN RAISE;
+      WHEN lock_not_available THEN RAISE;
       WHEN raise_exception THEN
-        IF SQLERRM NOT IN ('CALLBACK_BUSY','CALLBACK_LIFECYCLE','META_CHANGED') THEN RAISE; END IF;
+        IF SQLERRM IN ('CALLBACK_BUSY','CALLBACK_LIFECYCLE','META_CHANGED','META_BIND_BUSY') THEN
+          pending:=pending+1;
+        ELSE
+          failed:=failed+1;
+        END IF;
+      WHEN OTHERS THEN
+        failed:=failed+1;
     END;
   END LOOP;
-  RETURN done;
+  RETURN NEXT;
 END $$;
 
 -- Exactly 90 elapsed days, independent of the caller's timezone and DST.

@@ -6,7 +6,7 @@ LOCK TABLE postona_meta.receipts IN ACCESS EXCLUSIVE MODE;
 DO $$
 BEGIN
   IF session_user<>current_user OR NOT EXISTS(SELECT FROM pg_catalog.pg_proc WHERE oid='postona_meta.resume(uuid)'::regprocedure
-      AND proowner=current_user::regrole AND encode(sha256(convert_to(prosrc,'UTF8')),'hex')='3733f074c1f76b72d08dec4aaf8b93cf169650b374adc6b16234e144f653b37c')
+      AND proowner=current_user::regrole AND encode(sha256(convert_to(prosrc,'UTF8')),'hex')='d81f30e6d2f3fdcd21af82d3e75f5c8b13abcf97e114c1fa445052118b5c9a6f')
   THEN RAISE EXCEPTION 'META_27_PREDECESSOR'; END IF;
 END $$;
 DO $$

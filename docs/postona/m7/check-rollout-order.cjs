@@ -139,6 +139,9 @@ function functions(paths) {
 const onlyFull = 'private.account_lifecycle_brand_owner_epoch';
 const onlyTick = 'postona_x_resv.consume_worker_tick';
 assert(calls.has(onlyFull) && calls.has(onlyTick), 'Check the two conditional paths');
+for (const op of ['retry_pending', 'purge', 'pending_summary']) {
+  assert(calls.has('postona_meta.' + op), 'Missing Meta maintenance call: ' + op);
+}
 const required = [...calls].filter(f => f !== onlyFull && f !== onlyTick);
 const always = [...standard, ...supplemental];
 const base = functions(standard);
