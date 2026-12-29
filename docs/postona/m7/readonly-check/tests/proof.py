@@ -54,6 +54,18 @@ class Probe(meta.Path30):
             self.check('only26')
         if name.startswith("up-28_"):
             self.check('only27')
+        if name=='fixture' and len(steps)>=29:
+            # 29 admits nobody by default. Approve the synthetic people only.
+            self.psql('admit-fixture','-qc',"""
+              CREATE SEQUENCE private.kit_fixture_number START WITH 900001;
+              CREATE FUNCTION private.kit_fixture_admit() RETURNS trigger LANGUAGE plpgsql
+                SECURITY DEFINER SET search_path='' AS $f$ BEGIN
+                  INSERT INTO private.postona_first_release(user_id,approval_number)
+                    VALUES (NEW.id,nextval('private.kit_fixture_number'));
+                  RETURN NEW; END $f$;
+              REVOKE ALL ON FUNCTION private.kit_fixture_admit() FROM PUBLIC,anon,authenticated,service_role;
+              CREATE TRIGGER kit_fixture_admit AFTER INSERT ON auth.users
+                FOR EACH ROW EXECUTE FUNCTION private.kit_fixture_admit()""")
         result=super().stage(name,action)
         if name=='init': self.check('empty')
         return result

@@ -251,6 +251,15 @@ if __name__=="__main__":
     dest=Path(sys.argv[1]).resolve()
     assert dest.parent == Path.home()/"Developer/postona-pg17-runs" and dest.is_dir()
     m4.harness.RUNS=dest/"runs"
+    # This proof is about 27 as the last step. Later candidates have their own proofs.
+    import shutil
+    chain=dest/"chain"
+    (chain/"down").mkdir(parents=True)
+    for part in (".","down"):
+        for path in (core/part).glob("[0-9][0-9]_*.sql"):
+            if int(path.name[:2])<=27: shutil.copyfile(path,chain/part/path.name)
+    assert len(list(chain.glob("*.sql")))==len(list((chain/"down").glob("*.sql")))==27
+    m4.CORE=core=chain
     now=datetime.datetime.now(ZoneInfo("Asia/Tokyo"))
     assert 10<=now.hour*60+now.minute<1430
     assert not any(q.exists() for q in (dest/"runs").glob("run-*/data/postmaster.pid"))
