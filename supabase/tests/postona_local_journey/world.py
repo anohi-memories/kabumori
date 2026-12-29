@@ -269,7 +269,7 @@ NOTIFY pgrst, 'reload schema';
 def synthetic_x(user,label="a"):
     """W-G4R M2f credential stand-in keyed to the actual GoTrue person, never to a product connection."""
     import uuid
-    require(label in ("a","c","d","e","f"),"TRIAL_LABEL")
+    require(label in ("a","b","c","d","e","f"),"TRIAL_LABEL")
     user = str(uuid.UUID(user))
     brand = 'u_' + hashlib.md5(user.encode()).hexdigest()[:24]
     x = 'sa_' + hashlib.md5((brand + ':x').encode()).hexdigest()[:24]

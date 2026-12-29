@@ -371,7 +371,9 @@ def immediate_pair(stack,user,token,check):
             later=proof()
             db=r.sql(stack,f"""SELECT status FROM postona_x_resv.reservations WHERE user_id='{user}'
                   AND id='{identifier}' AND body='{body}' AND ai_run_id IS NULL;""" if is_x else
-                  f"""SELECT status FROM public.threads_manual_publish_attempts WHERE id='{identifier}';""",admin=True)
+                  f"""SELECT status FROM public.threads_manual_publish_attempts WHERE id='{identifier}'
+                  AND requested_by='{user}' AND social_account_id='{threads_id}' AND idempotency_key='{key}'
+                  AND post_text='{body}';""",admin=True)
             received=items[len(old):]
             match=len(received)==1 and received[0]['body']==body and received[0]['provider']==provider and received[0]['lost']==lost
             report['cases'][tag]=dict(provider=provider,status=state,stored=db,replay=again,arrived=len(received),

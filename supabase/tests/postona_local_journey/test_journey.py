@@ -53,6 +53,12 @@ class Journey(unittest.TestCase):
         self.assertEqual(world['world_steps'],108)
         self.assertEqual([n for n,_ in list(w.step_world())[-27:]],[f'{i:02}' for i in range(1,28)])
 
+    def test_manual_principal_after_observation(self):
+        _,seed=w.synthetic_x('00000000-0000-4000-8000-000000000002','b')
+        self.assertIn('-b@example.invalid',seed)
+        with self.assertRaises(ValueError):
+            w.synthetic_x('00000000-0000-4000-8000-000000000002','z')
+
     def test_manual_trial_matches_sql08(self):
         import re,hashlib
         brand,seed=w.synthetic_x('00000000-0000-4000-8000-000000000001')
