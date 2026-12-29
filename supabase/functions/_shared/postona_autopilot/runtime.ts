@@ -49,16 +49,14 @@ export function createAutopilotRuntimeParts(
   let threadsRefreshDb: ThreadsRefreshDb | undefined;
   return {
     send: {
-      // No simulated callback. With the real-send gate off worker_http
-      // returns 503 without touching either accessor.
-      realTransport() {
+      realTransport(providers) {
         sendDb = undefined;
         return guarded(() => {
           const url = databaseUrl(env, AUTOPILOT_RUNTIME_ENV.send);
           const worker = connect(url);
           const fetchImpl = transport([
-            "https://api.x.com",
-            "https://graph.threads.net",
+            ...(providers.x ? ["https://api.x.com"] : []),
+            ...(providers.threads ? ["https://graph.threads.net"] : []),
           ], 10_000);
           sendDb = createDbSession({ daily: unusedConnection, worker });
           return fetchImpl;

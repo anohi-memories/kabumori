@@ -7,6 +7,7 @@ import {
   type Overview, type Post, type Provider, type ProviderOverview, type Settings,
 } from './contract.ts';
 import { isValidSettings } from './wire.ts';
+import type { SlotReview } from './session.ts';
 
 type StopScope = 'all' | Provider;
 type WindowOption = { start: string; end: string };
@@ -214,14 +215,53 @@ export function AutopilotHistory({ posts, truncated = false, startAtEnd = false,
   </PageBody>;
 }
 
-export function AutopilotStop({ overview, onChangeStop, onOff, onRefresh, busy = false, feedback = null }: {
+function PendingSlots({ review, overview, onManage }: { review: SlotReview; overview: Overview; onManage?: () => void }) {
+  const { rows, incomplete } = review;
+  return <>
+    {incomplete ? <Text style={styles.warning}>予定の件数を確認できませんでした。</Text> : null}
+    <Text style={styles.muted}>6時間前から明日の今ごろまでの予定です（日本時間）。</Text>
+    {rows.length ? <>
+      <Text style={styles.strong}>{incomplete ? '確認できた予定' : '送信前の予定'} {rows.length}件</Text>
+      {rows.map((row) => {
+        const handle = overview.providers.find((item) => item.provider === row.provider)?.accountHandle;
+        return <Text key={row.ref} style={styles.body}>{providerName(row.provider)}{handle ? ' ' + handle : ''}　{japanTime(row.at, true)}</Text>;
+      })}
+    </> : !incomplete ? <Text style={styles.muted}>送信前の予定はありません。</Text> : null}
+    {rows.some((p) => p.provider === 'threads') ? <Text style={styles.muted}>ThreadsのAIの予定はここでは取り消せません。</Text> : null}
+    {onManage && (incomplete || rows.some((p) => p.provider === 'x')) ? <>
+      <Text style={styles.muted}>投稿先と日時を確認し、不要な「AI自動予約」だけ取り消してください。</Text>
+      <SecondaryButton label="Xの予約一覧を開く" onPress={onManage} />
+    </> : null}
+  </>;
+}
+
+export function AutopilotStop({ overview, onChangeStop, onOff, onRefresh, busy = false, feedback = null,
+  review, resume, onReview, onContinue, onBack, onManage }: {
   overview: Overview | null; onChangeStop: (scope: StopScope, stopped: boolean) => void;
   onOff: (provider: Provider) => void; onRefresh: () => void; busy?: boolean; feedback?: string | null;
+  review: SlotReview | null; resume: SlotReview | null;
+  onReview: (scope: StopScope) => void; onContinue: (request: SlotReview) => void;
+  onBack: () => void; onManage?: () => void;
 }) {
   return <PageBody>
     <Header title="一時停止・再開" subtitle="自動運用だけを止めます。手動投稿は別の操作です。" />
     {feedback ? <Text accessibilityLiveRegion="polite" style={styles.warning}>{feedback}</Text> : null}
-    {overview === null ? <ReadUnavailable onRefresh={onRefresh} /> : <>
+    {overview === null ? <ReadUnavailable onRefresh={onRefresh} /> : resume ? (
+      <Card style={styles.hero}>
+        <Text style={styles.cardTitle}>{resume.scope === 'all' ? 'すべてのSNS' : providerName(resume.scope)}を再開しますか？</Text>
+        <Text style={styles.warning}>止めている間に時刻を過ぎた予定も、予定の時刻から6時間以内なら送られることがあります。</Text>
+        {resume.incomplete ? <Text style={styles.body}>予定の件数を確認できませんでした。</Text>
+          : <Text style={styles.body}>送信前の予定が{resume.rows.length}件あります。</Text>}
+        <SecondaryButton label="先に予定を見る" disabled={busy} onPress={() => onReview(resume.scope)} />
+        <ActionButton label="このまま再開する" disabled={busy} onPress={() => onContinue(resume)} />
+        <SecondaryButton label="戻る" disabled={busy} onPress={onBack} />
+      </Card>
+    ) : <>
+      {overview.stopAll || overview.providers.some((row) => row.stopped) ? <Card>
+        <Text style={styles.body}>一時停止してもAIの予定は残ります。近い時刻に手動で予約できないことがあります。</Text>
+        {review ? <PendingSlots review={review} overview={overview} onManage={onManage} /> : null}
+        <SecondaryButton label="残っている予定を見る" disabled={busy} onPress={() => onReview('all')} />
+      </Card> : null}
       <Card style={styles.hero}>
         <View style={styles.row}><Text style={[styles.cardTitle, styles.grow]}>すべてのSNS</Text><Pill tone={overview.stopAll ? 'warning' : 'neutral'}>{overview.stopAll ? '停止中' : '全体停止なし'}</Pill></View>
         <Text style={styles.body}>一時停止しても設定と同意は残ります。</Text>

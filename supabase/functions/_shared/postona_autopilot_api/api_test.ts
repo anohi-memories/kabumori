@@ -66,6 +66,7 @@ function jwt(over: Record<string, unknown> = {}) {
 }
 function harness(
   options: {
+    gates?: { viewStop: boolean; start: boolean };
     user?: Record<string, unknown>;
     raw?: unknown;
     sqlNull?: boolean;
@@ -108,7 +109,7 @@ function harness(
     };
   };
   const handler = createHttpHandler(env, {
-    enabled: true,
+    gates: options.gates ?? { viewStop: true, start: true },
     now: () => NOW,
     connect,
     fetch: async (input, init) => {
@@ -364,7 +365,7 @@ Deno.test("secret configuration is refused before Auth or DB", async () => {
           POSTONA_AUTOPILOT_DATABASE_URL: "dummy",
         } as Record<string, string>)[name],
     }, {
-      enabled: true,
+      gates: { viewStop: true, start: true },
       fetch: () => {
         throw new Error("must not call Auth");
       },
@@ -442,5 +443,40 @@ Deno.test("overview projects only the explicit Threads reconnectSoon Boolean", a
     assert.equal(result.body.overview.providers[1].settingsVersion, 2);
     assert.equal(JSON.stringify(result.body).includes(secretMarker), false);
     assert.equal("expiresAt" in result.body.overview.providers[1], false);
+  }
+});
+
+
+Deno.test("view/stop and start: every operation under each gate combination", async () => {
+  for (const viewStop of [false, true]) {
+    for (const start of [false, true]) {
+      const gates = { viewStop, start };
+      let reads = 0;
+      const guarded = createHttpHandler({
+        get() {
+          reads++;
+          throw new Error("closed operation consulted configuration");
+        },
+      }, { gates });
+      for (const input of ownerRequests) {
+        const allowed = ["overview", "posts", "disable", "pause"].includes(input.action);
+        const open = allowed ? viewStop : start;
+        const h = harness({ gates });
+        const result = await h.send(input);
+        if (open) {
+          assert.equal(result.status, 200, input.action);
+          assert.equal(h.counts().authCalls, 1);
+          assert.equal(h.counts().connections, 1);
+        } else {
+          assert.deepEqual(result, { status: 503, body: { ok: false, code: "NOT_AVAILABLE" } });
+          assert.deepEqual(h.counts(), { released: 0, authCalls: 0, connections: 0 });
+          const response = await guarded(new Request("https://example.invalid/api", {
+            method: "POST", body: JSON.stringify(input),
+          }));
+          assert.equal(response.status, 503);
+          assert.equal(reads, 0);
+        }
+      }
+    }
   }
 });

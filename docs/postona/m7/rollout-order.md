@@ -91,7 +91,7 @@
 | 65 | `candidates/postona_x_reservations/008_postona_x_resv_personal_mvp.sql` @ `b6efb994` | 無 | W35/51–56、G5 R1/W1/lifecycle | 個人X予約のowner/version fenceと旧予約 | `candidates/postona_x_reservations/008_postona_x_resv_personal_mvp_rollback.sql` を照合して逆順 | 異なる世代のレコード混在後 |
 | 66 | `candidates/postona_x_reservations/010_postona_x_resv_owner_cancel.sql` @ `b6efb994` | 無 | W58、x reservation owner境界 | X cancelを本人に限定、旧履歴保持 | `candidates/postona_x_reservations/010_postona_x_resv_owner_cancel_rollback.sql` を照合して逆順 | cancelを確定した後 |
 | 67 | `candidates/postona_x_reservations/012_postona_x_resv_owner_read.sql` @ `b6efb994` | 無 | W58/61、本人owner verdict | X本人予約読取り・ACL、他人操作0 | `candidates/postona_x_reservations/012_postona_x_resv_owner_read_rollback.sql` を照合して逆順 | アプリの利用契約切替後 |
-| 68 | `candidates/postona_threads_reservations/007_postona_threads_reservations.sql` @ `b6efb994` | 無 | W37–42、W52/54、G5 workspace / R1役 | Threads manual予約/audit・claim/preflight、Xと分離 | `candidates/postona_threads_reservations/007_postona_threads_reservations_rollback.sql` を照合して逆順 | Threads予約作成・送信後 |
+| 68 | `candidates/postona_threads_reservations/007_postona_threads_reservations.sql` @ `64772054` | 無 | W37–42、W52/54、G5 workspace / R1役 | Threads manual予約/audit・claim/preflight、Xと分離 | `candidates/postona_threads_reservations/007_postona_threads_reservations_rollback.sql` を照合して逆順 | Threads予約作成・送信後 |
 | 69 | `candidates/postona_threads_reservations/009_postona_threads_resv_personal_mvp.sql` @ `b6efb994` | 無 | W35/59、G5 personal owner verdict | Threads個人条件・保存/workerのowner epoch | `candidates/postona_threads_reservations/009_postona_threads_resv_personal_mvp_rollback.sql` を照合して逆順 | personal予約やclaimを作った後 |
 | 70 | `candidates/postona_threads_reservations/011_postona_threads_resv_uncertain_audit.sql` @ `b6efb994` | 無 | W59/60、Threads audit/worker | Threads uncertain audit保持、再送なし | `candidates/postona_threads_reservations/011_postona_threads_resv_uncertain_audit_rollback.sql` を照合して逆順 | 結果不明証跡作成後 |
 | 71 ◆ | `candidates/postona_g4_credential_verdict/001_threads_publish_credential_verdict.sql` @ `b6efb994` | 無 | W37–42、Threads custody/binding/世代 | Threads G4 credential verdict MD5/owner/ACL | `candidates/postona_g4_credential_verdict/001_threads_publish_credential_verdict_rollback.sql` を照合して逆順 | credential判定・既送信後 |
@@ -133,6 +133,8 @@
 
 ### 予約の導入・復旧（設計95 §2）
 
+**障害時の決定（設計98 §2・H5 第22件）**　新規受付と送信を[公開スイッチの停止手順](../m10/release-switches.md#stop)で止め、共有の `social_accounts` と接続の保護を保ったまま修正を追加する。接続前までの全段巻き戻しは行わない。
+
 段59〜70・74〜78は `candidates/postona_reservations_rollout/MANIFEST.tsv` の install 17本を上から照合し、各ファイルを個別に適用する。段71〜73は013・014の判定に必要な前提。旧段66〜70を X 010 → X 012 → Threads 007 → 009 → 011 に並べ替えた。W番号は旧試験の識別子として読む。W-G4Rだけでは014で止まる。014 → 015 → 017 → 018 を確認するまで、送信・承認画面の切替を止める。
 
 戻す時は受付・worker・後続の依存を止める。段65を戻す前に管理者がAPI・worker専用のロールを利用するログインを照合し、停止したログインへのロール付与を解除する。002は利用者が残ると拒否する。**予約は表の単純な逆順にしない**。MANIFEST の rollback 行のハッシュと順序を使用する。018 → 017 → 015 → 014 → Threads 013、段73〜71の依存を照合して逆に戻し、Threads 009 → 011 → 007 → X 008 → 006 → 005 → 004 → 003 → 012 → 002 → 010 → 001。008を先に外し、012の読取関数を戻す。018は候補・通知・保留イベントの実数照合と破棄の個別判断が必要。空の隔離試験だけが `0:0:0` を使える。実データの破棄は承認範囲外。
@@ -152,13 +154,14 @@
 | Threads個人版 | 段43・46と `owner_bridge.ts` の personal 分岐を合わせる。既定値は full なので、個人版の指定を確認できなければ接続を止める。`lifecycle_version` を使う。full 用の世代関数があると段46が `THREADS_BINDING_G5PV_PRECONDITION_FULL_PROFILE` で止まる。 |
 | 共通AIの標準 owner_held 経路 | 段84〜86の後、G6が `migrations/20261020154536_ai_calls_owner_held_rc_guard.sql` → `candidates/common_ai_g6/001_ai_calls_owner_held_ledger.sql` の順で所有者と権限を確認する。claim の検査に加えて reserve / mark_sent / release の3 RPCが必要。実送信は別承認。 |
 | 接続先の保護・AI 19〜22 | 次節の適用時点を守る。18の後に `candidates/postona_ai_v2/19_m8_common_account_ledger.sql` → `candidates/postona_ai_v2/20_m8_x_manual_credential.sql` → `candidates/postona_ai_v2/21_m9_manual_quota_release.sql` → `candidates/postona_ai_v2/22_m9_ledger_note_words.sql`。22は21と独立。 |
+| 手動Threadsの予約配信・退会の担当確認（AI 23・24） | 22の後に `candidates/postona_ai_v2/23_m10_threads_manual_credential.sql` → `candidates/postona_ai_v2/24_m10_owned_cleanup.sql`。23と24は互いに独立。24は次節の5を守る。 |
 <!-- /rpc-supplements -->
 
 **今回の対象外の分岐**。同じブリッジの full 分岐だけが `private.account_lifecycle_brand_owner_epoch` を呼ぶ。定義元は `candidates/common_account_brand_owner_epoch/001_brand_owner_epoch.sql`。個人版と排他のため同時に導入できない。full 版の導入順は別の設計・承認が必要。
 
 照合はリポジトリのルートで `node docs/postona/m7/check-rollout-order.cjs`（アプリに導入済みの TypeScript を使用）。Edge の入口と共有処理から固定SQL・RPC名を抽出し、導入SQLの関数定義と照合する。016の消費関数だけは別承認の段で検査する。削除処理の短いキーはHTTPの RPC_NAMES が関数名へ変換するため、キーの文字列そのものは数えない。コメント・型名・テスト専用コードも実呼出しに含めない。動的な組立て、引数の全型・権限や、その後の置換の正しさは別途DBで調べる。
 
-隔離PG17の個人版では標準・追加経路155件をカタログで照合した。予約前と復旧後の比較には接続の前提を残す。段44・45など専用downが未確定の接続部品を含むため、接続前の状態へ全段を巻き戻せるかは未確認。G6追加2本の適用確認は別の試験DBで行った。自動送信と本番導入の判断は保留。
+隔離PG17の個人版では標準・追加経路155件をカタログで照合した。予約前と復旧後の比較には接続の前提を残す。接続前までの逆行は設計98の判断で対象外。G6追加2本の適用確認は別の試験DBで行った。自動送信と本番導入の判断は保留。
 
 
 ### SQL 19〜22の追加条件（設計84 §1・§2）
@@ -180,6 +183,8 @@
 2. **Xの接続の事前確認**。導入前に `public.social_accounts` の `platform = 'x'` の全行で、`platform_user_id IS NULL OR btrim(platform_user_id) = ''` に当たる件数を確認する。記録は件数のみ。1件でもあれば導入を止め、接続の所有者と解消方法を確認し、再照合で0件を確認する。SQL 20の適用前には `public.postona_x_connect_profile_v1()` が `personal` を返し、`send_credential_read_v2` と `postona_x_refresh_precheck_v1` の関数本文のmd5がそれぞれSQL 20の固定値と一致することも確認する。
 3. **Xの接続を古い版へ戻す時**。予約の受付と送信を閉じ、処理中の送信の結果を確定する。外部ID保護を残す。22・21が入っている場合は22、21の順に戻してからSQL 20のdownを適用し、確認してから08以前の関数や接続の関数を戻す。外部ID保護の導入前に古い版を経由した場合、接続の世代が進まず、以前の予約が別のXへ送られ得る。**新しい版を入れ直す前に、順番待ちの予約を全部取り消すか、予約時と同じXのIDであることを1件ずつ確認する。** 世代の一致だけで再開しない。未確認の予約が残れば再導入と送信を止める。再導入時も手順2を再確認する。
 4. **手動Xの枠返却（設計89 §2）**。SQL 20の後に `candidates/postona_ai_v2/21_m9_manual_quota_release.sql` を適用。戻す時は22を適用済みなら先に22を外し、20の前に `down/21_m9_manual_quota_release_down.sql` を実行し、返却済みの枠は維持する。
+5. **退会の担当確認（設計103）**。SQL 24は、ThreadsとAIの本人番号だけの古い消去関数を `service_role` から閉じる。退会の受付を閉じたままSQL 24を適用し、対応する `account-delete` を出してから、本人と別人で確認する。SQL 24がないまま新しいサーバーを出すと、利用終了と共通削除は途中で止まる。順番が逆でも古いサーバーが止まる。戻す時は受付を閉じ、サーバーとSQL 24を同じ世代に揃える。
+6. **手動Threadsの予約配信（設計105）**。SQL 23は資格を渡す関数と予約1行ごとの発行済みの印を足す。`postona-threads-reservation-worker` は S12 が閉じている間は503のまま。戻す時は受付と配信を止め、処理中の手動Threads予約が0件になってから `down/23_m10_threads_manual_credential_down.sql` を実行する。
 
 ### 01〜18の切替境界
 

@@ -17,7 +17,33 @@ import {
   type Operation,
 } from "./wire.ts";
 
-export const POSTONA_AUTOPILOT_API_ENABLED = false as const;
+export const POSTONA_AUTOPILOT_API_VIEW_STOP_ENABLED = false as const;
+export const POSTONA_AUTOPILOT_API_START_ENABLED = false as const;
+
+export type ApiGates = Readonly<{ viewStop: boolean; start: boolean }>;
+export function apiGates(input?: ApiGates): ApiGates {
+  return Object.freeze({
+    viewStop: input?.viewStop ?? POSTONA_AUTOPILOT_API_VIEW_STOP_ENABLED,
+    start: input?.start ?? POSTONA_AUTOPILOT_API_START_ENABLED,
+  });
+}
+
+// Check the actual wire verb, never a caller-supplied mode. Recheck at the DB boundary.
+export function actionAllowed(gates: ApiGates, action: unknown): boolean {
+  switch (action) {
+    case "overview":
+    case "posts":
+    case "pause":
+    case "disable":
+      return gates.viewStop === true;
+    case "save_with_consent":
+    case "enable":
+    case "resume":
+      return gates.start === true;
+    default:
+      return false;
+  }
+}
 const MAX_BODY_BYTES = 64 * 1024;
 const brandPattern = /^[A-Za-z0-9_:-]{1,128}$/u;
 const operations = new Set<Operation>([
@@ -51,7 +77,7 @@ const success = (body: Record<string, unknown> = {}): ApiResult => ({
 const exactKeys = (record: Record<string, unknown>, keys: readonly string[]) =>
   Object.keys(record).length === keys.length && keys.every((key) => Object.hasOwn(record, key));
 
-function parse(raw: string): Record<string, unknown> | null {
+export function parseOperation(raw: string): Record<string, unknown> | null {
   if (new TextEncoder().encode(raw).byteLength > MAX_BODY_BYTES) return null;
   try {
     const data: unknown = JSON.parse(raw);
@@ -176,16 +202,17 @@ function answer(action: unknown, raw: unknown): ApiResult {
   return raw.code === "ok" ? success() : fail(503, "STORE_UNAVAILABLE");
 }
 export function createAutopilotApi(
-  deps: { enabled?: boolean; auth: AuthVerifier; db: AutopilotDb; now?: () => number },
+  deps: { gates?: ApiGates; auth: AuthVerifier; db: AutopilotDb; now?: () => number },
 ) {
-  const enabled = deps.enabled ?? POSTONA_AUTOPILOT_API_ENABLED;
+  const gates = apiGates(deps.gates);
   return async (
     request: { method: string; authorization: string | null; body: string },
   ): Promise<ApiResult> => {
-    if (!enabled) return fail(503, "NOT_AVAILABLE");
+    if (!gates.viewStop && !gates.start) return fail(503, "NOT_AVAILABLE");
     if (request.method !== "POST") return fail(405, "METHOD_NOT_ALLOWED");
-    const data = parse(request.body);
+    const data = parseOperation(request.body);
     if (!data) return fail(422, "INVALID_REQUEST");
+    if (!actionAllowed(gates, data.action)) return fail(503, "NOT_AVAILABLE");
     const token = request.authorization?.match(/^Bearer ([^\s]+)$/u)?.[1];
     if (!token) return fail(401, "AUTH_REQUIRED");
     let subject: ReservationSubject | null = null;

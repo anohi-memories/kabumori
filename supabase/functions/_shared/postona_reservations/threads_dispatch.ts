@@ -1,18 +1,13 @@
 /**
- * POSTONA Threads reservation dispatch -- G3 SOURCE CANDIDATE (2026-10-19, Issue #318 G3-01). OFFLINE ONLY: wired to no
- * Edge Function, Cron, worker run or database. The two ports it needs belong to G4 (Threads Provider / OAuth / credential)
- * and are NOT implemented here; the store needs a reservation SQL generalised to Threads that does not exist yet
- * (design only: docs/postona/g3-threads-posting-reservation-gap-20261019.md §4). THREADS_DISPATCH_ENABLED = false.
- * G3-02 #27 (2026-11-17): the store now exists (SQL 007, threads_worker_store.ts) and threads_worker_http.ts runs this module behind
- * its own gate (OFF; G4's ports NOT CONNECTED), served only by the local stack's TEST ONLY twin with G4's pinned two-step send port.
- *
+ * Manual Threads only. The entry supplies a lease-bound source and
+ * a two-step sender. The worker and transport gates remain closed.
  * What G3 owns here: the order and the decisions of sending ONE claimed Threads reservation, with the same rules as the
  * X paths (PR #224 worker, PR #272/#278 single post):
  *   1. the row must be a Threads row and its account the credential's account (never another provider / account);
  *   2. the credential AND its generation come from ONE call (G4 credentialFor, as X PR #282); a token-only port is
  *      not connected;
  *   3. the store's preflight is the LAST step before the provider: lease still ours, owner / workspace / entitlement /
- *      publish switch / freeze still allow it (G5 + G4 decided in SQL), and the generation it answers must equal the
+ *      lifecycle / freeze still allow it (G5 + G4 decided in SQL), and the generation it answers must equal the
  *      credential's -- else nothing is sent;
  *   4. exactly one send per lease, never retried here. G4's two-step publish (create container -> publish -> read back)
  *      decides what an outcome means, and this module maps it conservatively:
@@ -29,7 +24,7 @@
  *      between this module's preflight and the publish request, so the send port is handed { beforePublish } to await
  *      AFTER the container is ready and BEFORE the publish request (contract proposed to G4, #319 6267703384; a port
  *      that ignores the third argument behaves as before). beforePublish re-runs the store's preflight for exactly the
- *      claimed row and lease (owner, workspace, G4 verified, G5 state, freeze / stop / deletion, publish switch,
+ *      claimed row and lease (owner, workspace, G4 verified, G5 state, freeze / stop / deletion,
  *      generation bound at claim, lease) within a bound, and answers true only for OK with the SAME generation the
  *      credential carried. Refused / unreadable / late / after the send returned -> false: the port must not publish.
  *      The hook never sees the token. A refusal the store already recorded (failed / released / lost) is not recorded
@@ -51,7 +46,7 @@ export type ThreadsGenerationCredential = {
 };
 export type ThreadsCredentialPort = {
   readonly available: boolean;
-  credentialFor(socialAccountId: string): Promise<ThreadsGenerationCredential | null>;
+  credentialFor(socialAccountId: string, claim: Readonly<Pick<ClaimedThreadsReservation, "reservationId" | "leaseToken">>): Promise<ThreadsGenerationCredential | null>;
 };
 
 export type ThreadsSendStage = "container" | "publish" | "readback";
@@ -86,7 +81,7 @@ export type ThreadsPreflight = { verdict: "OK" | "LEASE_LOST" | "NOT_PUBLISHABLE
 export type ThreadsDispatchOutcome = "published" | "failed_before_send" | "uncertain";
 export type ThreadsDispatchStore = {
   claimDue(worker: string, leaseSeconds: number, limit: number): Promise<ClaimedThreadsReservation[]>;
-  /** Fence again (owner, workspace, entitlement, publish switch, freeze, generation bound at claim) + lease. */
+  /** Fence again (owner, workspace, entitlement, freeze, generation bound at claim) + lease. */
   preflight(reservationId: string, leaseToken: string): Promise<ThreadsPreflight>;
   record(reservationId: string, leaseToken: string, outcome: ThreadsDispatchOutcome, providerPostId: string | null, code: string | null,
     transport: "threads" | "simulated"): Promise<string>;
@@ -151,7 +146,7 @@ async function dispatchOne(item: ClaimedThreadsReservation, deps: { store: Threa
   // 2. the credential and its generation, one call
   let credential: ThreadsGenerationCredential | null;
   try {
-    credential = await deps.credentials.credentialFor(item.socialAccountId);
+    credential = await deps.credentials.credentialFor(item.socialAccountId, { reservationId: item.reservationId, leaseToken: item.leaseToken });
   } catch {
     credential = null;
   }

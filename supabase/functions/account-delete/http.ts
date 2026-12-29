@@ -35,6 +35,7 @@ export const RPC_NAMES: Record<LifecycleRpcName, string> = {
   release_gate: 'common_account_deletion_release_gate',
   eligibility: 'common_account_deletion_eligibility',
   withdraw_kabumori: 'withdraw_kabumori_service',
+  withdraw_owned_kabumori: 'withdraw_owned_kabumori_service',
   begin_service_deletion: 'begin_service_deletion',
   finish_service_deletion: 'finish_service_deletion',
   begin_account_deletion: 'begin_common_account_deletion',

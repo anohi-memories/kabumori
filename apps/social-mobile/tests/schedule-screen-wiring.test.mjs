@@ -714,3 +714,109 @@ test('live wiring: the screen hands the live client to the factory, and the gate
   assert.equal(labelled(tree, 'ActionButton', '予約として保存（準備中）').disabled, true);
   assert.equal(h.world.sessionReads, 0, 'no access token is read, nothing is sent');
 });
+
+test('H2 conflict: read the list on demand, keep the draft and time, never automatically rebook', async () => {
+  const backend = memoryStore({ saveAnswers: ['POSTONA_RESV_SLOT_CONFLICT'] });
+  const h = await scheduleHarness({ active: 'X_B', rows: { B: SETTINGS(2, 'manual_review') }, store: backend.store });
+  await plan(h, threeFixed(), 'f0e2b1a4-0000-4000-8000-000000000005');
+  await confirmAllCards(h);
+  labelled(h.render(), 'SmallButton', 'サーバーに保存').onPress();
+  await settle();
+  const original = cardsOf(h.render()).map(({ draft }) => [draft.text, draft.scheduledAt]);
+  assert.equal(original.length, 3);
+  assert.match(collectText(h.render()), /AIの予定/u);
+  const check = () => {
+    assert.deepEqual(cardsOf(h.render()).map(({ draft }) => [draft.text, draft.scheduledAt]), original);
+    assert.equal(backend.calls.filter(([op]) => op === 'save').length, 1);
+  };
+  check();
+  const count = backend.calls.filter(([op]) => op === 'list').length;
+  labelled(h.render(), 'ActionButton', 'この画面で予約一覧を見る').onPress();
+  await settle();
+  assert.equal(backend.calls.filter(([op]) => op === 'list').length, count + 1);
+  check();
+  assert.equal(backend.calls.some(([op]) => op === 'cancel'), false);
+});
+
+test('H2 cancel: two confirmation taps send one existing cancel; a claim or lost reply is no success', async () => {
+  for (const answer of ['ok', 'claimed', 'lost']) {
+    const backend = memoryStore();
+    const h = await scheduleHarness({ active: 'X_B', rows: { B: SETTINGS(2, 'manual_review') }, store: backend.store });
+    await plan(h, threeFixed(), 'f0e2b1a4-0000-4000-8000-000000000005');
+    await confirmAllCards(h);
+    labelled(h.render(), 'SmallButton', 'サーバーに保存').onPress();
+    await settle();
+    const card = () => serverCardsOf(h.render())[0];
+    const row = backend.rows.find((item) => item.reservationId === card().row.reservationId);
+    const cancel = backend.store.cancel.bind(backend.store);
+    let writes = 0;
+    backend.store.cancel = async (id, revision) => {
+      writes++;
+      assert.equal(id, row.reservationId);
+      assert.equal(revision, 1);
+      if (answer === 'claimed') {
+        row.status = 'claimed';
+        row.revision++;
+        return { ok: false, code: 'POSTONA_RESV_STALE_REVISION' };
+      }
+      const checked = await cancel(id, revision);
+      if (answer === 'lost') throw new Error('lost');
+      return checked;
+    };
+    card().onCancel();
+    await settle();
+    assert.equal(writes, 0);
+    const confirm = card().onCancel;
+    confirm();
+    confirm();
+    await settle();
+    assert.equal(writes, 1);
+    assert.equal(backend.calls.filter(([op]) => op === 'save').length, 1);
+    assert.equal(/予約を取り消しました/u.test(collectText(h.render())), answer === 'ok');
+    assert.equal(card().row.status, answer === 'claimed' ? 'claimed' : 'cancelled');
+  }
+});
+
+test('H2 cancel: a confirmation from a different account cannot be used', async () => {
+  const backend = memoryStore();
+  const h = await scheduleHarness({ active: 'X_B', rows: { B: SETTINGS(2, 'manual_review') }, store: backend.store });
+  await plan(h, threeFixed(), 'f0e2b1a4-0000-4000-8000-000000000005');
+  await confirmAllCards(h);
+  labelled(h.render(), 'SmallButton', 'サーバーに保存').onPress();
+  await settle();
+  serverCardsOf(h.render())[0].onCancel();
+  await settle();
+  const stale = serverCardsOf(h.render())[0].onCancel;
+  h.world.active = 'X_A';
+  await h.update();
+  stale();
+  await settle();
+  assert.equal(serverCardsOf(h.render()).length, 0);
+  assert.equal(backend.calls.some(([op]) => op === 'cancel'), false);
+});
+
+test('H2 conflict: only an explicit new save after confirmed cancellation can reserve the draft', async () => {
+  const backend = memoryStore({ saveAnswers: ['POSTONA_RESV_SLOT_CONFLICT'] });
+  const h = await scheduleHarness({ active: 'X_B', rows: { B: SETTINGS(2, 'manual_review') }, store: backend.store });
+  await plan(h, threeFixed(), 'f0e2b1a4-0000-4000-8000-000000000005');
+  await confirmAllCards(h);
+  labelled(h.render(), 'SmallButton', 'サーバーに保存').onPress();
+  await settle();
+  const original = backend.calls.find(([op]) => op === 'save')[1].items;
+  backend.rows.push({ account: 'X_B', reservationId: 'ai-old', revision: 1, draftId: 'other', batchId: 'older',
+    status: 'planned', scheduledAt: original[0].scheduled_at, body: null, origin: 'ai_generated', consentState: 'ai_owner_opt_in' });
+  labelled(h.render(), 'ActionButton', 'この画面で予約一覧を見る').onPress();
+  await settle();
+  const ai = () => serverCardsOf(h.render()).find((card) => card.row.reservationId === 'ai-old');
+  ai().onCancel();
+  await settle();
+  ai().onCancel();
+  await settle();
+  assert.equal(ai().row.status, 'cancelled');
+  assert.equal(backend.calls.filter(([op]) => op === 'save').length, 1);
+  labelled(h.render(), 'SmallButton', 'サーバーに保存').onPress();
+  await settle();
+  const sent = backend.calls.filter(([op]) => op === 'save');
+  assert.equal(sent.length, 2);
+  assert.deepEqual(sent[1][1].items, original);
+});

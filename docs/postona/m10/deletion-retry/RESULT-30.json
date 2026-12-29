@@ -1,0 +1,821 @@
+{
+  "state": "FAIL",
+  "test_sha256": "07ec884d1c36998b11129959486c7c965fa37491d925e4e1d5bca24d20fd1802",
+  "results": [
+    {
+      "result": "warm01/runs/run-c70e51_5/RESULT.json",
+      "state": "FAIL",
+      "sha256": "8c5880caafa047037f4d3ac3a6a432ed7abc2447dcfc34e96bf21b6a01020d07",
+      "cleanup": true,
+      "test_sha": "13611740067323f45b7ed9aa001ee11fd80ce37d6b1fdff4cedebd5bbc331a8f"
+    },
+    {
+      "result": "warm02/runs/run-qg6tovvi/RESULT.json",
+      "state": "PASS",
+      "sha256": "6de2f8b1ddea8b816e2b0b76da6bd2beb4cadda1265b848e2d81e4d1f444491c",
+      "cleanup": true,
+      "test_sha": "db036b88d829dcc89d2da34c6d5cb04b0d2e0c874637c8ce15e013e21b67d976"
+    },
+    {
+      "result": "warm03/runs/run-ps1rornb/RESULT.json",
+      "state": "PASS",
+      "sha256": "c55fe6680d86917ecdce0ea8d90a85c1ad538e5611efdc633937902d9fe621de",
+      "cleanup": true,
+      "test_sha": "f09368629f23d32c4cf89a90a3c08f6c3027d668a493f355e87f35d63f4d6601"
+    },
+    {
+      "result": "warm04/runs/run-tjuxmeam/RESULT.json",
+      "state": "FAIL",
+      "sha256": "12a1e2707019e25bfa5a56d84da627dd4a3d461bf1c65a324574e57d8bc565e7",
+      "cleanup": true,
+      "test_sha": "9eb3e61045699051d30ec620f7ceb4252698910dd3c87fe8238eea009d9eb28d"
+    },
+    {
+      "result": "cuts02/runs/run-mm1bbqu2/RESULT.json",
+      "state": "FAIL",
+      "sha256": "11f4264356236df0b03a0ab0d7a9247509a7874a0d25c613b45ef58c8e5b1d75",
+      "cleanup": true,
+      "test_sha": "33ce1513f706f67edc8d33cbe6bfc94c0dd30e13f7a68aecea11b9628771c2ac"
+    },
+    {
+      "result": "cuts03/runs/run-ctah5f_s/RESULT.json",
+      "state": "FAIL",
+      "sha256": "4e9c6ee4ced77948031441c678a5c097f0cd4bbb87e8c30e2f4215777101f405",
+      "cleanup": true,
+      "test_sha": "7c1b58da2824e78ef40e706fd4249c292855194b6fb778f929acdacca25acf85"
+    },
+    {
+      "result": "cuts04/runs/run-tb__3t75/RESULT.json",
+      "state": "FAIL",
+      "sha256": "f03a7b2b111241be898c89958e1c3b61de78699b38fd64bb2623aa27ab7ca3e2",
+      "cleanup": true,
+      "test_sha": "2811e282035e127050910b1cad80cb1b59e16b8ef877c8600d5b0366d04a564d"
+    },
+    {
+      "result": "matrix01/runs/run-_f0e9489/RESULT.json",
+      "state": "FAIL",
+      "sha256": "c4deb5f02ee241ed8259f6c77e9fb255bed7bf340662c789a11bd9942ec1ca34",
+      "cleanup": true,
+      "test_sha": "8286eab41d728b95da47633f6b51944eb655b91067523e163eccdef98ee20215"
+    },
+    {
+      "result": "matrix02/runs/run-du8_7_3o/RESULT.json",
+      "state": "FAIL",
+      "sha256": "3d9ae139f8ef87d3b7a515ebf61dfe11d23b707677f0c3ea1a096a579916e464",
+      "cleanup": true,
+      "test_sha": "97c0ed5cc31b40519d7565c3d6971611a3f43b25a69436a3634b1f65c68a47c4"
+    },
+    {
+      "result": "matrix03/runs/run-2fd1hvgx/RESULT.json",
+      "state": "FAIL",
+      "sha256": "a765f4b32897fd8e6ddc2a569664e51ec2e000c7563062b7c7deb16dce5cd9b4",
+      "cleanup": true,
+      "test_sha": "53e7687269efe776a1508189bf0985c296e07da4dca24e1b6e4d4c879d6e7eaf"
+    },
+    {
+      "result": "matrix04/runs/run-xqh02otp/RESULT.json",
+      "state": "FAIL",
+      "sha256": "7d9267be8c7cdf32e76e4b3797bc4b031302c2b510ddd7b4b41e544db6c76d9c",
+      "cleanup": true,
+      "test_sha": "8c047c9df4695f0cefb72318a8d7c850a74076c331a081d5fab0433e756d3e11"
+    },
+    {
+      "result": "verify01/runs/run-8y9drh0m/RESULT.json",
+      "state": "FAIL",
+      "sha256": "7fb37611cf1e6628e9b97ec1792859506f69ab5979156d6ca76044550d345851",
+      "cleanup": true,
+      "test_sha": "5a78a47e6a32ea210898294cd9665eff49f9088c94d81a1f189e99ffdd3f5101"
+    },
+    {
+      "result": "final01/runs/run-ov_w9o5b/RESULT.json",
+      "state": "FAIL",
+      "sha256": "48d2853738374dcd59cf355eded265ef2f287d43ca85d9f586f74aa3260add20",
+      "cleanup": true,
+      "test_sha": "07ec884d1c36998b11129959486c7c965fa37491d925e4e1d5bca24d20fd1802"
+    }
+  ],
+  "world": {
+    "up": 22,
+    "x_guard": 64,
+    "pg": 170011
+  },
+  "world_steps": [
+    "social_mobile_account_deletion_fixture.sql",
+    "20260919120000_social_mobile_x_oauth_onboarding.sql",
+    "20260922003101_social_mobile_x_oauth_reconnect_preserve_verified.sql",
+    "20260928160000_social_mobile_account_deletion_candidate.sql",
+    "g4r-remove-standins.sql",
+    "20260925140000_x_account_credential_refresh_core.sql",
+    "20260926032054_x_account_refresh_rollout_authority.sql",
+    "common_account_lifecycle_fixture.sql",
+    "common_account_phase9_auth_fixture.sql",
+    "auth-sessions.sql",
+    "20261001150000_common_account_lifecycle_foundation.sql",
+    "20261006230000_common_account_service_start_intent.sql",
+    "20261009120000_common_account_deletion_completion.sql",
+    "20261010051938_common_account_service_write_guard.sql",
+    "20261012130000_common_account_core_service_fence.sql",
+    "20261012230000_common_account_service_brand_state.sql",
+    "postona_social_accounts_multi_provider_fixture.sql",
+    "g4r-account-defaults.sql",
+    "20261007150000_postona_social_accounts_multi_provider.sql",
+    "20260924023133_x_autopost_phase1b_account_bound_queue.sql",
+    "20260924170000_x_autopost_phase1e_claim_bound_credential_reader.sql",
+    "20260924180000_x_autopost_phase1f_atomic_completion.sql",
+    "20260925090000_x_autopost_phase1g_multistep_completion.sql",
+    "20260925120000_x_autopost_phase1h_dispatch_resume.sql",
+    "20260925150000_x_autopost_phase1i_account_refresh.sql",
+    "20261013120000_common_account_service_deletion_ownership.sql",
+    "g4-extension-fixture.sql",
+    "postona_threads_oauth_test_fixture.sql",
+    "20260918120000_social_mobile_brand_memberships.sql",
+    "20261013140000_common_account_service_reconciliation_facts.sql",
+    "20261015090000_common_account_enrollment_session_fence.sql",
+    "20261015120000_common_account_x_unconfirmed_snapshot_record.sql",
+    "memberships-revoke.sql",
+    "auth-uid.sql",
+    "MVP_INSTALL.sql",
+    "postona_threads_oauth_workspace_candidate.sql",
+    "threads_credential_custody_candidate.sql",
+    "001_threads_binding_g5pv.sql",
+    "002_custody_connect_proof.sql",
+    "claim_candidate.sql",
+    "threads_manual_publish_candidate.sql",
+    "threads_publish_release_candidate.sql",
+    "threads_provider_cleanup_candidate.sql",
+    "threads_disconnect_candidate.sql",
+    "001_x_oauth_g5pv.sql",
+    "002_x_oauth_product_wiring.sql",
+    "003_x_disconnect_user_rpc.sql",
+    "004_x_consume_preexchange_recheck.sql",
+    "005_x_connect_lifecycle_t13_g5pv.sql",
+    "006_x_connect_profile_fence.sql",
+    "001_threads_publish_credential_verdict.sql",
+    "002_x_publish_credential_verdict.sql",
+    "007_x_refresh_precheck.sql",
+    "001_manual_publish_requires_credential_verdict.sql",
+    "002_manual_publish_attempt_credential_generation.sql",
+    "20260922045046_social_mobile_content_settings_candidate.sql",
+    "20261003120000_social_mobile_content_settings_hardening.sql",
+    "20261006160000_vault_account_brand_post_completion.sql",
+    "20261006160100_social_mobile_publish_settings_reader.sql",
+    "20261006160200_x_account_publish_authority.sql",
+    "001_postona_x_reservations.sql",
+    "002_postona_x_resv_api_role.sql",
+    "003_postona_x_resv_g5_binding.sql",
+    "004_postona_x_resv_dispatch.sql",
+    "005_postona_x_single_post.sql",
+    "006_postona_x_single_post_live_fence.sql",
+    "008_postona_x_resv_personal_mvp.sql",
+    "010_postona_x_resv_owner_cancel.sql",
+    "012_postona_x_resv_owner_read.sql",
+    "007_postona_threads_reservations.sql",
+    "009_postona_threads_resv_personal_mvp.sql",
+    "011_postona_threads_resv_uncertain_audit.sql",
+    "013_postona_threads_resv_g4_verdict.sql",
+    "014_postona_x_resv_g4_verdict.sql",
+    "015_postona_x_resv_bound_pre_publish.sql",
+    "017_postona_x_resv_connection_generation.sql",
+    "018_postona_x_resv_approvals.sql",
+    "grant-reservation-roles.sql",
+    "003_x_send_credential_read.sql",
+    "001_x_publish_entitlement_guard.sql",
+    "002_x_service_end_saga_stop.sql"
+  ],
+  "identity_guard_after_19": true,
+  "up": [
+    "up-01_schema_roles.sql",
+    "up-02_stop.sql",
+    "up-03_g5.sql",
+    "up-04_g3.sql",
+    "up-05_g4.sql",
+    "up-06_grants.sql",
+    "up-07_m2e_manual_quota.sql",
+    "up-08_m2f_credential_source.sql",
+    "up-09_m2g_x_refresh.sql",
+    "up-10_m3a_service_end.sql",
+    "up-11_m3b_runtime.sql",
+    "up-12_m4b_readers.sql",
+    "up-13_m5_generation_context.sql",
+    "up-14_m5_ai_ledger.sql",
+    "up-15_m6_threads_refresh.sql",
+    "up-16_m7_generation_ledger.sql",
+    "up-17_m7_service_end.sql",
+    "up-18_m7_deletion_remainders.sql",
+    "up-19_m8_common_account_ledger.sql",
+    "up-20_m8_x_manual_credential.sql",
+    "up-21_m9_manual_quota_release.sql",
+    "up-22_m9_ledger_note_words.sql"
+  ],
+  "catalog": {
+    "ai_calls.consumer_calls": 17,
+    "ai_ledger.billing_observations": 13,
+    "ai_ledger.budget_buckets": 9,
+    "ai_ledger.budget_policies": 20,
+    "ai_ledger.reservations": 21,
+    "ai_ledger.usage_events": 31,
+    "auth.identities": 4,
+    "auth.sessions": 4,
+    "auth.users": 4,
+    "postona_ai.consents_v2": 13,
+    "postona_ai.controls_v2": 7,
+    "postona_ai.daily_starts_v2": 23,
+    "postona_ai.generation_claims_v2": 11,
+    "postona_ai.generation_receipts_v2": 9,
+    "postona_ai.plans_v2": 4,
+    "postona_ai.runs_v2": 15,
+    "postona_ai.settings_v2": 11,
+    "postona_ai.threads_refresh_ops_v2": 13,
+    "postona_ai.unconfirmed_posts_v2": 8,
+    "postona_ai.x_daily_quota_v2": 8,
+    "postona_ai.x_refresh_ops_v2": 13,
+    "postona_ai.x_refresh_requests_v2": 3,
+    "postona_g4_x_oauth.connections": 4,
+    "postona_g4_x_oauth.settings": 3,
+    "postona_g4_x_oauth.state_bindings": 7,
+    "postona_mock.calls": 3,
+    "postona_threads_binding.bindings": 8,
+    "postona_threads_binding.state_generations": 7,
+    "postona_threads_resv.audit": 6,
+    "postona_threads_resv.reservations": 22,
+    "postona_threads_runtime.attempts": 12,
+    "postona_threads_runtime.burned_codes": 1,
+    "postona_x_resv.approval_candidates": 17,
+    "postona_x_resv.audit": 7,
+    "postona_x_resv.batches": 12,
+    "postona_x_resv.notifications": 13,
+    "postona_x_resv.push_outbox": 4,
+    "postona_x_resv.reservation_events": 9,
+    "postona_x_resv.reservations": 32,
+    "postona_x_resv.single_post_bindings": 8,
+    "private.account_lifecycle_managed_checkpoints": 2,
+    "private.account_lifecycle_operations": 30,
+    "private.account_lifecycle_release_gates": 3,
+    "private.account_lifecycle_settings": 5,
+    "public.admin_users": 1,
+    "public.alert_category_settings": 2,
+    "public.alert_settings": 2,
+    "public.brand_memberships": 4,
+    "public.brand_settings": 2,
+    "public.brands": 7,
+    "public.common_accounts": 5,
+    "public.daily_content_plans": 2,
+    "public.device_push_tokens": 3,
+    "public.interaction_post_metrics": 2,
+    "public.notifications": 3,
+    "public.personalized_reports": 2,
+    "public.post_execution_logs": 7,
+    "public.post_provider_step_plans_v2": 4,
+    "public.post_provider_steps_v2": 11,
+    "public.post_queue_account_turns_v2": 3,
+    "public.post_queue_attempts_v2": 13,
+    "public.post_v2_content_snapshots": 3,
+    "public.posting_windows": 10,
+    "public.profiles": 3,
+    "public.publish_claims": 8,
+    "public.published_content_fingerprints": 6,
+    "public.scheduled_posts": 13,
+    "public.service_entitlements": 9,
+    "public.social_account_manual_publish_permissions": 4,
+    "public.social_account_oauth_states": 10,
+    "public.social_accounts": 14,
+    "public.social_mobile_account_deletion_audit": 5,
+    "public.social_mobile_account_deletion_x_unconfirmed": 3,
+    "public.social_mobile_account_deletion_x_unconfirmed_ack_receipts": 4,
+    "public.social_mobile_account_deletions": 14,
+    "public.social_mobile_content_settings": 9,
+    "public.threads_account_credential_custody": 5,
+    "public.threads_manual_publish_attempt_generations": 3,
+    "public.threads_manual_publish_attempts": 20,
+    "public.threads_manual_publish_nonces": 3,
+    "public.tracked_stocks": 3,
+    "public.x_account_publish_authority": 6,
+    "public.x_account_refresh_rollout": 6,
+    "public.x_account_refresh_state_v2": 21,
+    "storage.buckets": 3,
+    "storage.objects": 5,
+    "vault.secrets": 3
+  },
+  "cases": {
+    "service-T": {
+      "phase": "ended",
+      "entitlement_status": "deleting",
+      "cut": "T",
+      "pre_completion": "in_progress",
+      "witness_at_cut": 0,
+      "threads_evidence_at_cut": 1,
+      "planned_status": "planned",
+      "sibling_unchanged": true,
+      "witness_after": 1,
+      "threads_witness_after": 1,
+      "residual": {
+        "auth.users": {
+          "columns": {
+            "id": 1
+          },
+          "rows": 1
+        },
+        "auth.sessions": {
+          "columns": {
+            "id": 1,
+            "user_id": 1
+          },
+          "rows": 1
+        },
+        "auth.identities": {
+          "columns": {
+            "user_id": 1
+          },
+          "rows": 1
+        },
+        "public.profiles": {
+          "columns": {
+            "id": 1
+          },
+          "rows": 1
+        },
+        "public.tracked_stocks": {
+          "columns": {
+            "user_id": 1
+          },
+          "rows": 1
+        },
+        "public.common_accounts": {
+          "columns": {
+            "user_id": 1
+          },
+          "rows": 1
+        },
+        "public.service_entitlements": {
+          "columns": {
+            "user_id": 2
+          },
+          "rows": 2
+        },
+        "private.account_lifecycle_operations": {
+          "columns": {
+            "user_id": 1
+          },
+          "rows": 1
+        }
+      },
+      "verdict": "PASS",
+      "other_person_unchanged": true,
+      "phase_calls": {
+        "fake_x_revoke": 1,
+        "purge": 1,
+        "purge_calls": 1,
+        "erase_calls": 1,
+        "finish": 1
+      }
+    },
+    "service-X1": {
+      "phase": "ended",
+      "entitlement_status": "deleting",
+      "cut": "X1",
+      "pre_completion": "in_progress",
+      "witness_at_cut": 0,
+      "threads_evidence_at_cut": 1,
+      "planned_status": "cancelled",
+      "sibling_unchanged": true,
+      "witness_after": 1,
+      "threads_witness_after": 1,
+      "residual": {
+        "auth.users": {
+          "columns": {
+            "id": 1
+          },
+          "rows": 1
+        },
+        "auth.sessions": {
+          "columns": {
+            "id": 1,
+            "user_id": 1
+          },
+          "rows": 1
+        },
+        "auth.identities": {
+          "columns": {
+            "user_id": 1
+          },
+          "rows": 1
+        },
+        "public.profiles": {
+          "columns": {
+            "id": 1
+          },
+          "rows": 1
+        },
+        "public.tracked_stocks": {
+          "columns": {
+            "user_id": 1
+          },
+          "rows": 1
+        },
+        "public.common_accounts": {
+          "columns": {
+            "user_id": 1
+          },
+          "rows": 1
+        },
+        "public.service_entitlements": {
+          "columns": {
+            "user_id": 2
+          },
+          "rows": 2
+        },
+        "private.account_lifecycle_operations": {
+          "columns": {
+            "user_id": 1
+          },
+          "rows": 1
+        }
+      },
+      "verdict": "PASS",
+      "other_person_unchanged": true,
+      "phase_calls": {
+        "fake_x_revoke": 1,
+        "purge": 1,
+        "purge_calls": 1,
+        "erase_calls": 1,
+        "finish": 1
+      }
+    },
+    "service-X2": {
+      "phase": "ended",
+      "entitlement_status": "deleting",
+      "cut": "X2",
+      "pre_completion": "in_progress",
+      "witness_at_cut": 1,
+      "threads_evidence_at_cut": 1,
+      "sibling_unchanged": true,
+      "witness_after": 1,
+      "threads_witness_after": 1,
+      "residual": {
+        "auth.users": {
+          "columns": {
+            "id": 1
+          },
+          "rows": 1
+        },
+        "auth.sessions": {
+          "columns": {
+            "id": 1,
+            "user_id": 1
+          },
+          "rows": 1
+        },
+        "auth.identities": {
+          "columns": {
+            "user_id": 1
+          },
+          "rows": 1
+        },
+        "public.profiles": {
+          "columns": {
+            "id": 1
+          },
+          "rows": 1
+        },
+        "public.tracked_stocks": {
+          "columns": {
+            "user_id": 1
+          },
+          "rows": 1
+        },
+        "public.common_accounts": {
+          "columns": {
+            "user_id": 1
+          },
+          "rows": 1
+        },
+        "public.service_entitlements": {
+          "columns": {
+            "user_id": 2
+          },
+          "rows": 2
+        },
+        "private.account_lifecycle_operations": {
+          "columns": {
+            "user_id": 1
+          },
+          "rows": 1
+        }
+      },
+      "verdict": "PASS",
+      "other_person_unchanged": true,
+      "phase_calls": {
+        "fake_x_revoke": 1,
+        "purge": 1,
+        "purge_calls": 2,
+        "erase_calls": 1,
+        "finish": 1
+      }
+    },
+    "service-AI": {
+      "phase": "ended",
+      "entitlement_status": "deleting",
+      "cut": "AI",
+      "pre_completion": "in_progress",
+      "witness_at_cut": 1,
+      "threads_evidence_at_cut": 1,
+      "sibling_unchanged": true,
+      "witness_after": 1,
+      "threads_witness_after": 1,
+      "residual": {
+        "auth.users": {
+          "columns": {
+            "id": 1
+          },
+          "rows": 1
+        },
+        "auth.sessions": {
+          "columns": {
+            "id": 1,
+            "user_id": 1
+          },
+          "rows": 1
+        },
+        "auth.identities": {
+          "columns": {
+            "user_id": 1
+          },
+          "rows": 1
+        },
+        "public.profiles": {
+          "columns": {
+            "id": 1
+          },
+          "rows": 1
+        },
+        "public.tracked_stocks": {
+          "columns": {
+            "user_id": 1
+          },
+          "rows": 1
+        },
+        "public.common_accounts": {
+          "columns": {
+            "user_id": 1
+          },
+          "rows": 1
+        },
+        "public.service_entitlements": {
+          "columns": {
+            "user_id": 2
+          },
+          "rows": 2
+        },
+        "private.account_lifecycle_operations": {
+          "columns": {
+            "user_id": 1
+          },
+          "rows": 1
+        }
+      },
+      "verdict": "PASS",
+      "other_person_unchanged": true,
+      "phase_calls": {
+        "fake_x_revoke": 1,
+        "purge": 1,
+        "purge_calls": 2,
+        "erase_calls": 2,
+        "finish": 1
+      }
+    },
+    "account-T": {
+      "phase": "ended",
+      "entitlement_status": "deleting",
+      "cut": "T",
+      "pre_completion": "in_progress",
+      "witness_at_cut": 0,
+      "threads_evidence_at_cut": 1,
+      "planned_status": "planned",
+      "witness_after": 1,
+      "threads_witness_after": 1,
+      "residual": {},
+      "verdict": "PASS",
+      "other_person_unchanged": true,
+      "phase_calls": {
+        "fake_x_revoke": 1,
+        "purge": 1,
+        "purge_calls": 1,
+        "erase_calls": 1,
+        "finish": 1
+      }
+    },
+    "account-X1": {
+      "phase": "ended",
+      "entitlement_status": "deleting",
+      "cut": "X1",
+      "pre_completion": "in_progress",
+      "witness_at_cut": 0,
+      "threads_evidence_at_cut": 1,
+      "planned_status": "cancelled",
+      "witness_after": 1,
+      "threads_witness_after": 1,
+      "residual": {},
+      "verdict": "PASS",
+      "other_person_unchanged": true,
+      "phase_calls": {
+        "fake_x_revoke": 1,
+        "purge": 1,
+        "purge_calls": 1,
+        "erase_calls": 1,
+        "finish": 1
+      }
+    },
+    "account-X2": {
+      "phase": "ended",
+      "entitlement_status": "deleting",
+      "cut": "X2",
+      "pre_completion": "in_progress",
+      "witness_at_cut": 1,
+      "threads_evidence_at_cut": 1,
+      "witness_after": 1,
+      "threads_witness_after": 1,
+      "residual": {},
+      "verdict": "PASS",
+      "other_person_unchanged": true,
+      "phase_calls": {
+        "fake_x_revoke": 1,
+        "purge": 1,
+        "purge_calls": 2,
+        "erase_calls": 1,
+        "finish": 1
+      }
+    },
+    "account-AI": {
+      "phase": "ended",
+      "entitlement_status": "deleting",
+      "cut": "AI",
+      "pre_completion": "in_progress",
+      "witness_at_cut": 1,
+      "threads_evidence_at_cut": 1,
+      "witness_after": 1,
+      "threads_witness_after": 1,
+      "residual": {},
+      "verdict": "PASS",
+      "other_person_unchanged": true,
+      "phase_calls": {
+        "fake_x_revoke": 1,
+        "purge": 1,
+        "purge_calls": 2,
+        "erase_calls": 2,
+        "finish": 1
+      }
+    },
+    "stale": {
+      "phase": "successor",
+      "crossing": {
+        "outcome": "local_removed_remote_unverified",
+        "code": "LOCAL_REMOVED",
+        "accounts_before": 2,
+        "accounts_after": 1
+      },
+      "old-refused": {
+        "added_or_removed_tables": 0,
+        "different": []
+      },
+      "old_status": [
+        "lease_lost",
+        "lease_lost",
+        "lease_lost"
+      ],
+      "replayed_consent": true,
+      "final_status": "completed",
+      "verdict": "FAIL",
+      "other_person_unchanged": true,
+      "phase_calls": {
+        "fake_x_revoke": 1,
+        "purge": 1,
+        "purge_calls": 1,
+        "erase_calls": 1,
+        "finish": 1
+      },
+      "sibling_unchanged": true
+    },
+    "contend": {
+      "phase": "winner",
+      "race": [
+        "started",
+        "in_progress",
+        "acquired",
+        "in_progress"
+      ],
+      "residual": {
+        "auth.users": {
+          "columns": {
+            "id": 1
+          },
+          "rows": 1
+        },
+        "auth.sessions": {
+          "columns": {
+            "id": 1,
+            "user_id": 1
+          },
+          "rows": 1
+        },
+        "auth.identities": {
+          "columns": {
+            "user_id": 1
+          },
+          "rows": 1
+        },
+        "public.profiles": {
+          "columns": {
+            "id": 1
+          },
+          "rows": 1
+        },
+        "public.tracked_stocks": {
+          "columns": {
+            "user_id": 1
+          },
+          "rows": 1
+        },
+        "public.common_accounts": {
+          "columns": {
+            "user_id": 1
+          },
+          "rows": 1
+        },
+        "public.service_entitlements": {
+          "columns": {
+            "user_id": 2
+          },
+          "rows": 2
+        },
+        "private.account_lifecycle_operations": {
+          "columns": {
+            "user_id": 1
+          },
+          "rows": 1
+        }
+      },
+      "verdict": "PASS",
+      "other_person_unchanged": true,
+      "phase_calls": {
+        "fake_x_revoke": 1,
+        "purge": 1,
+        "purge_calls": 1,
+        "erase_calls": 1,
+        "finish": 1
+      },
+      "sibling_unchanged": true
+    },
+    "pending": {
+      "phase": "refusal",
+      "reason": "POSTONA_RESERVATIONS_REMAIN",
+      "refused": {
+        "added_or_removed_tables": 0,
+        "different": []
+      },
+      "verdict": "PASS",
+      "other_person_unchanged": true,
+      "phase_calls": {},
+      "sibling_unchanged": true
+    },
+    "refresh": {
+      "phase": "refusal",
+      "reason": "CREDENTIAL_REFRESH_IN_PROGRESS",
+      "refused": {
+        "added_or_removed_tables": 0,
+        "different": []
+      },
+      "verdict": "PASS",
+      "other_person_unchanged": true,
+      "phase_calls": {},
+      "sibling_unchanged": true
+    },
+    "publishing": {
+      "phase": "refusal",
+      "reason": "PUBLISH_IN_FLIGHT",
+      "refused": {
+        "added_or_removed_tables": 0,
+        "different": []
+      },
+      "verdict": "PASS",
+      "other_person_unchanged": true,
+      "phase_calls": {},
+      "sibling_unchanged": true
+    }
+  },
+  "cleanup": {
+    "stopped": true,
+    "data_removed": true,
+    "socket_removed": true
+  },
+  "posts": 0,
+  "matrix_errors": [
+    "stale"
+  ],
+  "account": [
+    "completed",
+    null
+  ],
+  "ledger": "ok",
+  "session": "recorded",
+  "login_effect": "login_removed"
+}

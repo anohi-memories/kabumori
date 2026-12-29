@@ -324,3 +324,17 @@ test('G3-02 #15 connectionGeneration: list and get pass the three words, anythin
   for (const other of [null, '', 'CURRENT', 'active', 1, {}]) assert.equal((await read(other)).connectionGeneration, 'unknown');
   assert.ok(!('connectionGeneration' in await read(undefined)));
 });
+
+test('H2 AI cancel: lost reply or concurrent start, only the same id read back cancelled counts', async () => {
+  const original = row(0);
+  const cancelled = row(0, { status: 'cancelled', revision: 2 });
+  for (const [back, confirmed] of [
+    [ok([cancelled]), true], [ok([row(0, { status: 'claimed', revision: 2 })]), false],
+    [ok([row(1, { status: 'cancelled', revision: 2 })]), false], [boom, false],
+  ]) {
+    const s = scripted({ cancel: boom, get: back });
+    const result = await store(s.transport).cancel(original.reservationId, 1);
+    assert.equal(result.ok, confirmed);
+    assert.deepEqual(s.calls.map((c) => c.action), ['cancel', 'get']);
+  }
+});

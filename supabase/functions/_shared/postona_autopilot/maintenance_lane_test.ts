@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createDbSession } from "./db.ts";
 import { maintenanceLane, type MaintenanceDb } from "./maintenance_lane.ts";
 import {
-  createMaintenanceHandler, POSTONA_AUTOPILOT_ENABLED, POSTONA_AUTOPILOT_REAL_SEND_ENABLED,
+  createMaintenanceHandler, POSTONA_AUTOPILOT_GENERATION_JOB_ENABLED, POSTONA_AUTOPILOT_X_SEND_ENABLED,
   POSTONA_AUTOPILOT_MAINTENANCE_ENABLED, WORKER_SECRET_HEADER, WORKER_SECRET_NAME,
 } from "./worker_http.ts";
 import { handler } from "../../postona-autopilot-maintenance/index.ts";
@@ -21,8 +21,8 @@ const fixture = (): MaintenanceDb => ({
 
 Deno.test("maintenance is independently disabled without touching env or DB", async () => {
   assert.equal(POSTONA_AUTOPILOT_MAINTENANCE_ENABLED, false);
-  assert.equal(POSTONA_AUTOPILOT_ENABLED, false);
-  assert.equal(POSTONA_AUTOPILOT_REAL_SEND_ENABLED, false);
+  assert.equal(POSTONA_AUTOPILOT_GENERATION_JOB_ENABLED, false);
+  assert.equal(POSTONA_AUTOPILOT_X_SEND_ENABLED, false);
   assert.equal((await handler(request(syntheticSecret))).status, 503);
   let envReads = 0, dbCalls = 0;
   const disabled = createMaintenanceHandler({get() { envReads++; return syntheticSecret; }}, {
