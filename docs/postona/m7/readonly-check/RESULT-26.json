@@ -1,0 +1,225 @@
+{
+  "task_id": "postona-h5-readonly-check-20261229-26",
+  "candidate_head": "da94ebd384c85230980e74f0bfee2bfc28e66d22",
+  "design_sha256": "a0435e93de2b7f16897a0954aeaecf376f72c3d6fcd8afe27afd5907e00113e4",
+  "production_permission": "NO_GO",
+  "world": "Synthetic PG17 / Unix socket only / TCP disabled",
+  "originals": "~/Developer/postona-pg17-runs/h5-readonly-20261229-26/",
+  "runs": [
+    {
+      "file": "baseline/runs/run-p512f_d2/RESULT.json",
+      "state": "PASS",
+      "cleaned": true
+    },
+    {
+      "file": "matrix1/runs/run-hi9jsxy3/RESULT.json",
+      "state": "PASS",
+      "cleaned": true
+    },
+    {
+      "file": "matrix2/runs/run-zp9qy6za/RESULT.json",
+      "state": "PASS",
+      "cleaned": true
+    },
+    {
+      "file": "matrix3/runs/run-b3_h9xgo/RESULT.json",
+      "state": "PASS",
+      "cleaned": true
+    },
+    {
+      "file": "matrix4/runs/run-o6pycw9m/RESULT.json",
+      "state": "PASS",
+      "cleaned": true
+    },
+    {
+      "file": "pins/runs/run-74dqs7w1/RESULT.json",
+      "state": "PASS",
+      "cleaned": true
+    },
+    {
+      "file": "pins2/runs/run-9mfnd6eu/RESULT.json",
+      "state": "PASS",
+      "cleaned": true
+    },
+    {
+      "file": "proof/runs/run-t4q0fmf5/RESULT.json",
+      "state": "FAIL",
+      "cleaned": true
+    },
+    {
+      "file": "proof2/runs/run-2fm7vzvh/RESULT.json",
+      "state": "PASS",
+      "cleaned": true
+    },
+    {
+      "file": "runs/run-h39_gs7_/RESULT.json",
+      "state": "PASS",
+      "cleaned": true
+    }
+  ],
+  "failure_log": {
+    "proof": "C4: an existing counter accepted a synthetic eleven-digit number. 100000000 and above now STOP. proof2 passed all rejection tests.",
+    "pre_init": "Initial path/output-directory checks stopped before init and generated no RESULT.json. Dedicated empty directory used on retry.",
+    "timeouts": "Injected lock and statement denials are expected. No unexpected timeout."
+  },
+  "accepted_run_for_local_checks": "proof2",
+  "legacy_catalog": {
+    "empty": "OK",
+    "base22": "STOP: default URL shape",
+    "full26": "STOP: default URL shape"
+  },
+  "files_per_world": 23,
+  "input_worlds": [
+    "empty",
+    "base22",
+    "full26"
+  ],
+  "unchanged": {
+    "empty": true,
+    "base22": true,
+    "full26": true
+  },
+  "guards": {
+    "worker_ok": true,
+    "callback_ok": true,
+    "direct_owner": true,
+    "issued_column": true,
+    "receipt_guard": true,
+    "threads_owner": true,
+    "binding_frozen": true,
+    "disconnect_closed": true
+  },
+  "evidence": {
+    "synthetic_counts": {
+      "ai_ledger-retention-start": {
+        "attempts": 1,
+        "by_month": {
+          "202302": 1
+        },
+        "requests": 1,
+        "first_month": 202302,
+        "first_due_any": 20240401,
+        "open_attempts": 1,
+        "open_requests": 1,
+        "purge_ready_by": 20240102,
+        "first_due_final": 0
+      },
+      "postona_ai-queue-binding": {
+        "x_mismatch": 2,
+        "threads_mismatch": 3
+      },
+      "postona_meta-receipts": {
+        "total": 4,
+        "unclassified": 0,
+        "stop_received": 1,
+        "erase_received": 1,
+        "stop_completed": 1,
+        "erase_completed": 1
+      },
+      "public-service_entitlements": {
+        "total": 6,
+        "unclassified": 0,
+        "ended_operator": 0,
+        "active_operator": 0,
+        "deleting_operator": 0,
+        "ended_self_service": 0,
+        "suspended_operator": 1,
+        "active_self_service": 4,
+        "deleting_self_service": 0,
+        "ended_legacy_backfill": 0,
+        "provisioning_operator": 0,
+        "active_legacy_backfill": 1,
+        "suspended_self_service": 0,
+        "deleting_legacy_backfill": 0,
+        "provisioning_self_service": 0,
+        "suspended_legacy_backfill": 0,
+        "provisioning_legacy_backfill": 0
+      },
+      "public-x_backfill_estimate": {
+        "would_create": 2
+      }
+    },
+    "readonly_denials": 23,
+    "lock_seconds": 1.03,
+    "statement_seconds": 5.04,
+    "lock_snapshot": {
+      "held": 1,
+      "waiting": 1,
+      "exclusive": 1,
+      "age_unknown": 0,
+      "covered_tables": 20,
+      "active_over_60s": 0,
+      "max_wait_seconds": 0,
+      "long_transactions": 0,
+      "max_active_seconds": 0,
+      "max_transaction_seconds": 0
+    },
+    "aged_snapshot": {
+      "held": 1,
+      "waiting": 0,
+      "exclusive": 0,
+      "age_unknown": 0,
+      "covered_tables": 20,
+      "active_over_60s": 1,
+      "max_wait_seconds": 0,
+      "long_transactions": 1,
+      "max_active_seconds": 61,
+      "max_transaction_seconds": 61
+    },
+    "unchanged_after_denials": true,
+    "negative_guards": [
+      "acl",
+      "open",
+      "owner"
+    ],
+    "rejected_outputs": 272
+  },
+  "offline": {
+    "rollout": "169 files, 160 calls",
+    "switches": "37/37",
+    "device_docs_related": "55 pass, 0 fail",
+    "server": "NOT_RUN: no runtime change"
+  },
+  "not_run": [
+    "production or shared read/write",
+    "real device/build",
+    "external services",
+    "scheduled cron extension absent"
+  ],
+  "approval": "Local proof only. No production clearance.",
+  "local_logs": [
+    "c6-order.log",
+    "c6-device.log",
+    "c6-switches.log",
+    "final-device.log",
+    "final-order.log",
+    "final-switches.log"
+  ],
+  "verified_sha256": {
+    "check-output": "9945a98c756c5607d4356041bc14e437c538ac4d10d208244523a02884bccbad",
+    "stage1-candidate8.sql": "9ccbaac35d41c847e67ebba2e450bdcbf425f94266b4903b7174592f9d19cb33",
+    "stage1-catalog.sql": "e9af56cc5ec64908be79eda9581d5fc0ab82b018aacc6009f4da8bd271064ee0",
+    "stage1-shared-waits.sql": "1f46e959e9ddb37fc16400fe2e4e4f05631a6939e44376d43c1750685e8a0e27",
+    "stage2-counts/ai_ledger-billing_observations.sql": "21e91319528867ff39465dc4988b0582484910ac05b8c22a77673a0db0664448",
+    "stage2-counts/ai_ledger-budget_policies.sql": "d556dcc0de3eab2772433b31154c782419f854c5847c4d7cd6969a1092f3f8a0",
+    "stage2-counts/ai_ledger-reservations.sql": "7cc265719080ac702c757a0c422a6cedb58879e234075b3a1bfc29efd04dbb20",
+    "stage2-counts/ai_ledger-retention-start.sql": "07c6b5e7f8fc028db57baf4fd897fe6c2d357834fe5aa884bb05272141c6d7ed",
+    "stage2-counts/cron-job.sql": "d20297e0c0c4c7f6ac99984161206d1fa7ae6ae3bccd7ada457d0b8652f551f5",
+    "stage2-counts/postona_ai-queue-binding.sql": "e11f82ade06010857df7c459a89a602b54705e0dfe8679b405154a66e2e1b676",
+    "stage2-counts/postona_ai-threads_refresh_ops_v2.sql": "9b70ff9e3ee29bf443a7c0a239d37a65c0c092667242c700b2a3bd09eb0dee0a",
+    "stage2-counts/postona_meta-receipts.sql": "21d73d1aeffe10b287150500a1a06a7adae7ce0e63955336398c7420e7b09faf",
+    "stage2-counts/postona_x_resv-reservations.sql": "67433b91f88ff939bdd80e6bb3930f8ef4dd298a5690cade18b100f5f55eb9b7",
+    "stage2-counts/private-account_lifecycle_operations.sql": "31a90dc09e1da7103d1f1a868d44150bac19fbacf8ca77bf175c91cd99342c5c",
+    "stage2-counts/private-account_lifecycle_release_gates.sql": "c1e27ac1d772a2df56dc5bd3efa5fcfd33df2f55a70bea9d1578d424cb99924e",
+    "stage2-counts/public-post_execution_logs.sql": "e40490e2fd61de0f0649ee814150dc15c8b4155ab4b59092d043a691a76ff709",
+    "stage2-counts/public-posting_windows.sql": "ec9b7761bc390b1e1e3c5a20ccbdaac36a4463f293adca835c05399fbf0c7b3e",
+    "stage2-counts/public-publish_claims.sql": "19d7771af784a8366b1c907c68c0eadea37fb8fddb8b5da45b6477528961277a",
+    "stage2-counts/public-scheduled_posts.sql": "79517b8abd5bd815f836025a41f47172a09d41916b30dd3bf24323dc25311550",
+    "stage2-counts/public-service_entitlements.sql": "d0b77e4a076bad69fb70cd34fef8e5868d1781a69d408c745016c77bc1a98f52",
+    "stage2-counts/public-social_accounts.sql": "6e7894002b106193187a348d21628233fc0e5f8378ee03cf2d2deaf60cc3b60f",
+    "stage2-counts/public-social_mobile_account_deletions.sql": "d356ced7e37615cbe50b9335b922491a334b8319260579229340b5eccd21198f",
+    "stage2-counts/public-x_account_refresh_state_v2.sql": "6558af0aac318dcc80d2cf327a6ba21f9ca914e2e90a5c4462e97cbc268c78a6",
+    "stage2-counts/public-x_backfill_estimate.sql": "5f6f5129f2b385be44df269e3245eaa8522a04dc0bd214c67f3991477fa53e34",
+    "tests/proof.py": "22f1d0d2c6d40a57cd089771666fb4dce45b000c4811567ef60a66f71200f95d"
+  }
+}
