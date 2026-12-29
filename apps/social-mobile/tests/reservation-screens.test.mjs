@@ -361,11 +361,12 @@ test('X reschedule → needs_reconfirm → 「再確認が必要」 → reconfir
   assert.equal(store.calls.length, 3);
 });
 
-test('X 409 stale / final / not found / unknown: one re-read, never the same write again; fix_input and 429 keep things as they are', async () => {
+test('X 409 stale / final / not found / unknown: one re-read, never repeat the write; other input refusals and 429 do not re-read', async () => {
   for (const [code, reread, words] of [
     ['POSTONA_RESV_STALE_REVISION', true, '内容が更新されていました'], ['POSTONA_RESV_ALREADY_FINAL', true, 'すでに確定'],
     ['POSTONA_RESV_NOT_FOUND', true, '見つかりませんでした'], ['SOMETHING_NEW', true, '結果を確認できませんでした'],
-    ['POSTONA_RESV_SLOT_CONFLICT', false, '時刻や本文を見直して'], ['RATE_LIMITED', false, '何も変更されていません'],
+    ['POSTONA_RESV_TIME_OUT_OF_RANGE', false, '時刻や本文を見直して'],
+    ['RATE_LIMITED', false, '何も変更されていません'],
   ]) {
     const store = scriptedPorts();
     store.answer('x.list', { ok: true, value: [row('a')] });
@@ -1230,4 +1231,90 @@ test('T46 reservations screen: the same keyboard props and hint on 新しい日�
   assert.ok(JSON.stringify(sent).includes('2026-11-05T10:00:00+09:00'), JSON.stringify(sent));
   const source = await readFile(new URL('../src/app/reservations/index.tsx', import.meta.url), 'utf8');
   for (const label of ['新しい日時', 'Threadsの日時']) assert.match(source, new RegExp(`accessibilityLabel="${label}"[^\\n]*\\{\\.\\.\\.DATE_TIME_INPUT_PROPS\\}`, 'u'), label);
+});
+
+// A hand-picked time can collide with a slot that arrived after opening the editor.
+const editTime = '2026-11-05 10:00';
+const originalSlot = row('editing', { revision: 7 });
+const lateAiSlot = row('ai-after-open', {
+  scheduledAt: '2026-11-05T00:45:00Z', consentState: 'ai_owner_opt_in', body: null,
+});
+const aiLabel = '予約 2026-11-05 09:45';
+
+async function conflictRead(response, hold = false) {
+  const store = scriptedPorts();
+  store.answer('x.list', { ok: true, value: [originalSlot] });
+  const h = await mount({ store, accounts: [xAccount('acc-1'), xAccount('acc-2')] });
+  await h.render();
+  const tree = await open(h, '予約 2026-11-02 09:30');
+  assert.equal(rowPress(tree, aiLabel), undefined);
+  field(tree, '新しい日時').onChangeText(editTime);
+  store.answer('x.reschedule', { ok: false, code: 'POSTONA_RESV_SLOT_CONFLICT' });
+  store.answer('x.list', response, hold);
+  const after = await press(h, '時刻を変更');
+  assert.equal(store.count('x.reschedule'), 1);
+  assert.equal(store.count('x.list'), 2, 'one initial list and exactly one conflict read');
+  return { h, store, after };
+}
+
+test('H2-28 X conflict: show the AI slot added since entry and keep the open edit, no repeat write', async () => {
+  const { h, store, after } = await conflictRead({ ok: true, value: [lateAiSlot, { ...originalSlot }] });
+  assert.ok(rowPress(after, aiLabel));
+  assert.ok(has(after, 'AI自動予約'));
+  assert.ok(has(after, '近い時刻にAIの予定があるかもしれません。別の時刻を選んでください。'));
+  assert.equal(field(after, '新しい日時').value, editTime);
+  assert.deepEqual(store.calls.map(([action]) => action), ['x.list', 'x.reschedule', 'x.list']);
+  await h.render();
+  assert.equal(store.calls.length, 3);
+});
+
+test('H2-28 X conflict: changed revision, changed time, a claim or a missing target interrupts the edit', async () => {
+  for (const change of [{ revision: 8 }, { scheduledAt: '2026-11-04T00:00:00Z' }, { status: 'claimed' }, null]) {
+    const rows = change ? [{ ...originalSlot, ...change }, lateAiSlot] : [lateAiSlot];
+    const { after, store } = await conflictRead({ ok: true, value: rows });
+    assert.ok(has(after, '編集を中断'));
+    assert.ok(has(after, editTime));
+    assert.equal(field(after, '新しい日時'), undefined);
+    assert.equal(store.count('x.reschedule'), 1);
+  }
+});
+
+test('H2-28 X conflict: failed list is unknown; only an explicit read restores the unchanged edit', async () => {
+  const { h, store, after } = await conflictRead({ ok: false, code: 'NETWORK_ERROR' });
+  assert.ok(has(after, '予約があるかどうかを確認できていません'));
+  assert.ok(!has(after, 'AIの予定'));
+  assert.ok(!has(after, 'このアカウントの予約はありません'));
+  assert.equal(rowPress(after, '予約 2026-11-02 09:30'), undefined);
+  assert.equal(field(after, '新しい日時'), undefined);
+  store.answer('x.list', { ok: true, value: [originalSlot, lateAiSlot] });
+  const next = await press(h, '最新の状態を読み込む');
+  assert.ok(!has(next, '予約があるかどうかを確認できていません'));
+  assert.equal(field(next, '新しい日時').value, editTime);
+  assert.equal(store.count('x.list'), 3);
+  assert.equal(store.count('x.reschedule'), 1);
+});
+
+test('H2-28 X conflict: a late list cannot cross accounts or another login of the same user', async () => {
+  for (const change of ['account', 'session', 'person']) {
+    const { h, store, after } = await conflictRead({ ok: true, value: [originalSlot, lateAiSlot] }, true);
+    assert.ok(!has(after, '下の一覧を確認してください'));
+    assert.ok(!has(after, '編集を中断'));
+    assert.ok(!has(after, '最新の状態を読み込みます'));
+    assert.equal(rowPress(after, '予約 2026-11-02 09:30'), undefined, 'no stale list during the pending read');
+    assert.ok(!has(after, 'このアカウントの予約はありません'));
+    store.answer('x.list', { ok: true, value: [] });
+    if (change === 'account') chip(h.renderOnce(), '@acc-2').onPress();
+    else {
+      if (change === 'person') h.world.userId = 'user-B';
+      h.world.token = jwt(h.world.userId, S2);
+    }
+    await h.render();
+    await store.release();
+    const tree = await h.render();
+    assert.ok(has(tree, 'このアカウントの予約はありません'));
+    assert.equal(rowPress(tree, aiLabel), undefined);
+    assert.ok(!has(tree, 'AIの予定') && !has(tree, editTime));
+    assert.equal(store.count('x.list'), 3);
+    assert.equal(store.count('x.reschedule'), 1);
+  }
 });

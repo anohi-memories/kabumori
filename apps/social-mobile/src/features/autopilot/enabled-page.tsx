@@ -63,6 +63,7 @@ export function EnabledAutopilotPage() {
         supabaseUrl={config.config.url}
         anonKey={config.config.publishableKey}
         getAccessToken={token}
+        onManage={() => router.push('/reservations')}
         onConnection={() => {
           // The overview may have seen an expired connection before the shared account list.
           reload();

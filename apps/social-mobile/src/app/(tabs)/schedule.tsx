@@ -103,7 +103,7 @@ export default function ScheduleScreen() {
   // What the user confirmed, post by post (session-only). Validity is recomputed from the current draft on
   // every render, so an edit, time change, re-roll or conflict move invalidates it at once.
   const [confirmations, setConfirmations] = useState<ConfirmationMap>(EMPTY_CONFIRMATIONS);
-  const [scopedNotice, setScopedNotice] = useState<{ scope: string | null; tone: 'success' | 'warning' | 'danger'; text: string; button?: ActionButtonKind } | null>(null);
+  const [scopedNotice, setScopedNotice] = useState<{ scope: string | null; tone: 'success' | 'warning' | 'danger'; text: string; button?: ActionButtonKind; slotConflict?: boolean } | null>(null);
   // The AI plan uses the frequency confirmed in AI consultation (read only; nothing is written from here).
   // The values are bound to the exact brand they were read for: a workspace switch drops them at once, a late
   // answer for a previous brand/load is discarded, and an unreadable brand is labelled instead of inheriting.
@@ -111,6 +111,7 @@ export default function ScheduleScreen() {
   const loadCounter = useRef(0);
   // Server reservations (only when the store is enabled): the last list read for the selected account, saves in
   // flight or unconfirmed (with their exact request, so a retry re-sends the same idempotency key) and row actions.
+  const [listScope, setListScope] = useState<string | null>(null);
   const [serverSnapshot, setServerSnapshot] = useState<ServerListSnapshot | null>(null);
   const serverLoads = useRef(0);
   const [pendingSaves, setPendingSaves] = useState<Record<string, PendingSave>>({});
@@ -119,13 +120,16 @@ export default function ScheduleScreen() {
   // One save at a time; an answer for another person / login / account does not reach the screen.
   const xGuard = useXWriteGuard(activeAccount);
   // The saved row whose cancel asked once: the second press is the cancel (as on the reservations screen).
-  const [askingCancel, setAskingCancel] = useState<string | null>(null);
+  const [askingCancel, setAskingCancel] = useState<ServerReservation | null>(null);
+  const rowLock = useRef(false);
+  const listScroll = useRef<ScrollView>(null);
+  const listTop = useRef(0);
   const saving = useRef(false);
   const liveScope = useRef<string | null>(xGuard.scope);
   useEffect(() => { liveScope.current = xGuard.scope; }, [xGuard.scope]);
   // A notice is about the login and account it was shown for: it does not follow the person to another one.
   const notice = scopedNotice && scopedNotice.scope === xGuard.scope ? scopedNotice : null;
-  const setNotice = (next: { tone: 'success' | 'warning' | 'danger'; text: string; button?: ActionButtonKind } | null) => setScopedNotice(next && { ...next, scope: liveScope.current });
+  const setNotice = (next: { tone: 'success' | 'warning' | 'danger'; text: string; button?: ActionButtonKind; slotConflict?: boolean } | null) => setScopedNotice(next && { ...next, scope: liveScope.current });
   useEffect(() => {
     // Not ready / no brand: nothing to load. aiPlanningFor() already returns the unloaded default for any
     // brand the state was not read for, so a previous brand's values are never shown here.
@@ -149,6 +153,8 @@ export default function ScheduleScreen() {
 
   /** The list shows its own error; a refusal of the read still decides for this token / account. */
   function applyListResult(answer: Awaited<ReturnType<typeof reservationStore.list>>, account: string, loadId: number, scope: string | null, sentToken: string | null) {
+    if (liveScope.current !== scope || loadId !== serverLoads.current) return;
+    setListScope(scope);
     setServerSnapshot((current) => applyListAnswer(current, account, loadId, answer));
     if (answer.ok) xGuard.unblock(scope);
     else recordRefusal(answer.code, account, scope, sentToken);
@@ -181,8 +187,10 @@ export default function ScheduleScreen() {
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [accountId, reservationStore, xGuard.scope, xGuard.canRead, refocus]);
-  const serverList = reservationStore.enabled ? serverListFor(serverSnapshot, accountId) : null;
+  const serverList = reservationStore.enabled ? serverListFor(listScope === xGuard.scope ? serverSnapshot : null, accountId) : null;
   const serverRows: ServerReservation[] = serverList?.state === 'ready' ? serverList.rows : [];
+  // A new list or account invalidates the first cancel tap, even if ids match.
+  if (askingCancel && !serverRows.includes(askingCancel)) setAskingCancel(null);
   const rowEditInterrupted = rowRetiming !== null && (rowRetiming.scope !== xGuard.scope || (serverList?.state === 'ready' && !serverTimeEditMatches(rowRetiming, serverRows.find((row) => row.reservationId === rowRetiming.id), xGuard.scope)));
   // Adjust on a scope change before rendering children, so A→B→A cannot revive A's old editor.
   if (rowRetiming && rowRetiming.scope !== xGuard.scope) setRowRetiming(null);
@@ -235,7 +243,7 @@ export default function ScheduleScreen() {
   function applyRefusal(code: string, account: string, scope: string | null, sentToken: string | null) {
     const answer = recordRefusal(code, account, scope, sentToken);
     if (liveScope.current !== scope) return;
-    setNotice({ tone: answer.tone, text: answer.text, button: answer.button });
+    setNotice({ tone: answer.tone, text: answer.text, button: answer.button, slotConflict: code === 'POSTONA_RESV_SLOT_CONFLICT' });
     if (answer.reread) reloadServer(account);
   }
 
@@ -301,7 +309,7 @@ export default function ScheduleScreen() {
 
   /** One change of a saved reservation (CAS on its revision), applied only after the server's read-back. */
   async function changeReservation(row: ServerReservation, kind: 'reschedule' | 'reconfirm' | 'cancel') {
-    if (!reservationStore.enabled || !accountId) return;
+    if (!reservationStore.enabled || !accountId || rowLock.current || liveScope.current !== xGuard.scope) return;
     // The card no longer offers these; a press already on its way is not sent either.
     if (kind !== 'cancel' && rowRefusalOf(row, isXRowNotEditable(row.reservationId))) return;
     const refusal = kind === 'cancel' ? xGuard.cancelRefusal : xGuard.refusal;
@@ -321,17 +329,22 @@ export default function ScheduleScreen() {
         return;
       }
     }
+    rowLock.current = true;
     setRowBusy(row.reservationId);
-    const result = kind === 'reschedule'
+    const send = async () => kind === 'reschedule'
       ? await reservationStore.reschedule(row.reservationId, rowRetiming!.revision, iso!)
       : kind === 'reconfirm'
         ? await reservationStore.reconfirm(row.reservationId, row.revision, await sha256Hex(row.body ?? ''))
         : await reservationStore.cancel(row.reservationId, row.revision);
+    const result = await send().catch(() => ({ ok: false as const, code: 'UNCERTAIN' }));
+    rowLock.current = false;
     setRowBusy(null);
     if (!result.ok) {
       if (kind !== 'cancel' && isNotEditableCode(result.code)) markXRowNotEditable(row.reservationId);
       // Only a refusal of the new time itself is answered by another time; after any other the editor stays closed.
-      if (kind === 'reschedule' && xAnswerView(result.code, reservationErrorAction).action !== 'fix_input') setRowRetiming((current) => (current?.id === row.reservationId ? null : current));
+      if (kind === 'reschedule' && result.code !== 'POSTONA_RESV_SLOT_CONFLICT' && xAnswerView(result.code, reservationErrorAction).action !== 'fix_input') {
+        setRowRetiming((current) => (current?.id === row.reservationId ? null : current));
+      }
       applyRefusal(result.code, account, scope, sentToken);
       return;
     }
@@ -343,7 +356,7 @@ export default function ScheduleScreen() {
     setNotice({
       tone: 'success',
       text: kind === 'cancel'
-        ? '予約を取り消しました（サーバーで確認済み）。'
+        ? '予約を取り消しました。必要なら、もう一度「サーバーに保存」を押してください。'
         : kind === 'reconfirm'
           ? '本文・日時・投稿先を再確認しました（サーバーで確認済み）。'
           : result.value.consentState === 'needs_reconfirm'
@@ -423,10 +436,12 @@ export default function ScheduleScreen() {
   const reconnectedNote = reservationStore.enabled && !xGuard.refusal && anyGenerationUnproven(reservationRows) && xGuard.reconnectedAfterRestart;
   // A failed batch already says it on its own row.
   const batchFailureTexts = myBatches.flatMap((batch) => (pendingSaves[batch.id]?.phase === 'failed' ? [xAnswerView(pendingSaves[batch.id].code ?? '', reservationErrorAction).text] : []));
+  const slotConflict = notice?.slotConflict ||
+    myBatches.some((batch) => pendingSaves[batch.id]?.code === 'POSTONA_RESV_SLOT_CONFLICT');
 
   return (
     <Screen>
-      <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={{ gap: 16 }} keyboardShouldPersistTaps="handled">
+      <ScrollView automaticallyAdjustKeyboardInsets ref={listScroll} contentContainerStyle={{ gap: 16 }} keyboardShouldPersistTaps="handled">
         <SectionTitle detail="日時が近い順に表示しています">投稿予定</SectionTitle>
         <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
           {FILTERS.map((item) => (
@@ -527,11 +542,18 @@ export default function ScheduleScreen() {
             ? <ActionButton label="設定画面を開く" onPress={() => router.push('/(tabs)/settings')} />
             : null : null}
         {reservationStore.enabled && !xGuard.canRead ? <SignOutButton /> : null}
+        {slotConflict && reservationStore.enabled && xGuard.canRead && accountId ? (
+          <ActionButton label="この画面で予約一覧を見る" disabled={rowBusy !== null} onPress={() => {
+            reloadServer(accountId);
+            listScroll.current?.scrollTo({ y: listTop.current, animated: true });
+          }} />
+        ) : null}
         <ActionButton label="予約の管理を開く" onPress={() => router.push('/reservations')} />
 
         {serverList && accountId ? (
-          <View style={{ gap: 8 }}>
+          <View onLayout={(event) => { listTop.current = event.nativeEvent.layout.y; }} style={{ gap: 8 }}>
             <Text style={{ color: colors.ink, fontWeight: '800' }}>サーバーに保存された予約（このアカウント）</Text>
+            {slotConflict ? <Text style={styles.muted}>「AI自動予約」の日時を確認し、不要なものだけ取り消してください。入力した文と時刻は残ります。</Text> : null}
             <Text style={styles.muted}>サーバーから読み戻して確かめた予約だけを表示します。プレビューとは別です。X への投稿はまだ行われません。</Text>
             {serverList.state === 'loading' ? <Text style={styles.muted}>サーバーの予約を読み込み中…</Text> : null}
             {serverList.state === 'error' ? (
@@ -544,19 +566,20 @@ export default function ScheduleScreen() {
             {serverRows.length > reservationRows.length ? <Text style={styles.muted}>{`即時投稿が${serverRows.length - reservationRows.length}件あります。「予約の管理」で確認できます。`}</Text> : null}
             {rowEditInterrupted && rowRetiming?.scope === xGuard.scope ? <Text style={styles.muted}>{interruptedTimeEditText(`${rowRetiming.date} ${rowRetiming.time}`)}</Text> : null}
             {reservationRows.map((row) => (
-              <ServerReservationCard key={row.reservationId} row={row} account={previewAccount} busy={rowBusy === row.reservationId}
+              <ServerReservationCard key={row.reservationId} row={row} account={previewAccount} busy={rowBusy !== null}
                 retiming={!rowEditInterrupted && rowRetiming?.id === row.reservationId ? { date: rowRetiming.date, time: rowRetiming.time } : null}
                 onRetime={() => setRowRetiming({ ...serverTimeEditBase(row, xGuard.scope), ...jstFieldsOf(row.scheduledAt) })}
                 onRetimeChange={(patch) => setRowRetiming((current) => (current && current.id === row.reservationId ? { ...current, ...patch } : current))}
                 onRetimeApply={() => void changeReservation(row, 'reschedule')}
                 onRetimeCancel={() => setRowRetiming(null)}
                 onReconfirm={() => void changeReservation(row, 'reconfirm')}
-                confirmingCancel={askingCancel === row.reservationId}
+                confirmingCancel={askingCancel === row}
                 notEditable={rowRefusalOf(row, isXRowNotEditable(row.reservationId))}
                 canEdit={!xGuard.refusal}
                 generationNote={rowGenerationNote(row, !xGuard.refusal)}
                 onCancel={() => {
-                  if (askingCancel !== row.reservationId) { setAskingCancel(row.reservationId); return; }
+                  if (rowLock.current || liveScope.current !== xGuard.scope) return;
+                  if (askingCancel !== row) { setAskingCancel(row); return; }
                   setAskingCancel(null);
                   void changeReservation(row, 'cancel');
                 }} />

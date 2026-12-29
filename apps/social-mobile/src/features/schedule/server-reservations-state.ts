@@ -77,7 +77,7 @@ const MESSAGES: Record<string, string> = {
   POSTONA_RESV_AI_NOT_OPTED_IN: 'AI自動投稿は、設定画面で自動投稿を選んだ場合だけ保存できます。AI相談の「これで覚えて」は同意になりません。',
   POSTONA_RESV_STALE_REVISION: 'ほかの操作で予約が変わっていました。一覧を読み込み直しました。',
   POSTONA_RESV_IDEMPOTENCY_CONFLICT: '同じ保存が別の内容で行われています。プレビューを作り直してください。',
-  POSTONA_RESV_SLOT_CONFLICT: '近い時刻にほかの予約があります（60分以上あけてください）。',
+  POSTONA_RESV_SLOT_CONFLICT: '近い時刻にほかの予約があります（60分以上あけてください）。一時停止中のAIの予定も含まれることがあります。',
   POSTONA_RESV_DAILY_CAPACITY: '1日の上限（10件）を超えます。',
   POSTONA_RESV_MONTHLY_CAPACITY: '1か月の上限（300件）を超えます。',
   POSTONA_RESV_CANCEL_TOO_LATE: '投稿の処理が始まっているため、取り消せません。',

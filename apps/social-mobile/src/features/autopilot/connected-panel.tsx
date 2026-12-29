@@ -12,6 +12,7 @@ type Props = {
   anonKey: string;
   getAccessToken: TokenSource;
   onConnection: (provider: Provider) => void;
+  onManage?: () => void;
 };
 
 // Created once per keyed mount. The token source is installed only after
@@ -35,13 +36,13 @@ function createScope(brand: string, supabaseUrl: string, anonKey: string) {
   };
 }
 
-function MountedAutopilotScope({ brand, supabaseUrl, anonKey, getAccessToken, onConnection }: Props) {
+function MountedAutopilotScope({ brand, supabaseUrl, anonKey, getAccessToken, onConnection, onManage }: Props) {
   const [scope] = useState(() => createScope(brand, supabaseUrl, anonKey));
   useLayoutEffect(() => {
     scope.setTokenSource(getAccessToken);
   }, [scope, getAccessToken]);
   useLayoutEffect(() => () => scope.setTokenSource(null), [scope]);
-  return <AutopilotPanel port={scope.port} onConnection={onConnection} />;
+  return <AutopilotPanel port={scope.port} onConnection={onConnection} onManage={onManage} />;
 }
 
 export function ConnectedAutopilotPanel(props: Props) {

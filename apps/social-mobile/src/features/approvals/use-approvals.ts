@@ -5,7 +5,7 @@ import type { ApprovalAnswer, Candidate } from './approval-client';
 import { actionOf, ACTION_TEXT, APPROVED_TEXT, type ApprovalAction, type ApprovalBlock, HASH_MISMATCH_TEXT, REJECTED_TEXT, REREAD_FAILED_TEXT, rereads, REVISED_TEXT, SUBMIT_CONFIRMED_TEXT, SUBMIT_PENDING_TEXT, SUBMITTED_TEXT } from './approval-view';
 import { useApprovalEnv } from './use-approval-env';
 
-export type ApprovalNotice = { tone: 'success' | 'warning' | 'danger'; text: string };
+export type ApprovalNotice = { slotConflict?: boolean; tone: 'success' | 'warning' | 'danger'; text: string };
 export type CandidateList = { state: 'loading' } | { state: 'ready'; items: Candidate[] } | { state: 'error'; action: ApprovalAction };
 /** One "承認に回す": its request id is kept until the server answers for sure, so a retry is the same candidate (contract §3). */
 type PendingSubmit = { clientRequestId: string; body: string; scheduledAt: string };
@@ -109,8 +109,11 @@ export function useApprovals(): ApprovalsView {
       else if (backAction === 'sign_in' || backAction === 'forbidden') { dropAll(mine, backAction); return; }
       else readBack = 'failed';
     }
-    const text = readBack === 'failed' ? REREAD_FAILED_TEXT : ACTION_TEXT[action];
-    update(mine, (current) => ({ ...current, busy: null, notice: { tone: action === 'uncertain' || action === 'later' || readBack === 'failed' ? 'warning' : 'danger', text } }));
+    const slotConflict = answer.definite && answer.code === 'POSTONA_RESV_SLOT_CONFLICT';
+    const text = slotConflict
+      ? '近い時刻にAIの予定が入っていることがあります。' + (readBack === 'failed' ? REREAD_FAILED_TEXT : '取り消した後は、もう一度ご自身で承認してください。')
+      : readBack === 'failed' ? REREAD_FAILED_TEXT : ACTION_TEXT[action];
+    update(mine, (current) => ({ ...current, busy: null, notice: { tone: action === 'uncertain' || action === 'later' || readBack === 'failed' ? 'warning' : 'danger', text, slotConflict } }));
   };
 
   const decided = (row: Candidate, text: string) => update(mine, (current) => ({ ...current, busy: null, list: upsert(current.list, row), notice: { tone: 'success', text } }));

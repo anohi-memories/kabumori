@@ -831,3 +831,18 @@ test('T50 e2e contract: T47 expects G3 #663\'s 403 after the end (200 only for a
   const runner = await readFile(new URL('./local-stack/run-x-disconnected.sh', import.meta.url), 'utf8');
   assert.match(runner, /^export G1T50_G3_663="\$\{G1T50_G3_663:-1\}"$/mu);
 });
+
+test('H2 approval: slot conflict links to the list and never re-approves', async () => {
+  const h = await mount();
+  await h.render();
+  await submitOne(h, '承認する本文');
+  await h.open('投稿候補 ');
+  h.srv.inject.approve = [{ status: 409, body: { ok: false, code: 'POSTONA_RESV_SLOT_CONFLICT' } }];
+  const tree = await h.press('承認する');
+  assert.ok(has(tree, 'AIの予定'));
+  assert.ok(h.srv.calls.includes('get'));
+  await h.press('予約一覧を開く');
+  assert.deepEqual(h.world.pushes, ['/reservations']);
+  assert.equal(h.srv.count('approve'), 1);
+  assert.equal(h.srv.reservations, 0);
+});
