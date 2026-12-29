@@ -9,7 +9,7 @@
 | 順 | 公開するもの | 最初の合格条件 | 現時点の判断 |
 |---|---|---|---|
 | 0 | 共通の本人確認、操作停止、利用終了・退会 | 別人拒否、途中からの再開、既存利用者の保護 | 共通担当の確認待ち |
-| 1 | 結果照合、保守、Metaからの削除受付 | 結果不明を再送せず、削除要求を永続化できる | Metaの記録先はSQL 26で用意。記録の保存期限と保留の裁定が未決定 |
+| 1 | 結果照合、保守、Metaからの削除受付 | 結果不明を再送せず、削除要求を永続化できる | SQL 26・27と状態ページは候補。保存期間の最終承認と保留の裁定待ち |
 | 2X・2T | XとThreadsの接続・解除、資格の延長 | 接続しただけでは投稿できず、離脱できる | OAuth・更新は媒体別の承認 |
 | 3X・3T | 1件ずつ本人が確認して即時投稿 | 同じ依頼を繰り返しても外部に1件 | 実SNSごとに別承認 |
 | 4X・4T | 手動予約の保存、次に配信、最後に定期起動 | 取消・世代変更・期限超過・結果不明を照合 | Xの016とscheduleは別承認。Threadsは配線不足 |
@@ -105,7 +105,7 @@ A/ は `apps/social-mobile/src/`、S/ は `supabase/functions/`。行番号は�
 | S16 | `S/_shared/social/threads_connect_rpc_contract.ts:188` | `THREADS_REMOTE_REVOKE_AVAILABLE` | OFF | 2T | 共・表示 | 外部取消の確認済み／未確認という応答の選択。取消処理を行う機能は持たない |
 | S17 | `S/_shared/social/threads_connect_to_send.ts:46` | `THREADS_VERTICAL_PATH_ENABLED` | OFF | 3T | 共・部品 | 接続から実投稿までを結ぶ経路。本人照合・資格・送信の全条件が必要 |
 | S18 | `S/_shared/social/threads_disconnect.ts:28` | `THREADS_DISCONNECT_SERVER_ENABLED` | OFF | 2T | 共 | Threadsの通常解除。ローカル資格を消しても外部失効は未確認 |
-| S19 | `S/_shared/social/threads_meta_callback.ts:39` | `THREADS_META_CALLBACKS_ENABLED` | OFF | 1 | 共 | Metaからの連携解除・削除受付等。SQL 26と専用のDB接続設定が前提 |
+| S19 | `S/_shared/social/threads_meta_callback.ts:39` | `THREADS_META_CALLBACKS_ENABLED` | OFF | 1 | 共 | Metaからの連携解除・削除受付等。SQL 26→27と専用設定。保守役・保存期間の承認待ち |
 | S20 | `S/_shared/social/threads_send_port.ts:49` | `THREADS_CREDENTIAL_PORT_ENABLED` | OFF | 3T | 共・部品 | Threads資格を限定して取得する経路。別途取得手段が必要 |
 | S21 | `S/_shared/social/threads_send_port.ts:50` | `THREADS_SEND_PORT_ENABLED` | OFF | 3T | 共・部品 | Threads外部送信の部品を有効にする |
 | S22 | `S/_shared/social/threads_token_refresh.ts:14` | `THREADS_TOKEN_REFRESH_ENABLED` | OFF | 2T | 共・部品 | 共通の更新処理で長期資格の延長を許可 |
@@ -167,7 +167,7 @@ A/ は `apps/social-mobile/src/`、S/ は `supabase/functions/`。行番号は�
 ### 1　先に結果照合と削除受付を整える
 
 - **S06 保守**。段84〜86、87〜104のうち特に96・97・102・104、AI 19・21・22と共通AIの追加条件。ジョブ＋AI台帳、`postona-autopilot-maintenance` の個別承認。生成・実送信を閉じて期限切れ、処理途中、回復待ちを区別し、費用が二度戻らず保留記録が消えないと確認する。実行先、保全期限、費用の帰属に差があれば保守も開始しない。送信を止めたまま、実行可能な回復・照会を先に確保する。
-- **S19 Meta受付**。段44〜52と38〜41、`THREADS_APP_SECRET`、`THREADS_META_DELETION_STATUS_URL`。Meta側の登録と永続記録を個別確認。保存先はSQL 26と `threads-meta-callbacks/store.ts`。専用設定 `THREADS_META_CALLBACK_DATABASE_URL` がない、またはSQL 26がない時は503を返し、受け付けたと答えない。保存期限、同秒の通知・再接続後の保留の裁定、人が読める状態ページは公開前に決める。再通知が二重処理されず、署名不正を拒否し、有効な要求だけを後で状態照会できるまでThreadsの新規接続を保留する。
+- **S19 Meta受付**。段44〜52と38〜41、`THREADS_APP_SECRET`、`THREADS_META_DELETION_STATUS_URL`。Meta側の登録と永続記録を個別確認。SQL 26→27と `threads-meta-callbacks/store.ts`、専用接続設定と実Meta照合が必要。保守は別役 postona_meta_maintenance、定期起動なし。削除は完了から、停止は記録から90日、未解決は残す。既存完了分は27導入時から計算。保存期限の最終承認、同秒・再接続後の保留の裁定、状態ページの確認までOFF。記録先不在は503。
 
 ### 2X　Xの接続と解除
 

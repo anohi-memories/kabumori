@@ -165,7 +165,7 @@ test("a store that does not answer in time is 503, never acknowledged", async ()
   }
 });
 
-test("deletion status: only what the store recorded; unknown codes look alike; refusals are fixed codes", async () => {
+test("deletion status: bilingual fixed pages, indistinguishable missing and malformed codes", async () => {
   const seen: string[] = [];
   const states: Record<string, "received" | "in_progress" | "completed"> = {
     Recv0123456789ab: "received",
@@ -181,25 +181,45 @@ test("deletion status: only what the store recorded; unknown codes look alike; r
     },
   });
   const get = (query: string, method = "GET") => handler(new Request(`https://edge.example/threads-meta-callbacks/deletion-status${query}`, { method }));
-  for (const [code, status] of [...Object.entries(states), ["Unkn0123456789ab", "unknown"]]) {
+  const missing = await get("?code=Unkn0123456789ab");
+  assert.equal(missing.status, 200);
+  const unknown = await missing.text();
+  assert.match(unknown, /見つかりません/u);
+  assert.match(unknown, /Not found/u);
+  for (const [code, status] of Object.entries(states)) {
     const res = await get(`?code=${code}`);
     assert.equal(res.status, 200);
-    assert.deepEqual(await res.json(), { confirmation_code: code, status });
+    assert.match(res.headers.get("content-type") ?? "", /^text\/html/u);
+    assert.equal(res.headers.get("cache-control"), "no-store");
+    assert.equal(res.headers.get("referrer-policy"), "no-referrer");
+    const page = await res.text();
+    assert.equal(page.includes(code), false);
+    assert.doesNotMatch(page, /(?:https?:|<script|src=|href=)/iu);
+    if (status === "completed") {
+      assert.match(page, /完了しました/u);
+      assert.match(page, /Completed/u);
+      assert.match(page, /最長90日/u);
+      assert.match(page, /up to 90 days/u);
+    } else {
+      assert.match(page, /受け付けました/u);
+      assert.match(page, /Request received/u);
+      assert.equal(page.includes("90"), false);
+    }
   }
-  for (const query of ["", "?code=", "?code=short", "?code=has%20space%201234", "?code=a&code=b", `?code=${"x".repeat(65)}`]) {
+  for (const query of ["", "?code=", "?code=short", "?code=%3Cbad%3E", "?code=a&code=b", `?code=${"x".repeat(65)}`]) {
     const res = await get(query);
-    assert.equal(res.status, 400, query);
-    assert.deepEqual(await res.json(), { ok: false, error: "INVALID_CODE" });
+    assert.equal(res.status, 200, query);
+    assert.equal(await res.text(), unknown);
   }
   assert.equal((await get("?code=Recv0123456789ab", "POST")).status, 405);
-  assert.deepEqual(seen, [...Object.keys(states), "Unkn0123456789ab"]);
+  assert.deepEqual(seen, ["Unkn0123456789ab", ...Object.keys(states)]);
 
   const odd = createThreadsDeletionStatusHandler({ store: { deletionStatus: () => Promise.resolve("deleted" as "completed") } });
   assert.equal((await odd(new Request("https://edge.example/s?code=Recv0123456789ab"))).status, 503);
   const down = createThreadsDeletionStatusHandler({ store: { deletionStatus: () => Promise.reject(new Error("db: secret detail")) } });
   const res = await down(new Request("https://edge.example/s?code=Recv0123456789ab"));
   assert.equal(res.status, 503);
-  assert.deepEqual(await res.json(), { ok: false, error: "STORE_UNAVAILABLE" });
+  assert.match(await res.text(), /Temporarily unavailable/u);
   const slow = createThreadsDeletionStatusHandler({ store: { deletionStatus: () => new Promise<never>(() => {}) }, storeTimeoutMs: 20 });
   assert.equal((await slow(new Request("https://edge.example/s?code=Recv0123456789ab"))).status, 503);
 });
@@ -394,4 +414,18 @@ test("unbound stops use the receipt hook only after verification and fail closed
   assert.equal((await handler("deauthorize", await signedForm(ok()))).status, 204);
   assert.equal((await handler("deauthorize", await signedForm(ok()))).status, 503);
   assert.deepEqual(kinds, ["deauthorization", "deauthorization"]);
+});
+
+test("receipt pages use only fixed bilingual text and never reflect the query or store errors", async () => {
+  const handler = createThreadsDeletionStatusHandler({
+    store: { deletionStatus: () => Promise.reject(new Error("synthetic diagnostic")) },
+  });
+  const response = await handler(new Request("https://example.invalid/deletion-status?code=Number0123456789"));
+  assert.equal(response.status, 503);
+  assert.equal(response.headers.get("x-content-type-options"), "nosniff");
+  assert.match(response.headers.get("content-security-policy") ?? "", /default-src 'none'/u);
+  const html = await response.text();
+  assert.match(html, /現在確認できません/u);
+  assert.match(html, /Temporarily unavailable/u);
+  assert.doesNotMatch(html, /synthetic|Number0123456789|<script|href=|src=/iu);
 });
