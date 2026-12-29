@@ -174,7 +174,7 @@ def install(stack):
       GRANT USAGE ON SCHEMA public TO service_role;
 
       NOTIFY pgrst,'reload schema';""")
-    guard.expect(len(applied)==105,'CHANGED_PLAN')
+    guard.expect(len(applied)==107,'CHANGED_PLAN')
     import checks
     import re
     targets=stack.result['entry_functions']
@@ -217,7 +217,7 @@ def request(stack, method, path, body=None, token=None, worker=False):
 
 
 def local_auth(stack,label,signup=False):
-    guard.expect(label in ('a','b','c','d','e'),'SYNTHETIC_PERSON')
+    guard.expect(label in ('a','b','c','d','e','f'),'SYNTHETIC_PERSON')
     data=dict(email="walker-"+label+"@example.invalid",password=c.PASS+'-'+label)
     if signup:
         code,_=request(stack,'POST','/auth/v1/signup',data)
@@ -479,7 +479,7 @@ class SlotClock:
               AND status='planned' AND scheduled_at<=statement_timestamp())
           ,(SELECT count(*) FROM postona_threads_resv.reservations WHERE ai_run_id IS NULL
               AND status='planned' AND scheduled_at<=statement_timestamp())
-          ,(SELECT count(*) FROM postona_ai.due_runs_v2(50))""" if ledger else ''
+          ,(SELECT count(*) FROM postona_ai.due_provider_runs_v2(ARRAY['x','threads']::text[],50))""" if ledger else ''
         start=time.time()
         values=sql(stack,'SELECT extract(epoch FROM clock_timestamp())'+extra+';',admin=True,timeout=12).split('|')
         end=time.time()
@@ -514,7 +514,7 @@ class SlotClock:
 
 
 def ai_journey(stack):
-    """Task 28. Independent principals share a real wall-clock slot, never an account or quota."""
+    """Task 29. Independent principals share a real wall-clock slot, never an account or quota."""
     from datetime import datetime, timezone, timedelta
     import hashlib
     import uuid
@@ -623,7 +623,7 @@ def ai_journey(stack):
     slot=due.strftime('%H:%M')
     period={'from':(now-timedelta(hours=1)).isoformat(),'to':(now+timedelta(days=1)).isoformat()}
     report['slot_jst']=due.isoformat()
-    for label,theme in themes.items():
+    def consent_pair(label,theme,slot):
         for provider in ['x','threads']:
             overview=api(label,'overview')['overview']
             target=next(p for p in overview['providers'] if p['provider']==provider)
@@ -634,6 +634,9 @@ def ai_journey(stack):
             api(label,'enable',provider=provider)
         check(all(p['state']=='running' and p['slotTimes']==[slot] for p in api(label,'overview')['overview']['providers']),
               'CONSENT_'+label.upper())
+
+    for label,theme in themes.items():
+        consent_pair(label,theme,slot)
 
     # Separate account: a planned manual item must not occupy an AI slot.
     uid,token,_=people['e']
@@ -748,6 +751,80 @@ def ai_journey(stack):
       (SELECT id FROM postona_x_resv.reservations WHERE status='uncertain'
        UNION ALL SELECT id FROM postona_threads_resv.reservations WHERE status='uncertain') r;""").split(',')
     check(len(ids)==2 and len(set(ids))==2 and all(str(uuid.UUID(v))==v for v in ids),'UNCERTAIN_PAIR')
+    # Both provider orders run on independent people, with no clock edits.
+    def split_trial(label,theme,first,second):
+        now=datetime.now(timezone(timedelta(hours=9)))
+        at=(now+timedelta(minutes=2)).replace(second=0,microsecond=0)
+        guard.expect(at.date()==now.date(),'JST_WINDOW')
+        consent_pair(label,theme,at.strftime('%H:%M'))
+        trace=report.setdefault('single_provider',{})[first+'_then_'+second]={}
+        trace['slot_jst']=at.isoformat()
+        guard.expect(job('generate')==1 and job('generate')==0,'SINGLE_CLAIM_'+label.upper())
+        rows=records(label)
+        bodies={row['provider']:row.get('body') for row in rows}
+        guard.expect(len(rows)==2 and set(bodies)=={'x','threads'} and all(bodies.values())
+            and all(row['state']=='scheduled' and datetime.fromisoformat(row['at'].replace('Z','+00:00'))==at for row in rows),
+            'SPLIT_SCHEDULE_'+label.upper())
+        user=str(uuid.UUID(people[label][0]))
+        def proof(provider):
+            # No texts, account ids, lease values or credentials in the log.
+            return json.loads(query(f"""SELECT json_build_object(
+                'rows',count(*),'planned',count(*) FILTER(WHERE r.status='planned'),
+                'due',count(*) FILTER(WHERE r.scheduled_at<=statement_timestamp()),
+                'failure',count(*) FILTER(WHERE r.outcome_code IS NOT NULL),
+                'published',count(*) FILTER(WHERE r.status='published'),
+                'starts',count(d.reservation_id),'credential',count(d.credential_issued_at),
+                'same_version',min(r.xmin::text))
+              FROM postona_{provider}_resv.reservations r LEFT JOIN postona_ai.daily_starts_v2 d
+                ON d.reservation_id=r.id AND d.provider='{provider}'
+              WHERE r.user_id='{user}' AND r.ai_run_id IS NOT NULL;"""))
+        def delivered(entries):
+            return [item['provider'] for item in entries
+                    if item['body']==bodies[item['provider']] and not item['lost']
+                    and item['at']>=at.timestamp()*1000]
+
+        _,before=read_wire(label+'_initial')
+        clock.observe(label+'_before_wait',at)
+        clock.wait_until(at)
+        trace['closed_before']=proof(second)
+        clock.observe(label+'_first',at,ledger=True)
+        trace['first']=job('send-'+first)
+        _,first_rows=read_wire(label+'_first')
+        trace['closed_after']=proof(second)
+        trace['first_arrivals']=delivered(first_rows[len(before):])
+        pending=trace['closed_after']
+        trace['unchanged']=pending==trace['closed_before']
+        check(trace['first']==1 and trace['first_arrivals']==[first] and len(first_rows)==len(before)+1,
+              'ONLY_'+first.upper())
+        check(trace['unchanged'] and pending['rows']==pending['planned']==pending['due']==1
+              and pending['starts']==pending['credential']==pending['failure']==pending['published']==0,
+              'UNTOUCHED_'+second.upper())
+        clock.observe(label+'_second',at,ledger=True)
+        trace['second']=job('send-'+second)
+        _,final=read_wire(label+'_second')
+        trace['second_arrivals']=delivered(final[len(first_rows):])
+        check(trace['second']==1 and trace['second_arrivals']==[second] and len(final)==len(first_rows)+1,
+              'NEXT_'+second.upper())
+        check(all(proof(provider)['published']==1 for provider in (first,second)),'BOTH_PUBLISHED_'+label.upper())
+
+    # E's manual Threads row has already been cancelled. Give it an independent AI slot.
+    label='f'
+    uid,token=person(label)
+    brand,seed=w.synthetic_x(uid,label)
+    sql(stack,seed,admin=True)
+    name_fixture(stack,uid,brand)
+    people[label]=(uid,token,brand)
+    stack.check_pressure()
+    guard.expect(len({observer,*(uid for uid,_,_ in people.values())})==6,'SPLIT_PRINCIPALS')
+    split_trial('e','冬の海岸に届く朝の光','x','threads')
+    split_trial('f','森で聴く小鳥の歌','threads','x')
+    clock.observe('before_final_repeat',ledger=True)
+    final_count=job('send')
+    counts,arrivals=read_wire('final')
+    check(final_count==0 and len(arrivals)==9 and counts==dict(x=4,create=5,status=5,publish=5,read=4,rejected=0),
+          'BOTH_ORDERS_NO_REDELIVERY')
+    report['split_cases']='PASS' if not problems else 'CHECK_FAILURES'
+
     for label in people:
         try:
             erase(label)
@@ -767,7 +844,7 @@ def ai_journey(stack):
     check(read_wire('end')==(counts,arrivals),'NO_LATE_SEND')
     stack.assert_network()
     check(len(stack.ids)==6,'NO_EXTERNAL_PATH')
-    report['stage2']='NOT_RUN_OUT_OF_SCOPE'
+    report['stage2']='REQUIRES_STAGE1_PASS'
     check(report['B3']=='PASS','MANUAL_THREADS_INDEPENDENT')
     guard.expect(not problems,'CASE_FAILURES')
     report['application']='PASS'

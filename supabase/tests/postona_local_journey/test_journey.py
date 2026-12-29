@@ -46,12 +46,12 @@ class Journey(unittest.TestCase):
         self.assertFalse(s.finish['started_by_h4'])
         self.assertEqual(s.finish['own_removed'],0)
 
-    def test_seventh_candidate(self):
+    def test_eighth_candidate(self):
         world = w.verify()
         self.assertEqual(world['server'],w.REF)
         self.assertEqual(world['tree'],w.LOCK['tree'])
-        self.assertEqual(world['world_steps'],105)
-        self.assertEqual([n for n,_ in list(w.step_world())[-24:]],[f'{i:02}' for i in range(1,25)])
+        self.assertEqual(world['world_steps'],107)
+        self.assertEqual([n for n,_ in list(w.step_world())[-26:]],[f'{i:02}' for i in range(1,27)])
 
     def test_manual_trial_matches_sql08(self):
         import re,hashlib
@@ -96,8 +96,8 @@ class Journey(unittest.TestCase):
         after_multi=next(i for i,(label,_) in enumerate(world) if label=='W19')
         self.assertEqual([k for k,_ in world[after_multi:after_multi+3]],['W19','identity-guard','W20'])
         self.assertIn('social_accounts_identity_guard',world[after_multi+1][1])
-        self.assertIn('x_manual_quota_release_v2',world[-4][1])
-        self.assertIn('check_note_word',world[-3][1])
+        self.assertIn('x_manual_quota_release_v2',world[-6][1])
+        self.assertIn('check_note_word',world[-5][1])
 
     def test_x_sequence_and_missing_function(self):
         import checks

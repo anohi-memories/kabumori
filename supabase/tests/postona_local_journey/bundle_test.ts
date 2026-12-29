@@ -56,3 +56,33 @@ Deno.test("positive transport and loss after acceptance, no provider network", a
   try { await sns("https://example.invalid"); } catch { refused=true; }
   if(!refused || Number(wire.rejected)!==1 || arrivals.length!==4) throw Error("OUTSIDE");
 });
+
+import {createDbSession} from "./supabase/functions/_shared/postona_autopilot/db.ts";
+import {sendLane} from "./supabase/functions/_shared/postona_autopilot/send_lane.ts";
+
+Deno.test("missing SQL 25 blocks all sender paths; no fallback to the old queue",async()=>{
+  for (const active of [["x"],["threads"],["x","threads"]]) {
+    let lookups=0,starts=0,requests=0,unfiltered=0;
+    const connect=async()=>({
+      client:{async queryArray(q:{text:string;args?:unknown[]}) {
+        if(q.text.includes("due_provider_runs_v2")){
+          if (JSON.stringify(q.args)!==JSON.stringify([active,50])) throw Error("FILTER");
+          lookups++;
+          throw Object.assign(Error("missing candidate function"),{code:"42883"});
+        }
+        if(/due_runs_v2/u.test(q.text)){unfiltered++;throw Error("LEGACY_FALLBACK");}
+        return {rows:[["0"]]};
+      }},
+      release:()=>Promise.resolve(),
+    });
+    const db=createDbSession({daily:connect,worker:connect} as never);
+    const fail=async()=>{requests++;throw Error("UNEXPECTED_SEND");};
+    let blocked=false;
+    try {
+      await sendLane({...db,sendSweep:async()=>{},purgeUnconfirmed:async()=>{},start:async()=>{starts++;throw Error("NO_START");}},
+        active.includes("x")?createXSender(fail):undefined,
+        active.includes("threads")?createThreadsSender(fail):undefined);
+    } catch {blocked=true;}
+    if(!blocked || lookups!==1 || starts || requests || unfiltered)throw Error("SQL25_REQUIRED");
+  }
+});

@@ -63,7 +63,11 @@ const feature={enabled:true,revision:"h3-strict",provider:"openai" as const,mode
 const generator=createSyntheticAutopilotGenerator({feature,context:createGenerationContextReader(daily),
   budgetForClaim:createGenerationLedgerBudget(daily),fakeReadEnv:()=>"synthetic-secret-0123456789-not-real",fakeFetch:fakeAi});
 const make=createGenerateHandler(env,{db:()=>db,generator},true);
-const send=createSendHandler(env,{db:()=>db,realTransport:()=>sns},{x:true,threads:true});
+// Only these fixed test routes choose providers. The product uses its own defaults.
+const sender=(x:boolean,threads:boolean)=>createSendHandler(env,{db:()=>db,realTransport:()=>sns},{x,threads});
+const jobs:Readonly<Record<string,(req:Request)=>Promise<Response>>>=Object.freeze({
+  generate:make,send:sender(true,true),"send-x":sender(true,false),"send-threads":sender(false,true)
+});
 const api=createHttpHandler(env,{gates:{viewStop:true,start:true},connect:connect("h4_api"),fetch:localFetch});
 const owner=connect("h4_once");
 const manualThreads=threadsBooking(env,{enabled:true,connect:owner,fetch:localFetch});
@@ -138,8 +142,8 @@ async function run(request:Request) {
   if(path==="h4-audit" && request.headers.get(WORKER_SECRET_HEADER)===env.get("POSTONA_AUTOPILOT_WORKER_SECRET")){
     return Response.json({trace,counts:stats,arrivals,wire,publishedIds:received,slotRead});
   }
-  if (path === "generate" || path === "send") {
-    const result=await (path==="generate"?make:send)(request);
+  if (path && Object.hasOwn(jobs,path)) {
+    const result=await jobs[path](request);
     const state=await result.json();
     return new Response(JSON.stringify({...state,...stats}),{status:result.status,headers});
   }
