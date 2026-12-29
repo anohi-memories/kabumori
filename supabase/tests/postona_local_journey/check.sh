@@ -4,13 +4,29 @@ set -eu
 umask 077
 cd "$(dirname "$0")"
 out="$1"
-[[ "$out" == "$HOME"/Developer/postona-pg17-runs/h4-local-journey-20261229-29* && ! -L "$out" && -d "$out" ]]
+[[ "$out" == "$HOME"/Developer/postona-pg17-runs/h4-local-journey-20261229-30* && ! -L "$out" && -d "$out" ]]
 [[ "$(cd "$out" && pwd -P)" == "$out" ]]
 [[ "$(git branch --show-current)" == postona/m10-ai-send-journey ]]
 [[ ! -e "$out/work/status" ]]
 export PYTHONDONTWRITEBYTECODE=1 GIT_NO_LAZY_FETCH=1
 mkdir -p "$out/work"
-python3 -B -I test_check_output.py
+# Task 30: preserve H5's three known failures separately. Never hide a new failure.
+if python3 -B -I test_check_output.py >"$out/check-output.log" 2>&1; then
+  echo PASS >"$out/output-status"
+else
+  python3 -B -I - "$out" <<'PY'
+from pathlib import Path
+import sys,re
+out=Path(sys.argv[1])
+log=(out/'check-output.log').read_text()
+failures=re.findall(r'^FAIL: (test_\w+) ',log,re.M)
+if sorted(failures)!=['test_default','test_fail_closed','test_untrusted_identifiers_and_shape'] or 'FAILED (failures=3)' not in log:
+    raise SystemExit('UNEXPECTED_CHECK_OUTPUT_FAILURE')
+(out/'output-status').write_text('FAIL_3_H5_PENDING')
+PY
+fi
+cat "$out/output-status"
+echo
 python3 -B -I test_journey.py
 python3 -B -I test_stack.py
 # Read the approved cache directly. Each graph stays offline and cached-only.

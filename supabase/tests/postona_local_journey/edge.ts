@@ -1,4 +1,6 @@
 // Test composition root. Copied into an isolated tree with the pinned HTTP handlers.
+import {createGetUser,createStore} from "./supabase/functions/social-mobile-threads-publish/http.ts";
+import {handleThreadsPublish} from "./supabase/functions/social-mobile-threads-publish/logic.ts";
 import { Client } from "jsr:@db/postgres@0.19.5";
 import { createHandler as account } from "./supabase/functions/account-delete/http.ts";
 import { createSinglePostHttpHandler } from "./supabase/functions/postona-x-single-post/http.ts";
@@ -71,8 +73,16 @@ const jobs:Readonly<Record<string,(req:Request)=>Promise<Response>>>=Object.free
 const api=createHttpHandler(env,{gates:{viewStop:true,start:true},connect:connect("h4_api"),fetch:localFetch});
 const owner=connect("h4_once");
 const manualThreads=threadsBooking(env,{enabled:true,connect:owner,fetch:localFetch});
+// Disposable DB and signed-in local user. Invoke the owner handler with no external fetch port.
+const threadsFixture=()=>({supabaseUrl:loop,anonKey:env.get("SUPABASE_ANON_KEY")!,
+  attestationKey:"synthetic-h4-only-no-provider-0000000000000000"});
+const threadsNow=(req:Request)=>handleThreadsPublish(req,{
+  getUser:createGetUser(threadsFixture(),localFetch),
+  store:createStore(threadsFixture(),localFetch),
+  fetch:sns,sleep:ms=>new Promise<void>(resolve=>setTimeout(resolve,ms)),now:()=>new Date(),
+});
 const instant=createSinglePostHttpHandler(env,{
-  enabled:true,connect:owner,authFetch:localFetch,xFetch:fakeX,
+  enabled:true,connect:owner,authFetch:localFetch,xFetch:sns,
   createCredentials:(session)=>manualXSource(session,"now"),
 });
 // Local SQL 21 fault injection only. Keep the real begin, preflight and record calls.
@@ -102,6 +112,7 @@ const headers={"content-type":"application/json"};
 const denied = () => Response.json({ok:false},{status:403});
 async function run(request:Request) {
   const path=new URL(request.url).pathname.split("/").pop();
+  if (path === "social-mobile-threads-publish") return await threadsNow(request);
   if (path === "health") return Response.json({ready:true});
   if (path === "postona-autopilot-api") return await api(request);
   if (path === "account-delete") return await outer(request);

@@ -1,5 +1,5 @@
 {
-  "candidate": "da94ebd384c85230980e74f0bfee2bfc28e66d22",
+  "candidate": "4367c89f89fc890009b8ebd132afaf3e846c22e5",
   "images": {
     "pg": "postgres:17.6.1.165",
     "auth": "gotrue:v2.196.0",
@@ -8,7 +8,7 @@
     "edge": "edge-runtime:v1.74.3",
     "storage": "storage-api:v1.70.3"
   },
-  "tree": "7b0471bf1897c94d600209d28ab545d21e616d6d",
+  "tree": "a28631b7d86740d22c06fd2b6a36ba7d7e6b92b5",
   "sql19": "00c2a1c0c697695a452ef1a58d34562a84d9763de2e3aebcb6b64f414ab4d580",
   "sql20": "e9c992acad5d0cf1000ea8e56f8a4d1ff7d865cb6610149de8afbff62f5e8781",
   "guard": "01a8c0148d5c18d81acda67c269cec331bce2b35893bc27451927b15d1ecbbae",
@@ -18,6 +18,7 @@
   "sql24": "05fc7ad9cc5209b9f86cb4365134e1f06b0704885ffb2dc82143599ab8951c38",
   "sql25": "e66d4cfe9255dd7ed422deefcfb7df953950ce04faee5f12fec319aab33f02b0",
   "sql26": "aa08f662e8755b627fdbbc4ba2638ad60810ace7664a4151953c70b39c17d03e",
+  "sql27": "187ab8074eab243b8c5a574e6ecfc993620a8050a4bc70b9d6182c2274fd3e03",
   "x_install": {
     "x014": "27c1bbd46a48c932b39d3d3e8ba30838351e471757623caad3f17de6519f9789",
     "x015": "6b56ae317ac45bd74ee9e0c9d67171665c9d7e8c714c53a8f2db643aa7cb4b7b",

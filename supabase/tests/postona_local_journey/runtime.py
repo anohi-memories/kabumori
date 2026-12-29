@@ -174,7 +174,7 @@ def install(stack):
       GRANT USAGE ON SCHEMA public TO service_role;
 
       NOTIFY pgrst,'reload schema';""")
-    guard.expect(len(applied)==107,'CHANGED_PLAN')
+    guard.expect(len(applied)==108,'CHANGED_PLAN')
     import checks
     import re
     targets=stack.result['entry_functions']
@@ -514,7 +514,7 @@ class SlotClock:
 
 
 def ai_journey(stack):
-    """Task 29. Independent principals share a real wall-clock slot, never an account or quota."""
+    """Task 30. Independent principals share a real wall-clock slot, never an account or quota."""
     from datetime import datetime, timezone, timedelta
     import hashlib
     import uuid
@@ -842,6 +842,13 @@ def ai_journey(stack):
     else:
         report['evidence']='PAIR_MISSING'
     check(read_wire('end')==(counts,arrivals),'NO_LATE_SEND')
+    # B2/B3: reuse the observer only after the B1 stability checks.
+    guard.expect(not problems,'B1_FAILURES')
+    report['B1']='PASS'
+    from manual import immediate_pair
+    user,session=local_auth(stack,'b')
+    guard.expect(user==observer,'IMMEDIATE_SUBJECT')
+    immediate_pair(stack,user,session,check)
     stack.assert_network()
     check(len(stack.ids)==6,'NO_EXTERNAL_PATH')
     report['stage2']='REQUIRES_STAGE1_PASS'

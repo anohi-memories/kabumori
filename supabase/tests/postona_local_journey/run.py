@@ -16,27 +16,27 @@ import guard as g
 import world as w
 import runtime
 
-TASK='postona-h4-ai-journey-screen-20261229-29'
-BASE=Path.home()/'Developer/postona-pg17-runs/h4-local-journey-20261229-29'
+TASK='postona-h4-resume-and-manual-journey-20261229-30'
+BASE=Path.home()/'Developer/postona-pg17-runs/h4-local-journey-20261229-30'
 ROOT=BASE
 PREFIX='supabase/tests/postona_local_journey/'
 EXPECTED=frozenset(["test_stack.py","guard.py","edge.ts", "world.py", "config.py", "runtime.py", "README.md", "run.py",
                     "test_journey.py", "versions.json", "checks.py", "manual.ts",
                     "manual.py", "offline_test.ts", "entry.ts", "simulator.py",
-                    "screen.tsx", "check.sh","fake.ts","bundle_test.ts"])
+                    "screen.tsx", "check.sh","fake.ts","bundle_test.ts","closure_report.py"])
 
 
 def current():
     g.expect(w.git('branch','--show-current').strip()==b'postona/m10-ai-send-journey','WRONG_SLOT')
     g.expect(not w.git('status','--porcelain','--untracked-files=all'),'WORKSPACE_DIRTY')
     head=w.git('rev-parse','HEAD').decode().strip()
-    g.expect(w.REF=='da94ebd384c85230980e74f0bfee2bfc28e66d22', 'WRONG_CANDIDATE')
-    merge='e08e2531429b566f3cb8f5116ec2b34fd2a209fb'
+    g.expect(w.REF=='4367c89f89fc890009b8ebd132afaf3e846c22e5', 'WRONG_CANDIDATE')
+    merge=w.REF
     g.expect(w.git('rev-list','--parents','-1',merge).decode().split()==
-             [merge,'f56b3dc915460156d472850f82f978f33835139d',w.REF],'MERGE_PARENTS')
-    g.expect(w.git('rev-parse','postona/m10-candidate8').decode().strip()==w.REF,'FIXED_REF')
+             [merge,'d4395295f995fc2322e2d548b20bd4c72ed7578d','35742ee46261acfb45124602c8e216f04e10d061'],'MERGE_PARENTS')
+    g.expect(w.git('rev-parse','postona/m11-candidate9').decode().strip()==w.REF,'FIXED_REF')
     chain=w.git('rev-list','--first-parent','--max-count=10',head).decode().splitlines()
-    g.expect(merge in chain[1:],'M10_CANDIDATE8_MERGE')
+    g.expect(merge in chain[1:],'M11_CANDIDATE9_MERGE')
     for trial in chain[:chain.index(merge)]:
         g.expect(len(w.git('rev-list','--parents','-1',trial).split())==2,'NO_MERGES')
         delta=w.git('diff-tree','--no-commit-id','--name-only','-r',trial).decode().splitlines()

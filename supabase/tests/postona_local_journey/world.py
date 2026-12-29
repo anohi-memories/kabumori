@@ -152,12 +152,12 @@ def step_world(audit=None):
                  "20261017150000_ai_ledger_user_erasure"):
         path="supabase/migrations/" + name + ".sql"
         yield name[:14], candidate_sql(path,source(path),audit).decode()
-    for i in range(1, 27):
-        # Ordering and atomicity are those of the fixed candidate, including 19 through 26.
+    for i in range(1, 28):
+        # Ordering and atomicity are those of the fixed candidate, including 19 through 27.
         files = git("ls-tree", "--name-only", REF + ":" + AI.rstrip("/")).decode().splitlines()
         name, = [x for x in files if re.fullmatch(f"{i:02d}_[a-z0-9_]+.sql", x)]
         data = candidate_sql(AI + name,source(AI + name),audit)
-        if 19 <= i <= 26:
+        if 19 <= i <= 27:
             require(hashlib.sha256(data).hexdigest() == LOCK[f'sql{i}'], 'candidate SQL drift')
         yield name[:2], data.decode()
 
@@ -197,18 +197,20 @@ def verify():
     inventory = {}
     steps = list(step_world(inventory))
     require(len(inventory)==len(steps) and THREADS_007 in inventory, "SQL_INVENTORY")
-    require(len(steps)==107 and release==LOCK["tree"], "world size")
-    require(steps[-10][0]=="17" and "DELETION_LIFECYCLE_REQUIRED" in steps[-10][1], "legacy guard")
-    require("'blocked', 'code', 'PUBLISH_IN_FLIGHT'" in steps[-9][1], "fixed 18")
+    require(len(steps)==108 and release==LOCK["tree"], "world size")
+    require(steps[-11][0]=="17" and "DELETION_LIFECYCLE_REQUIRED" in steps[-11][1], "legacy guard")
+    require("'blocked', 'code', 'PUBLISH_IN_FLIGHT'" in steps[-10][1], "fixed 18")
     require("POSTONA_AUTOPILOT_APP_ENABLED = false" in source(
         "apps/social-mobile/src/features/autopilot/app-entry.ts").decode(), "production gate")
-    require([key for key,_ in steps[-10:]]==['17','18','19','20','21','22','23','24','25','26'],'candidate eight sequence')
-    require('common_account_ai_ledger_erase' in steps[-8][1] and
-            'x_credential_for_manual_scheduled_v2' in steps[-7][1], 'M8')
-    require('threads_manual_credential_v2' in steps[-4][1] and
-            'lock_cleanup_owner_v2' in steps[-3][1], 'M10')
-    require('due_provider_runs_v2' in steps[-2][1] and
-            'threads_send_unresolved_v26' in steps[-1][1], 'M10 provider filter and custody')
+    require([key for key,_ in steps[-11:]]==['17','18','19','20','21','22','23','24','25','26','27'],'candidate nine sequence')
+    require('common_account_ai_ledger_erase' in steps[-9][1] and
+            'x_credential_for_manual_scheduled_v2' in steps[-8][1], 'M8')
+    require('threads_manual_credential_v2' in steps[-5][1] and
+            'lock_cleanup_owner_v2' in steps[-4][1], 'M10')
+    require('due_provider_runs_v2' in steps[-3][1] and
+            'threads_send_unresolved_v26' in steps[-2][1], 'M10 provider filter and custody')
+    require('postona_meta.retry_pending(' in steps[-1][1] and
+            'postona_meta.pending_summary(' in steps[-1][1], 'M11 completion')
     names=[key for key,_ in steps]
     pos=names.index('W68')
     require(names[pos:pos+5]==['W68',*X_ORDER[1:],'W69'] and 'x016' not in names,
@@ -216,8 +218,8 @@ def verify():
     require('consume_worker_tick(' not in ''.join(sql.lower() for _,sql in steps),'016 disabled')
     after_multi=next(i for i,(label,_) in enumerate(steps) if label=='W19')
     require([k for k,_ in steps[after_multi:after_multi+3]]==['W19','identity-guard','W20'], 'identity order')
-    require('x_manual_quota_release_v2' in steps[-6][1] and
-            'budget_policies_note_word' in steps[-5][1], 'M9')
+    require('x_manual_quota_release_v2' in steps[-7][1] and
+            'budget_policies_note_word' in steps[-6][1], 'M9')
     # Verify the two added entry points are disabled by default at the fixed revision.
     for endpoint, flag in (
         ('postona-x-single-post', 'POSTONA_X_SINGLE_POST_ENABLED'),
@@ -267,7 +269,7 @@ NOTIFY pgrst, 'reload schema';
 def synthetic_x(user,label="a"):
     """W-G4R M2f credential stand-in keyed to the actual GoTrue person, never to a product connection."""
     import uuid
-    require(label in ("a","c","d","e","f"),"TRIAL_LABEL")
+    require(label in ("a","b","c","d","e","f"),"TRIAL_LABEL")
     user = str(uuid.UUID(user))
     brand = 'u_' + hashlib.md5(user.encode()).hexdigest()[:24]
     x = 'sa_' + hashlib.md5((brand + ':x').encode()).hexdigest()[:24]
