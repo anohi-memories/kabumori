@@ -38,7 +38,7 @@ test('a confirmed provider is cleaned before the X saga, and POSTONA and Kabumor
   w.deps.providers = [threads(w, () => 'confirmed_remote_revoked')];
   const response = await remove(w);
   assert.deepEqual(response.body, { ok: true, outcome: 'deleted', threadsPostsUnconfirmed: 0, providers: { threads: 'confirmed_remote_revoked', x: 'done' } });
-  const order = ['provider:threads:has', 'provider:threads:cleanup', 'x:run', 'rpc:finish_owned_service', 'rpc:withdraw_kabumori', 'auth:delete'].map((e) => at(w, e));
+  const order = ['provider:threads:has', 'provider:threads:cleanup', 'x:run', 'rpc:finish_owned_service', 'rpc:withdraw_owned_kabumori', 'auth:delete'].map((e) => at(w, e));
   assert.ok(order.every((index) => index >= 0), `all steps ran: ${order}`);
   assert.deepEqual([...order].sort((a, b) => a - b), order, 'in the canonical order');
 });

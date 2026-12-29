@@ -1,0 +1,802 @@
+{
+  "task_id": "postona-h1-deletion-lease-20261228-32",
+  "verdict": "PARTIAL",
+  "production_permission": "NO_GO",
+  "runs": {
+    "foundation01": {
+      "result": "foundation01/runs/run-x0mslzjx/RESULT.json",
+      "sha256": "c9e2eb93e92b678e7ab82066e70e01eda15d416c5dcc88af09bea811213dd8d1",
+      "test_sha256": "cc3c06a292fa212978c596b62d0b74771936791496f920893603e6e9c29336b9",
+      "state": "FAIL",
+      "pg": 170011,
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "tcp": false,
+      "note": "legacy runner: deno absent from restricted PATH. Four other suites passed.",
+      "suites": {
+        "lifecycle": {
+          "source_sha256": "26c69b4777d425493add872c8cf681bf3c6d005c03b5d7a4064d17b3402702dd",
+          "status": "PASS"
+        },
+        "core_fence": {
+          "source_sha256": "a5a04132263c41f919706f3d0855269e46e9e68673e036065092ead797172589",
+          "status": "FAIL"
+        },
+        "deletion_completion": {
+          "source_sha256": "bcaf545d4c88121eddd12be3e3f68eb73334aadbf4c78b9a210ae0d2ab3748f6",
+          "status": "PASS"
+        },
+        "service_deletion": {
+          "source_sha256": "e65ceaee3d106720720b4789c210437d6ffb5b6717c824043a39590af966e5bb",
+          "status": "PASS"
+        },
+        "service_start_intent": {
+          "source_sha256": "ba5eb73db0ef77d63aaac1902840c05a06ac81edf83efad037a139099a0ebb23",
+          "status": "PASS"
+        }
+      },
+      "cases": {}
+    },
+    "foundation02": {
+      "result": "foundation02/runs/run-uwz9o502/RESULT.json",
+      "sha256": "d85cfad6780991fbc42775e88b4b2d602e73183775fc4ea23bb29a4c79cd7330",
+      "test_sha256": "564e663347bfa9ba6b905d434a6713812d6e91a45b20846eb5a87f873c78bf9e",
+      "state": "FAIL",
+      "pg": 170011,
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "tcp": false,
+      "note": "offline core fence E2E: 1 pass, 3 failures including HTTP 500 vs 200, before new server code. Cause unresolved.",
+      "suites": {
+        "core_fence": {
+          "source_sha256": "a5a04132263c41f919706f3d0855269e46e9e68673e036065092ead797172589",
+          "status": "FAIL"
+        }
+      },
+      "cases": {}
+    },
+    "foundation03": {
+      "result": "foundation03/runs/run-zmvzwss7/RESULT.json",
+      "sha256": "f6e1192c6c0cc0a27ff82d000f56444aea62de19912d02fe76296fefd148bca9",
+      "test_sha256": "1d48136d1c2d0f7d89f62221d73df21f0cc6f2fa16b98ad5d3e7e1bbfed6940e",
+      "state": "PASS",
+      "pg": 170011,
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "tcp": false,
+      "note": "7 unchanged core fence sections only. E2E and app excluded.",
+      "suites": {
+        "core_fence": {
+          "source_sha256": "a5a04132263c41f919706f3d0855269e46e9e68673e036065092ead797172589",
+          "status": "PASS",
+          "sections": "preflight,exact,static,behavior,races,failclosed,rollback",
+          "excluded": [
+            "e2e: old migration fixture",
+            "app: local TCP fixture"
+          ]
+        }
+      },
+      "cases": {}
+    },
+    "lease01": {
+      "result": "lease01/runs/run-x22rmrql/RESULT.json",
+      "sha256": "5a86ca9b9bc57497a6872ceba37952ceb9774afd3cb507c4fc7960671b93b664",
+      "test_sha256": "0efb5f85b13eacc5c3b67e3fc82b83f12b58b2131a423c2179bfc9d19debd5c0",
+      "state": "FAIL",
+      "pg": 170011,
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "tcp": false,
+      "note": "snapshot included lease renewal. Invalid direct entitlement fixture for parent-only test.",
+      "suites": {},
+      "cases": {
+        "service-T": "PASS",
+        "service-X1": "PASS",
+        "service-X2": "PASS",
+        "service-AI": "PASS",
+        "account-T": "PASS",
+        "account-X1": "PASS",
+        "account-X2": "PASS",
+        "account-AI": "PASS",
+        "stale": "FAIL",
+        "contend": "PASS",
+        "pending": "PASS",
+        "refresh": "PASS",
+        "publishing": "PASS",
+        "handoff-T": "PASS",
+        "handoff-AI": "PASS",
+        "handoff-K": "PASS",
+        "parent-T": "PASS",
+        "parent-AI": "PASS",
+        "parent-only": "FAIL"
+      }
+    },
+    "lease02": {
+      "result": "lease02/runs/run-39ndsypz/RESULT.json",
+      "sha256": "db467ee816932d05736cc58bb64e53c728118d2f8d307ffab64064e5a8e1c2fa",
+      "test_sha256": "b9075294032bb83758ca4505216a5bf50602940418575a253963022078ec4204",
+      "state": "FAIL",
+      "pg": 170011,
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "tcp": false,
+      "note": "parent-only seed still invalid. Use the real standalone service completion.",
+      "suites": {},
+      "cases": {
+        "service-T": "PASS",
+        "service-X1": "PASS",
+        "service-X2": "PASS",
+        "service-AI": "PASS",
+        "account-T": "PASS",
+        "account-X1": "PASS",
+        "account-X2": "PASS",
+        "account-AI": "PASS",
+        "stale": "PASS",
+        "contend": "PASS",
+        "pending": "PASS",
+        "refresh": "PASS",
+        "publishing": "PASS",
+        "handoff-T": "PASS",
+        "handoff-AI": "PASS",
+        "handoff-K": "PASS",
+        "parent-T": "PASS",
+        "parent-AI": "PASS",
+        "parent-only": "FAIL"
+      }
+    },
+    "lease03": {
+      "result": "lease03/runs/run-s6uh01tz/RESULT.json",
+      "sha256": "2005ddcc0af2b7ba3dba11a625c5e29ed025dc80fdb0be5dadbbab1754ea0b7a",
+      "test_sha256": "e796945e6b51d25d4b9c9b9d8982a47ed1bf8dcc1105503a5b0086b324f43d72",
+      "state": "FAIL",
+      "pg": 170011,
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "tcp": false,
+      "note": "ACL probe delimiter syntax in test SQL.",
+      "suites": {},
+      "cases": {}
+    },
+    "lease04": {
+      "result": "lease04/runs/run-stkmkz_q/RESULT.json",
+      "sha256": "06b00859c4c8b0a3b805da7d5a62dd24ba302fd01f8556b4dc5b53b405ae287f",
+      "test_sha256": "5da3d62d39c7c16c0c3753b992164e6a7a83abc782b9eed3b57f9c021c691773",
+      "state": "PASS",
+      "pg": 170011,
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "tcp": false,
+      "note": "23 cases. Corrected synthetic seed and ACL probe.",
+      "suites": {},
+      "cases": {
+        "service-T": "PASS",
+        "service-X1": "PASS",
+        "service-X2": "PASS",
+        "service-AI": "PASS",
+        "account-T": "PASS",
+        "account-X1": "PASS",
+        "account-X2": "PASS",
+        "account-AI": "PASS",
+        "stale": "PASS",
+        "contend": "PASS",
+        "pending": "PASS",
+        "refresh": "PASS",
+        "publishing": "PASS",
+        "handoff-T": "PASS",
+        "handoff-AI": "PASS",
+        "handoff-K": "PASS",
+        "parent-T": "PASS",
+        "parent-AI": "PASS",
+        "parent-only": "PASS",
+        "cancelled": "PASS",
+        "single": "PASS",
+        "wrong-context": "PASS",
+        "deadline": "PASS"
+      }
+    },
+    "lease05": {
+      "result": "lease05/runs/run-vybwp9mk/RESULT.json",
+      "sha256": "ff93e5eb7e4600459935aab0ef5573a38d2ed9652349f13bd0466ef976b40476",
+      "test_sha256": "4e5f47ad4a3f8965ed5ce089a497983e971fe0bb2990eaf4a10294f03887d65c",
+      "state": "FAIL",
+      "pg": 170011,
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "tcp": false,
+      "note": "expiry-wait timed out. Lock observer lacked visibility. Single rerun lease11 passed.",
+      "suites": {},
+      "cases": {
+        "service-T": "PASS",
+        "service-X1": "PASS",
+        "service-X2": "PASS",
+        "service-AI": "PASS",
+        "account-T": "PASS",
+        "account-X1": "PASS",
+        "account-X2": "PASS",
+        "account-AI": "PASS",
+        "stale": "PASS",
+        "contend": "PASS",
+        "pending": "PASS",
+        "refresh": "PASS",
+        "publishing": "PASS",
+        "handoff-T": "PASS",
+        "handoff-AI": "PASS",
+        "handoff-K": "PASS",
+        "parent-T": "PASS",
+        "parent-AI": "PASS",
+        "parent-only": "PASS",
+        "cancelled": "PASS",
+        "single": "PASS",
+        "wrong-context": "PASS",
+        "deadline": "PASS",
+        "expiry-wait": "FAIL"
+      }
+    },
+    "lease06": {
+      "result": "lease06/runs/run-hh4sxssk/RESULT.json",
+      "sha256": "ec892167b30769d3cac1a68049d91468e3df86504409bd12ccb45ea1ba80cfa4",
+      "test_sha256": "df8963d18f1dad9f1f6892315afd37c2d3cf7c09c02516c0d89511912a46d743",
+      "state": "FAIL",
+      "pg": 170011,
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "tcp": false,
+      "note": "earlier_parent omission masked by another owner check in the fixture.",
+      "suites": {},
+      "cases": {
+        "service-T": "PASS",
+        "service-X1": "PASS",
+        "service-X2": "PASS",
+        "service-AI": "PASS",
+        "account-T": "PASS",
+        "account-X1": "PASS",
+        "account-X2": "PASS",
+        "account-AI": "PASS",
+        "stale": "PASS",
+        "contend": "PASS",
+        "pending": "PASS",
+        "refresh": "PASS",
+        "publishing": "PASS",
+        "handoff-T": "PASS",
+        "handoff-AI": "PASS",
+        "handoff-K": "PASS",
+        "parent-T": "PASS",
+        "parent-AI": "PASS",
+        "parent-only": "PASS",
+        "cancelled": "PASS",
+        "single": "PASS",
+        "wrong-context": "PASS",
+        "deadline": "PASS",
+        "expiry-wait": "PASS",
+        "oracles": "FAIL",
+        "provider-wait": "PASS"
+      }
+    },
+    "lease07": {
+      "result": "lease07/runs/run-i2lwvi9l/RESULT.json",
+      "sha256": "c41b95237530995c89e76e384ecf509a5e62a1f2fc894a7e4105ae5a1067354e",
+      "test_sha256": "51ec78402008f86b416e9cc21dbce2a0d3e34eeda2e81b6715ac4b7cd0e14026",
+      "state": "FAIL",
+      "pg": 170011,
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "tcp": false,
+      "note": "parent_pair wrong subject in control snapshot. Corrected the comparison.",
+      "suites": {},
+      "cases": {
+        "service-T": "PASS",
+        "service-X1": "PASS",
+        "service-X2": "PASS",
+        "service-AI": "PASS",
+        "account-T": "PASS",
+        "account-X1": "PASS",
+        "account-X2": "PASS",
+        "account-AI": "PASS",
+        "stale": "PASS",
+        "contend": "PASS",
+        "pending": "PASS",
+        "refresh": "PASS",
+        "publishing": "PASS",
+        "handoff-T": "PASS",
+        "handoff-AI": "PASS",
+        "handoff-K": "PASS",
+        "parent-T": "PASS",
+        "parent-AI": "PASS",
+        "parent-only": "PASS",
+        "cancelled": "PASS",
+        "single": "PASS",
+        "wrong-context": "PASS",
+        "deadline": "PASS",
+        "expiry-wait": "PASS",
+        "oracles": "FAIL",
+        "provider-wait": "PASS"
+      }
+    },
+    "lease08": {
+      "result": "lease08/runs/run-bxjzi37t/RESULT.json",
+      "sha256": "4c776261dac610e73ec2b8546dd7ebd70a8f90a85aae13e8b3e8b3c6ae10614c",
+      "test_sha256": "4669ce4d809433b0f2b1818d8a29c73788c34041100c2a6c2cab598b401181e0",
+      "state": "PASS",
+      "pg": 170011,
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "tcp": false,
+      "note": "26 cases passed.",
+      "suites": {},
+      "cases": {
+        "service-T": "PASS",
+        "service-X1": "PASS",
+        "service-X2": "PASS",
+        "service-AI": "PASS",
+        "account-T": "PASS",
+        "account-X1": "PASS",
+        "account-X2": "PASS",
+        "account-AI": "PASS",
+        "stale": "PASS",
+        "contend": "PASS",
+        "pending": "PASS",
+        "refresh": "PASS",
+        "publishing": "PASS",
+        "handoff-T": "PASS",
+        "handoff-AI": "PASS",
+        "handoff-K": "PASS",
+        "parent-T": "PASS",
+        "parent-AI": "PASS",
+        "parent-only": "PASS",
+        "cancelled": "PASS",
+        "single": "PASS",
+        "wrong-context": "PASS",
+        "deadline": "PASS",
+        "expiry-wait": "PASS",
+        "oracles": "PASS",
+        "provider-wait": "PASS"
+      }
+    },
+    "lease09": {
+      "result": "lease09/runs/run-or33ty9_/RESULT.json",
+      "sha256": "3395fb9f87af9cf129af3f05a8ceab576b042a29c1fbe0e708aafb7f898ec3f5",
+      "test_sha256": "18200c124caff366d651ca407be1fdc890b5b0fdcb2f3e8e217071e92987b8a3",
+      "state": "FAIL",
+      "pg": 170011,
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "tcp": false,
+      "note": "4 in_progress results. Contender began before expiry. No successful takeover then.",
+      "suites": {},
+      "cases": {
+        "service-T": "PASS",
+        "service-X1": "PASS",
+        "service-X2": "PASS",
+        "service-AI": "PASS",
+        "account-T": "PASS",
+        "account-X1": "PASS",
+        "account-X2": "PASS",
+        "account-AI": "PASS",
+        "stale": "PASS",
+        "contend": "PASS",
+        "pending": "PASS",
+        "refresh": "PASS",
+        "publishing": "PASS",
+        "handoff-T": "PASS",
+        "handoff-AI": "PASS",
+        "handoff-K": "FAIL",
+        "parent-T": "FAIL",
+        "parent-AI": "FAIL",
+        "parent-only": "FAIL",
+        "cancelled": "PASS",
+        "single": "PASS",
+        "wrong-context": "PASS",
+        "deadline": "PASS",
+        "expiry-wait": "PASS",
+        "oracles": "PASS",
+        "provider-wait": "PASS"
+      }
+    },
+    "lease10": {
+      "result": "lease10/runs/run-j47ydvwa/RESULT.json",
+      "sha256": "8abeaf117ab3b2f8485a91105762943e7fafe75792d48d3f485beb8bafae9c2b",
+      "test_sha256": "790f40ed47190a8d6bc29e4172799f92ad678ab3b923b28be90119a9380d7e0a",
+      "state": "PASS",
+      "pg": 170011,
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "tcp": false,
+      "note": "Final 26 cases. Start successor after expiry while first transaction still holds the lock.",
+      "suites": {},
+      "cases": {
+        "service-T": "PASS",
+        "service-X1": "PASS",
+        "service-X2": "PASS",
+        "service-AI": "PASS",
+        "account-T": "PASS",
+        "account-X1": "PASS",
+        "account-X2": "PASS",
+        "account-AI": "PASS",
+        "stale": "PASS",
+        "contend": "PASS",
+        "pending": "PASS",
+        "refresh": "PASS",
+        "publishing": "PASS",
+        "handoff-T": "PASS",
+        "handoff-AI": "PASS",
+        "handoff-K": "PASS",
+        "parent-T": "PASS",
+        "parent-AI": "PASS",
+        "parent-only": "PASS",
+        "cancelled": "PASS",
+        "single": "PASS",
+        "wrong-context": "PASS",
+        "deadline": "PASS",
+        "expiry-wait": "PASS",
+        "oracles": "PASS",
+        "provider-wait": "PASS"
+      }
+    },
+    "lease11": {
+      "result": "lease11/runs/run-bdaoz8dn/RESULT.json",
+      "sha256": "71fd742f57f0a6a095608111e247a1e4b82e90cba5ba4764d6ecc518818af99c",
+      "test_sha256": "987d43262a531609f473e0a9fba096c17b9aa6d60aad0379e15984f52b2e8162",
+      "state": "PASS",
+      "pg": 170011,
+      "cleanup": {
+        "stopped": true,
+        "data_removed": true,
+        "socket_removed": true
+      },
+      "tcp": false,
+      "note": "Isolated expiry-wait rerun passed. No evidence of resource overload.",
+      "suites": {},
+      "cases": {
+        "expiry-wait": "PASS"
+      }
+    }
+  },
+  "deno": {
+    "deno-base/account-delete.log": {
+      "counts": [
+        170,
+        0
+      ],
+      "type_errors": []
+    },
+    "deno-base/social-mobile-account-delete.log": {
+      "counts": [
+        29,
+        1
+      ],
+      "type_errors": []
+    },
+    "deno-base/social.log": {
+      "counts": [
+        219,
+        0
+      ],
+      "type_errors": []
+    },
+    "deno-base/threads_provider_cleanup_test.ts.log": {
+      "counts": [
+        7,
+        0
+      ],
+      "type_errors": []
+    },
+    "deno01/account-delete.log": {
+      "counts": [
+        168,
+        2
+      ],
+      "type_errors": []
+    },
+    "deno01/social-mobile-account-delete.log": {
+      "counts": [
+        30,
+        0
+      ],
+      "type_errors": []
+    },
+    "deno01/social.log": {
+      "counts": [
+        220,
+        0
+      ],
+      "type_errors": []
+    },
+    "deno01/threads_provider_cleanup_test.ts.log": {
+      "counts": [
+        8,
+        0
+      ],
+      "type_errors": []
+    },
+    "deno02/account-delete.log": {
+      "counts": [
+        170,
+        0
+      ],
+      "type_errors": []
+    },
+    "deno02/social-mobile-account-delete.log": {
+      "counts": [
+        30,
+        0
+      ],
+      "type_errors": []
+    },
+    "deno03/account-delete.log": {
+      "counts": [
+        169,
+        1
+      ],
+      "type_errors": []
+    },
+    "deno03/brand.log": {
+      "counts": [
+        235,
+        7
+      ],
+      "type_errors": []
+    },
+    "deno03/social-mobile-account-delete.log": {
+      "counts": [
+        30,
+        0
+      ],
+      "type_errors": []
+    },
+    "deno03/social.log": {
+      "counts": [
+        216,
+        4
+      ],
+      "type_errors": []
+    },
+    "deno03/threads_provider_cleanup_test.ts.log": {
+      "counts": [
+        8,
+        0
+      ],
+      "type_errors": []
+    },
+    "deno04/account-delete.log": {
+      "counts": [
+        170,
+        0
+      ],
+      "type_errors": []
+    },
+    "deno04/brand.log": {
+      "counts": [
+        240,
+        2
+      ],
+      "type_errors": []
+    },
+    "deno04/social.log": {
+      "counts": [
+        220,
+        0
+      ],
+      "type_errors": []
+    },
+    "deno05/account-delete.log": {
+      "counts": [
+        171,
+        0
+      ],
+      "type_errors": []
+    },
+    "deno05/social-mobile-account-delete.log": {
+      "counts": [
+        30,
+        0
+      ],
+      "type_errors": []
+    },
+    "deno05/social.log": {
+      "counts": [
+        221,
+        0
+      ],
+      "type_errors": []
+    },
+    "deno05/threads_provider_cleanup_test.ts.log": {
+      "counts": [
+        9,
+        0
+      ],
+      "type_errors": []
+    },
+    "deno06/account-delete.log": {
+      "counts": [
+        171,
+        0
+      ],
+      "type_errors": []
+    },
+    "deno06/social-mobile-account-delete.log": {
+      "counts": [
+        30,
+        0
+      ],
+      "type_errors": []
+    },
+    "deno06/social.log": {
+      "counts": [
+        221,
+        0
+      ],
+      "type_errors": []
+    },
+    "deno06/threads_provider_cleanup_test.ts.log": {
+      "counts": [
+        9,
+        0
+      ],
+      "type_errors": []
+    },
+    "deno07/brand.log": {
+      "counts": null,
+      "type_errors": [
+        "TS2345",
+        "TS2339",
+        "TS2339",
+        "TS2339",
+        "TS2322",
+        "TS2322"
+      ]
+    },
+    "deno08/brand.log": {
+      "counts": [
+        241,
+        1
+      ],
+      "type_errors": []
+    },
+    "deno09/account-delete.log": {
+      "counts": [
+        171,
+        0
+      ],
+      "type_errors": []
+    },
+    "deno09/social-mobile-account-delete.log": {
+      "counts": [
+        30,
+        0
+      ],
+      "type_errors": []
+    },
+    "deno09/social.log": {
+      "counts": [
+        224,
+        0
+      ],
+      "type_errors": []
+    },
+    "deno09/threads_provider_cleanup_test.ts.log": {
+      "counts": [
+        12,
+        0
+      ],
+      "type_errors": []
+    }
+  },
+  "design": "9d869e0caedace46a6757354e5c20c997e8bbffb3e5354049b9f16c2c1faa618",
+  "threads_007": "bcbfe29027537dcc718de008e99c5b2dfe881ea255143d94714548f482d290ca",
+  "expected": "73c913702e569509cd45c8c4815f84b0759da36fa34a4650771d6ea6b288f7ec",
+  "world": {
+    "up": 23,
+    "x_guard": 64,
+    "pg": 170011
+  },
+  "tables": 87,
+  "columns": 742,
+  "stale": {
+    "outcome": "blocked",
+    "code": "LEASE_NOT_HELD",
+    "accounts_before": 2,
+    "accounts_after": 2
+  },
+  "mutation_oracles": {
+    "operation_child": true,
+    "owner_child": true,
+    "operation_parent": true,
+    "owner_parent": true,
+    "child_state": true,
+    "check_clock": true,
+    "earlier_parent": true,
+    "parent_pair": true
+  },
+  "roundtrip": {
+    "restore_bytes": 0,
+    "reinstall_bytes": 0
+  },
+  "sql_inputs": {
+    "01_schema_roles.sql": "49b0cdc8c35e19b7b427302362a7c77154df5887d7adbe2ca9797ed126e040fa",
+    "02_stop.sql": "ef535eabdaf0127882cf0a54d5e1d07fbaeacc6d20450b3908cd0ffbf2eb8a28",
+    "03_g5.sql": "40e3fa5fb1fcf6c2549d77dce11ac5386c2b7b34cc2101af32ae7191a4382235",
+    "04_g3.sql": "faa431d6e43bb068b7506fcab41617da1f75e002742f984fcc28eb8cde14f478",
+    "05_g4.sql": "96388286cc06168bf84260327c4c8d56ea818d3cfeb7301ae3bb1673961e27d6",
+    "06_grants.sql": "f70203cb4ffc415b38c59fe21206e0f0ce2ef81c517e2dddf46562bf8d9e2bf5",
+    "07_m2e_manual_quota.sql": "a077b73e6f7fef7b2515bfd28b5fcb8937566cd7e46a75ddb96d477fe1545c6f",
+    "08_m2f_credential_source.sql": "44e1f9beb3d879bde0d1a33e77a4e33b337c2f35af8ab13f0186eb731e3b2ce1",
+    "09_m2g_x_refresh.sql": "6beb3126abfe1ec0f542fb12ffe475c37ca9d023afc91e91ed297ec04da2de8c",
+    "10_m3a_service_end.sql": "d51de361d70ea149b115b70f9f00770ba1ccd0b841986853c620324b8fdb9b2a",
+    "11_m3b_runtime.sql": "b41800f855e3b8fa50d1354439ce368f9a8ed6390674500c8e9b61341e344dd8",
+    "12_m4b_readers.sql": "ffe36abee878ce6bdf5e9bb6d5a3d9aeb54470036ace9c80b6950c0aa33cd12c",
+    "13_m5_generation_context.sql": "190045e3f7f7573b61b85427b49a92a47902762783c525ad6708b01905214b7f",
+    "14_m5_ai_ledger.sql": "3e65dfd7378427b21428bf41b69f28ee29b8952408e76768b570fc0c6d15e95e",
+    "15_m6_threads_refresh.sql": "f2a19647e1cb71a902b62e4363ccba2afcc0f63728c4aacf27d6a98950a1bb0a",
+    "16_m7_generation_ledger.sql": "2e1046420123fc8c1a7a6b02e31a36c169be2a900ffddb6d9335c457119a3bc4",
+    "17_m7_service_end.sql": "c6d6c6b4f1042bca47ad0c54d18ae59d3426c82e3ff98136a3ad054aac8266b9",
+    "18_m7_deletion_remainders.sql": "0f611e6adb6240571f496cf5d7b3e551ee1db3f05095b74d5c1021135aa28ce2",
+    "19_m8_common_account_ledger.sql": "00c2a1c0c697695a452ef1a58d34562a84d9763de2e3aebcb6b64f414ab4d580",
+    "20_m8_x_manual_credential.sql": "e9c992acad5d0cf1000ea8e56f8a4d1ff7d865cb6610149de8afbff62f5e8781",
+    "21_m9_manual_quota_release.sql": "22a1abf02a979cafad0da38d2edb4cb35d7ff82247a65474a29071f961d5bb99",
+    "22_m9_ledger_note_words.sql": "47cb2d9c4c06fa128879258e7c7f04af4ca36ac4f90e73179850a41cf7a46cff",
+    "24_m10_owned_cleanup.sql": "05fc7ad9cc5209b9f86cb4365134e1f06b0704885ffb2dc82143599ab8951c38",
+    "down/24_m10_owned_cleanup_down.sql": "1395a0087e3bdceaad3db815b966c874cd04ad05fc3efd1b8c4594b9448d1789",
+    "down/22_m9_ledger_note_words_down.sql": "f1b7829a9911c1c5ca3f8b34f927e02e3c2650c81ed8a891acab757c2980cd4c",
+    "down/21_m9_manual_quota_release_down.sql": "724ff37fe4943bed4d7a6d6428aa15f85262076c218a6c537093079e26733bed",
+    "down/20_m8_x_manual_credential_down.sql": "fb1facbeb724feb637f61c97e8bf0b0b3744d7cbde9776261b5c05bd668b0d8a",
+    "down/19_m8_common_account_ledger_down.sql": "eb7b5df80139e83e1aae1bf2c3753646d65bd7dab429e600acc033dac38c3f1e",
+    "down/18_m7_deletion_remainders_down.sql": "66b0400457d619570d08882587988125c26b69046ed1220f832aa7443366cf99",
+    "down/17_m7_service_end_down.sql": "71bce68b627c8fe9b472c1f0e8625e66137804959f3c19470a951a85b1c1431f",
+    "down/16_m7_generation_ledger_down.sql": "11e117e0460192687531becfbff8fd1ef09549da1750fcf47365b59ef3681f30",
+    "down/15_m6_threads_refresh_down.sql": "bdd33365aa544f8f2953db8c6029939583b1e8f3c26d21e85fb76d5e6200f3e3",
+    "down/14_m5_ai_ledger_down.sql": "58699ed644ce2f7f00e4c38fe3ec3b313e5879b298ad251bd86162b271fd6ebe",
+    "down/13_m5_generation_context_down.sql": "2a42751f4fc05e48905936d8100864843df1d743aa8421cae97779b0224d35e3",
+    "down/12_m4b_readers_down.sql": "06fed935ae2e77d6cf688163e2998d80694f8e4bdccb8f3e7604b0dbceb8dde4",
+    "down/11_m3b_runtime_down.sql": "a847a4dc43293f7bf537aa4f70e4114c0370c6cb0f9cac5fcc518a0f77c833db",
+    "down/10_m3a_service_end_down.sql": "8d300574433e887d06ef077c1e2dc76eded3ea36556f10dc99114645a1c192a7",
+    "down/09_m2g_x_refresh_down.sql": "723dff0c75019287425042a91d15de7f76991dcc3b6e682cdee1d23e068055ab",
+    "down/08_m2f_credential_source_down.sql": "8a071c68b93d3204c86e7c4806f967f7863ecae724cc65b70311587cf5ac3f9b",
+    "down/07_m2e_manual_quota_down.sql": "b6b02a7f25bdb85eae7748a5bc3a265a59df50f54e7d123541821105932dd356",
+    "down/06_grants_down.sql": "7ce7d2d1b5ffbce44815418b8deb5f9b73aa80130c330643e156f750c0f3456c",
+    "down/05_g4_down.sql": "6244fc8b64b8c1b8fb2d9c47884cfb1f7a07426e11fb14c8a728e030e88fb9ef",
+    "down/04_g3_down.sql": "95877c6b54d4295a6e7fee9cd58cfc3814c0a0ea70f05ed7315aa51b1758dd67",
+    "down/03_g5_down.sql": "c23cc8f60c945fa8121ec0ca0acf37e8a52afc48ac52897e2048f042bf2fd4c5",
+    "down/02_stop_down.sql": "ad6efb72b533559e0ddc7c07e76113d39cd513c66a8080054f7ef91f8fd58b6b",
+    "down/01_schema_roles_down.sql": "ee4e986445473b4404c90b15d46e0640730a9c56c7d9f4e7a498df5dae797f97"
+  },
+  "posts": 0
+}

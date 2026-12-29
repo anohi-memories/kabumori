@@ -8,6 +8,11 @@ import {
 } from "./threads_provider_cleanup.ts";
 
 const USER = "00000000-0000-4000-8000-0000000000a1";
+const OWNER = {
+  p_operation_id: crypto.randomUUID(),
+  p_lease: crypto.randomUUID(),
+  p_account_operation_id: null, p_account_lease: null,
+};
 type Over = Partial<{ state: unknown; cleanup: unknown; throwState: boolean; throwCleanup: boolean; during: () => void }>;
 
 /** A store that records every call (and the ownership questions, through `events`). */
@@ -35,7 +40,7 @@ const context = (owned: unknown[] = [true], events: string[] = []) => {
   const abort = new AbortController();
   let i = 0;
   const ctx: ProviderCleanupContext = {
-    signal: abort.signal,
+    signal: abort.signal, cleanupOwner: OWNER,
     stillOwned: () => {
       events.push("owned?");
       const answer = owned[Math.min(i++, owned.length - 1)];
@@ -104,7 +109,7 @@ test("not the owner (or abandoned) before the mutation: blocked, and the databas
   // The port gave up while ownership was being asked (true arrives after the abort).
   const late = context([true]);
   const lateOwned = late.ctx.stillOwned;
-  const lateCtx: ProviderCleanupContext = { signal: late.ctx.signal, stillOwned: async () => { const v = await lateOwned(); late.abort.abort(); return v; } };
+  const lateCtx: ProviderCleanupContext = { cleanupOwner: OWNER, signal: late.ctx.signal, stillOwned: async () => { const v = await lateOwned(); late.abort.abort(); return v; } };
   const s2 = store();
   assert.equal(await createThreadsProviderCleanupAdapter(s2.s).cleanup(USER, lateCtx), "blocked");
   assert.deepEqual(s2.events, []);
@@ -142,7 +147,7 @@ test("cleanup: only the three answers the database can honestly give; never conf
   assert.deepEqual(malformed.events, []);
 });
 
-test("the RPC store sends only the user id (with the port's signal) to the two owner-only functions; a refusal is a throw (fail closed)", async () => {
+test("the RPC store sends the owner only for cleanup (with the port's signal) to the two owner-only functions; a refusal is a throw (fail closed)", async () => {
   const calls: Array<{ url: string; init?: RequestInit }> = [];
   const ok = createThreadsCleanupRpcStore({ supabaseUrl: "https://p.example", apiKey: "k", bearer: "b" }, (url, init) => {
     calls.push({ url, init });
@@ -150,10 +155,10 @@ test("the RPC store sends only the user id (with the port's signal) to the two o
   });
   const signal = new AbortController().signal;
   assert.equal(await ok.connectionState(USER, signal), "connected");
-  assert.deepEqual(await ok.cleanup(USER, signal), { outcome: "blocked", code: "DELETION_NOT_IN_PROGRESS" });
+  assert.deepEqual(await ok.cleanup(USER, signal, OWNER), { outcome: "blocked", code: "DELETION_NOT_IN_PROGRESS" });
   assert.deepEqual(calls.map((c) => c.url), ["https://p.example/rest/v1/rpc/threads_provider_connection_state", "https://p.example/rest/v1/rpc/cleanup_threads_provider_footprint"]);
   for (const c of calls) {
-    assert.deepEqual(JSON.parse(String(c.init?.body)), { p_user_id: USER });
+    assert.deepEqual(JSON.parse(String(c.init?.body)), c === calls[0] ? { p_user_id: USER } : { p_user_id: USER, ...OWNER });
     assert.equal(c.init?.signal, signal);
     assert.equal(c.init?.redirect, "manual");
   }
@@ -161,4 +166,60 @@ test("the RPC store sends only the user id (with the port's signal) to the two o
   const adapter = createThreadsProviderCleanupAdapter(refused);
   assert.equal(await adapter.hasConnection(USER, context().ctx), null, "not granted yet: unreadable, so G5 stops for reconciliation");
   assert.equal(await adapter.cleanup(USER, context().ctx), "reconciliation_required");
+});
+
+test("missing or incomplete deletion ownership cannot start cleanup", async () => {
+  const s = store();
+  const adapter = createThreadsProviderCleanupAdapter(s.s);
+  for (const cleanupOwner of [undefined, { ...OWNER, p_lease: "" }, { ...OWNER, p_account_operation_id: USER }]) {
+    assert.equal(await adapter.cleanup(USER, { ...context().ctx, cleanupOwner }), "blocked");
+  }
+  assert.deepEqual(s.events, []);
+});
+
+test("a missing owned RPC never retries with the retired user-only request", async () => {
+  const bodies: unknown[] = [];
+  const missing = createThreadsCleanupRpcStore(
+    { supabaseUrl: "https://fixture.invalid", apiKey: "synthetic", bearer: "synthetic" },
+    (_url, init) => {
+      bodies.push(JSON.parse(String(init?.body)));
+      return Promise.resolve(new Response('{"code":"PGRST202"}', { status: 404 }));
+    },
+  );
+  const parent = { ...OWNER, p_account_operation_id: crypto.randomUUID(), p_account_lease: crypto.randomUUID() };
+  const adapter = createThreadsProviderCleanupAdapter(missing);
+  assert.equal(await adapter.cleanup(USER, { ...context().ctx, cleanupOwner: parent }), "reconciliation_required");
+  assert.deepEqual(bodies, [{ p_user_id: USER, ...parent }]);
+});
+
+test("a partial parent and an omitted owner never reach the cleanup transport", async () => {
+  let writes = 0;
+  const rpc = createThreadsCleanupRpcStore(
+    { supabaseUrl: "https://fixture.invalid", apiKey: "synthetic", bearer: "synthetic" },
+    () => { writes++; return Promise.resolve(Response.json({})); },
+  );
+  const signal = new AbortController().signal;
+  for (const proof of [undefined, { ...OWNER, p_account_lease: USER }, { ...OWNER, p_operation_id: "" }]) {
+    await assert.rejects(async () => rpc.cleanup(USER, signal, proof as unknown as typeof OWNER), /CLEANUP_OWNER_REQUIRED/);
+  }
+  assert.equal(writes, 0);
+});
+
+test("a stale claim leaves the provider blocked without another cleanup attempt", async () => {
+  const saved = store({ cleanup: { outcome: "blocked", code: "LEASE_NOT_HELD" } });
+  assert.equal(await createThreadsProviderCleanupAdapter(saved.s).cleanup(USER, context().ctx), "blocked");
+  assert.deepEqual(saved.events, [`cleanup:${USER}`]);
+});
+
+test("standalone cleanup carries its service owner and an explicit empty parent pair", async () => {
+  let forwarded: unknown;
+  const adapter = createThreadsProviderCleanupAdapter({
+    ...store().s,
+    cleanup: (_u, _sig, proof) => {
+      forwarded = { ...proof };
+      return Promise.resolve({ outcome: "local_removed_remote_unverified" });
+    },
+  });
+  assert.equal(await adapter.cleanup(USER, context().ctx), "local_removed_remote_unverified");
+  assert.deepEqual(forwarded, OWNER);
 });

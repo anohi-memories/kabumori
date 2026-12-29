@@ -171,6 +171,10 @@ export function world(options: WorldOptions = {}) {
         ? { operation_id: state.op.id, step: state.op.step, recorded_checkpoints: [...state.op.checkpoints].sort() } : null,
       authorization: { state: 'none' },
     }),
+    withdraw_owned_kabumori: (args) => {
+      if (!owned(args)) return { status: 'LEASE_NOT_HELD' };
+      return answers.withdraw_kabumori(args);
+    },
     withdraw_kabumori: () => {
       if (state.account === 'locked') return { status: 'blocked', reason: 'ACCOUNT_LOCKED' };
       if (state.services.kabumori === null) return { status: 'not_registered' };
@@ -247,7 +251,11 @@ export function world(options: WorldOptions = {}) {
       svc.ack = [...new Set([...(svc.ack ?? []), ...(args.p_providers as string[])])].sort();
       return { status: 'recorded' };
     },
-    erase_postona: () => {
+    erase_postona: (args) => {
+      if (!state.svc || args.p_operation_id !== state.svc.id || args.p_lease !== state.svc.lease ||
+          (args.p_account_operation_id !== null && (!state.op || state.account !== 'deleting' || args.p_account_operation_id !== state.op.id || args.p_account_lease !== state.op.lease))) {
+        return { code: 'LEASE_NOT_HELD' };
+      }
       if (state.services.x_autopost !== 'deleting' || state.svc?.results.x !== 'done') return { code: 'DELETION_NOT_IN_PROGRESS' };
       state.postonaErased = true;
       return { code: 'ok' };

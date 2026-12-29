@@ -156,7 +156,7 @@ test('delete: a Kabumori-only person, in the canonical order, owned throughout, 
   assert.deepEqual(w.effects, [
     'auth:user', 'rpc:release_gate', 'rpc:eligibility', 'rpc:provider_snapshot', 'rpc:begin_account_deletion', 'rpc:claim',
     'rpc:renew', 'rpc:begin_service_deletion',
-    'rpc:renew', 'rpc:withdraw_kabumori', 'rpc:eligibility',
+    'rpc:renew', 'rpc:withdraw_owned_kabumori', 'rpc:eligibility',
     'rpc:renew', 'auth:revoke_sessions', 'rpc:owned_checkpoint',
     'rpc:erase_ledger',
     'rpc:renew', 'rpc:storage_objects', 'rpc:owned_checkpoint',
@@ -175,8 +175,8 @@ test('delete: both services -- X through its saga first (login kept by it), then
   const order = (step: string) => w.effects.indexOf(step);
   assert.ok(order('x:preview') < order('rpc:begin_account_deletion'), 'X scope checked before anything changes');
   assert.ok(order('rpc:claim') < order('x:run'), 'owned before the first external action');
-  assert.ok(order('x:run') < order('rpc:withdraw_kabumori'), 'X ends before Kabumori (its scope depends on the profile)');
-  assert.ok(order('rpc:finish_owned_service') < order('rpc:withdraw_kabumori'));
+  assert.ok(order('x:run') < order('rpc:withdraw_owned_kabumori'), 'X ends before Kabumori (its scope depends on the profile)');
+  assert.ok(order('rpc:finish_owned_service') < order('rpc:withdraw_owned_kabumori'));
   assert.ok(order('rpc:claim_service') < order('x:run'), 'the POSTONA lease is taken before X is touched');
   assert.equal(w.effects.filter((e) => e === 'storage:remove').length, 2, 'one request per bucket');
   assert.ok(order('storage:remove') < order('rpc:owned_prepare'));
@@ -247,7 +247,7 @@ test('delete: the login is never removed while any service remains', async () =>
   const response = await remove(w, signIn());
   assert.equal(error(response), 'X_CLEANUP_FAILED');
   assert.equal(w.state.services.x_autopost, 'deleting');
-  assert.ok(!w.effects.includes('rpc:withdraw_kabumori') && !w.effects.includes('rpc:owned_prepare') && !w.effects.includes('auth:delete'));
+  assert.ok(!w.effects.includes('rpc:withdraw_owned_kabumori') && !w.effects.includes('rpc:owned_prepare') && !w.effects.includes('auth:delete'));
   assert.deepEqual(w.state.op?.errors, ['X_CLEANUP_FAILED'], 'kept for an operator as a fixed code');
   assert.equal(w.state.op?.lease, null, 'ownership given back');
   const v = world({ x: 'active' });
@@ -686,7 +686,7 @@ test('nothing is logged and no response carries a token, id, address, code, leas
       [{ gate: 'blocked' }, 'delete'],
       [{ x: 'active' }, 'preview'],
       [{}, 'withdraw'],
-      [{ rpcError: 'withdraw_kabumori' }, 'withdraw'],
+      [{ rpcError: 'withdraw_owned_kabumori' }, 'withdraw'],
     ];
     for (const [options, kind, extra] of flows) {
       const w = world(options);

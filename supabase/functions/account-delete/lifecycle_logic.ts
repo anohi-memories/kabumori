@@ -52,7 +52,7 @@ const STORAGE_REMOVE_CHUNK = 100;
 
 export type LifecycleRpcName =
   | 'erase_ledger' | 'ledger_remaining'
-  | 'release_gate' | 'eligibility' | 'withdraw_kabumori' | 'begin_service_deletion' | 'finish_service_deletion'
+  | 'release_gate' | 'eligibility' | 'withdraw_kabumori' | 'withdraw_owned_kabumori' | 'begin_service_deletion' | 'finish_service_deletion'
   | 'begin_account_deletion' | 'claim' | 'renew' | 'release' | 'owned_checkpoint' | 'owned_prepare'
   | 'begin_external_step' | 'settle_external_step' | 'storage_objects' | 'complete' | 'record_error'
   | 'claim_service' | 'renew_service' | 'release_service' | 'record_provider_result' | 'acknowledge_unverified'
@@ -436,6 +436,11 @@ async function endPostona(args: {
   const lease = claimed.lease;
   if (claimed.status !== 'acquired' || typeof lease !== 'string' || !UUID.test(lease)) return refuse(fail(500, 'FAILED'));
   const own = { p_user_id: userId, p_service_key: 'x_autopost', p_operation_id: operationId, p_lease: lease };
+  const cleanupOwner = {
+    p_operation_id: operationId, p_lease: lease,
+    p_account_operation_id: scope.kind === 'account' ? scope.operationId : null,
+    p_account_lease: scope.kind === 'account' ? scope.lease : null,
+  };
   const owned = async () => {
     if (scope.kind === 'account' && !(await scope.owned())) return false;
     return (await call(deps, 'renew_service', { ...own, p_lease_seconds: LEASE_SECONDS }))?.status === 'owned';
@@ -544,7 +549,7 @@ async function endPostona(args: {
     // The other providers first, each through its owner's adapter; ownership is asked at every boundary inside.
     if ((deps.providers ?? []).length > 0) {
       if (!(await owned())) return { ok: false, response: args.lost() };
-      const report = await runProviderCleanups(deps.providers ?? [], userId, { stillOwned: owned });
+      const report = await runProviderCleanups(deps.providers ?? [], userId, { stillOwned: owned, cleanupOwner });
       if (report.decision === 'lease_lost') return { ok: false, response: args.lost() };
       for (const item of report.providers) {
         const durable = DURABLE_RESULT[item.result];
@@ -616,12 +621,13 @@ async function endPostona(args: {
 
     // Provider cleanup has settled. Recheck ownership before erasing POSTONA's remaining rows.
     if (!(await owned())) return { ok: false, response: args.lost() };
-    const erased = await call(deps, 'erase_postona', { p_user_id: userId });
+    const erased = await call(deps, 'erase_postona', { p_user_id: userId, ...cleanupOwner });
     switch (erased?.code) {
       case 'ok': break;
       case 'BUSY': return refuse(fail(409, 'POSTONA_CLEANUP_BUSY'));
       case 'POSTONA_POST_IN_FLIGHT': return refuse(fail(409, 'POSTONA_POST_IN_FLIGHT'));
       case 'CREDENTIAL_REFRESH_IN_PROGRESS': return refuse(fail(409, 'CREDENTIAL_REFRESH_IN_PROGRESS'));
+      case 'LEASE_NOT_HELD':
       case 'DELETION_NOT_IN_PROGRESS': return { ok: false, response: args.lost() };
       default: return refuse(fail(500, 'SERVICE_CLEANUP_INCOMPLETE'));
     }
@@ -964,7 +970,10 @@ async function ownedDeletion({ deps, token, user, operationId, owner, appleCode,
     const adapters = deps.providers ?? [];
     if (adapters.length > 0) {
       if (!(await owned())) return lost();
-      const report = await runProviderCleanups(adapters, userId, { stillOwned: owned });
+      const report = await runProviderCleanups(adapters, userId, {
+        stillOwned: owned,
+        cleanupOwner: { p_operation_id: operationId, p_lease: owner.p_lease, p_account_operation_id: null, p_account_lease: null },
+      });
       if (report.decision === 'lease_lost') return lost();
       if (report.decision === 'reconciliation_required') {
         return stop(fail(409, 'RECONCILIATION_REQUIRED', { sessionsRevoked, providers: report.providers }));
@@ -981,7 +990,8 @@ async function ownedDeletion({ deps, token, user, operationId, owner, appleCode,
 
   // 4b. Kabumori (one transaction: entitlement deleting -> profile cascade -> ended).
   if (!(await owned())) return lost();
-  const kabumori = await call(deps, 'withdraw_kabumori', { p_user_id: userId });
+  const kabumori = await call(deps, 'withdraw_owned_kabumori', owner);
+  if (kabumori?.status === 'LEASE_NOT_HELD') return lost();
   if (!kabumori) return stop(fail(500, 'FAILED'));
   if (kabumori.status === 'blocked') return stop(fail(409, 'DELETION_BLOCKED', { reasons: [reasonCode(kabumori.reason)] }));
   if (kabumori.status !== 'ended' && kabumori.status !== 'already_ended' && kabumori.status !== 'not_registered') {

@@ -2,12 +2,11 @@
 // NOT registered: G5 registers adapters in its own files (Draft PR #152,
 // supabase/functions/account-delete/provider_cleanup.ts) after its own review. Structurally it is exactly that
 // port's ProviderCleanupAdapter as repaired by H4-P4-R1 (PR #152 ccea1fe8): { provider: 'threads',
-// hasConnection(userId, context), cleanup(userId, context) } with context { signal, stillOwned() }.
+// hasConnection(userId, context), cleanup(userId, context) } with context { signal, stillOwned(), cleanupOwner }.
 //
-// What it does: asks the database (supabase/candidates/postona_threads_cleanup/) whether the person has a
-// Threads connection, and removes the local footprint in ONE database transaction that only acts while G5's
-// own lifecycle table shows that person's deletion in its cleanup step, with a live owner lease that the
-// database re-checks after its locks. It never calls Threads: Threads has no app-side revoke we can verify,
+// Connection state is read separately. The cleanup RPC locks the exact operation
+// and checks its service lease plus any parent lease in the removal transaction.
+// Threads offers no verifiable server-side revocation,
 // so the best result is `local_removed_remote_unverified`, never `confirmed_remote_revoked`. A post that may
 // be in flight is never deleted into "not posted" (reconciliation_required).
 //
@@ -29,7 +28,15 @@ export const PROVIDER_OUTCOMES = ["confirmed_remote_revoked", "local_removed_rem
 export type ProviderOutcome = (typeof PROVIDER_OUTCOMES)[number];
 
 /** G5's ProviderCleanupContext (PR #152 ccea1fe8), repeated for the same reason. */
+export type CleanupOwner = Readonly<{
+  p_operation_id: string;
+  p_lease: string;
+  p_account_operation_id: string | null;
+  p_account_lease: string | null;
+}>;
+
 export type ProviderCleanupContext = Readonly<{
+  cleanupOwner?: CleanupOwner;
   /** Aborted when the port stops waiting for this adapter (timeout, lost lease, or after it returned). */
   signal: AbortSignal;
   /** true only while this request still owns the deletion (asked of the database now). */
@@ -39,7 +46,7 @@ export type ProviderCleanupContext = Readonly<{
 /** The two database calls, injected. The production store below is one implementation. */
 export type ThreadsCleanupStore = Readonly<{
   connectionState(userId: string, signal: AbortSignal): Promise<unknown>;
-  cleanup(userId: string, signal: AbortSignal): Promise<unknown>;
+  cleanup(userId: string, signal: AbortSignal, owner: CleanupOwner): Promise<unknown>;
 }>;
 
 export type ThreadsProviderCleanupAdapter = Readonly<{
@@ -49,6 +56,13 @@ export type ThreadsProviderCleanupAdapter = Readonly<{
 }>;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+function validOwner(owner: CleanupOwner | undefined): owner is CleanupOwner {
+  if (!owner || !UUID.test(owner.p_operation_id) || !UUID.test(owner.p_lease)) return false;
+  const { p_account_operation_id: op, p_account_lease: lease } = owner;
+  return (op === null && lease === null) || (UUID.test(op ?? "") && UUID.test(lease ?? ""));
+}
+
 /** What this adapter may answer. confirmed_remote_revoked is NOT among them: nothing here can verify it. */
 const ALLOWED: ReadonlySet<string> = new Set(["local_removed_remote_unverified", "reconciliation_required", "blocked"]);
 
@@ -78,12 +92,13 @@ export function createThreadsProviderCleanupAdapter(store: ThreadsCleanupStore):
       return state === "connected" ? true : state === "not_connected" ? false : null;
     },
     async cleanup(userId: string, context: ProviderCleanupContext): Promise<ProviderOutcome> {
-      if (!UUID.test(userId)) return "blocked";
+      const owner = context.cleanupOwner;
+      if (!UUID.test(userId) || !validOwner(owner)) return "blocked";
       // Immediately before the only mutation: still the owner, and still awaited. Nothing was started yet.
       if (!(await owned(context))) return "blocked";
       let answer: unknown;
       try {
-        answer = await store.cleanup(userId, context.signal);
+        answer = await store.cleanup(userId, context.signal, owner);
       } catch {
         // Sent: the transaction may or may not have committed. A person checks, nothing is replayed.
         return "reconciliation_required";
@@ -104,26 +119,34 @@ export function createThreadsProviderCleanupAdapter(store: ThreadsCleanupStore):
 export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
 /**
- * The production store: the two owner-only database functions over the Data API, with the credential of the
+ * The production store calls the read-only state RPC and the owned SQL 24 cleanup RPC as the
  * role G5's account-delete function runs as. The caller (G5's registration) supplies that credential; this
- * module never reads the environment. Until G5's registration grants EXECUTE to that role, every call is
- * refused and the adapter answers unreadable (hasConnection null) — fail closed. Each request carries the
+ * module never reads the environment. Missing RPCs and refused grants stop cleanup. Each request carries the
  * port's signal: an abandoned call stops waiting (the database may still commit; see cleanup above).
  */
 export function createThreadsCleanupRpcStore(config: Readonly<{ supabaseUrl: string; apiKey: string; bearer: string }>, fetchImpl: FetchLike = fetch): ThreadsCleanupStore {
-  const call = async (rpc: string, userId: string, signal: AbortSignal): Promise<unknown> => {
+  const call = async (rpc: string, userId: string, signal: AbortSignal, owner?: CleanupOwner): Promise<unknown> => {
     const response = await fetchImpl(`${config.supabaseUrl}/rest/v1/rpc/${rpc}`, {
       method: "POST",
       redirect: "manual",
       signal,
       headers: { apikey: config.apiKey, Authorization: `Bearer ${config.bearer}`, "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({ p_user_id: userId }),
+      body: JSON.stringify(owner ? {
+        p_user_id: userId,
+        p_operation_id: owner.p_operation_id,
+        p_lease: owner.p_lease,
+        p_account_operation_id: owner.p_account_operation_id,
+        p_account_lease: owner.p_account_lease,
+      } : { p_user_id: userId }),
     });
     if (!response.ok) throw new Error("THREADS_CLEANUP_RPC_REFUSED");
     return await response.json();
   };
   return Object.freeze({
     connectionState: (userId: string, signal: AbortSignal) => call("threads_provider_connection_state", userId, signal),
-    cleanup: (userId: string, signal: AbortSignal) => call("cleanup_threads_provider_footprint", userId, signal),
+    cleanup: (userId: string, signal: AbortSignal, owner: CleanupOwner) => {
+      if (!validOwner(owner)) throw new Error("CLEANUP_OWNER_REQUIRED");
+      return call("cleanup_threads_provider_footprint", userId, signal, owner);
+    },
   });
 }
