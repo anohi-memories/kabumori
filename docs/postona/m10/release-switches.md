@@ -97,8 +97,8 @@ A/ は `apps/social-mobile/src/`、S/ は `supabase/functions/`。行番号は�
 | S08 | `S/_shared/postona_reservations/api.ts:26` | `POSTONA_RESERVATION_API_ENABLED` | OFF | 4X | P | Xの予約作成・一覧・単件・日時変更・再確認・取消 |
 | S09 | `S/_shared/postona_reservations/single_post.ts:38` | `POSTONA_X_SINGLE_POST_ENABLED` | OFF | 3X | P＋共X | X即時の受付・事前検査・送信と結果記録 |
 | S10 | `S/_shared/postona_reservations/threads_api.ts:25` | `POSTONA_THREADS_RESERVATION_API_ENABLED` | OFF | 4T | P | Threads予約を作成・取消し、同じ要求IDの受付結果を確認。送信は別 |
-| S11 | `S/_shared/postona_reservations/threads_dispatch.ts:40` | `THREADS_DISPATCH_ENABLED` | OFF | 4T | P・部品 | 予約の取得と送信処理を表す定数。実行時は引数を参照 |
-| S12 | `S/_shared/postona_reservations/threads_worker_http.ts:28` | `THREADS_RESERVATION_WORKER_ENABLED` | OFF | 4T | P・未配線 | Threads予約を取得し送信処理を呼ぶHTTP入口の候補 |
+| S11 | `S/_shared/postona_reservations/threads_dispatch.ts:35` | `THREADS_DISPATCH_ENABLED` | OFF | 4T | P・部品 | 予約の取得と送信処理を表す定数。実行時は引数を参照 |
+| S12 | `S/_shared/postona_reservations/threads_worker_http.ts:6` | `THREADS_RESERVATION_WORKER_ENABLED` | OFF | 4T | P | 手動のThreads予約を取得して送る入口 `postona-threads-reservation-worker`。SQL 23が前提。自動起動は未接続 |
 | S13 | `S/_shared/social/threads_account_binding.ts:34` | `THREADS_ACCOUNT_BINDING_ENABLED` | OFF | 3T | 共・部品 | 本人、接続完了の証明と投稿対象の対応を確認 |
 | S14 | `S/_shared/social/threads_connect_contract.ts:60` | `THREADS_CONNECT_PREREQUISITES_MET` | OFF | 2T | 共 | 接続契約の事前条件判定。閉じた入口の拒否理由にも使用 |
 | S15 | `S/_shared/social/threads_connect_edge.ts:25` | `THREADS_CONNECT_EDGE_WIRED` | OFF | 2T | 共 | Threads OAuth入口を実処理へ配線。実行時設定も別途必要 |
@@ -197,7 +197,7 @@ A/ は `apps/social-mobile/src/`、S/ は `supabase/functions/`。行番号は�
 | 4X 実行 | 上記＋段90・93〜95とAI 20・21、配信。`postona-x-reservation-worker` S24 | 自動起動を閉じて1予約だけ検証。定期実行の署名と直接呼出し用ヘッダーの二通りを受け付ける。015欠落では送信前に予約が戻る。取得と解放が反復する、送信確定数が合わない、再実行で二重送信なら停止 |
 | 4X 自動 | 送信直前に予約016本体、さらに別の承認で016 schedule。pg_net・pgcrypto・Vault・pg_cron。鍵名 `postona_resv_worker_secret`、`worker_target.project_ref`、署名先を導入順と照合 | 期限切れ・別プロジェクト・同じ起動票を拒否し、1回だけ消費。起動の停止と受付の停止を両方試す。結果不明のまま次の予約を流さない |
 | 4T 受付 | 段68〜71・74・80〜81と接続・停止前提、予約。`postona-threads-reservations` S10 → A07 | 権限はDB側で再確認。受付・取消・結果照会を先に試す。保存だけ通っても一般の予約を受けない |
-| 4T 配信保留 | S12候補、配信設定。`_shared/postona_reservations/threads_worker_http.ts:76–106` | 本番のEdge・定期起動・資格と送信部品が未接続。候補は取得手段や送信先がなければ仕事をせず成功応答を返せる。S11と実行引数の関係、実際の接続を再確認し、2段階送信・直前確認・結果記録と停止を試すまでは保留 |
+| 4T 配信保留 | S12、SQL 23、配信設定。`postona-threads-reservation-worker` | 資格の取得と2段階送信は接続済みで、偽のThreadsと使い捨てDBだけで試した。定期起動はない。S11だけを閉じても止まらないので、止める時はS12を閉じる。定期起動の設計と別承認、時刻どおりの通し試験が済むまでは保留 |
 
 XとThreadsの保存先が無効の場合、端末の無効ストアは失敗を返す。画面の予定や試験データはサーバーが予約を受けた証拠にならない。定期起動は送信承認済みの経路だけを対象にする。
 

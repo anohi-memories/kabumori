@@ -154,6 +154,7 @@
 | Threads個人版 | 段43・46と `owner_bridge.ts` の personal 分岐を合わせる。既定値は full なので、個人版の指定を確認できなければ接続を止める。`lifecycle_version` を使う。full 用の世代関数があると段46が `THREADS_BINDING_G5PV_PRECONDITION_FULL_PROFILE` で止まる。 |
 | 共通AIの標準 owner_held 経路 | 段84〜86の後、G6が `migrations/20261020154536_ai_calls_owner_held_rc_guard.sql` → `candidates/common_ai_g6/001_ai_calls_owner_held_ledger.sql` の順で所有者と権限を確認する。claim の検査に加えて reserve / mark_sent / release の3 RPCが必要。実送信は別承認。 |
 | 接続先の保護・AI 19〜22 | 次節の適用時点を守る。18の後に `candidates/postona_ai_v2/19_m8_common_account_ledger.sql` → `candidates/postona_ai_v2/20_m8_x_manual_credential.sql` → `candidates/postona_ai_v2/21_m9_manual_quota_release.sql` → `candidates/postona_ai_v2/22_m9_ledger_note_words.sql`。22は21と独立。 |
+| 手動Threadsの予約配信・退会の担当確認（AI 23・24） | 22の後に `candidates/postona_ai_v2/23_m10_threads_manual_credential.sql` → `candidates/postona_ai_v2/24_m10_owned_cleanup.sql`。23と24は互いに独立。24は次節の5を守る。 |
 <!-- /rpc-supplements -->
 
 **今回の対象外の分岐**。同じブリッジの full 分岐だけが `private.account_lifecycle_brand_owner_epoch` を呼ぶ。定義元は `candidates/common_account_brand_owner_epoch/001_brand_owner_epoch.sql`。個人版と排他のため同時に導入できない。full 版の導入順は別の設計・承認が必要。
@@ -182,6 +183,8 @@
 2. **Xの接続の事前確認**。導入前に `public.social_accounts` の `platform = 'x'` の全行で、`platform_user_id IS NULL OR btrim(platform_user_id) = ''` に当たる件数を確認する。記録は件数のみ。1件でもあれば導入を止め、接続の所有者と解消方法を確認し、再照合で0件を確認する。SQL 20の適用前には `public.postona_x_connect_profile_v1()` が `personal` を返し、`send_credential_read_v2` と `postona_x_refresh_precheck_v1` の関数本文のmd5がそれぞれSQL 20の固定値と一致することも確認する。
 3. **Xの接続を古い版へ戻す時**。予約の受付と送信を閉じ、処理中の送信の結果を確定する。外部ID保護を残す。22・21が入っている場合は22、21の順に戻してからSQL 20のdownを適用し、確認してから08以前の関数や接続の関数を戻す。外部ID保護の導入前に古い版を経由した場合、接続の世代が進まず、以前の予約が別のXへ送られ得る。**新しい版を入れ直す前に、順番待ちの予約を全部取り消すか、予約時と同じXのIDであることを1件ずつ確認する。** 世代の一致だけで再開しない。未確認の予約が残れば再導入と送信を止める。再導入時も手順2を再確認する。
 4. **手動Xの枠返却（設計89 §2）**。SQL 20の後に `candidates/postona_ai_v2/21_m9_manual_quota_release.sql` を適用。戻す時は22を適用済みなら先に22を外し、20の前に `down/21_m9_manual_quota_release_down.sql` を実行し、返却済みの枠は維持する。
+5. **退会の担当確認（設計103）**。SQL 24は、ThreadsとAIの本人番号だけの古い消去関数を `service_role` から閉じる。退会の受付を閉じたままSQL 24を適用し、対応する `account-delete` を出してから、本人と別人で確認する。SQL 24がないまま新しいサーバーを出すと、利用終了と共通削除は途中で止まる。順番が逆でも古いサーバーが止まる。戻す時は受付を閉じ、サーバーとSQL 24を同じ世代に揃える。
+6. **手動Threadsの予約配信（設計105）**。SQL 23は資格を渡す関数と予約1行ごとの発行済みの印を足す。`postona-threads-reservation-worker` は S12 が閉じている間は503のまま。戻す時は受付と配信を止め、処理中の手動Threads予約が0件になってから `down/23_m10_threads_manual_credential_down.sql` を実行する。
 
 ### 01〜18の切替境界
 
