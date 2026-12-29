@@ -1,7 +1,7 @@
 // Threads app: Meta's deauthorize callback and data deletion request callback, and the deletion status lookup the
 // data deletion answer points to. SOURCE CANDIDATE (G4, Issue #319): hard-disabled by THREADS_META_CALLBACKS_ENABLED,
-// NOT deployed, no durable store exists yet (the store is a port; the SQL behind it is a later, separately approved
-// task that needs G5's T10 owner for the deletion itself).
+// NOT deployed. SQL 26/27 and the server store need separate approval.
+// The signed callback returns JSON. The status page returns static Japanese and English HTML.
 //
 // Request format. VERIFIED from Meta's generic "Data Deletion Callback" page (app dashboard docs, read 2026-10-19):
 // POST with one `signed_request` = <base64url HMAC-SHA256 of the encoded payload, keyed by the app secret>.<base64url
@@ -264,6 +264,35 @@ export function createThreadsMetaCallbackHandler(deps: ThreadsMetaCallbackDeps) 
   };
 }
 
+// Only fixed markup is returned. The request, receipt, subject and failure details never enter the page.
+export function receiptPage(state: ThreadsDeletionStatus | null | "unavailable"): Response {
+  const message = state === "completed"
+    ? `<h1>完了しました</h1>
+<p>送信の結果が確認できなかった投稿の記録だけは、個人を直接示さない形で最長90日残ることがあります。</p>
+<section lang="en"><h2>Completed</h2>
+<p>Only records of posts whose delivery could not be confirmed may remain for up to 90 days in a form that does not directly identify you.</p></section>`
+    : state === "received" || state === "in_progress"
+    ? '<h1>受け付けました</h1><p lang="en">Request received</p>'
+    : state === "unavailable"
+    ? '<h1>現在確認できません</h1><p lang="en">Temporarily unavailable</p>'
+    : '<h1>見つかりません</h1><p lang="en">Not found</p>';
+  return new Response(
+    `<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>削除依頼の状況 / Deletion status</title><main>${message}</main></html>`,
+    {
+      status: state === "unavailable" ? 503 : 200,
+      headers: {
+        "Content-Type": "text/html; charset=utf-8",
+        "Content-Security-Policy": "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+        "Cache-Control": "no-store",
+        "Referrer-Policy": "no-referrer",
+        "X-Content-Type-Options": "nosniff",
+        "X-Robots-Tag": "noindex, nofollow",
+      },
+    },
+  );
+}
+
 /** The status page behind the data deletion answer's url: what the store recorded, nothing more. */
 export function createThreadsDeletionStatusHandler(
   deps: { store: ThreadsDeletionStatusStore; storeTimeoutMs?: number },
@@ -272,17 +301,18 @@ export function createThreadsDeletionStatusHandler(
   return async (request: Request): Promise<Response> => {
     if (request.method !== "GET") return failure("METHOD_NOT_ALLOWED");
     const codes = new URL(request.url).searchParams.getAll("code");
-    if (codes.length !== 1 || !CONFIRMATION_CODE.test(codes[0])) return failure("INVALID_CODE");
+    // Identical body and HTTP status for malformed, missing and unknown numbers.
+    if (codes.length !== 1 || !CONFIRMATION_CODE.test(codes[0])) return receiptPage(null);
     const code = codes[0];
     let state: ThreadsDeletionStatus | null;
     try {
       state = await withTimeout(() => deps.store.deletionStatus(code), timeoutMs);
     } catch {
-      return failure("STORE_UNAVAILABLE");
+      return receiptPage("unavailable");
     }
     if (state !== null && state !== "received" && state !== "in_progress" && state !== "completed") {
-      return failure("STORE_UNAVAILABLE");
+      return receiptPage("unavailable");
     }
-    return Response.json({ confirmation_code: code, status: state ?? "unknown" }, { headers: HEADERS });
+    return receiptPage(state);
   };
 }

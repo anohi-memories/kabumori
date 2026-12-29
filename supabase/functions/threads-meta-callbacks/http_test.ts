@@ -76,7 +76,11 @@ test("the deployable entry is closed whatever the environment says: 503 before e
   for (const request of requests) {
     const res = await handler(request);
     assert.equal(res.status, 503);
-    assert.deepEqual(await res.json(), { ok: false, error: "THREADS_META_CALLBACKS_DISABLED" });
+    if (new URL(request.url).pathname.endsWith("/deletion-status")) {
+      assert.match(await res.text(), /Temporarily unavailable/u);
+    } else {
+      assert.deepEqual(await res.json(), { ok: false, error: "THREADS_META_CALLBACKS_DISABLED" });
+    }
     assert.equal(request.bodyUsed, false);
   }
   assert.deepEqual(reads, []);
@@ -106,7 +110,8 @@ test("gate lifted with a fake store: routes reach the handlers; unknown routes a
     confirmation_code: "Code0123456789ab",
   });
   const status = await handler(new Request("https://edge.example/threads-meta-callbacks/deletion-status?code=Code0123456789ab"));
-  assert.deepEqual(await status.json(), { confirmation_code: "Code0123456789ab", status: "received" });
+  assert.equal(status.status, 200);
+  assert.match(await status.text(), /受け付けました/u);
   for (const route of ["", "deauthorize/extra", "revoke"]) {
     const res = await handler(post(route, await signed()));
     assert.equal(res.status, 404, route);
@@ -144,4 +149,14 @@ test("an unavailable callback database cannot acknowledge either signed route", 
     assert.equal((await response.text()).includes("synthetic"), false);
   }
   assert.equal(attempts, 2);
+});
+
+test("status is unavailable without a store or with the gate closed", async () => {
+  for (const enabled of [false, true]) {
+    const handler = createGatedHandler(enabled, { get() { throw new Error("unexpected env"); } }, () => null);
+    const res = await handler(new Request("https://edge.example/deletion-status?code=Code0123456789ab"));
+    assert.equal(res.status, 503);
+    assert.equal(res.headers.get("cache-control"), "no-store");
+    assert.match(await res.text(), /Temporarily unavailable/u);
+  }
 });

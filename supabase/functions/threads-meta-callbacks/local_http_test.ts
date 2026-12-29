@@ -39,8 +39,8 @@ function nonDurableTestStore(options: { down?: boolean } = {}) {
       if (!codes.has(key)) codes.set(key, `Rcv${crypto.randomUUID().replaceAll("-", "")}`);
       return Promise.resolve(codes.get(key)!);
     },
-    // Recorded, never "completed": the deletion itself belongs to G5 T10 and does not exist here.
-    deletionStatus: (code) => Promise.resolve([...codes.values()].includes(code) ? "received" : null),
+    // This in-memory fixture deliberately leaves deletion pending.
+    deletionStatus: (code) => options.down ? Promise.reject(new Error("unavailable")) : Promise.resolve([...codes.values()].includes(code) ? "received" : null),
   });
   return { loader, stops, codes };
 }
@@ -95,7 +95,11 @@ test("the deployable entry over HTTP: every route and method is 503 DISABLED; th
     ) {
       const res = await call(base + path, init);
       assert.equal(res.status, 503, path);
-      assert.deepEqual(res.json(), { ok: false, error: "THREADS_META_CALLBACKS_DISABLED" });
+      if (path.startsWith("/deletion-status")) {
+        assert.match(res.text, /Temporarily unavailable/u);
+      } else {
+        assert.deepEqual(res.json(), { ok: false, error: "THREADS_META_CALLBACKS_DISABLED" });
+      }
       assert.equal(res.cache, "no-store");
     }
   });
@@ -122,13 +126,18 @@ test("gate lifted with a non-durable test store, over HTTP: the whole contract",
     // an unknown person: the same shape (no enumeration)
     const stranger = await call(`${base}/data-deletion`, form(await signedBody("1784149999999999")));
     assert.deepEqual([stranger.status, Object.keys(stranger.json()).sort()], [200, ["confirmation_code", "url"]]);
-    // status: only "received" (never completed here); an unknown code looks like any other unknown
+    // status: only "received" in this fake; an unknown code looks like any other unknown
     const status = await call(`${base}/deletion-status?code=${answer.confirmation_code}`);
-    assert.deepEqual(status.json(), { confirmation_code: answer.confirmation_code, status: "received" });
-    assert.deepEqual((await call(`${base}/deletion-status?code=Nope0123456789`)).json(), {
-      confirmation_code: "Nope0123456789",
-      status: "unknown",
-    });
+    assert.equal(status.status, 200);
+    assert.match(status.text, /受け付けました/u);
+    assert.equal(status.text.includes(answer.confirmation_code), false);
+    const missing = await call(base + "/deletion-status?code=Nope0123456789");
+    assert.match(missing.text, /見つかりません/u);
+    for (const query of ["", "?code=x", "?code=x&code=y"]) {
+      const invalid = await call(base + "/deletion-status" + query);
+      assert.equal(invalid.status, missing.status);
+      assert.equal(invalid.text, missing.text);
+    }
     // refusals: fixed codes, nothing recorded
     const stopsBefore = store.stops.size;
     const codesBefore = store.codes.size;
@@ -145,7 +154,6 @@ test("gate lifted with a non-durable test store, over HTTP: the whole contract",
         ["/data-deletion", form(body, "application/json"), 415, "UNSUPPORTED_MEDIA_TYPE"],
         ["/data-deletion", form("signed_request=" + "a".repeat(9000)), 413, "PAYLOAD_TOO_LARGE"],
         ["/deauthorize", { method: "GET" }, 405, "METHOD_NOT_ALLOWED"],
-        ["/deletion-status?code=x", undefined, 400, "INVALID_CODE"],
         ["/revoke", form(body), 404, "NOT_FOUND"],
       ] as const
     ) {
@@ -166,6 +174,9 @@ test("a store that is down, over HTTP: 503 STORE_UNAVAILABLE, never acknowledged
   await serve(
     createGatedHandler(true, env(configured).env, nonDurableTestStore({ down: true }).loader),
     async (base) => {
+      const status = await call(base + "/deletion-status?code=Code0123456789ab");
+      assert.equal(status.status, 503);
+      assert.match(status.text, /Temporarily unavailable/u);
       for (const route of ["deauthorize", "data-deletion"]) {
         const res = await call(`${base}/${route}`, form(await signedBody()));
         assert.deepEqual([res.status, res.json()], [503, { ok: false, error: "STORE_UNAVAILABLE" }]);
