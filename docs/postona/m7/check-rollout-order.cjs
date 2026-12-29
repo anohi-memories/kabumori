@@ -66,6 +66,54 @@ for (const file of fs.readdirSync(root+'/_shared',{recursive:true})) {
 const row = /^\| \d+ [^|]*\| \x60([^ \x60]+\.sql)\x60/gm;
 const sqlRefs = part => Array.from(part.matchAll(/\x60((?:candidates|migrations)\/[^\x60\s]+\.sql)\x60/g), m => m[1]);
 const standard = [...doc.matchAll(row)].map(m => m[1]);
+const { execFileSync } = require('node:child_process');
+const worldPath = 'supabase/candidates/postona_ai_v2/world/W-G4R.tsv';
+const pinPrefix = 'supabase/candidates/postona_threads_reservations/007_postona_threads_reservations.sql';
+const staleCommit = 'b6efb9940d51643f486427bffcf9ceeb40ae1c09';
+const staleHash = '0e51005dbb5e6d2c442175fe2460925bb6416ccccf78da1f7433f3b7a113dbd3';
+
+// Resolve local blobs only. A stale hash can still be internally consistent with its old pin.
+function compareBlob(ref, file, digest) {
+  assert(/^[0-9a-f]{8,40}$/.test(ref) && /^supabase\/[\w./-]+\.sql$/.test(file) && !file.includes('..'));
+  const bytes = execFileSync('git', ['--no-lazy-fetch', '--no-replace-objects', 'cat-file', 'blob', ref + ':' + file],
+    { maxBuffer: 8 * 1024 * 1024 });
+  if (digest) assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'), digest, 'SHA: '+file);
+  assert(bytes.equals(fs.readFileSync(file)), 'STALE '+file);
+}
+
+function checkOrder(source) {
+  const refs = [...source.matchAll(/^\| \d+ [^|]*\| \x60([^ \x60]+\.sql)\x60 @ \x60([a-f0-9]+)\x60/gm)];
+  assert.equal(refs.length, standard.length);
+  for (const [, file, ref] of refs) compareBlob(ref, 'supabase/'+file);
+  return refs.length;
+}
+
+function checkWorld(source) {
+  const pins = source.split(/\r?\n/).filter(line => line.split('\t')[2]?.startsWith('pin:'));
+  assert.equal(pins.length, 68);
+  for (const line of pins) {
+    const [step, , origin, hash] = line.split('\t');
+    const [, ref, file] = origin.split(':');
+    assert.match(hash, /^[a-f0-9]{64}$/, step);
+    compareBlob(ref, file, hash);
+  }
+  return pins.length;
+}
+
+const world = read(worldPath);
+console.log('Local SQL pins:', checkOrder(doc), 'order,', checkWorld(world), 'world');
+const oldRow = doc.replace(/^(\| 68 [^|]*\| [^|]* @ \x60)[a-f0-9]+/m, (_, prefix) => prefix + staleCommit.slice(0,8));
+const oldWorld = world.split('\n').map(line => {
+  if (!line.startsWith('59\t')) return line;
+  const fields = line.split('\t');
+  fields[2] = 'pin:' + staleCommit + ':' + pinPrefix;
+  fields[3] = staleHash;
+  return fields.join('\t');
+}).join('\n');
+assert.throws(() => checkOrder(oldRow), /STALE .*threads_reservations\/007/);
+assert.throws(() => checkWorld(oldWorld), /STALE .*threads_reservations\/007/);
+console.log('PASS stale 007 rejected independently: order and world');
+
 const supplements = doc.split('<!-- rpc-supplements -->')[1].split('<!-- /rpc-supplements -->')[0];
 const supplemental = sqlRefs(supplements);
 const tick = sqlRefs(doc).find(f => /\/016_.*_tick\.sql$/.test(f));

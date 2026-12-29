@@ -100,7 +100,7 @@ export function journeyServer() {
   const api = createHttpHandler({ get: (key) => ({
     SUPABASE_URL: 'https://auth.invalid', SUPABASE_ANON_KEY: 'sb_publishable_fixture',
   })[key] }, {
-    enabled: true, now: () => NOW * 1000,
+    gates: { viewStop: true, start: true }, now: () => NOW * 1000,
     fetch: async () => Response.json({ id: owner, role: 'authenticated', aud: 'authenticated', is_anonymous: false }),
     connect: async () => ({
       client: { async queryArray({ text, args }) {

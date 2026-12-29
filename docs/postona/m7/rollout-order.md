@@ -91,7 +91,7 @@
 | 65 | `candidates/postona_x_reservations/008_postona_x_resv_personal_mvp.sql` @ `b6efb994` | 無 | W35/51–56、G5 R1/W1/lifecycle | 個人X予約のowner/version fenceと旧予約 | `candidates/postona_x_reservations/008_postona_x_resv_personal_mvp_rollback.sql` を照合して逆順 | 異なる世代のレコード混在後 |
 | 66 | `candidates/postona_x_reservations/010_postona_x_resv_owner_cancel.sql` @ `b6efb994` | 無 | W58、x reservation owner境界 | X cancelを本人に限定、旧履歴保持 | `candidates/postona_x_reservations/010_postona_x_resv_owner_cancel_rollback.sql` を照合して逆順 | cancelを確定した後 |
 | 67 | `candidates/postona_x_reservations/012_postona_x_resv_owner_read.sql` @ `b6efb994` | 無 | W58/61、本人owner verdict | X本人予約読取り・ACL、他人操作0 | `candidates/postona_x_reservations/012_postona_x_resv_owner_read_rollback.sql` を照合して逆順 | アプリの利用契約切替後 |
-| 68 | `candidates/postona_threads_reservations/007_postona_threads_reservations.sql` @ `b6efb994` | 無 | W37–42、W52/54、G5 workspace / R1役 | Threads manual予約/audit・claim/preflight、Xと分離 | `candidates/postona_threads_reservations/007_postona_threads_reservations_rollback.sql` を照合して逆順 | Threads予約作成・送信後 |
+| 68 | `candidates/postona_threads_reservations/007_postona_threads_reservations.sql` @ `64772054` | 無 | W37–42、W52/54、G5 workspace / R1役 | Threads manual予約/audit・claim/preflight、Xと分離 | `candidates/postona_threads_reservations/007_postona_threads_reservations_rollback.sql` を照合して逆順 | Threads予約作成・送信後 |
 | 69 | `candidates/postona_threads_reservations/009_postona_threads_resv_personal_mvp.sql` @ `b6efb994` | 無 | W35/59、G5 personal owner verdict | Threads個人条件・保存/workerのowner epoch | `candidates/postona_threads_reservations/009_postona_threads_resv_personal_mvp_rollback.sql` を照合して逆順 | personal予約やclaimを作った後 |
 | 70 | `candidates/postona_threads_reservations/011_postona_threads_resv_uncertain_audit.sql` @ `b6efb994` | 無 | W59/60、Threads audit/worker | Threads uncertain audit保持、再送なし | `candidates/postona_threads_reservations/011_postona_threads_resv_uncertain_audit_rollback.sql` を照合して逆順 | 結果不明証跡作成後 |
 | 71 ◆ | `candidates/postona_g4_credential_verdict/001_threads_publish_credential_verdict.sql` @ `b6efb994` | 無 | W37–42、Threads custody/binding/世代 | Threads G4 credential verdict MD5/owner/ACL | `candidates/postona_g4_credential_verdict/001_threads_publish_credential_verdict_rollback.sql` を照合して逆順 | credential判定・既送信後 |
@@ -133,6 +133,8 @@
 
 ### 予約の導入・復旧（設計95 §2）
 
+**障害時の決定（設計98 §2・H5 第22件）**　新規受付と送信を[公開スイッチの停止手順](../m10/release-switches.md#stop)で止め、共有の `social_accounts` と接続の保護を保ったまま修正を追加する。接続前までの全段巻き戻しは行わない。
+
 段59〜70・74〜78は `candidates/postona_reservations_rollout/MANIFEST.tsv` の install 17本を上から照合し、各ファイルを個別に適用する。段71〜73は013・014の判定に必要な前提。旧段66〜70を X 010 → X 012 → Threads 007 → 009 → 011 に並べ替えた。W番号は旧試験の識別子として読む。W-G4Rだけでは014で止まる。014 → 015 → 017 → 018 を確認するまで、送信・承認画面の切替を止める。
 
 戻す時は受付・worker・後続の依存を止める。段65を戻す前に管理者がAPI・worker専用のロールを利用するログインを照合し、停止したログインへのロール付与を解除する。002は利用者が残ると拒否する。**予約は表の単純な逆順にしない**。MANIFEST の rollback 行のハッシュと順序を使用する。018 → 017 → 015 → 014 → Threads 013、段73〜71の依存を照合して逆に戻し、Threads 009 → 011 → 007 → X 008 → 006 → 005 → 004 → 003 → 012 → 002 → 010 → 001。008を先に外し、012の読取関数を戻す。018は候補・通知・保留イベントの実数照合と破棄の個別判断が必要。空の隔離試験だけが `0:0:0` を使える。実データの破棄は承認範囲外。
@@ -158,7 +160,7 @@
 
 照合はリポジトリのルートで `node docs/postona/m7/check-rollout-order.cjs`（アプリに導入済みの TypeScript を使用）。Edge の入口と共有処理から固定SQL・RPC名を抽出し、導入SQLの関数定義と照合する。016の消費関数だけは別承認の段で検査する。削除処理の短いキーはHTTPの RPC_NAMES が関数名へ変換するため、キーの文字列そのものは数えない。コメント・型名・テスト専用コードも実呼出しに含めない。動的な組立て、引数の全型・権限や、その後の置換の正しさは別途DBで調べる。
 
-隔離PG17の個人版では標準・追加経路155件をカタログで照合した。予約前と復旧後の比較には接続の前提を残す。段44・45など専用downが未確定の接続部品を含むため、接続前の状態へ全段を巻き戻せるかは未確認。G6追加2本の適用確認は別の試験DBで行った。自動送信と本番導入の判断は保留。
+隔離PG17の個人版では標準・追加経路155件をカタログで照合した。予約前と復旧後の比較には接続の前提を残す。接続前までの逆行は設計98の判断で対象外。G6追加2本の適用確認は別の試験DBで行った。自動送信と本番導入の判断は保留。
 
 
 ### SQL 19〜22の追加条件（設計84 §1・§2）

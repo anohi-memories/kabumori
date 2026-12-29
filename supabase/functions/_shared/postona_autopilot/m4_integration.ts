@@ -51,7 +51,7 @@ const tokenOf = (p: Person) => [b64({ alg: "HS256", typ: "JWT" }),
   "c3ludGg"].join(".");
 const tokens = new Map([[tokenOf(fixture), fixture.user], [tokenOf(fixture.other), fixture.other.user]]);
 const apiFor = (store: AutopilotDb) => createAutopilotApi({
-  enabled: true,
+  gates: { viewStop: true, start: true },
   auth: { verify: (token: string) => Promise.resolve(tokens.has(token) ? { userId: tokens.get(token)! } : null) } as never,
   db: store,
 });

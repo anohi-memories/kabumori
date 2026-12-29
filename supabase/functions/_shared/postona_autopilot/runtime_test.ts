@@ -23,9 +23,9 @@ import {
   createMaintenanceHandler,
   createRefreshHandler,
   createSendHandler,
-  POSTONA_AUTOPILOT_ENABLED,
+  POSTONA_AUTOPILOT_GENERATION_JOB_ENABLED,
   POSTONA_AUTOPILOT_MAINTENANCE_ENABLED,
-  POSTONA_AUTOPILOT_REAL_SEND_ENABLED,
+  POSTONA_AUTOPILOT_X_SEND_ENABLED, POSTONA_AUTOPILOT_THREADS_SEND_ENABLED, POSTONA_AUTOPILOT_X_REFRESH_ENABLED,
   WORKER_SECRET_HEADER,
   WORKER_SECRET_NAME,
 } from "./worker_http.ts";
@@ -50,9 +50,9 @@ const feature = {
   entitlements: ["postona:x_autopost"],
 };
 
-const enabled = { enabled: true, realSendEnabled: true };
-const disabled = { enabled: false, realSendEnabled: false };
-const noRealSend = { enabled: true, realSendEnabled: false };
+const enabled = true;
+const both = { x: true, threads: true };
+const disabled = false;
 
 function request(given = secret, method = "POST") {
   return new Request("https://fixture.invalid", {
@@ -152,7 +152,7 @@ function fixture(options: Options = {}) {
     parts,
     handlers: [
       createGenerateHandler(env, parts.generate, enabled),
-      createSendHandler(env, parts.send, enabled),
+      createSendHandler(env, parts.send, both),
       createRefreshHandler(env, parts.xRefresh, enabled),
       createMaintenanceHandler(env, parts.maintenance, true),
       createThreadsRefreshHandler(env, parts.threadsRefresh, true),
@@ -165,8 +165,10 @@ Deno.test("assembly and all five shipped static gates read no runtime settings",
   const f = fixture();
   assert.deepEqual(f.reads, []);
   assert.deepEqual(f.constructed, []);
-  assert.equal(POSTONA_AUTOPILOT_ENABLED, false);
-  assert.equal(POSTONA_AUTOPILOT_REAL_SEND_ENABLED, false);
+  assert.equal(POSTONA_AUTOPILOT_GENERATION_JOB_ENABLED, false);
+  assert.equal(POSTONA_AUTOPILOT_X_SEND_ENABLED, false);
+  assert.equal(POSTONA_AUTOPILOT_THREADS_SEND_ENABLED, false);
+  assert.equal(POSTONA_AUTOPILOT_X_REFRESH_ENABLED, false);
   assert.equal(POSTONA_AUTOPILOT_MAINTENANCE_ENABLED, false);
   assert.equal(POSTONA_AUTOPILOT_GENERATION_ENABLED, false);
   assert.equal(POSTONA_AUTOPILOT_THREADS_REFRESH_ENABLED, false);
@@ -177,7 +179,7 @@ Deno.test("assembly and all five shipped static gates read no runtime settings",
       createRefreshHandler(f.env, f.parts.xRefresh),
       createMaintenanceHandler(f.env, f.parts.maintenance),
       createThreadsRefreshHandler(f.env, f.parts.threadsRefresh),
-      createSendHandler(f.env, f.parts.send, disabled),
+      createSendHandler(f.env, f.parts.send, { x: false, threads: false }),
     ]
   ) {
     await refused(await handler(request()));
@@ -217,7 +219,7 @@ Deno.test("all five actual handlers reject method and auth before any runtime co
   assert.deepEqual(f.generators, []);
 });
 
-Deno.test("live-send gate off has no fallback or settings access for send or X refresh", async () => {
+Deno.test("closed send and refresh gates refuse before configuration", async () => {
   const f = fixture();
   const parts = createAutopilotRuntimeParts(f.env, {
     get fetch(): typeof fetch {
@@ -229,11 +231,11 @@ Deno.test("live-send gate off has no fallback or settings access for send or X r
   });
   for (
     const handler of [
-      createSendHandler(f.env, parts.send, noRealSend),
-      createRefreshHandler(f.env, parts.xRefresh, noRealSend),
+      createSendHandler(f.env, parts.send, { x: false, threads: false }),
+      createRefreshHandler(f.env, parts.xRefresh, false),
     ]
   ) await refused(await handler(request()));
-  assert.deepEqual(f.reads, [WORKER_SECRET_NAME, WORKER_SECRET_NAME]);
+  assert.deepEqual(f.reads, []);
   assert.deepEqual(f.constructed, []);
   assert.deepEqual(f.connected, []);
 });
@@ -426,7 +428,7 @@ Deno.test("daily and worker dependency objects cannot borrow the other role", as
   assert.ok(f.parts.generate.generator);
   const daily = f.parts.generate.db();
   await assert.rejects(() => daily.due(1), /AUTOPILOT_DB_UNAVAILABLE/u);
-  f.parts.send.realTransport!();
+  f.parts.send.realTransport!(both);
   const worker = f.parts.send.db();
   await assert.rejects(() => worker.claim(1), /AUTOPILOT_DB_UNAVAILABLE/u);
   assert.deepEqual(f.connected, []);
@@ -459,7 +461,7 @@ Deno.test("simultaneous warm requests and configuration rotation cannot reuse pr
 
 Deno.test("transport permits only official HTTPS origins and forces redirect error", async () => {
   const f = fixture();
-  const send = f.parts.send.realTransport!();
+  const send = f.parts.send.realTransport!(both);
   const refresh = f.parts.xRefresh.real!().fetchImpl;
   for (
     const url of [
@@ -515,7 +517,7 @@ Deno.test("redirect and already redirected responses are refused without exposin
       return Promise.resolve(response);
     },
   });
-  const send = f.parts.send.realTransport!();
+  const send = f.parts.send.realTransport!(both);
   for (let i = 0; i < 2; i++) {
     await assert.rejects(
       () => send("https://api.x.com/2/tweets"),
@@ -537,7 +539,7 @@ Deno.test("timeouts bound stuck headers and body even when fake transport ignore
       return Promise.resolve(new Response(new ReadableStream({ start() {} })));
     },
   });
-  const send = f.parts.send.realTransport!();
+  const send = f.parts.send.realTransport!(both);
   for (let i = 0; i < 2; i++) {
     const start = performance.now();
     await assert.rejects(
@@ -557,7 +559,7 @@ Deno.test("aborted caller and thrown transport secrets are redacted", async () =
       throw new Error("synthetic-secret-in-provider-error");
     },
   });
-  const send = f.parts.send.realTransport!();
+  const send = f.parts.send.realTransport!(both);
   const controller = new AbortController();
   controller.abort("synthetic-secret-in-abort");
   await assert.rejects(
