@@ -43,7 +43,16 @@ export const PROVIDER_OUTCOMES = [
 export type ProviderOutcome = typeof PROVIDER_OUTCOMES[number];
 
 /** What an adapter is given for every call; see "Ownership" above. */
+export type CleanupOwner = Readonly<{
+  p_operation_id: string;
+  p_lease: string;
+  p_account_operation_id: string | null;
+  p_account_lease: string | null;
+}>;
+
 export type ProviderCleanupContext = {
+  /** Server-only. Forward only to the local deletion RPC, never to a remote provider. */
+  readonly cleanupOwner?: CleanupOwner;
   /** Aborted when the port stops waiting for this adapter (timeout, lost lease, or after it returned). */
   readonly signal: AbortSignal;
   /**
@@ -93,11 +102,12 @@ async function ownedNow(stillOwned: () => Promise<boolean>): Promise<boolean> {
   }
 }
 
-async function runOne(adapter: ProviderCleanupAdapter, userId: string, timeoutMs: number, stillOwned: () => Promise<boolean>): Promise<ProviderResult> {
+async function runOne(adapter: ProviderCleanupAdapter, userId: string, timeoutMs: number, stillOwned: () => Promise<boolean>, cleanupOwner?: CleanupOwner): Promise<ProviderResult> {
   const abort = new AbortController();
   let open = true;
   const context: ProviderCleanupContext = {
     signal: abort.signal,
+    cleanupOwner,
     stillOwned: async () => open && await ownedNow(stillOwned),
   };
   try {
@@ -135,7 +145,7 @@ async function runOne(adapter: ProviderCleanupAdapter, userId: string, timeoutMs
 export async function runProviderCleanups(
   adapters: readonly ProviderCleanupAdapter[],
   userId: string,
-  options: { stillOwned: () => Promise<boolean>; timeoutMs?: number },
+  options: { stillOwned: () => Promise<boolean>; cleanupOwner?: CleanupOwner; timeoutMs?: number },
 ): Promise<ProviderCleanupReport> {
   const timeoutMs = options.timeoutMs ?? PROVIDER_TIMEOUT_MS;
   const keys = adapters.map((a) => (typeof a?.provider === 'string' ? a.provider : ''));
@@ -151,7 +161,7 @@ export async function runProviderCleanups(
   runnable.sort((a, b) => (a.provider < b.provider ? -1 : a.provider > b.provider ? 1 : 0));
   let leaseLost = false;
   for (const adapter of runnable) {
-    const result = await runOne(adapter, userId, timeoutMs, options.stillOwned);
+    const result = await runOne(adapter, userId, timeoutMs, options.stillOwned, options.cleanupOwner);
     results.push({ provider: adapter.provider, result });
     if (result === 'lease_lost') {
       leaseLost = true;

@@ -157,6 +157,9 @@ test('M7 unreadable Threads count reports unknown without undoing the end', asyn
 });
 
 test('M7 Threads registration calls only the local RPC port and keeps Meta authorization unverified', async () => {
+  const cleanupOwner = {
+    p_operation_id: USER, p_lease: USER, p_account_operation_id: null, p_account_lease: null,
+  };
   const requests: string[] = [];
   const registration = providerRegistration({
     supabaseUrl: 'https://fixture.invalid',
@@ -165,7 +168,8 @@ test('M7 Threads registration calls only the local RPC port and keeps Meta autho
       const name = new URL(url).pathname.split('/').at(-1);
       assert.equal(new URL(url).hostname, 'fixture.invalid');
       assert.equal(new Headers(init?.headers).get('Authorization'), 'Bearer synthetic-service');
-      assert.deepEqual(JSON.parse(String(init?.body)), { p_user_id: USER });
+      assert.deepEqual(JSON.parse(String(init?.body)), name === 'threads_provider_connection_state'
+        ? { p_user_id: USER } : { p_user_id: USER, ...cleanupOwner });
       requests.push(name ?? '');
       return name === 'threads_provider_connection_state' ? Response.json('connected')
         : Response.json({ outcome: 'local_removed_remote_unverified' });
@@ -174,7 +178,7 @@ test('M7 Threads registration calls only the local RPC port and keeps Meta autho
   assert.deepEqual(registration.remoteRevoke, { threads: 'unsupported' });
   const [threads] = registration.adapters;
   assert.equal(threads.provider, 'threads');
-  const context = { signal: new AbortController().signal, stillOwned: async () => true };
+  const context = { cleanupOwner, signal: new AbortController().signal, stillOwned: async () => true };
   assert.equal(await threads.hasConnection(USER, context), true);
   assert.equal(await threads.cleanup(USER, context), 'local_removed_remote_unverified');
   assert.deepEqual(requests, ['threads_provider_connection_state', 'cleanup_threads_provider_footprint']);

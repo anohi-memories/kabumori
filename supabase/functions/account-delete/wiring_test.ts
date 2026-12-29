@@ -54,7 +54,7 @@ test('the legacy direct delete is gone: no module deletes a login outside the li
     "call(deps, 'begin_account_deletion'",
     "call(deps, 'claim'",
     "call(deps, 'begin_service_deletion'",
-    "call(deps, 'withdraw_kabumori'",
+    "call(deps, 'withdraw_owned_kabumori'",
     'deps.revokeSessions(token)',
     "ownedCheckpoint('session_revocation', true)",
     "call(deps, 'begin_external_step', { ...owner, p_step: 'apple_revocation' })",
@@ -89,7 +89,7 @@ test('the legacy direct delete is gone: no module deletes a login outside the li
   assert.match(end.slice(xRecorded, erase), /await owned\(\)/u, 'rechecks ownership before erasing');
   assert.ok(at("call(deps, 'record_provider_result'") > 0, 'every answer is recorded');
   const flow = logic.slice(logic.indexOf('async function ownedDeletion'));
-  assert.ok(flow.indexOf('await endPostona(') > 0 && flow.indexOf('await endPostona(') < flow.indexOf("call(deps, 'withdraw_kabumori'"), 'POSTONA ends before Kabumori');
+  assert.ok(flow.indexOf('await endPostona(') > 0 && flow.indexOf('await endPostona(') < flow.indexOf("call(deps, 'withdraw_owned_kabumori'"), 'POSTONA ends before Kabumori');
 });
 
 test('the function uses only owned lifecycle calls and never the operator reconciliation', async () => {

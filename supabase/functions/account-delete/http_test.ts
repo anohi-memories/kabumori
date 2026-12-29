@@ -46,6 +46,7 @@ function network(overrides: Record<string, (seen: Seen) => Response> = {}) {
     acknowledge_owned_remote_unverified: () => ({ status: 'recorded' }),
     finish_owned_service_deletion: () => ({ status: 'ended', provider_results: { x: 'done' }, remote_unverified: [] }),
     withdraw_kabumori_service: () => ({ status: 'ended' }),
+    withdraw_owned_kabumori_service: () => ({ status: 'ended' }),
     common_account_deletion_release_gate: () => ({ managed_auth_delete: { state: 'open', reason: 'TEST' } }),
     claim_common_account_deletion: () => ({ status: 'acquired', lease: LEASE, fence: 1, recorded_checkpoints: [] }),
     renew_common_account_deletion_claim: () => ({ status: 'owned', fence: 1 }),
@@ -152,6 +153,11 @@ test('delete over the network: each credential goes only where it belongs, and t
   const claimService = seen.find((s) => path(s) === '/rest/v1/rpc/claim_service_deletion');
   assert.equal((claimService?.body as Record<string, unknown>).p_account_lease, LEASE, 'the service lease is claimed with the account lease');
   assert.equal((claimService?.body as Record<string, unknown>).p_account_operation_id, OP);
+  assert.deepEqual(seen.find((s) => path(s) === '/rest/v1/rpc/withdraw_owned_kabumori_service')?.body,
+    { p_user_id: USER, p_operation_id: OP, p_lease: LEASE });
+  assert.ok(!seen.some(s => path(s) === '/rest/v1/rpc/withdraw_kabumori_service'), 'no standalone withdrawal during account deletion');
+  assert.deepEqual(seen.find((s) => path(s) === '/rest/v1/rpc/postona_ai_service_end_erase')?.body,
+    { p_user_id: USER, p_operation_id: XOP, p_lease: SLEASE, p_account_operation_id: OP, p_account_lease: LEASE });
   const serviceSteps = seen.filter((s) => path(s).includes('_service_deletion') && path(s) !== '/rest/v1/rpc/claim_service_deletion'
     && path(s) !== '/rest/v1/rpc/begin_service_deletion' && (s.body as Record<string, unknown> | null)?.p_lease !== undefined);
   assert.ok(serviceSteps.length >= 4 && serviceSteps.every((s) => (s.body as Record<string, unknown>).p_lease === SLEASE), 'every owned POSTONA step carries its lease');
@@ -247,4 +253,24 @@ test('withdraw over the network touches only the Kabumori withdrawal', async () 
   assert.deepEqual(seen.map((s) => s.url.slice(URL_.length)), [
     '/auth/v1/user', '/rest/v1/rpc/common_account_deletion_eligibility', '/rest/v1/rpc/withdraw_kabumori_service',
   ]);
+});
+
+test('account cleanup stops on missing or stale owned RPCs and never calls standalone withdrawal', async () => {
+  for (const rpc of ['postona_ai_service_end_erase', 'withdraw_owned_kabumori_service']) {
+    for (const status of [200, 404]) {
+      const { seen, fetchImpl } = network({
+        ['/rest/v1/rpc/' + rpc]: () => status === 404
+          ? Response.json({ code: 'PGRST202' }, { status: 404 })
+          : Response.json({ [rpc === 'postona_ai_service_end_erase' ? 'code' : 'status']: 'LEASE_NOT_HELD' }),
+      });
+      const response = await createHandler(env(), fetchImpl)(post({ action: 'delete_common_account', confirmation: DELETE_CONFIRMATION, expected_lifecycle_version: 5 }));
+      assert.equal(response.status, status === 404 ? 500 : 409);
+      const calls = seen.filter(s => s.url.endsWith('/rpc/' + rpc));
+      assert.equal(calls.length, 1);
+      assert.ok((calls[0].body as Record<string, unknown>).p_lease);
+      assert.ok(!seen.some(s => s.url.endsWith('/rpc/withdraw_kabumori_service') || s.url.includes('/auth/v1/admin/users/')));
+      const payload = await response.text();
+      assert.ok(!payload.includes(LEASE) && !payload.includes(SLEASE));
+    }
+  }
 });

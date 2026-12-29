@@ -73,7 +73,7 @@ test('POSTONA alone: X and Threads, the acknowledgement on the record BEFORE the
     .map((e) => w.effects.indexOf(e));
   assert.deepEqual([...order].sort((a, b) => a - b), order, 'in the owned order');
   assert.ok(order.every((index) => index >= 0));
-  for (const never of ['rpc:begin_account_deletion', 'auth:delete', 'auth:revoke_sessions', 'rpc:withdraw_kabumori']) {
+  for (const never of ['rpc:begin_account_deletion', 'auth:delete', 'auth:revoke_sessions', 'rpc:withdraw_kabumori', 'rpc:withdraw_kabumori', 'rpc:withdraw_owned_kabumori']) {
     assert.ok(!w.effects.includes(never), `${never} is not part of ending POSTONA alone`);
   }
 });
