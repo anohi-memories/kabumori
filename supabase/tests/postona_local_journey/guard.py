@@ -67,7 +67,7 @@ def can_start(samples):
     expect(len(samples)>=3,'SAMPLES')
     for s in samples[-3:]:
         t=dt.datetime.fromisoformat(s['jst']).astimezone(JST)
-        expect(10 <= t.hour*60+t.minute < 1430,'QUIET_TIME')
+        expect(11 <= t.hour*60+t.minute < 1400,'QUIET_TIME')
         expect(s['pressure_level']==1,'START_PRESSURE')
         expect(s['available_percent']>=60,'AVAILABLE_UNDER_60')
         expect(s['load_avg'][0]<40,'LOAD_AT_LEAST_40')
@@ -125,6 +125,17 @@ def safe_env():
 
 def cli(args, data=b'',timeout=35):
     r=sp.run(args,input=data,capture_output=True,env=safe_env(),timeout=timeout)
+    if r.returncode and list(args[1:3])==['machine','start']:
+        # Closed categories only: no machine paths, user names or process output.
+        message=r.stderr.lower()
+        for term,reason in ((b'timed out','TIMEOUT'),(b'timeout','TIMEOUT'),
+                           (b'already running','ALREADY_RUNNING'),(b'connection refused','LOCAL_REFUSED'),
+                           (b'occupied','BUSY'),(b'in use','BUSY'),(b'not permitted','DENIED'),
+                           (b'permission denied','DENIED'),(b'no space left','STORAGE'),
+                           (b'exited unexpectedly','UNEXPECTED_EXIT'),(b'vfkit','VM_START')):
+            if term in message:
+                raise Stop('LOCAL_BOOT_'+reason)
+        raise Stop('LOCAL_BOOT_EXIT_'+str(abs(r.returncode)))
     if r.returncode and 'psql' in args:
         # Keep SQLSTATE and line only, never input, stderr or values.
         code=re.search(rb'psql:<stdin>:(\d+):\s+(?:ERROR|FATAL):\s+([0-9A-Z]{5}):',r.stderr)
@@ -186,8 +197,6 @@ class Stack:
     def tick(self,*args):
         if self.cleaning:
             return
-        if hasattr(self,"power"):
-            self.power.elapsed()
         sample=metrics()
         expect(sample['jst'][:10]==self.result.get('at_launch',sample)['jst'][:10],'JST_DAY_CHANGED')
         self.result.setdefault('during',[]).append(sample)
@@ -370,58 +379,3 @@ def exclusive():
         except BlockingIOError:
             raise Stop('H4_IN_USE') from None
         yield
-
-
-def ac_power():
-    try:
-        source=sp.run(['/usr/bin/pmset','-g','batt'],env=safe_env(),capture_output=True,
-                      timeout=6,check=True).stdout.decode().splitlines()[0]
-    except (OSError,sp.SubprocessError,IndexError,UnicodeError):
-        raise Stop('POWER_UNREADABLE') from None
-    return source.strip()=="Now drawing from 'AC Power'"
-
-
-class Awake:
-    def __init__(self, report):
-        self.proof=report['power']={'started':False,'stopped':False,'ac_samples':0,'max_gap_s':0}
-        self.process=None
-        self.baseline=None
-
-    def check(self):
-        ac=ac_power()
-        self.proof['source']='AC Power' if ac else 'NOT_AC'
-        expect(ac,'AC_REQUIRED')
-        self.proof['ac_samples']+=1
-        self.elapsed()
-
-    def elapsed(self):
-        if self.process is not None:
-            expect(self.process.poll() is None,'CAFFEINATE_LOST')
-        if self.baseline is not None:
-            gap=abs(time.time()-time.monotonic()-self.baseline)
-            self.proof['max_gap_s']=max(self.proof['max_gap_s'],round(gap,6))
-            expect(gap<=2,'HOST_SLEPT')
-
-    def start(self):
-        self.check()
-        self.baseline=time.time()-time.monotonic()
-        try:
-            self.process=sp.Popen(['/usr/bin/caffeinate','-i','-s'],env=safe_env(),
-                                  stdin=sp.DEVNULL,stdout=sp.DEVNULL,stderr=sp.DEVNULL)
-        except OSError:
-            raise Stop('CAFFEINATE_LOST') from None
-        self.proof['started']=True
-        self.elapsed()
-
-    def close(self):
-        own=self.process
-        if own is None:
-            return
-        if own.poll() is None:
-            own.terminate()
-        try:
-            own.wait(timeout=5)
-        except sp.TimeoutExpired:
-            own.kill()
-            own.wait(timeout=5)
-        self.proof['stopped']=own.poll() is not None
