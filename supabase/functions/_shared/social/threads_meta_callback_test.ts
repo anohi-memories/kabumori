@@ -378,3 +378,20 @@ test("nothing is logged and nothing goes out, on every path (success, refusal, f
   assert.equal(logged, 0);
   assert.equal(fetched, 0);
 });
+
+test("unbound stops use the receipt hook only after verification and fail closed", async () => {
+  const kinds: string[] = [];
+  const { store } = recordingStore({
+    accountByProviderUser: () => Promise.resolve(null),
+    recordUnboundStop: async (event) => {
+      kinds.push(event.kind);
+      if (kinds.length === 2) throw new Error("synthetic store failure");
+    },
+  });
+  const handler = handlerWith(store);
+  assert.equal((await handler("deauthorize", await signedForm(ok(), SECRET + "x"))).status, 400);
+  assert.equal(kinds.length, 0);
+  assert.equal((await handler("deauthorize", await signedForm(ok()))).status, 204);
+  assert.equal((await handler("deauthorize", await signedForm(ok()))).status, 503);
+  assert.deepEqual(kinds, ["deauthorization", "deauthorization"]);
+});

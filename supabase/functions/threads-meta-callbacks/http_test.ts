@@ -1,5 +1,6 @@
 // Offline: run with no --allow-net and no --allow-env (read only, for the index.ts check):
 //   deno test --no-config --cached-only --allow-read=. supabase/functions/threads-meta-callbacks/http_test.ts
+import { callbackStore } from "./store.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createGatedHandler, createHandler, type Env, noDurableStore, type StoreLoader } from "./http.ts";
@@ -83,7 +84,7 @@ test("the deployable entry is closed whatever the environment says: 503 before e
   assert.deepEqual(store.calls, []);
 });
 
-test("with the gate lifted there is still no durable store: 503 STORE_UNAVAILABLE, nothing acknowledged", async () => {
+test("an enabled gate without a configured store: 503 STORE_UNAVAILABLE, nothing acknowledged", async () => {
   const { env, reads } = recordingEnv();
   const handler = createGatedHandler(true, env, noDurableStore);
   for (const request of [post("deauthorize", await signed()), post("data-deletion", await signed())]) {
@@ -124,8 +125,23 @@ test("gate lifted with a fake store: routes reach the handlers; unknown routes a
   assert.deepEqual(await res.json(), { ok: false, error: "CONFIG_UNAVAILABLE" });
 });
 
-test("index.ts only serves the gated entry with the default (absent) store", async () => {
+test("index.ts only serves the gated entry with the default closed store", async () => {
   const index = await Deno.readTextFile(new URL("./index.ts", import.meta.url));
   const code = index.replace(/^\s*\/\/.*$/gmu, "").trim();
   assert.equal(code, 'import { createHandler } from "./http.ts";\n\nDeno.serve(createHandler(Deno.env));');
+});
+
+test("an unavailable callback database cannot acknowledge either signed route", async () => {
+  let attempts = 0;
+  const store = callbackStore(async () => {
+    attempts++;
+    throw new Error("synthetic unavailable database");
+  });
+  const handler = createGatedHandler(true, recordingEnv().env, () => store);
+  for (const route of ["deauthorize", "data-deletion"]) {
+    const response = await handler(post(route, await signed()));
+    assert.equal(response.status, 503);
+    assert.equal((await response.text()).includes("synthetic"), false);
+  }
+  assert.equal(attempts, 2);
 });

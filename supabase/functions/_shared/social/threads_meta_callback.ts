@@ -57,12 +57,14 @@ export type ThreadsDataDeletionRequestEvent = Readonly<
 export type ThreadsMetaCallbackEvent = ThreadsDeauthorizationEvent | ThreadsDataDeletionRequestEvent;
 
 /**
- * The durable store (a port; no implementation exists yet). Every method may throw: the handler answers 503, and Meta's
+ * The durable store (implemented by the gated server adapter). Every method may throw: the handler answers 503, and Meta's
  * retry (or the next request) runs the same idempotent work again. A store must not report success it has not recorded.
  */
 export type ThreadsMetaCallbackStore = {
   /** The Threads account bound to this Threads user id, or null (UNIQUE (platform, platform_user_id)). */
   accountByProviderUser(providerUserId: string): Promise<string | null>;
+  /** A durable backend can record an unmatched disconnect without exposing a user lookup. */
+  recordUnboundStop?(event: ThreadsDeauthorizationEvent): Promise<void>;
   /**
    * Publishing stops for this account and it needs the person to reconnect; idempotent (the same eventKey again changes
    * nothing new). Called for a deauthorization AND, first, for a data deletion request of a bound account. It never
@@ -70,8 +72,7 @@ export type ThreadsMetaCallbackStore = {
    */
   markDeauthorized(socialAccountId: string, event: ThreadsMetaCallbackEvent): Promise<void>;
   /**
-   * Records the deletion request durably (idempotent per account / unknown person) and returns its code. Recording is
-   * not deleting: the status stays "received" until the deletion owner (G5 T10) reports progress.
+   * Records the deletion request durably (idempotent per account / unknown person) and returns its code. A received deletion stays pending until local removal is confirmed.
    */
   requestDeletion(
     socialAccountId: string | null,
@@ -245,6 +246,7 @@ export function createThreadsMetaCallbackHandler(deps: ThreadsMetaCallbackDeps) 
         if (kind === "deauthorize") {
           const event: ThreadsDeauthorizationEvent = Object.freeze({ kind: "deauthorization", ...fields });
           if (account !== null) await deps.store.markDeauthorized(account, event);
+          else await deps.store.recordUnboundStop?.(event);
           return new Response(null, { status: 204, headers: HEADERS });
         }
         const event: ThreadsDataDeletionRequestEvent = Object.freeze({ kind: "data_deletion_request", ...fields });
