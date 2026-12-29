@@ -159,6 +159,8 @@
 | Metaの連携解除・データ削除の受付（AI 26） | 24の後に `candidates/postona_ai_v2/26_m10_meta_callback_store.sql` を適用。25への依存なし。適用時に本人の連携解除の公開停止と関数本文のハッシュを照合し、違えば中断。専用の接続役に `postona_meta_callback` を割り当てるのは別承認。受付記録が1件でもあれば `down/26_m10_meta_callback_store_down.sql` は拒否するため、戻さず入口を閉じて前方修正する。 |
 | Meta受付完了・保守と状態ページ（AI 27） | 26の後に `candidates/postona_ai_v2/27_m11_meta_callback_finish.sql`。25・28に依存せず、26の関数本文を照合。不一致で中断。専用保守役・保存期限の承認は別。S19は閉鎖。受付0件時に限り `down/27_m11_meta_callback_finish_down.sql` → 26の順で戻す。 |
 | `postona-meta-maintenance`（S29） | 26 → 27（上記の未適用候補を直接修正）。`postona_meta.retry_pending(integer)` の3列 completed/pending/failed と `purge(integer)`、`pending_summary()` を確認。旧1列版なら停止。S06とは別の非ログイン保守役。担当付与・定期起動・公開は別承認。撤収時は入口を先に止める。 |
+| AI設定・有効化・再開の利用権確認（AI 28） | 24の後に `candidates/postona_ai_v2/28_m11_active_service.sql`。25〜27に依存しない。3関数と利用開始時刻関数の本文・所有者を照合し、不一致で中断。恒久の確認なので、全員に公開した後も残す。 |
+| 最初に使える人の限定（AI 29） | 28の後に `candidates/postona_ai_v2/29_m11_first_release_start.sql`。導入直後は誰も利用を開始・再開できない。本人の許可行の登録は別承認。許可の記録が1件でもあれば `down/29_m11_first_release_start_down.sql` は拒否する。全員公開では戻さず、許可表を残したまま入口2つの確認だけを外す前進のSQLを別に用意する。 |
 <!-- /rpc-supplements -->
 
 **今回の対象外の分岐**。同じブリッジの full 分岐だけが `private.account_lifecycle_brand_owner_epoch` を呼ぶ。定義元は `candidates/common_account_brand_owner_epoch/001_brand_owner_epoch.sql`。個人版と排他のため同時に導入できない。full 版の導入順は別の設計・承認が必要。

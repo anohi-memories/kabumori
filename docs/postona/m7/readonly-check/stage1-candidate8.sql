@@ -44,10 +44,10 @@ WITH expected(label,sig,holder,pin,grantee,lang,vol,answer,definer,short_lock) A
   ('estimate_social_mobile_account_deletion_workspace', 'public.social_mobile_account_deletion_workspace(uuid)', 'operator', '728ce02a90e19dd4a6d6a9e72ef4142f5a0d23b4183d44ee6f10208c0eba2385', '-', 'sql', 'i', 'text', false, false),
   ('before23_threads_account_credential_expires_at', 'public.threads_account_credential_expires_at(text)', 'operator', 'cd2aba7f5ad0c63ce1e987852795a2cb67e3a0cd46851935f919e1a5f03d963a', '-', 'sql', 's', 'timestamp with time zone', true, false),
   ('before26_threads_manual_publish_session_id', 'public.threads_manual_publish_session_id()', 'operator', 'de25250d875a34a445ac9735ab7ecf9bc2deb251837a1ba848d8a7115e323855', '-', 'plpgsql', 's', 'uuid', false, false),
-  ('after27_resume', 'postona_meta.resume(uuid)', 'operator', '3733f074c1f76b72d08dec4aaf8b93cf169650b374adc6b16234e144f653b37c', 'postona_meta_callback', 'plpgsql', 'v', 'text', true, true),
+  ('after27_resume', 'postona_meta.resume(uuid)', 'operator', 'd81f30e6d2f3fdcd21af82d3e75f5c8b13abcf97e114c1fa445052118b5c9a6f', 'postona_meta_callback', 'plpgsql', 'v', 'text', true, true),
   ('after27_pending_summary', 'postona_meta.pending_summary()', 'operator', 'b38b350eeece64430f76454775864b8753275f17c6dc2f4a2e4194eb26098fde', 'postona_meta_maintenance', 'sql', 's', 'TABLE(pending bigint, oldest timestamp with time zone)', true, false),
-  -- Reviewed draft only. Replace this single row after the H2 change (pin AND return type).
-  ('after27_retry_pending', 'postona_meta.retry_pending(integer)', 'operator', '207f4b2b75ff3258729dc103d76cfe64fd8577d7059805df779569f670e705a8', 'postona_meta_maintenance', 'plpgsql', 'v', 'integer', true, true),
+  -- Three counters since the H2 fix in candidate 9.
+  ('after27_retry_pending', 'postona_meta.retry_pending(integer)', 'operator', '3a7a1db401532de142ac7ec895bd3271bb46b179eef41f54d8d97d7b76f4d321', 'postona_meta_maintenance', 'plpgsql', 'v', 'TABLE(completed integer, pending integer, failed integer)', true, true),
   ('after27_purge', 'postona_meta.purge(integer)', 'operator', '4c677f93ca82307c886307a425ab8a463c34197ef7330c27c3e1f7c2e8aa206f', 'postona_meta_maintenance', 'plpgsql', 'v', 'integer', true, true)
 ), identity AS (
   SELECT oid, current_user=session_user AND NOT rolsuper AND rolcanlogin AND rolcreaterole AS direct
